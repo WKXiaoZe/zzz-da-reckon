@@ -7,6 +7,7 @@ import type { Catalog, Agent, WEngine, DriveDiscSet, AgentSkills, StatRules, Bos
 import type { BossPresetFile } from '@/types/bossPreset'
 import type { ChangelogFile } from '@/types/changelog'
 import type { RunArchiveExpertsFile, RunArchiveFile } from '@/composables/runArchiveImport'
+import type { AgentProfileFile } from '@/composables/agentProfile'
 import { getAgentSpecsByAgentId } from '@/specs/registry'
 import { specTeamBuffToTeammateBuff } from '@/specs/teamBuffConvert'
 
@@ -107,6 +108,10 @@ export const useCatalogStore = defineStore('catalog', () => {
   // 预设生成只读主集，不该为它付下载与解析。缺文件（旧部署 / 未生成）= 空补录，不报错（主功能不依赖它）。
   const runArchiveExpertsFile = shallowRef<RunArchiveExpertsFile | null>(null)
   let runArchiveExpertsPromise: Promise<RunArchiveExpertsFile> | null = null
+  // 六维比较图静态产物（agent-profiles.json，2026-11-12）：只有「代理人六维」页要，**按需加载**。
+  // 缺文件（未生成 / 旧部署）⇒ 退化成 null，页面把四维显示成「待生成」而不是报错（建造期产物，不是主数据）。
+  const agentProfilesFile = shallowRef<AgentProfileFile | null>(null)
+  let agentProfilesPromise: Promise<AgentProfileFile> | null = null
 
   // ============ beta 冻结角色（测试服旧版快照，2026-10-24） ============
   // beta-agents.json（scripts/snapshot-agent.mjs 生成）+ mechanics/agents/beta/*.ts（glob 注册，不受此开关
@@ -410,6 +415,33 @@ export const useCatalogStore = defineStore('catalog', () => {
     return runArchiveExpertsPromise
   }
 
+  /**
+   * 六维比较图静态产物（agent-profiles.json，2026-11-12）。
+   *
+   * **失败不抛**（与高手补录同款）：产物只服务一个展示页，缺文件 / 未生成时页面照常渲染，
+   * 那几维如实显示「待生成」而不是把整页卡进 error 态。空形状 = 空 agents ⇒ 引擎维度全 null
+   * （倍率维仍由 catalog 现算，不受影响）。
+   */
+  async function loadAgentProfiles(): Promise<AgentProfileFile> {
+    if (agentProfilesFile.value) return agentProfilesFile.value
+    if (agentProfilesPromise) return agentProfilesPromise
+    const empty: AgentProfileFile = { generatedAt: '', note: '', agents: {} }
+    agentProfilesPromise = Promise.resolve().then(async () => {
+      try {
+        const res = await fetch(withBase('/static/agent-profiles.json'))
+        if (!res.ok) return empty
+        const data = await res.json() as AgentProfileFile
+        agentProfilesFile.value = data
+        return data
+      } catch {
+        return empty
+      } finally {
+        agentProfilesPromise = null
+      }
+    })
+    return agentProfilesPromise
+  }
+
   // 根据角色 ID 获取配装推荐
   function getBuildRecommendation(agentId: string): CharacterBuildRecommendation | undefined {
     return buildRecommendations.value?.characters[agentId]
@@ -478,6 +510,8 @@ export const useCatalogStore = defineStore('catalog', () => {
     loadRunArchiveExperts,
     changelogFile,
     loadChangelog,
+    agentProfilesFile,
+    loadAgentProfiles,
     getAgent,
     agentName,
     getWEngine,

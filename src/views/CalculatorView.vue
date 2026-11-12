@@ -97,6 +97,7 @@ const pageMap: Record<string, Component> = {
   runArchive: lazyPage(() => import('@/views/RunArchivePage.vue')),
   charIncrement: lazyPage(() => import('@/views/CharIncrementPage.vue')),
   bossHp: lazyPage(() => import('@/views/BossHpInflationPage.vue')),
+  agentProfile: lazyPage(() => import('@/views/AgentProfilePage.vue')),
 }
 
 const currentPage = computed(() => pageMap[uiStore.activeTab] ?? TeamConfigPage)

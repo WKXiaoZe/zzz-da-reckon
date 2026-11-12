@@ -61,6 +61,7 @@
           <n-tab-pane name="breakerCompare" tab="位置对比" />
           <n-tab-pane name="freeCompare" tab="自由对比" />
           <n-tab-pane name="runArchive" tab="实战对比" />
+          <n-tab-pane name="agentProfile" tab="代理人六维" />
         </n-tabs>
       </div>
       <div class="tab-section">
@@ -187,7 +188,7 @@ const showChangelog = ref(false)
 const outTabs = ['team', 'attribute']
 const inTabs = ['stunAxis', 'resourceUtilization', 'interactionSweep']
 const resultTabs = ['result', 'upliftAnalysis', 'attributeLedger']
-const compareTabs = ['teamCompare', 'breakerCompare', 'freeCompare', 'runArchive']
+const compareTabs = ['teamCompare', 'breakerCompare', 'freeCompare', 'runArchive', 'agentProfile']
 const planTabs = ['charIncrement', 'timeline', 'bossHp']
 const dataTabs = ['resource', 'multiplierCoeff']
 const sectionValue = (tabs: string[]) =>

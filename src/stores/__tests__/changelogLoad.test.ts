@@ -184,8 +184,9 @@ describe('JSON 入口扫描器：fetch(withBase(...)) 必须可见（本次实�
     expect(CONTRACT_SRC).toContain('[A-Za-z_$][\\w$]*\\(\\s*)?')
   })
 
-  it('8 个静态入口全部被扫描器看得见（含 changelog.json / beta-agents.json / run-archive-experts.json）', () => {
+  it('9 个静态入口全部被扫描器看得见（含 changelog.json / beta-agents.json / run-archive-experts.json / agent-profiles.json）', () => {
     expect([...STORE_SRC.matchAll(FETCH_RE)].map(m => m[1]).sort()).toEqual([
+      'agent-profiles.json',
       'beta-agents.json',
       'boss-presets.json',
       'build-recommendations.json',
@@ -206,6 +207,7 @@ describe('JSON 入口扫描器：fetch(withBase(...)) 必须可见（本次实�
       'run-archive',
       'run-archive-experts',
       'changelog',
+      'agent-profiles',
     ]) {
       expect(CONTRACT_SRC, `${json}.json 未登记进 JSON_CONTRACTS`).toContain(`public/static/${json}.json`)
     }

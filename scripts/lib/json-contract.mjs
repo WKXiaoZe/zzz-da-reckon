@@ -39,6 +39,9 @@ export const JSON_CONTRACTS = [
   { json: 'public/static/run-archive.json', file: 'src/composables/runArchiveImport.ts', type: 'RunArchiveFile' },
   { json: 'public/static/run-archive-experts.json', file: 'src/composables/runArchiveImport.ts', type: 'RunArchiveExpertsFile' },
   { json: 'public/static/changelog.json', file: 'src/types/changelog.ts', type: 'ChangelogFile' },
+  // 代理人六维比较图的静态产物（2026-11-12；生成器 scripts/gen-agent-profiles.mjs）。
+  // 页面只读、不现场跑引擎：attribute/环境/加金/性价比四个引擎维度一次生成落盘。
+  { json: 'public/static/agent-profiles.json', file: 'src/composables/agentProfile.ts', type: 'AgentProfileFile' },
   // beta 冻结角色旁挂（2026-10-24；snapshot-agent.mjs 生成、catalog store 仅 beta 开关打开时合并）
   { json: 'public/static/beta-agents.json', file: 'src/types/catalog.ts', type: 'BetaAgentsFile' },
   { dir: 'src/specs/agents', file: 'src/specs/types.ts', type: 'AgentMechanicSpec' },

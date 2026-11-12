@@ -140,6 +140,7 @@ const LAZY_JSON = [
   ['beta-agents.json', 'beta 快照（开关打开才拉）'],
   ['character-mechanics.json', '机制台账（归档页才拉）'],
   ['character-constellations.json', '影画台账（归档页才拉）'],
+  ['agent-profiles.json', '六维静态产物（六维页才拉；建造期生成，非主数据）'],
 ]
 const jsonSize = name => {
   try {
