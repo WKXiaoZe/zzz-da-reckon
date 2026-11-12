@@ -446,9 +446,18 @@ node scripts/import-nanoka-bosses.mjs           # 生成 public/static/boss-pres
 - **价值归因 = VCG 反事实差分**（`computeCardValuesVcg`）：V(规划 | 卡可购) − V(规划 | 卡禁购)，禁用重规划非禁用。同一引擎同一算法对新号/成型号给同一张卡不同估值（持有集条件化——用户「比利 vs 维琳娜」例的形式化）；命座/专武档同理可定价。**VCG 反事实不等式**：禁用不可能让最优更好（value ≥ 0，测试钉住）。
 - **零价值三态必须分开读**（`CardValueVcg.rawGap` / `searchInconsistent`，口径见 `docs/proposals/pull-value-optimization.md` §3.3）：① **确证完全下位** = `value 0` 且 `rawGap` 恰为 0（禁购不改变任何决策）⇒ 有效结论「建议不抽」；② **未持有未抽** = `tierInPlan 0` ⇒ 同上显示 0 但成因不同；③ **搜索不自洽** = `rawGap < 0`（窄 beam 下禁购反而更高分）⇒ 是 **beam 近似告警**，不是卡的属性，页面打 ⚠ 并降调该行。三者都显示 0，`value` 是展示口径（下界 0），`rawGap` 才是自洽性证据。
 - **每万菲林的分母 = 该卡实际增量投入**（`CardValueVcg.spentInPlan`，来自 base 轨迹各次购买成本之和；取值走 `cardValuePer10kFilm`）：从本体升专武只算 10000、满配累计 155000（不是按档位硬编码的 1.5/2.5/17 万）。旧口径仅在「满配」与「升档路径」上算错（满配 17 万 vs 实际 15.5 万 = 低估 8.82%；已持有本体升专武按 2.5 万算而实际 1 万 = 低估 60%），从零买 tier1/tier2 时恰好正确。分母 ≤ 0 或搜索不自洽时比值返回 null（显示「—」），不显示成 0。
+- **DC-LNS 精修（可选，`withLns`；2026-11-12）**：beam 的解当 incumbent，做**依赖引导的大邻域搜索**（Knutar Lewander–Flener–Pearson, CP 2025, doi 10.4230/LIPIcs.CP.2025.20）。变量 = (期, 卡) 的升档决策；依赖簇 = 「同一张卡的购买期集合」（`buildCardClusters`）——窗口与某卡购买期**部分相交**时该卡不可冻结，必须把全部购买期拉进修复集（freeze set ⊆ D 的落实）；连续期窗口由银行链决定（切开即账不守恒）。修复沿时间轴展开、非修复期强制走 incumbent（冻结）、修复期穷举候选，节点上直接精确结算并增量累计；支配剪枝按「同 (期, 持有集, 银行) 只留更高入账分」（精确，不牺牲最优性）。**只接受严格改进** ⇒ 结果单调不劣（判据钉住）。实现 `composables/pullPlannerLns.ts`（纯逻辑、oracle 注入），`computeCardValuesVcg` 的 `refine` 参数让 VCG 反事实走同一强度（否则差值会把搜索强度差读成卡的价值）。**默认关**：按 oracle 求值计费，与 `loadoutOptimizer` 同档（显式触发、可取消）。⚠ `LnsRunOptions` 只留 `iterations` / `seed`：预算与窗口长度是模块常量——做成旋钮却没有写入方就是死选项（判据 14 会红）。
 - 引擎 oracle（`pullPlannerEngine.ts`）：伤害→分数映射 + maxIter 收敛过滤 + 双层缓存（房间 = bossId/phaseId/HP；候选层仅用池内持有档，队级层保留槽序与逐人持有档；未收敛缓存仍排除）；teamTimeline 轻量配装底座；快照/恢复同 Chart 1。**注意**：oracle 是同步的（beam 内不 yield——同 teamTimeline 贪婪区教训），全量规划数分钟，VCG 每卡重规划大量命中缓存。**候选生成**：每个主C（slot0）× 前 `2 × 房间数`（= 6）名队友两两组合；队友按持有档高者在前（买到的限定 S 优先当队友，免费成员保持池序）。6 是「3 房各一队、9 人不重叠」的最低要求（每队 2 名队友）；arena-D 第 362 轮（`3439c9d2`）前是 4，导致第 3 房恒 0 分、买到的卡只能当 slot0。
 
-**学术引用锚点**（FEATURES §4.5 与代码头注释同源）：Weingartner 1963 多期资本预算；Nemhauser–Wolsey–Fisher 1978 / Sviridenko 2004 / Khuller–Moss–Naor 1999 / Krause–Guestrin 2005 次模贪心保证（本问题不适用，说明见上）；Lappas–Liu–Terzi 2009 team formation NP-难；Vickrey 1961 / Clarke 1971 / Groves 1973 边际外部性定价；Charnes–Cooper–Rhodes 1978 DEA（上限口径的方法论出处）；Dixit–Pindyck 1994 / McDonald–Siegel 1986 实物期权（攒菲林 = 持有看涨期权）；Ow & Morton 1988 beam search；Chand–Hsu–Sethi 2002 滚动时域。玩家侧 gacha MDP：Chen & Fang SIGMETRICS'23；保底等待时间 Markov 链：Hou et al. 2026（社区工具 Rettend/zzz-pull-planner 等的分位数把握度思路，v2 风险感知扩展用）。
+**学术引用锚点**（FEATURES §4.5 与代码头注释同源）：Weingartner 1963 多期资本预算；Nemhauser–Wolsey–Fisher 1978 / Sviridenko 2004 / Khuller–Moss–Naor 1999 / Krause–Guestrin 2005 次模贪心保证（本问题不适用，说明见上）；Lappas–Liu–Terzi 2009 team formation NP-难；Vickrey 1961 / Clarke 1971 / Groves 1973 边际外部性定价；Charnes–Cooper–Rhodes 1978 DEA（上限口径的方法论出处）；Dixit–Pindyck 1994 / McDonald–Siegel 1986 实物期权（攒菲林 = 持有看涨期权）；Ow & Morton 1988 beam search；Chand–Hsu–Sethi 2002 滚动时域；**Knutar Lewander–Flener–Pearson 2025（DC-LNS，CP 2025 doi 10.4230/LIPIcs.CP.2025.20）**——依赖策展给出低基数变量集 D，freeze set ⊆ D，本仓的精修层即其落地（依赖簇 = 同一张卡的购买期集合）。玩家侧 gacha MDP：Chen & Fang SIGMETRICS'23；保底等待时间 Markov 链：Hou et al. 2026（社区工具 Rettend/zzz-pull-planner 等的分位数把握度思路，v2 风险感知扩展用）。
+
+**DC-LNS 实测（2026-11-12，真实引擎，成型号起点 `2026-06-17` / 4 期 / 起始 30000）**：
+- `beam(1)` = 62561.74；`beam(2)` = **62561.74（逐位相同）**；`beam(1)+LNS` = **65908.85（+5.35%）**——
+  同一队同一期，1 次采纳（换掉 1561 → 1571）。**加宽 beam 一分不涨、LNS 涨 5.35%** 是本节最重要的一条：
+  这里的漏解不是「beam 太窄」，而是「beam 的候选生成根本不会把 1571 放进前几名」，只能靠局部精确重解补。
+- 代价：求值 2505→4422 次（+77%）、墙钟 137s→260s（+90%）。所以**默认关**、显式勾选。
+- 单期（`2026-07-29` / 2 期实测里只有 1 期可动）增益 0：邻域无腾挪空间时精修是纯开销——这也说明
+  「勾了没涨」不等于实现错，先看期数够不够（≥3 期才有跨期重排的余地）。
 
 **已知偏差与边界**：真实 meta 偏差同 §4.2（青衣系 maxIter 排除、模型偏好 vs 真实 meta 排名差）；早期期数数据不全（47 期里 14 期只有 2 Boss、1 期 1 Boss，按实际房间计分）；赠送卡（佩洛伊斯）与 A 级特例（潘引壶）不入购买清单（免费人池）；λ 现实折扣 v1 = 1（纯理论上限口径，效率前沿做回测对照）。
 
@@ -462,7 +471,7 @@ node scripts/import-nanoka-bosses.mjs           # 生成 public/static/boss-pres
 | 同槽位角色对比（Chart 7） | `teamTimeline.ts`：`findSlotComparePairs`（纯函数：预设中其余两槽相同、所选槽位 A/B 两队的成对去重）/ `computeSlotComparePoints`（每组 A/B 双伤、按主C实装节点排序、快照/恢复）；配装口径同 Chart 3；横轴 = `data/versionTimeline.ts` 版本节点 |
 | 菲林经济模拟（Chart 4） | `teamTimeline.ts`：`computeFilmSimulation`（经济累积 + 主C优先买金 + 逐期 Boss/buff 求值）；**抽卡期望/汇率常量 = `src/data/filmEconomy.ts`**（角色金 93.75 抽 = 15000 菲林 / 音擎金 62.5 抽 = 10000 菲林 —— **音擎价恒为角色的 2/3**，用户 2026-10-28 口径；直充 10 菲林/元；月卡/城募档位见 `TOP_UP_TIERS`） |
 | 实战归档口径（危局 · 每队最低金满分 + 高手补录） | `scripts/import-zzz-run-archive.mjs`（过滤 + 去重 + 瘦身，产出 `public/static/run-archive.json` 与 `run-archive-experts.json`）；金数口径 = `composables/limitedGold.ts` `runLimitedGold`，高手判据 = `composables/runArchiveFilter.ts` `lowGoldExpertAuthors`；口径见 §4.4 |
-| 抽卡规划器（Chart 6） | 纯逻辑核心 = `composables/pullPlanner.ts`（beam/不重叠匹配/购买阶梯/VCG，oracle 注入可单测）；引擎桥 = `composables/pullPlannerEngine.ts`（伤害→分数映射、期轴构造 `buildPlannerPeriods`、集成编排 `runPullPlanner`）；每版本菲林常量 = `data/filmEconomy.ts` `PLANNER_FILM_PER_VERSION`；口径与学术锚点见 §4.5 |
+| 抽卡规划器（Chart 6） | 纯逻辑核心 = `composables/pullPlanner.ts`（beam/不重叠匹配/购买阶梯/VCG，oracle 注入可单测）；**精修层 = `composables/pullPlannerLns.ts`（DC-LNS：依赖簇 / 邻域闭包 / 带支配剪枝的修复，`withLns` 显式触发）**；引擎桥 = `composables/pullPlannerEngine.ts`（伤害→分数映射、期轴构造 `buildPlannerPeriods`、集成编排 `runPullPlanner`）；每版本菲林常量 = `data/filmEconomy.ts` `PLANNER_FILM_PER_VERSION`；口径与学术锚点见 §4.5 |
 | 图表 / 控制面板 / 明细表 | `src/views/TimeChartsPage.vue`（自绘 SVG，无图表库） |
 | 直伤系数散点数据 | `composables/multiplierCoefficients.ts` 的 `buildDirectDamageTimeline`（限定S × 首次UP节点 × 支援突击锚点比值；口径见 §5） |
 | 页面注册 | `CalculatorView.vue` pageMap + `AppHeader.vue`（`timeline` tab） |

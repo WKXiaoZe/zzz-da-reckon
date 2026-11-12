@@ -38,6 +38,12 @@
         VCG 卡价值归因（每卡一次重规划，慢）
       </label>
     </div>
+    <div class="ctl-field">
+      <label class="ctl-check">
+        <input v-model="ppWithLns" type="checkbox" />
+        DC-LNS 精修（依赖引导大邻域搜索，补窄 beam 的漏）
+      </label>
+    </div>
     <div class="ctl-field ctl-hint">
       <span class="ctl-label">口径：分数 = 分段线性伤害分（0~60000，非线性——前段血值分多）；操作分是附加分、与强度无关，已剔除。
         限定卡首 UP 窗口唯一可购（复刻不建模）；购买阶梯 = 本体 15000 → 专武 10000 → 满配增量 130000。
@@ -57,6 +63,11 @@
     <div class="pv-summary">
       <span>规划 {{ ppResult!.plan.steps.length }} 期 · 总分 {{ fmt(ppResult!.plan.totalScore, 0) }}（均值 {{ fmt(ppResult!.plan.totalScore / Math.max(1, ppResult!.plan.steps.length), 0) }}/期）</span>
       <span>持有 {{ Object.keys(ppResult!.plan.holdings).filter(k => ppResult!.plan.holdings[k] > 0).length }} 张限定 · 累计花费 {{ compact(ppResult!.plan.totalSpent) }} 菲林 · 终态银行 {{ compact(ppResult!.plan.finalBank) }}</span>
+      <span v-if="ppResult!.lns" class="pp-lns-gain">
+        DC-LNS：beam {{ fmt(ppResult!.basePlan.totalScore, 0) }} → {{ fmt(ppResult!.plan.totalScore, 0) }}
+        （{{ ppResult!.lns.accepted }}/{{ ppResult!.lns.repairs }} 轮采纳）·
+        求值 {{ ppResult!.lns.evaluations }} 次（剪枝 {{ ppResult!.lns.pruned }}）
+      </span>
       <span v-if="ppResult!.stats">引擎求值 {{ ppResult!.stats.evaluations }} 次（缓存命中 {{ ppResult!.stats.cacheHits }}）· 耗时 {{ (ppResult!.stats.durationMs / 1000).toFixed(1) }}s</span>
     </div>
 
@@ -237,6 +248,8 @@ const ppFilmPerVersion = ref(PLANNER_FILM_PER_VERSION)
 const ppBeamWidth = ref(2)
 const ppMaxPeriods = ref(1)
 const ppWithVcg = ref(false)
+/** DC-LNS 精修开关（默认关：精修按 oracle 求值计费，与 loadoutOptimizer 同档——显式触发、可取消） */
+const ppWithLns = ref(false)
 const ppComputing = ref(false)
 const ppProgress = ref<{ pct: number; text: string } | null>(null)
 const ppResult = ref<PlannerRunResult | null>(null)
@@ -269,6 +282,7 @@ async function runPlanner() {
       filmPerVersion: ppFilmPerVersion.value,
       beamWidth: ppBeamWidth.value,
       withVcg: ppWithVcg.value,
+      withLns: ppWithLns.value,
       control: { signal: run.signal },
       onProgress: p => run.commit(() => { ppProgress.value = p }),
     }))

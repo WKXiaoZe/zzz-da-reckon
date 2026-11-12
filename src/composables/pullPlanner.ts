@@ -262,8 +262,11 @@ export function nextPurchase(card: PlannerCard, tier: number, date: string): { t
 
 // ========== Beam Search 主流程 ==========
 
-/** 一笔购买：agentId 升到 tier 档，花费 cost */
-interface PlannedPurchase { agentId: string; tier: PurchaseTier; cost: number }
+/**
+ * 一笔购买：agentId 升到 tier 档，花费 cost。
+ * 导出供 `pullPlannerLns` 复用（轨迹重放与 beam 必须同一形状；别在 LNS 侧另声明一份）。
+ */
+export interface PlannedPurchase { agentId: string; tier: PurchaseTier; cost: number }
 
 export interface PlannerStep {
   periodId: string
@@ -466,6 +469,14 @@ export function cardValuePer10kFilm(v: CardValueVcg): number | null {
 export function computeCardValuesVcg(
   opts: PlannerOptions,
   base: PlannerResult,
+  /**
+   * 反事实重规划的精修器（缺省 = 裸 `planPullStrategy`）。
+   *
+   * 为什么必须与 base 同强度：VCG 的差值是「两个最优值的差」。若 base 被精修过、反事实却只跑窄 beam，
+   * 差值里就混进了搜索强度差，会被读成卡的价值——这正是 `searchInconsistent` 要抓的污染。
+   * 传 `pullPlannerLns#planWithLns` 即可两边同强度（见该模块头注释「与 VCG 的关系」）。
+   */
+  refine?: (restricted: PlannerOptions) => PlannerResult,
 ): CardValueVcg[] {
   // 最优轨迹里每张卡实际花掉的菲林（增量成本口径：升档只算该档成本）
   const spentByCard = new Map<string, number>()
@@ -475,6 +486,8 @@ export function computeCardValuesVcg(
     }
   }
   const out: CardValueVcg[] = []
+  const total = opts.cards.length
+  let done = 0
   for (const card of opts.cards) {
     const wasHeld = (card.initialTier ?? 0) > 0
     // 最优策略没抽它且起点也没持有 → 价值 0（禁用不改变任何决策）
@@ -495,7 +508,7 @@ export function computeCardValuesVcg(
           : c,
       ),
     }
-    const counter = planPullStrategy(restricted)
+    const counter = refine ? refine(restricted) : planPullStrategy(restricted)
     const rawGap = base.totalScore - counter.totalScore
     out.push({
       agentId: card.agentId,
@@ -506,7 +519,9 @@ export function computeCardValuesVcg(
       baselineTotal: counter.totalScore,
       tierInPlan,
     })
-    opts.onProgress?.({ pct: 0, text: `VCG 归因 ${card.agentId}：−${Math.round(rawGap)}` })
+    done++
+    // 进度按卡推进（原为恒 0：页面进度条走到 70% 后冻住，长队列像卡死）
+    opts.onProgress?.({ pct: done / Math.max(1, total), text: `VCG 归因 ${done}/${total}：−${Math.round(rawGap)}` })
   }
   return out.sort((a, b) => b.value - a.value)
 }

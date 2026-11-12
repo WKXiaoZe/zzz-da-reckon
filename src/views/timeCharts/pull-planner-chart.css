@@ -40,6 +40,12 @@
   color: var(--c-warning);
   font-weight: 700;
 }
+/* DC-LNS 精修读数（beam → 精修后的分差 + 采纳轮数 / 求值次数）：与旁边的引擎统计同排，
+   用主色强调「这一行是算法改良的证据」，不是警告。 */
+.pp-lns-gain {
+  color: var(--app-primary);
+  font-weight: 600;
+}
 /* `.pv-sel-row`（选中行底色）已移入 `styles/chart-blocks.css`（2026-09-15 用户裁决「都修」）：
    它有两个真消费者（本块 + Chart 5 抽卡价值），定义在本文件只会带**本组件**的 scope id
    ⇒ Chart 5 永远匹配不上（CDP 实测：行有 class 但 backgroundColor 透明）。
