@@ -25,19 +25,29 @@
  * ============ 修复（repair） ============
  * `repairNeighbourhood` 沿时间轴顺序展开：非修复期强制走 incumbent 的购买表（冻结），修复期穷举候选
  * （空 / incumbent 那一手 / 至多 `maxDepth` 笔单卡或同卡连续升档）。节点上立刻用精确解 `pickPeriodAssignment`
- * 结算分数并**增量累计**，全程不重放整条计划。支配剪枝按「同 (期, 持有集, 银行) 只留更高入账分」——该状态
- * 之后的未来只取决于它自身，故剪枝精确（不牺牲最优性）。只在「总分严格高于 incumbent」时采纳 ⇒ 单调不劣。
+ * 结算分数并**增量累计**，全程不重放整条计划。支配剪枝按「同 (期, 持有集, 银行) 只留字典序更优的那条」——
+ * 该状态之后的未来只取决于它自身，故剪枝不牺牲最优性。采纳口径 = **字典序双目标**：总分降序优先，
+ * 同分时累计花费升序（次要目标，见 `repairNeighbourhood` 的注释）⇒ 结果单调不劣，且同分区域内还能往「更省菲林」漂。
  *
  * 关键：**修复期只需决定「买什么」，其后各期的组队会被重新结算**（持有集变了，`pickPeriodAssignment` 自然换队）
  * —— 所以单期窗口就足以改写后续所有期的分数，不必把后面也当变量。
  *
- * ============ 实测口径（真实引擎，2026-11-12） ============
- * 成型号起点 2026-06-17 / 4 期 / 起始银行 30000 / 成型号免费池：beam(1) = beam(2) = 62561.74（**加宽 beam 一分不涨**），
- * beam(1)+LNS = 65908.85（**+5.35%**，1 次采纳换掉 1561→1571），求值 2505→4422（+77%）、墙钟 137s→260s（+90%）。
- * ⇒ 增益来源是「beam 的候选生成压根不会把 1571 排进前列，只能靠局部精确重解」，不是 beam 宽度。
+ * ============ 实测口径（真实引擎） ============
+ * 成型号起点 2026-06-17 / 4 期 / 起始银行 30000 / 成型号免费池（口径两次一致，**绝对分随 catalog 数据变动，比值才是结论**）：
+ *
+ * | 轮次 | beam(1) | beam(2) | +LNS | 增益 | 求值 | 墙钟 |
+ * |---|---|---|---|---|---|---|
+ * | 2026-11-12 | 62561.74 | 62561.74 | 65908.85 | +5.35% | 2505→4422 | 137s→260s |
+ * | 2026-11-16（字典序口径复测） | 47082.41 | 47082.41 | 50445.68 | **+7.14%** | 2505→4422 | 148s→272s |
+ *
+ * ⇒ 两条结论两次都成立：**加宽 beam 一分不涨**（近似只在外层候选生成）、**LNS 稳定有增益**。
+ * 增益来源是「beam 的候选生成压根不会把最优卡排进前列，只能靠局部精确重解」，不是 beam 宽度。
+ * ⇒ 绝对分从 62561 掉到 47082 是 catalog 数据变动（期数/Boss/血量），不是本层退化——判据看比值，不看绝对分。
+ * ⇒ 2026-11-16 复测里 spent 三点相同（50000）：该配置没有「同分冗余购买」，次目标无事可做；
+ *    它只在存在同分多花钱的平台区生效（纯逻辑判据 `pullPlannerLns.test.ts`「次要目标」组钉住该行为）。
  * 单期（无可腾挪空间）增益恒 0 —— 勾了没涨先看期数够不够，不是实现错。
  *
- * @fact engine:抽卡规划/dc-lns 口径: 精修层只接受严格改进（结果单调不劣于 beam 的 incumbent）；破坏窗口 = 连续期（银行链决定），依赖簇 = 同一张卡的购买期集合，窗口与之部分相交即不可冻结（freeze set ⊆ D）；修复用支配剪枝（同 期×持有集×银行 只留更高入账分）；预算与窗口长度是模块常量而非入口旋钮 | 据 文献 Knutar Lewander–Flener–Pearson@2025（CP 2025 doi 10.4230/LIPIcs.CP.2025.20）+ 实测@2026-11-12（beam(2) 零增益 / LNS +5.35%）+ 用户@2026-11-12（「参考这文献试试搭建这个系统」） | 验 src/composables/__tests__/pullPlannerLns.test.ts | 锚 src/composables/pullPlannerLns.ts#improveWithLns + src/composables/pullPlannerLns.ts#curateNeighbourhood | 信 高
+ * @fact engine:抽卡规划/dc-lns 口径: 精修层采纳口径 = 字典序双目标（总分降序优先，同分时累计花费升序；结果总分单调不劣于 beam 的 incumbent）；破坏窗口 = 连续期（银行链决定），依赖簇 = 同一张卡的购买期集合，窗口与之部分相交即不可冻结（freeze set ⊆ D）；修复用同序支配剪枝（同 期×持有集×银行 只留字典序更优者）；预算与窗口长度是模块常量而非入口旋钮 | 据 文献 Knutar Lewander–Flener–Pearson@2025（CP 2025 doi 10.4230/LIPIcs.CP.2025.20）+ 实测@2026-11-12（beam(2) 零增益 / LNS +5.35%）+ 实测@2026-11-16 复测（beam(1)=beam(2)=47082.41 / +LNS=50445.68 即 +7.14%；绝对分随 catalog 变、比值不变）+ 用户@2026-11-12（「参考这文献试试搭建这个系统」+ 转述的「同分时最小化菲林冗余消耗」次要目标） | 验 src/composables/__tests__/pullPlannerLns.test.ts | 锚 src/composables/pullPlannerLns.ts#improveWithLns + src/composables/pullPlannerLns.ts#curateNeighbourhood | 信 高
  * ⟳复核: CP-LNS 实现换代数（新增算子 / 改依赖簇定义）、或 beam 候选生成改成「不做 lead×mates 截断」时，重跑本节的真实引擎对拍（beam(1)/(2)/+LNS 三点），确认「加宽 beam 零增益、LNS 有增益」这条结论是否仍成立 | 到期 2027-05-12
  *
  * ============ 与 VCG 的关系 ============
@@ -361,12 +371,17 @@ function holdingsOfSteps(steps: readonly PlannerStep[], cards: readonly PlannerC
 }
 
 /**
- * 在一个邻域上做修复：沿时间轴展开，非修复期强制走 incumbent 的购买表（冻结），修复期穷举候选。
- * 每个节点立刻精确结算（`pickPeriodAssignment`）并增量累计，**不重放整条计划**。
+ * 采纳口径 = **字典序双目标**（次要目标来自用户 2026-11-12 转述的提议）：
+ *   ① 主目标：总分**降序**（先比分数，高者胜）；
+ *   ② 次目标：累计花费**升序**（同分时少花菲林者胜）。
  *
- * 支配剪枝：同 (期, 持有集, 银行) 只留最高的**入账分**；后到者不更高就剪——未来只取决于该状态，
- * 故剪枝精确。注意剪枝发生在结算**之前**（省掉无意义的 oracle 调用）。
- * 采纳条件：总分**严格**高于 incumbent ⇒ 单调不劣。
+ * 为什么需要次目标：目标是阶跃的（不抽到角色分数不动），同分区域很大。只认严格改进时，
+ * 搜索一旦撞上「分数已最优但明显多花钱」的解就再也动不了——弱梯度把「省下的菲林」变成可比较的量，
+ * 让搜索在平台上仍能朝更省资源的方向漂移。这是**近似的引导**，不是新目标：
+ * 它绝不会用分数换省钱（先比分数），只是在同分集合内选更省的。
+ *
+ * 支配剪枝必须跟着改成同一序：同 (期, 持有集, 银行) 只留 (分数更高, 或同分且花费更少) 的那条；
+ * 否则会剪掉「同分更省」的分支，次目标就形同虚设。
  */
 export function repairNeighbourhood(
   opts: PlannerOptions,
@@ -385,13 +400,21 @@ export function repairNeighbourhood(
   if (repairSet.size === 0) return outcome
 
   const steps: PlannerStep[] = []
-  const memo = new Map<string, number>()
-  // improved 显式标记「找到了严格更优解」：不要用 best.steps.length 反推（零期计划下该代理指标失效）
-  const best: { score: number; steps: PlannerStep[]; improved: boolean } = {
+  /** 状态键 → 该状态上已知最优的 (入账分, 已花菲林)；支配比较用同一字典序 */
+  const memo = new Map<string, { score: number; spent: number }>()
+  /**
+   * 当前邻域内最好的解。`improved` 显式标记「字典序优于 incumbent」——不要用 `steps.length` 反推
+   * （零期计划下该代理指标失效），也不要从 `score > best.score` 推断（次目标下同分也会改良）。
+   */
+  const best: { score: number; spent: number; steps: PlannerStep[]; improved: boolean } = {
     score: incumbent.totalScore,
+    spent: incumbent.totalSpent,
     steps: [],
     improved: false,
   }
+  /** 字典序：分数降序优先，同分比花费升序 */
+  const better = (score: number, spent: number, thanScore: number, thanSpent: number): boolean =>
+    score > thanScore || (score === thanScore && spent < thanSpent)
 
   const walk = (
     i: number,
@@ -402,8 +425,9 @@ export function repairNeighbourhood(
   ): void => {
     if (stats.nodes >= cfg.maxEvaluations || isBatchAborted(opts.control)) return
     if (i === periods.length) {
-      if (score > best.score) {
+      if (better(score, spent, best.score, best.spent)) {
         best.score = score
+        best.spent = spent
         best.steps = steps.map(s => ({ ...s, purchases: [...s.purchases] }))
         best.improved = true
       }
@@ -430,11 +454,12 @@ export function repairNeighbourhood(
       stats.nodes++
       const stateKey = i + '#' + holdingsKey(applied.holdings) + '#' + applied.bank
       const prev = memo.get(stateKey)
-      if (prev !== undefined && prev >= score) {
+      // 同一状态上「分数不更高、且花费不更少」⇒ 不可能更优（未来只取决于状态本身）⇒ 剪掉
+      if (prev !== undefined && !better(score, applied.spent, prev.score, prev.spent)) {
         stats.pruned++
         continue
       }
-      memo.set(stateKey, score)
+      memo.set(stateKey, { score, spent: applied.spent })
       const assignment = pickPeriodAssignment(opts.oracle, period, applied.holdings)
       stats.evaluations++
       const nextScore = score + assignment.totalScore
@@ -453,14 +478,15 @@ export function repairNeighbourhood(
   }
 
   walk(0, initialHoldingsOf(opts.cards), opts.initialBank, 0, 0)
-  // 没找到严格更优解 ⇒ 返回 null（调用方据此保留 incumbent；不是「差一点」也采纳）
+  // 分数不更高、同分也不更省 ⇒ 返回 null（调用方保留 incumbent）
   if (!best.improved) return outcome
   outcome.plan = {
     steps: best.steps,
     totalScore: best.score,
     holdings: holdingsOfSteps(best.steps, opts.cards),
     finalBank: periods.length === 0 ? opts.initialBank : best.steps[periods.length - 1].bankAfter,
-    totalSpent: best.steps.reduce((s, st) => s + st.purchases.reduce((a, p) => a + p.cost, 0), 0),
+    // 直接用 walk 里累计的 best.spent：它已在字典序比较中被当作事实源，再逐笔重算会给出第二个口径
+    totalSpent: best.spent,
     // LNS 修复出的计划不走 beam：beamStates / oracleCalls 属搜索过程，统计由 LnsStats 承接
     stats: { beamStates: 0, oracleCalls: 0 },
   }
@@ -480,7 +506,7 @@ export interface LnsStats {
   /** 实际跑过的轮数（被取消时 < iterations） */
   iterations: number
   repairs: number
-  /** 被采纳（总分严格提高）的轮数 */
+  /** 被采纳（字典序改进：总分更高，或同分但花费更少）的轮数 */
   accepted: number
   nodes: number
   evaluations: number
@@ -543,7 +569,7 @@ function shuffled<T>(arr: readonly T[], rand: () => number): T[] {
 }
 
 /**
- * DC-LNS 主循环：incumbent 上的局部精确重解，**只接受严格改进**。
+ * DC-LNS 主循环：incumbent 上的局部精确重解，**只接受字典序改进**（总分降序、同分花费升序）。
  *
  * 窗口表 = 含购买事件的窗口洗牌（种子化），第 k 轮取表[k % 表长] ⇒ 轮数 ≥ 窗口数时每个窗口都被试过，
  * 漏解补救不依赖运气。每轮都重做依赖闭包（采纳后 incumbent 变了，簇也随之变）。

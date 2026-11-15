@@ -63,8 +63,13 @@
     <div class="pv-summary">
       <span>规划 {{ ppResult!.plan.steps.length }} 期 · 总分 {{ fmt(ppResult!.plan.totalScore, 0) }}（均值 {{ fmt(ppResult!.plan.totalScore / Math.max(1, ppResult!.plan.steps.length), 0) }}/期）</span>
       <span>持有 {{ Object.keys(ppResult!.plan.holdings).filter(k => ppResult!.plan.holdings[k] > 0).length }} 张限定 · 累计花费 {{ compact(ppResult!.plan.totalSpent) }} 菲林 · 终态银行 {{ compact(ppResult!.plan.finalBank) }}</span>
+      <!--
+        精修读数 = **两个目标各一列**（主目标分数 / 次目标花费）。
+        ⚠ 只印分数会误导：「同分但更省」的采纳让分数一字不变，读者会以为精修没生效。
+      -->
       <span v-if="ppResult!.lns" class="pp-lns-gain">
-        DC-LNS：beam {{ fmt(ppResult!.basePlan.totalScore, 0) }} → {{ fmt(ppResult!.plan.totalScore, 0) }}
+        DC-LNS：beam {{ fmt(ppResult!.basePlan.totalScore, 0) }} → {{ fmt(ppResult!.plan.totalScore, 0) }} 分
+        <template v-if="ppLnsSpentSaving">· 省 {{ compact(ppLnsSpentSaving) }} 菲林</template>
         （{{ ppResult!.lns.accepted }}/{{ ppResult!.lns.repairs }} 轮采纳）·
         求值 {{ ppResult!.lns.evaluations }} 次（剪枝 {{ ppResult!.lns.pruned }}）
       </span>
@@ -329,6 +334,17 @@ function ppPer10k(v: CardValueVcg): string {
   return per == null ? '—' : fmt(per, 0)
 }
 const ppTopValues = computed(() => (ppResult.value?.values ?? []).slice(0, 20))
+/**
+ * 精修省下的菲林（次目标的读数，**与分数分开呈现**）。
+ *
+ * 为什么单列：采纳口径是字典序双目标（分数降序优先、同分比花费升序）。「同分但更省」的采纳
+ * 让分数一字不变 —— 只印分数读者会以为精修没生效。0 时不显示（没有节省就没有这一行）。
+ */
+const ppLnsSpentSaving = computed(() => {
+  const r = ppResult.value
+  if (!r?.lns) return 0
+  return Math.max(0, r.basePlan.totalSpent - r.plan.totalSpent)
+})
 </script>
 
 <style scoped src="@/styles/chart-blocks.css"></style>
