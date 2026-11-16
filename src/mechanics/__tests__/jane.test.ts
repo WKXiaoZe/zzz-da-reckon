@@ -169,6 +169,7 @@ describe('CC-19b：简 extraAnomalyRows（C6 强击暴击附伤逐字）', () =>
     cinemaLevel: 6,
     isAxis: false,
     stunCoverage: 1,
+    stunCount: 0,
     inWindowFraction: () => 1,
     ultimateInAxisFraction: () => 0,
     axisInUnits: () => 0,

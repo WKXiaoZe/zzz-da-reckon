@@ -243,6 +243,7 @@ describe('CC-19c-2：蕾米埃尔 extraAnomalyRows（耀变 / 特殊虚耀逐字
     cinemaLevel: 0,
     isAxis: false,
     stunCoverage: 1,
+    stunCount: 0,
     inWindowFraction: () => 1,
     ultimateInAxisFraction: () => 1,
     axisInUnits: () => 0,

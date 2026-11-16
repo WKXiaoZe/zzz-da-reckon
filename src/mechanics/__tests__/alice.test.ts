@@ -279,6 +279,7 @@ describe('CC-19b：爱丽丝 extraAnomalyRows（极性强击 / C6 决胜 / 畏�
     cinemaLevel: 6,
     isAxis: false,
     stunCoverage: 1,
+    stunCount: 0,
     inWindowFraction: () => 1,
     ultimateInAxisFraction: () => 1,
     axisInUnits: () => 0,

@@ -548,9 +548,9 @@
   "outerExit": "stable"
  },
  "sunbringer-koleda-robin": {
-  "slack": 1.3,
+  "slack": 0,
   "over": 0,
-  "stun": 4,
+  "stun": 5,
   "outerExit": "stable"
  },
  "sunbringer-norma-robin": {
@@ -560,7 +560,7 @@
   "outerExit": "stable"
  },
  "sunbringer-roxy-robin": {
-  "slack": 4.5,
+  "slack": 11.7,
   "over": 0,
   "stun": 3,
   "outerExit": "stable"

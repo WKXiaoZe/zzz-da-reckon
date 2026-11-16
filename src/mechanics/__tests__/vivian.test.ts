@@ -307,29 +307,25 @@ describe('薇薇安核心被动异放（releaseRatio 框架）', () => {
   })
 
 
-describe('v2 长按强特（堇花悼亡）附加段：淑女突刺连续攻击 ×4 + 额外爆炸 + 额外异放', () => {
-  // 用户 2026-11-02 倍率表判据：增量 (176%+440%)/1.467s ≈ 420%/s，含异放 ≈ 570%/s > 主C平A 215–450%/s ⇒ 必要招式
-  it('执行行：只物化白嫖的额外爆炸 1331024 = 强特×1（0s）；四圈连续攻击 1331022 **不建模**（平A级）', () => {
+describe('3.4.4 强特链换版：旧「额外爆炸 1331024」下线，新两段只入 catalog（默认循环不物化）', () => {
+  it('执行行：不再产出 1331024（包内已删）也不产出 1331021/1331022（链口径待裁决）', () => {
     const executions: any[] = []
     vivianMechanic.buildExecutions!({ cfg: { panel: {} } as any, state: { exSpecialCount: 3 } as any, executions } as never)
-    const exp = executions.filter(e => e.moveId === '1331024')
-    expect(exp).toHaveLength(1)
-    expect(exp[0].count).toBe(3)
-    expect(exp[0].actionTime ?? 0).toBe(0)
-    // 1331022（44%/0.2s = 220%/s ≈ 平A 227.7%/s）按用户判据不入模型
-    expect(executions.filter(e => e.moveId === '1331022'), '四圈是平A级，不建模').toHaveLength(0)
+    expect(executions.filter(e => e.moveId === '1331024'), '旧白嫖行随 1331024 下线').toHaveLength(0)
+    expect(executions.filter(e => e.moveId === '1331021'), '坠袭：catalog 有、默认循环无').toHaveLength(0)
+    expect(executions.filter(e => e.moveId === '1331022'), '翩旋：catalog 有、默认循环无').toHaveLength(0)
   })
-  it('额外异放事件：次数 = 强特次数 × 命中异常占比，倍率 = 0.5 × 落羽生花 440% = 220%', () => {
+  it('异常事件：不再产出「额外爆炸·异放」', () => {
     const events: any[] = []
     vivianMechanic.buildAnomalyEvents!({
       cfg: { panel: {}, battleTime: 180, invincibleTime: 0, 'setting:vivian.releaseCoverage': 0.5 } as any,
       state: { exSpecialCount: 4 } as any, events, totalTime: 180,
     } as never)
-    const ev = events.find(e => e.eventId === 'vivian_enhanced_explosion_release')
-    expect(ev).toBeTruthy()
-    expect(ev.count, '4 次强特 × 50% 命中异常').toBe(2)
-    expect(ev.element).toBe('ether')
-    expect(ev.damageMultiplier).toBe(220)
+    expect(events.find(e => e.eventId === 'vivian_enhanced_explosion_release')).toBeUndefined()
+  })
+  it('潜能觉醒数值：异放 +35%（3.4.4，v2 是 +50%）', async () => {
+    const { VIVIAN_POTENTIAL_RELEASE_BONUS } = await import('@/mechanics/agents/vivian')
+    expect(VIVIAN_POTENTIAL_RELEASE_BONUS).toBe(35)
   })
 })
 

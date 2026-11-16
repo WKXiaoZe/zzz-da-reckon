@@ -149,9 +149,9 @@ describe('反制支援登记表与倍率表一致性', () => {
     const body = moveOf('1601', SUNBRINGER_COUNTER_ASSIST.moveId)
     const follow = moveOf('1601', SUNBRINGER_COUNTER_ASSIST.followUpMoveId)
     expect(body!.actionTime).toBeCloseTo(3, 3)
-    expect(follow!.actionTime).toBeCloseTo(2, 3)
+    expect(follow!.actionTime).toBeCloseTo(1.13, 3) // 3.4.4：灯塔秽盾 200→113 ⇒ 2.0s→1.13s
     const fused = fusedGroupMetrics(skillsOf('1601'), SUNBRINGER_COUNTER_ASSIST.moveId)
-    expect(fused!.actionTime).toBeCloseTo(5, 4) // 3 + 2
+    expect(fused!.actionTime).toBeCloseTo(4.13, 4) // 3 + 1.13
     expect(fused!.decibelRecovery).toBeCloseTo(rowOf(body, 'decibel_recovery') + rowOf(follow, 'decibel_recovery'), 2)
     // 知更鸟：1661019 是「其他角色发动反制支援后」自动触发 ⇒ **不得**并入她那次动作
     expect(fusedGroupMetrics(skillsOf('1661'), ROBIN_COUNTER_ASSIST.moveId)).toBeNull()
@@ -177,10 +177,10 @@ describe('挽昼 / 知更鸟 接入后的整链（引擎真跑一次）', () => 
     const row = (sun?.executions ?? []).find(e => e.moveId === SUNBRINGER_COUNTER_ASSIST.moveId)
     expect(row, '挽昼应产出反制支援行').toBeTruthy()
     expect(row!.count).toBe(1)
-    // 融合：一次动作 = 本体 3.0s + 灯塔 2.0s；伤害 = 1757.6 + 939.1
+    // 融合：一次动作 = 本体 3.0s + 灯塔 1.13s（3.4.4）；伤害 = 1583.6 + 338.4
     const body = moveOf('1601', SUNBRINGER_COUNTER_ASSIST.moveId)
     const follow = moveOf('1601', SUNBRINGER_COUNTER_ASSIST.followUpMoveId)
-    expect(row!.actionTime).toBeCloseTo(5, 3)
+    expect(row!.actionTime).toBeCloseTo(4.13, 3)
     expect(row!.damageMultiplier).toBeCloseTo(rowOf(body, 'damage') + rowOf(follow, 'damage'), 1)
     // 灯塔送层：整组化解比「不化解」多 1 层残痕 ⇒ 毁伤次数真的涨（不是只多一行展示）
     const maimOf = () => (calc.resourceResult.value?.characters.find(c => c.agentId === '1601')?.executions ?? [])

@@ -57,7 +57,9 @@ const body = (rows: readonly CinemaClassifyRow[]) => formatClassifyTable(rows)
 describe('命座分类表：表 == 引擎（384 级全量）', () => {
   it('分类表与引擎逐行一致（不一致 ⇒ 用 CINEMA_CLASSIFY_UPDATE=1 重生成并归因）', async () => {
     const rows = await cinemaClassifyRows()
-    expect(rows, '分类行数不是 64 × 6 = 384（有角色被漏掉或重复）').toHaveLength(384)
+    // 行数按角色数动态推导（2026-11-16 加入 1651 后 64→65；硬编码会每年卡一次）
+    const agentCount = new Set(rows.map(r => r.agentId)).size
+    expect(rows, `分类行数不是 ${agentCount} × 6 = ${agentCount * 6}（有角色被漏掉或重复）`).toHaveLength(agentCount * 6)
     const rendered = body(rows)
     const expected = tableRowsOf(rendered)
 

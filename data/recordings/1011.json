@@ -5,12 +5,12 @@
     "agentId": "1011",
     "source": {
       "raw": "data/raw/nanoka_missing/full/1011.json",
-      "nouns": "data/raw/nanoka_missing/noun_3.3.12.json"
+      "nouns": "data/raw/nanoka_missing/noun_3.4.4.json"
     },
     "passiveLevel": 7,
     "hashes": {
       "raw": "aead99f957f1dd891c11543304d7db48b08f152d2494a329e7fab52b6f657b66",
-      "nouns": "35db6f0b30a275554585731fb8a7454a3ebeeded7706673726c572cfeb880a1e",
+      "nouns": "d2f9072414a6f886cdd99e4bb7d64f236d1b1c7b5335e8a5c8de10353c3bbf7d",
       "moves": "8197cea314a47df564c121813a1c654b0fdf9de5ee21df5ae99c8f2998af64b7"
     },
     "moves": [

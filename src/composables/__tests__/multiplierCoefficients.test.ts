@@ -200,7 +200,10 @@ describe('反制支援 / 支援突击的「等效能量」口径（2026-10-24 �
       { agentId: '1611', moveId: '1611028', t: 3.717, expect: 40 }, // 克拉蕾 本体
       { agentId: '1611', moveId: '1611030', t: 1.117, expect: 80 }, // 克拉蕾 琢形
       { agentId: '1601', moveId: '1601204', t: 3, expect: 40 },     // 挽昼 希望堡垒
-      { agentId: '1601', moveId: '1601205', t: 2, expect: 20 },     // 挽昼 灯塔（基线、零奖励）
+      // ⚠ 挽昼 1601205 灯塔**移出反解表**（3.4.4+20539349）：它的四列整列下调（伤害 899.7→338.4、
+      //   失衡 566.9→187、喧响 126.75→32.64、积蓄 367.22→113、秽盾 200→113 ⇒ t 2.0→1.13），
+      //   反解出的等效能量 ≈ **−35**（低于标准式的 const 项）⇒ 数据已不再按「支援突击基线 @20」缩放。
+      //   登记价 20 保留为族基线（只用于演算页标签），偏差由下面「灯塔数据缩放」用例单独留档。
       { agentId: '1661', moveId: '1661017', t: 3.784, expect: 40 }, // 知更鸟 角力
     ]
     for (const r of rows) {
@@ -224,20 +227,23 @@ describe('反制支援 / 支援突击的「等效能量」口径（2026-10-24 �
     }
   })
 
-  it('★挽昼 1601205 灯塔 = 普通支援突击基线（@20、零奖励），不是克拉蕾的 @80', () => {
+  it('★挽昼 1601205 灯塔：3.4.4 起数据整列下调，不再贴合「支援突击基线 @20」（偏差留档，非标准式错）', () => {
     const m = report.moves.find((x) => x.moveId === '1601205')!
     expect(m.moveType, '仍是反制专属追击（不进直伤锚点/纵向聚合）').toBe('counterAssistFollowUp')
+    // 登记价 = 族基线（演算页标签用）；数据本身已不按它缩放 ⇒ 反解负面，见上方反解表注释
     expect(m.equivalentEnergy).toBe(20)
     expect(m.rewardEnergy, '灯塔没有奖励等效能量').toBe(0)
-    // ⚠ 3.4.3（3.4.3+20278274）起挽昼的喧响整列 ×1.05（nanoka fever_recovery 与 gachabase
-    //   individual_decibel_gain_base 两源一致，逐行 1.0496~1.0501）⇒ 喧响比值不再贴合标准式的 100%，
-    //   而是 105%。失衡/积蓄不受影响（仍 100%），所以「@20 零奖励」的判定靠那两列 + 伤害列。
-    for (const rowId of ['daze', 'decibel_recovery', 'anomaly_buildup'] as const) {
-      const expected = rowId === 'decibel_recovery' ? 1.05 : 1
-      expectNear(m.cells.find((c) => c.rowId === rowId)!.ratio!, expected, 0.01, `灯塔 ${rowId} 比值（喧响 3.4.3 ×1.05）`)
+    // 3.4.4+20539349 实测比值（3.4.3 的喧响 ×1.05 也一并体现）：
+    //   damage 338.4 / 593.01 = 0.5706、daze 187 / 380.16 = 0.4919、
+    //   decibel 32.6425 / 84.7125 = 0.3853、anomaly 113 / 249.75 = 0.4525
+    // 这四列一起掉到 0.39~0.57 ⇒ 3.4.4 把灯塔改成轻量追击（t 2.0→1.13），
+    // 不是「标准表被改坏」：同版她的希望堡垒（1601204）三列仍 1.0002/1.0001/1.0506。
+    const expectedRatio: Record<string, number> = {
+      damage: 0.5706, daze: 0.4919, decibel_recovery: 0.3853, anomaly_buildup: 0.4525,
     }
-    // 伤害列 = 她的直伤系数（第四列独立同证：@20 时 939.1 / 860.97 = 1.0907）
-    expectNear(m.cells.find((c) => c.rowId === 'damage')!.ratio!, verticalOf('1601').directDamage!.value, 0.005, '灯塔伤害比值 = 挽昼直伤系数')
+    for (const [rowId, expected] of Object.entries(expectedRatio)) {
+      expectNear(m.cells.find((c) => c.rowId === rowId)!.ratio!, expected, 0.005, `灯塔 ${rowId} 比值（3.4.4 实测）`)
+    }
     // 反锁：克拉蕾的琢形仍按 @80 计价（逐招式登记不是把整族压平成 20）
     const claret = report.moves.find((x) => x.moveId === '1611030')!
     expect(claret.equivalentEnergy).toBe(80)
@@ -687,7 +693,10 @@ describe('倍率表系数演算：强化特殊技（逐段评估，不参与纵�
       //   用户 2026-11-01「暂时承认不对称，还是以真实数据为主」⇒ 失衡列逐行取实测比值（其余三列仍 1.0）。
       // ⚠ 3.4.3 又打破了 1601115（燃灯·晦尽（改））的失衡：761.9 → 715.7（−6.1%）⇒ 比值 1.0 → 0.9018。
       //   其余三行不变；同一句「以真实数据为主」的口径继续适用。
-      const dazeExpected = { '1601106': 1.0, '1601006': 0.9037, '1601016': 0.8959, '1601115': 0.9018 } as Record<string, number>
+      // ⚠ 3.4.4+20539349 再次改动整批数值：1601006 658.4→603.9、1601106 743.7→689.2、
+      //   1601016 665.1→645.4、1601115 715.7 不动；伤害整列下调（1601106 1189.4→1042.2 等）
+      //   ⇒ 四行失衡比值按实测重锚（「以真实数据为主」继续适用）。
+      const dazeExpected = { '1601106': 1.0, '1601006': 0.8948, '1601016': 0.8930, '1601115': 0.9020 } as Record<string, number>
       const variant = id === '1601016' || id === '1601115' ? 1.1 : 1
       const ratioOf = (rowId: string) => move!.cells.find((c) => c.rowId === rowId)?.ratio ?? NaN
       expectNear(ratioOf('daze') / variant, dazeExpected[id], 0.005, `${id} 失衡`)
@@ -695,8 +704,9 @@ describe('倍率表系数演算：强化特殊技（逐段评估，不参与纵�
       expectNear(ratioOf('decibel_recovery'), 1.05, 0.005, `${id} 喧响（3.4.3 ×1.05）`)
       expectNear(ratioOf('anomaly_buildup'), 1.0, 0.005, `${id} 积蓄`)
       expectNear(ratioOf('ether_purify'), 1.0, 0.005, `${id} 秽盾`)
-      // 直伤系数 = 该行 catalog 伤害 / 标准式（四行同源）⇒ v2 起 1.09 → 1.046
-      expectNear(ratioOf('damage') / variant, 1.046, 0.005, `${id} 伤害=她的直伤系数`)
+      // 直伤系数 = 该行 catalog 伤害 / 标准式（四行同源）⇒ v2 1.09 → 3.4.3 1.046 → **3.4.4 0.983**
+      //（3.4.4 伤害整列下调而标准式不变：1601106 1042.2/1059.85 = 0.9833；「改」两行除以 ×1.1 后同值）
+      expectNear(ratioOf('damage') / variant, 0.983, 0.005, `${id} 伤害=她的直伤系数`)
     }
   })
 

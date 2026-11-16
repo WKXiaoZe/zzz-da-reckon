@@ -24,7 +24,7 @@ import {
   VIVIAN_POTENTIAL_RELEASE_BONUS,
   vivianMechanic,
 } from '@/mechanics/agents/vivian'
-import { JUFUFU_POTENTIAL_STUN_BUILDUP, jufufuTigerRoarMechanic } from '@/mechanics/agents/specPanelBuffs'
+import { jufufuPotentialStunBuildup, jufufuTigerRoarMechanic } from '@/mechanics/agents/specPanelBuffs'
 
 /**
  * 原始证据：1391 的 v2 包已进正主 raw（无新增招式）；1331 的 v2 包含 catalog 未收录的新招
@@ -92,31 +92,35 @@ describe('潜能开关 · 归一口（档位 × 开关两维）', () => {
   })
 })
 
-describe('v2 原文出处（1391/1331 潜能 II~VI 同文）', () => {
-  it('1391 潜能觉醒·侠肝义胆：连携/终结 10%/30% + 虎威失衡 50% + 失衡易伤 25%', () => {
+describe('3.4.4 原文出处（1391 逐级递增 / 1331 重写）', () => {
+  it('1391 潜能觉醒·侠肝义胆：L2 连携/终结 3%/8% + 虎威失衡 16% → L6 10%/25% + 50%（且不再有失衡易伤 25%）', () => {
     const texts = potentialTexts('1391')
     expect([...texts.keys()].sort()).toEqual([2, 3, 4, 5, 6])
-    const distinct = new Set(texts.values())
-    expect(distinct.size, 'II~VI 应同文（v2 占位口径）').toBe(1)
-    const t = texts.get(2)!
-    expect(t).toContain('最终伤害提升10%/30%')
-    expect(t).toContain('失衡提升50%')
-    expect(t).toContain('失衡易伤倍率提升25%')
+    expect(new Set(texts.values()).size, '3.4.4 起逐级不同（v2 才是同文）').toBe(5)
+    const t2 = texts.get(2)!
+    expect(t2).toContain('最终伤害提升3%/8%')
+    expect(t2).toContain('失衡提升16%')
+    const t6 = texts.get(6)!
+    expect(t6).toContain('最终伤害提升10%/25%')
+    expect(t6).toContain('失衡提升50%')
+    expect(t6, 'v2 的「失衡易伤 +25%」在 3.4.4 已删除').not.toContain('失衡易伤倍率提升25%')
   })
 
-  it('1331 潜能觉醒·星月诗篇：落羽生花积蓄 50% + 异常掌控 30 + 异放 50%', () => {
+  it('1331 潜能觉醒·星月诗篇：积蓄 50% + 全队增伤 8%×3 + 掌控 10/层 + 异放 35% + 紊乱 25%', () => {
     const texts = potentialTexts('1331')
-    const distinct = new Set(texts.values())
-    expect(distinct.size).toBe(1)
+    expect(new Set(texts.values()).size, 'II~VI 同文').toBe(1)
     const t = texts.get(2)!
     expect(t).toContain('异常积蓄效率提升50%')
-    expect(t).toContain('异常掌控提升30点')
-    expect(t).toContain('伤害提升50%')
+    expect(t).toContain('全队造成的伤害提升8%')
+    expect(t).toContain('异常掌控提升10点')
+    expect(t).toContain('至多叠加3层')
+    expect(t).toContain('异放]伤害提升35%')
+    expect(t).toContain('紊乱]伤害提升25%')
   })
 })
 
 describe('1331 潜能：开关差分（面板通道量）', () => {
-  it('开 minus 关 = 异常掌控 +30 / 异放专用独立增伤 +50（积蓄 +50 走行级、不在面板）', async () => {
+  it('开 minus 关 = 异常掌控 +30（满层）/ 异放专用独立增伤 +35（3.4.4；积蓄 +50 走行级、不在面板）', async () => {
     const on = await arm([{ agentId: '1331' }, { agentId: '1211' }, ''])
     const off = await arm([{ agentId: '1331' }, { agentId: '1211' }, ''], 0)
     expect((on.panel0.anomalyMastery ?? 0) - (off.panel0.anomalyMastery ?? 0)).toBeCloseTo(VIVIAN_POTENTIAL_MASTERY, 6)
@@ -144,9 +148,11 @@ describe('1391 潜能：招式级失衡 +50%（exec 通道，招式限定）', (
     return (executions[0] as { stunBuildUpBonus?: number }).stunBuildUpBonus ?? 0
   }
 
-  it('虎威 1391005 与 山君鼎戏·「虎威」1391022 各 +50；其他招（旋转 1391010）不吃', () => {
-    expect(stunOf('1391005', 6)).toBe(JUFUFU_POTENTIAL_STUN_BUILDUP)
-    expect(stunOf('1391022', 6)).toBe(JUFUFU_POTENTIAL_STUN_BUILDUP)
+  it('虎威 1391005 与 山君鼎戏·「虎威」1391022：L6 +50 / L2 +16；其他招（旋转 1391010）不吃', () => {
+    expect(stunOf('1391005', 6)).toBe(jufufuPotentialStunBuildup(6))
+    expect(stunOf('1391022', 6)).toBe(jufufuPotentialStunBuildup(6))
+    expect(stunOf('1391005', 6)).toBe(50)
+    expect(stunOf('1391005', 2)).toBe(16)
     expect(stunOf('1391010', 6)).toBe(0)
   })
 
@@ -162,17 +168,16 @@ describe('1391 潜能：招式级失衡 +50%（exec 通道，招式限定）', (
     expect(on.damage, '关潜能 ⇒ 1391 总伤下降').toBeGreaterThan(off.damage)
   })
 
-  it('spec teamBuffs 的两条潜能 buff：连携 +10 / 终结 +30 / 失衡易伤 +25，均经 potentialLevel formula 通道', () => {
+  it('spec teamBuffs 的潜能 buff：连携 3+1.75×(L−2) / 终结 8+4.25×(L−2)，均经 potentialLevel formula 通道', () => {
     const buffs = (getAgentSpec('1391')?.teamBuffs ?? []) as Array<{ id: string; effects?: Array<Record<string, any>> }>
     const byAggId = new Map<string, Record<string, any>>()
     for (const b of buffs) for (const e of (b.effects ?? [])) byAggId.set(String(e.id), e)
     expect(byAggId.get('jufufu-potential-chain-dmg')?.stat, '最终伤害是独立乘区，不是 skillDmgBonus').toBe('finalDmgBonus')
-    expect(byAggId.get('jufufu-potential-chain-dmg')?.formula?.expression).toBe('min(1, max(0, x - 1)) * 10')
+    expect(byAggId.get('jufufu-potential-chain-dmg')?.formula?.expression).toBe('min(1, max(0, x - 1)) * (3 + 1.75 * (min(6, max(2, x)) - 2))')
     expect(byAggId.get('jufufu-potential-chain-dmg')?.targetSkillType).toBe('chain')
     expect(byAggId.get('jufufu-potential-ult-dmg')?.stat).toBe('finalDmgBonus')
-    expect(byAggId.get('jufufu-potential-ult-dmg')?.formula?.expression).toBe('min(1, max(0, x - 1)) * 30')
+    expect(byAggId.get('jufufu-potential-ult-dmg')?.formula?.expression).toBe('min(1, max(0, x - 1)) * (8 + 4.25 * (min(6, max(2, x)) - 2))')
     expect(byAggId.get('jufufu-potential-ult-dmg')?.targetSkillType).toBe('ultimate')
-    expect(byAggId.get('jufufu-potential-stun-vuln')?.stat).toBe('stunDmgMultiplierBonus')
-    expect(byAggId.get('jufufu-potential-stun-vuln')?.formula?.expression).toBe('min(1, max(0, x - 1)) * 25')
+    expect(byAggId.get('jufufu-potential-stun-vuln'), '3.4.4 删掉了失衡易伤 +25% 那条').toBeUndefined()
   })
 })

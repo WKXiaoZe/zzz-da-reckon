@@ -14,7 +14,7 @@ import { describe, expect, it } from 'vitest'
 import { setupHarness } from '@/test/harness'
 import { useResourceCalc } from '@/composables/useResourceCalc'
 import { collectTeamMaimMultiplier } from '@/mechanics/gashMaim'
-import { computeEmberScar, EMBER_SCAR_MAIM_RATE } from '@/mechanics/agents/sunbringer'
+import { computeEmberScar, EMBER_SCAR_MAIM_RATE, EMBER_SCAR_C2_BONUS } from '@/mechanics/agents/sunbringer'
 
 const maimRow = (count: number, mult: number) => ({
   moveName: '毁伤（每消耗 1 层残痕触发 1 次）',
@@ -66,27 +66,41 @@ describe('1601 烬痕：全队[毁伤] 35% 那条来源（跨槽，2026-11-10）
     expect(withMate - own).toBeCloseTo(1000 * EMBER_SCAR_MAIM_RATE, 6)
     // 负控：0 = 缺省 = 接线前
     expect(computeEmberScar({ ...base, teammateMaimMultiplier: 0 })).toBeCloseTo(own, 9)
-    // 影画2 整体 ×1.2 对这条也生效（三条来源一视同仁）
+    // 影画2 整体 ×(1+30%) 对这条也生效（三条来源一视同仁）
     const c2own = computeEmberScar({ ...base, cinemaLevel: 2 })
     const c2mate = computeEmberScar({ ...base, cinemaLevel: 2, teammateMaimMultiplier: 1000 })
-    expect(c2mate - c2own).toBeCloseTo(1000 * EMBER_SCAR_MAIM_RATE * 1.2, 6)
+    expect(c2mate - c2own).toBeCloseTo(1000 * EMBER_SCAR_MAIM_RATE * (1 + EMBER_SCAR_C2_BONUS), 6)
   })
 
-  it('③ 真管线：队里有第二个锋御 ⇒ 烬痕读数比单锋御队大（跨轮通道真的通了）', async () => {
+  /**
+   * ③ 真管线：跨轮通道真的通了。
+   *
+   * ⚠ 判据从「双锋御队烬痕总量 > 单锋御队」改成「**通道输入**在双锋御队非零、单锋御队为零」：
+   * 3.4.4+20539349 把挽昼整套倍率下调 ~8%（聚锋 −35%、灯塔 −62%）后，双锋御队里她分到的前台秒数
+   * 也跟着少 ⇒ 总量排序不再稳定（实测 3.4.4 首轮：solo 8251 > 双锋御 8061）。总量受时间预算主导，
+   * 是**队伍配比**的读数，不是通道通断的读数；通道的数值语义由 ② 的纯函数判据钉住。
+   */
+  it('③ 真管线：双锋御队给挽昼喂到队友[毁伤]倍率、单锋御队为零', async () => {
     const emberOf = async (team: { agentId: string }[]) => {
       const { config } = await setupHarness(team)
       config.setActionCount(0, 'parryCount', 6)
       const calc = useResourceCalc()
-      const slot0 = calc.resourceResult.value!.characters.find(c => c.slot === 0)!
+      const chars = calc.resourceResult.value!.characters
+      const slot0 = chars.find(c => c.slot === 0)!
       // ⚠ 判据不能用行名里的「烬痕消除 +N%」：patch 打完 override 之后，enrich 还会按倍率表
       // 回填 moveName（override 只保倍率）。所以读**倍率本身**：二段行的 damageMultiplier 比表值大出的
       // 那部分就是摊进来的烬痕。
       const row = (slot0.executions ?? []).find(e => String(e.moveId) === '1601011')
-      return Number(row?.damageMultiplier ?? 0) - 2827
+      return {
+        ember: Number(row?.damageMultiplier ?? 0) - 2897.1,
+        teammate: collectTeamMaimMultiplier(chars, 0),
+      }
     }
     const solo = await emberOf([{ agentId: '1601' }])
     const withClaret = await emberOf([{ agentId: '1601' }, { agentId: '1611' }, { agentId: '1661' }])
-    expect(solo, '单锋御：烬痕只有自己的来源').toBeGreaterThan(0)
-    expect(withClaret, '双锋御：队友毁伤也进烬痕').toBeGreaterThan(solo)
+    expect(solo.ember, '单锋御：烬痕只有自己的来源').toBeGreaterThan(0)
+    expect(withClaret.ember, '双锋御：烬痕仍为正').toBeGreaterThan(0)
+    expect(solo.teammate, '单锋御：跨槽通道为 0').toBe(0)
+    expect(withClaret.teammate, '双锋御：队友毁伤倍率真的喂进来了').toBeGreaterThan(0)
   }, 180000)
 })
