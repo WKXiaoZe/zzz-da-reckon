@@ -6,7 +6,8 @@
  * 而本仓已经有过两次「重生成基线悄悄吸收别人漂移」的事故。本文件是重构的**唯一验收面**：
  * 每次改时间系统就跑它，差异必须逐条解释（哪队、哪个量、为什么），解释不了的 delta 不许进。
  *
- * 覆盖：105 预设（`teamPresets` 展开难度变体后；2026-09-11 删 8 条与 auto- 重复的手编预设 127→119，
+ * 覆盖：111 预设（`teamPresets` 展开难度变体后；2026-09-11 删 8 条与 auto- 重复的手编预设 127→119，
+ *       2026-11-16 补 挽昼/知更鸟 v2、v3 两档各 3 条（beta 快照对比），105→111；含 beta 成员的预设必须开 beta 开关测
  *       2026-09-13 成员集合去重（同 3 人换槽位 = 同队）再删 14 条 auto- 重复 → 105）
  *       + 60 角色 × 命座 0/6
  * （`catalog.json` 全角色，走 harness 默认配装）。两者都是全管线真实计算。
@@ -23,7 +24,7 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setupHarness } from '@/test/harness'
 import { useResourceCalc } from '@/composables/useResourceCalc'
 import { buildTeamTimeSummary } from '@/composables/teamTimeSummary'
@@ -34,6 +35,19 @@ const UPDATE = process.env.TIME_GOLDEN_UPDATE === '1'
 const FILTER = process.env.TIME_GOLDEN_FILTER ?? ''
 
 const catalogData = JSON.parse(readFileSync(new URL('../../../public/static/catalog.json', import.meta.url), 'utf8'))
+/** beta 旁挂（v1/v2/v3 快照）：beta 预设必须开着开关测，否则成员落空槽 ⇒ 测出的是假队伍（2026-11-16）。 */
+const betaFile = JSON.parse(readFileSync(new URL('../../../public/static/beta-agents.json', import.meta.url), 'utf8'))
+const isBetaId = (id: unknown) => /v[0-9]+$/.test(String(id))
+function stubBetaLocalStorage(enabled: boolean): void {
+  const store = new Map<string, string>()
+  if (enabled) store.set('zzz-beta-agents', '1')
+  vi.stubGlobal('localStorage', {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, v),
+    removeItem: (k: string) => void store.delete(k),
+  })
+}
+afterEach(() => { vi.unstubAllGlobals() })
 const agentIds: string[] = (catalogData.agents ?? []).map((a: { id: number | string }) => String(a.id))
 // ⚠ **2026-09-18 round 22：`[0, 6]` → `[0, 3, 6]`**（补真实盲区；R22 熵分诊发现，派活方复现+验收）。
 // ⚠ **2026-09-18 round 23：`[0, 3, 6]` → `[0, 3, 4, 6]`**（补 c4；R23 复现 + 反向验证）。
@@ -240,7 +254,11 @@ describe('时间系统 golden 快照（重构等价性验收面）', () => {
     const presets = teamPresets.filter(p => Array.isArray(p.team) && p.team.length === 3)
     for (const p of presets) {
       if (FILTER && !p.id.includes(FILTER)) continue
-      const { catalog, config } = await setupHarness(['', '', ''])
+      const hasBeta = p.team.some(isBetaId)
+      // ⚠ 每条预设都重装一份 localStorage：它是模块级全局，装一次会泄漏到后面所有预设
+      //   （2026-11-16 实测：beta 预设之后的正主预设全部吃到 beta 开关 ⇒ 伤害 −18~23% 的假回归）。
+      stubBetaLocalStorage(hasBeta)
+      const { catalog, config } = await setupHarness(['', '', ''], hasBeta ? { betaAgents: betaFile } : undefined)
       await catalog.loadBuildRecommendations()
       const calc = useResourceCalc()
       for (let i = 0; i < 3; i++) config.setAgent(i, p.team[i])

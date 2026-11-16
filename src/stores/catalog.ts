@@ -208,6 +208,9 @@ export const useCatalogStore = defineStore('catalog', () => {
   const displayWEngines = computed(() =>
     mergedWEngines.value
   )
+  /** 合并后的技能表（含 beta 旁挂；倍率演算/时间图表这类「按目录全量推演」的页面用它，
+   *  而不是原始 catalog.agentSkills —— 2026-11-16 修：倍率系数页读原始 catalog ⇒ beta 快照角色不可见）。 */
+  const displayAgentSkills = computed<AgentSkills[]>(() => mergedAgentSkills.value)
   const displayDriveDiscSets = computed(() =>
     catalog.value?.driveDiscSets ?? []
   )
@@ -479,6 +482,7 @@ export const useCatalogStore = defineStore('catalog', () => {
     agentSkillsByAgentMap,
     displayAgents,
     displayWEngines,
+    displayAgentSkills,
     displayDriveDiscSets,
     statRules,
     bosses,

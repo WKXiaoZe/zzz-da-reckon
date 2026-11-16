@@ -132,7 +132,8 @@ import {
 const catalogStore = useCatalogStore()
 
 const report = computed(() =>
-  deriveCoefficientReport(catalogStore.catalog?.agents ?? [], catalogStore.catalog?.agentSkills ?? []),
+  // 用合并视图（含 beta 旁挂）：beta 开关打开时 v1/v2/v3 快照角色作为独立角色进演算表（2026-11-16）
+  deriveCoefficientReport(catalogStore.displayAgents, catalogStore.displayAgentSkills),
 )
 
 const ROW_LABELS: Record<StandardRowId, string> = {

@@ -637,7 +637,8 @@ function onSvgMove(e: MouseEvent) {
 // ============ 限定S首次UP × 版本直伤系数（倍率演算引擎静态推导，见 composables/multiplierCoefficients.ts） ============
 
 const ddPoints = computed(() =>
-  buildDirectDamageTimeline(catalogStore.catalog?.agents ?? [], catalogStore.catalog?.agentSkills ?? []),
+  // 同倍率系数页：合并视图（含 beta 旁挂），beta 开关打开时快照角色也进散点
+  buildDirectDamageTimeline(catalogStore.displayAgents, catalogStore.displayAgentSkills),
 )
 
 // 几何/标度/分档/筛选全部随组件走（components/charts/DirectDamageChart.vue）。

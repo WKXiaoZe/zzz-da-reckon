@@ -670,6 +670,9 @@ c0 1493272→1543102（+3.34%）、c3 2190653→2303648（+5.16%）、c4 2658186
 - **模块**：`src/mechanics/agents/specPanelBuffs.ts#jufufuTigerRoarMechanic`；数值单一事实源 = 模块常量 + spec `src/specs/agents/1391.json` notes。
 
 
+### 测试服快照（beta-agents）与预设队的对应关系
+> **2026-11-16 用户报障「冻结 v3 了，为何打开 beta，倍率系数页不显示老版本角色 / 我的预设配队还是 v2」**：① **倍率系数页 / 限定S散点读的是原始 catalog**（`catalogStore.catalog`），而 beta 是**旁挂合并**（`mergedAgents` / `mergedAgentSkills`）⇒ 页面改用合并视图（`displayAgents` / `displayAgentSkills`，2026-11-16 起），开关打开时 v1/v2/v3 快照作为独立角色进演算表（判据 `catalogBetaVisibility.test.ts`）。② **预设名按「正主 = 测试服最新」标版本**：正主现在是 3.4.4 ⇒ `sunbringer-{koleda,norma,roxy}-robin` 改名「挽昼**v4**+…」；另补 v2/v3 两档各 3 条（成员 `1601v2/1661v2`、`1601v3/1661v3`），与既有 v1 三条凑成 **v1/v2/v3/v4 四档同屏对比**。③ `timeGolden` 里含 beta 成员的预设**必须开 beta 开关测**（否则成员落空槽、测出来是残队）；同时每条预设重装一份 localStorage —— 装一次会泄漏到后续所有预设（实测把正主队打出 −18~23% 假回归）。
+
 ### 卡芙卡（kafka / 1651）—— 异常/电·即兴宣奏与紊乱体系
 > **当前实现状态 [部分实现 2026-11-16 首录]**（实现位置：`src/mechanics/agents/kafka.ts` + spec `1651.json`；测试 `src/mechanics/__tests__/kafka.test.ts` 6 例）。**首次出现的包是 3.4.2**（3.4.1 无此角色文件），本仓库此前从未录入 ⇒ 本轮是新角色录入；3.4.4+20539349 又改写了核心被动与影画 1/2/4/6（详见 spec notes）。
 - **已建模**：① 核心被动异常精通 +42~84（取满级 84）→ `panel.anomalyProficiency`；② 初始回能 >1.2 每 0.12 → 异常掌控 +10（上限 140，读局外 `energyRegen`）；③ 即兴宣奏：强化特殊技每发 +15（上限 120），每 90 点换一发**失序回响**（1651005，2147%）执行行；④ 影画1 全队紊乱 +25（spec teamBuff `kafka_c1_disorder`）；⑤ 影画2 狩猎序曲 异常精通 +40 / 自身伤害 +25%（满覆盖近似）；⑥ 影画6 失序回响后攻击 +200（满覆盖近似）。
