@@ -103,6 +103,8 @@ export const STAT_META: StatMeta[] = [
   { value: 'enemyResIgnoreDirect', label: '自身直伤无视抗性（全元素）', zone: '抗性/易伤区', mode: 'pct', description: '自身「造成伤害无视抗性」：**只进直伤抗性区**，异常伤害（乱流/灼烧/强击/紊乱/异放）读不到' },
   { value: 'enemyResIgnoreAnomaly', label: '自身异常伤害无视抗性（全元素）', zone: '抗性/易伤区', mode: 'pct', description: '自身「造成异常伤害时无视抗性」：**只进异常结算抗性区**（标准异常/紊乱/乱流/异放/耀变），直伤读不到' },
   { value: 'disorderDamageBonus', label: '紊乱增伤', zone: '异常伤害区', mode: 'pct', description: '只作用于紊乱，不作用于普通异常伤害；与 anomalyDmgBonus 分区' },
+  { value: 'disorderCritDmg', label: '紊乱暴击', zone: '异常伤害区', mode: 'pct', description: '只作用于紊乱结算区：×(1+值/100)（卡芙卡 1651 核心被动：全队紊乱可暴击，基础暴击率 100%）' },
+  { value: 'disorderStunVuln', label: '紊乱失衡易伤', zone: '异常伤害区', mode: 'pct', description: '只作用于紊乱：未失衡 ×(1+值%)；失衡取 max(当前失衡倍率, 1+值%)' },
   { value: 'disorderBaseMultiplierBonus', label: '紊乱基础倍率提升', zone: '异常伤害区', mode: 'pct', description: '加到紊乱基础倍率区，例如把基础倍率450提高到700' },
   { value: 'anomalyDurationBonusSeconds', label: '异常持续时间增加', zone: '异常伤害区', mode: 'flat', description: '只影响DoT覆盖时间和紊乱/乱流剩余时间，不影响异常积蓄' },
   { value: 'enemyDamageTakenBonus', label: '敌方受到伤害提升', zone: '抗性/易伤区', mode: 'pct', description: '易伤区：1 + 敌方受到伤害提升' },

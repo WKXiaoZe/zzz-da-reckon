@@ -56,6 +56,8 @@ export interface ExtraExPlanRow {
 }
 
 export interface CharacterOperationConfig {
+  /** 卡芙卡（1651）[掣电]触发次数（局内手动填；每敌 10s 一次上限） */
+  thunderTriggerCount?: number
   /** 槽位 */
   slot: number
   /** 角色 ID */

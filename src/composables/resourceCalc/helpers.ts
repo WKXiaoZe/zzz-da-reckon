@@ -56,7 +56,7 @@ export type DamagePoolRow = {
   slot: number
   agentId: string
   agentName: string
-  type: '直伤' | '异放' | '乱流' | '耀变' | '特殊虚耀' | '灼烧' | '感电' | '侵蚀' | '风化' | '强击' | '极性紊乱' | '极性强击' | '碎冰' | '简6命附伤' | '紊乱' | '爱丽丝6命附伤' | '畏缩 DOT'
+  type: '直伤' | '异放' | '乱流' | '耀变' | '特殊虚耀' | '灼烧' | '感电' | '侵蚀' | '风化' | '强击' | '极性紊乱' | '极性强击' | '碎冰' | '简6命附伤' | '紊乱' | '爱丽丝6命附伤' | '畏缩 DOT' | '掣电'
   name: string
   element: string
   source: string
@@ -576,6 +576,7 @@ export function buildCharConfig(
     blockCount: char.blockCount,
     dualCounterCount: char.dualCounterCount ?? 0,
     tauntCancelCount: char.tauntCancelCount ?? 0,
+    thunderTriggerCount: char.thunderTriggerCount ?? 0,
     autoEvadeCount: char.autoEvadeCount ?? 0,
     // 仪玄 5 项 / 普罗米娅 1 项交互栏次数：CC-35b（2026-09-27）改由各自模块 buildCharConfig 从 `char` 读入
     dodgeCounterMoveId: dodgeCounter?.moveId ?? '',

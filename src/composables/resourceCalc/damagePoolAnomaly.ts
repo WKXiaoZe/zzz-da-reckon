@@ -74,7 +74,7 @@ export interface AnomalyRowsEnv {
 export function emitAnomalyRows(env: AnomalyRowsEnv): void {
   const {
     configStore, catalogStore,
-    adjustedResourceResult, damagePanels, stunCoverage, axisAllocation: allocMap,
+    adjustedResourceResult, damagePanels, stunCoverage, stunPoolResult, axisAllocation: allocMap,
     anomalyPoolResult,
     entrySnapshotPanels, globalAnomalyMultiplier,
   } = env.ctx
@@ -290,6 +290,7 @@ export function emitAnomalyRows(env: AnomalyRowsEnv): void {
         cinemaLevel: configStore.team[slot]?.cinemaLevel ?? 0,
         isAxis,
         stunCoverage,
+        stunCount: stunPoolResult?.stunCount ?? 0,
         inWindowFraction,
         ultimateInAxisFraction,
         axisInUnits: (key) => allocMap[key]?.inAxisUnits ?? 0,

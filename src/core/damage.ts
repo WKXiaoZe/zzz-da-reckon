@@ -6,7 +6,7 @@ import type {
   Agent, PanelValues, DamageBreakdownItem,
   SkillMove, SkillCategory, DamageElement, SkillDamageTarget,
 } from '@/types/catalog'
-import { calcPanelStunMultiplier, getAnomalyCritStats, type AnomalyCritStats } from './anomalyPool/helpers'
+import { applyDisorderStunVuln, calcPanelStunMultiplier, getAnomalyCritStats, type AnomalyCritStats } from './anomalyPool/helpers'
 import { defenseMultiplierDetail, resistanceMultiplierDetail } from './damageMultipliers'
 import { enemyResReductionOf, selfResIgnoreOf } from './resistanceChannels'
 import { enemyDefReductionOf, selfDefIgnoreOf } from './defenseChannels'
@@ -543,7 +543,14 @@ export function calcAnomalyDamage(
   }
 
   // 7. 失衡易伤区
-  const stunMult = calcPanelStunMultiplier(settle, stunMultiplier, stunned)
+  const baseStunMult = calcPanelStunMultiplier(settle, stunMultiplier, stunned)
+  /**
+   * 紊乱专属失衡易伤（卡芙卡 1651 核心被动，2026-11-16）：
+   * 「全队角色造成[紊乱]伤害时，若目标未处于失衡状态，此次[紊乱]伤害额外计算 X% 的特殊失衡易伤倍率加成；
+   *   若目标已处于失衡状态且此时失衡易伤倍率不高于 X%，此次[紊乱]伤害的失衡易伤倍率视为 X%。」
+   * ⇒ 未失衡 ×(1+X%)；失衡取 max(当前失衡倍率, 1+X%)。
+   */
+  const stunMult = applyDisorderStunVuln(baseStunMult, stunned, isDisorder ? settle.disorderStunVuln : 0)
   const afterStun = afterDmgTaken * stunMult
   // CC-221：乘数 ≠ 1 也要出行（未失衡时 Always 通道仍生效），否则分解累积值在此处无说明地跳变
   if (stunned || stunMult !== 1) {
@@ -565,10 +572,22 @@ export function calcAnomalyDamage(
   // 9. 异常/紊乱增伤区：紊乱使用紊乱增伤替代普通异常增伤
   const anomalyDmgBonus = isDisorder ? settle.disorderDamageBonus : (settle.anomalyDmgBonus + (element === 'wind' ? settle.windAnomalyDmgBonus : 0))
   const anomalyDmgMult = 1 + anomalyDmgBonus / 100
-  const afterAnomalyDmg = afterLevel * anomalyDmgMult
+  /**
+   * 紊乱暴击（卡芙卡 1651 核心被动，2026-11-16）：「队伍中所有角色造成的[紊乱]伤害可以触发暴击，
+   * 基础暴击率为 100%，暴击伤害为 18%~35%」⇒ 期望值 = ×(1 + 紊乱暴伤/100)，仅紊乱结算区。
+   */
+  const disorderCritDmg = isDisorder ? Math.max(0, settle.disorderCritDmg) : 0
+  const disorderCritMult = 1 + disorderCritDmg / 100
+  const afterAnomalyDmg = afterLevel * anomalyDmgMult * disorderCritMult
   if (anomalyDmgBonus !== 0) {
     breakdown.push({
       label: isDisorder ? '紊乱增伤' : '异常增伤', formula: `1 + ${fmt(anomalyDmgBonus)}%`,
+      value: afterAnomalyDmg, displayValue: fmt(afterAnomalyDmg),
+    })
+  }
+  if (disorderCritDmg > 0) {
+    breakdown.push({
+      label: '紊乱暴击', formula: `1 + ${fmt(disorderCritDmg)}%`,
       value: afterAnomalyDmg, displayValue: fmt(afterAnomalyDmg),
     })
   }

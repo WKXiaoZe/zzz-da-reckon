@@ -622,6 +622,16 @@ export type StunVulnPanelFields = Pick<PanelValues, 'stunDmgMultiplierBonus' | '
  * 引擎侧（core / mechanics）按面板算失衡易伤一律走这里；CC-489 前 core/damage.ts ×2、本文件紊乱/乱流结算 ×2、
  * remielle 耀变 ×1 各自展开三参（5 份）——新增一条面板通道时 5 处都得改。
  */
+/**
+ * 紊乱专属失衡易伤（卡芙卡 1651 核心被动，2026-11-16）：未失衡 ×(1+值%)；失衡取 max(当前倍率, 1+值%)。
+ * 单一来源：直伤/异常结算（core/damage.ts）与紊乱池结算（calcEnemySideMultiplier）都调本函数。
+ */
+export function applyDisorderStunVuln(baseStunMult: number, stunned: boolean | number, vuln: number): number {
+  const v = Math.max(0, vuln)
+  if (v <= 0) return baseStunMult
+  return stunned ? Math.max(baseStunMult, 1 + v / 100) : baseStunMult * (1 + v / 100)
+}
+
 export function calcPanelStunMultiplier(p: StunVulnPanelFields, baseStunMultiplier: number, stunned: boolean | number): number {
   return calcStunMultiplier(
     baseStunMultiplier,
@@ -643,10 +653,12 @@ export function calcEnemySideMultiplier(
   totalResReduction: number,
   stunned: boolean | number,
   stunMultiplier: number,
+  /** 紊乱专属失衡易伤（0 = 不启用）：未失衡 ×(1+值%)；失衡取 max(当前倍率, 1+值%)。卡芙卡 1651 核心被动 */
+  disorderStunVuln = 0,
 ): number {
   const resMult = calcResistanceMultiplier(baseResistance, totalResReduction)
   const dmgTakenMult = 1 + p.enemyDamageTakenBonus / 100
-  const stunMult = calcPanelStunMultiplier(p, stunMultiplier, stunned)
+  const stunMult = applyDisorderStunVuln(calcPanelStunMultiplier(p, stunMultiplier, stunned), stunned, disorderStunVuln)
   return resMult * dmgTakenMult * stunMult
 }
 
@@ -790,11 +802,12 @@ function calcDisorderSettlement(
   const baseRes = enemyResistanceOf(enemyResistances, element)
   const totalResReduction = enemyResReduction + enemyResReductionOf(p, element)
     + selfResIgnoreOf(p, 'anomaly', element)
-  const enemyMult = calcEnemySideMultiplier(p, baseRes, totalResReduction, stunned, stunMultiplier)
+  const enemyMult = calcEnemySideMultiplier(p, baseRes, totalResReduction, stunned, stunMultiplier, p.disorderStunVuln)
 
-  // 紊乱只吃紊乱增伤区，不继承普通异常增伤和异常暴击
+  // 紊乱只吃紊乱增伤区 + 紊乱暴击专属区（不继承普通异常增伤和异常暴击）
   const disorderDmgMult = 1 + p.disorderDamageBonus / 100
-  return enemyMult * disorderDmgMult
+  const disorderCritMult = 1 + Math.max(0, p.disorderCritDmg) / 100
+  return enemyMult * disorderDmgMult * disorderCritMult
 }
 
 /**

@@ -220,6 +220,10 @@ export interface PanelValues {
   enemyCritDmgTakenBonus: number   // 敌方受到暴击伤害提升，百分比（霜寒状态提供）；**直伤族专属**——只进 calcCritMultiplier / calcSharpCritMultiplier，不进异常暴击区（用户裁决 2026-10-29）
   enemyStunTakenBonus: number      // 敌方受到失衡值提升，百分比
   disorderDamageBonus: number       // 紊乱增伤，百分比（仅紊乱结算区）
+  /** 紊乱暴击伤害（百分比，仅紊乱结算区；卡芙卡 1651 核心被动：全队紊乱可暴击，基础暴击率 100%、暴伤 18~35%） */
+  disorderCritDmg: number
+  /** 紊乱专属失衡易伤加成（百分比，仅紊乱结算区：未失衡时 ×(1+值)；失衡时取 max(失衡倍率, 1+值)） */
+  disorderStunVuln: number
   disorderBaseMultiplierBonus: number // 紊乱基础倍率提升（加到紊乱基础倍率）
   anomalyDurationBonusSeconds: number // 异常持续时间增加（只影响DoT/紊乱剩余时间）
   /** 按元素异常持续时间增加（简+物理5s、柏妮思+火3s、爱芮+以太3s、丽娜+电3s） */

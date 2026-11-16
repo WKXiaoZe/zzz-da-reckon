@@ -60,7 +60,9 @@ export interface CharacterConfig {
   perfectBlockCount?: number // 强特完美格挡次数（per-character，佩洛伊斯日珥回复来源，主页交互栏填写）
   assaultOrderCount?: number // 特殊技：强袭训令次数（per-character，佩洛伊斯，主页交互栏填写）
   dualCounterCount?: number  // 双反次数（per-character，般岳专属：完美闪避+金身弹刀组合，+10嗔火/次；缺省 0）
-  tauntCancelCount?: number  // 嘲讽取消次数（per-character，般岳专属：失衡外强特连段末尾后摇的嘲讽取消，每次取消一次后摇；缺省 0）
+  tauntCancelCount?: number
+  /** 卡芙卡（1651）[掣电]触发次数：敌人处于属性异常时发动攻击的次数（局内手动填，默认空=0；每敌 10s 一次上限） */
+  thunderTriggerCount?: number  // 嘲讽取消次数（per-character，般岳专属：失衡外强特连段末尾后摇的嘲讽取消，每次取消一次后摇；缺省 0）
   claretBurialInterruptCount?: number  // 克拉蕾·葬血强袭打断次数
   autoEvadeCount?: number  // 自动闪避触发次数（a4 起手瞬间 / 前三段受击 ⇒ 打断该轮 a4 自动发动烈旋；默认 0）（per-character：在 2.317s 三连横斩打到一半时打断——时间与伤害/失衡/喧响减半，但 3 次毁伤照常全触发；每次省 1.1585s 还给平A）
   yixuanInk2Count?: number  // 仪玄·2连墨痕化形次数（#1+#3，40闪能/次；主页交互栏填写）
@@ -193,6 +195,7 @@ function defaultCharacter(slot: number, agentId: string, element: string): Chara
     assaultOrderCount: 0,
     dualCounterCount: 0,
     tauntCancelCount: 0,
+    thunderTriggerCount: 0,
     claretBurialInterruptCount: 0,
     yixuanInk2Count: 0,
     promiaNiyingCount: 0,
@@ -233,6 +236,8 @@ export const ACTION_COUNT_BOUNDS = {
   yixuanExtremeAssistCount: { min: -1, max: 99 },
   promiaNiyingCount: { min: 0, max: 99 },
   tauntCancelCount: { min: 0, max: 99 },
+  /** 掣电触发次数：180s 内每敌最多 ~18 次（10s CD），上限 99 留余量 */
+  thunderTriggerCount: { min: 0, max: 99 },
   claretBurialInterruptCount: { min: 0, max: 99 },
   autoEvadeCount: { min: 0, max: 99 },
 } as const satisfies Record<string, { min: number; max: number }>

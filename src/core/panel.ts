@@ -145,6 +145,8 @@ export function emptyPanel(): PanelValues {
     additionalAbilityActive: 0,
     stunDurationBonusSeconds: 0,
     disorderDamageBonus: 0,
+    disorderCritDmg: 0,
+    disorderStunVuln: 0,
     disorderBaseMultiplierBonus: 0,
     anomalyDurationBonusSeconds: 0,
     // -1 = **未盖章**（见 `panelAt`）：真实槽位号由 `computePanel(slot, …)` 的调用方盖上。

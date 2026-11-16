@@ -23,6 +23,9 @@ const LEGACY: Record<string, Array<{ field: string; label: string; hint?: string
     // ⚠ 2026-10-19 追加末句：难度曲线把它当纯收益杠杆自动拉满（用户口径「提升难度的时候才能自动拉满」）
     { field: 'tauntCancelCount', label: '嘲讽取消', title: '失衡外强特连段末尾后摇的嘲讽取消次数：每连段末尾强特后摇 = 自身时长（期间不能平A，占用战场时间），一次嘲讽取消一次后摇；失衡内连段默认被连携/大招/瞬拳取消，不计。上限 = 失衡外连段数（最多把后摇减到 0s）。难度曲线里它是纯收益杠杆、会自动拉满——这里填的是你自己的实战值' },
   ],
+  '1651': [
+    { field: 'thunderTriggerCount', label: '掣电触发次数', hint: '默认空，待实测', mode: 'autoIfNonPositive', title: '[掣电] 触发次数：处于属性异常状态下的敌人发动攻击的次数（每名敌人 10s 内最多 1 次）。这是敌人行为，无法由时间/资源推算 ⇒ 由你在局内手动填，默认空 = 0（不产行）；伤害按紊乱结算区算（460% 异常精通 + 3% 紊乱均伤，吃紊乱增伤/暴击/失衡易伤）。' },
+  ],
   '1541': [
     { field: 'promiaNiyingCount', label: '处刑式·匿影', title: '强特变体：耗强特能量（用户自控预算）；每次触发+10寒蚀值，之后可接特殊技「处刑式·重霜」' },
   ],
@@ -65,6 +68,7 @@ const LEGACY_MINMAX: Record<string, [number, number]> = {
   claretBurialInterruptCount: [0, 99],
   yixuanInk2Count: [0, 99], yixuanInk3Count: [0, 99], yixuanPerfectBlockCount: [0, 99], yixuanExtremeAssistCount: [-1, 99],
   autoEvadeCount: [0, 99],
+  thunderTriggerCount: [0, 99],
 }
 // 原页面 :value 表达式
 const LEGACY_VALUE: Record<string, (x: number | undefined) => number | null> = {
@@ -78,6 +82,7 @@ const LEGACY_VALUE: Record<string, (x: number | undefined) => number | null> = {
   yixuanPerfectBlockCount: x => ((x ?? 0) > 0 ? x! : null),
   yixuanExtremeAssistCount: x => ((x ?? -1) < 0 ? -1 : x!),
   autoEvadeCount: x => x ?? 0,
+  thunderTriggerCount: x => ((x ?? 0) > 0 ? x! : null),
 }
 const LEGACY_CLEAR: Record<string, number> = { yixuanExtremeAssistCount: -1 }
 
@@ -94,7 +99,7 @@ describe('CC-65 角色专属计数输入框 → characterCountInputs', () => {
     }
     // T197（2026-10-22）：仪玄「墨影凝云合轴」按用户裁决删除 ⇒ 11 → 10 条；
     // 2026-10-22 `692e2a3b` 赛维里安自动闪避 +1 ⇒ 11 条。
-    expect(hits).toBe(11) // 旧页面 9 条 + 克拉蕾 1 + 菲欧妮完美格挡 1 + 赛维里安自动闪避 1 − 仪玄后台合轴 1
+    expect(hits).toBe(12) // 旧页面 9 条 + 克拉蕾 1 + 菲欧妮完美格挡 1 + 赛维里安自动闪避 1 − 仪玄后台合轴 1
     expect(agentCharacterCountInputs(null)).toEqual([])
     expect(agentCharacterCountInputs(undefined)).toEqual([])
   }, 60000)

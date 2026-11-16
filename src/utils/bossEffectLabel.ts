@@ -20,7 +20,9 @@ export function bossBuffEffectLabel(e: PhaseBuffEffect): string {
 const STAT_LABELS: Record<string, string> = {
   critDmg: '暴伤', critRate: '暴击率', atkPct: '攻击%', anomalyProficiency: '精通',
   anomalyDmgBonus: '异常伤', anomalyBuildUpEfficiency: '积蓄效率',
-  disorderDamageBonus: '紊乱伤', anomalyReleaseDmgBonus: '异放伤', turbulenceDamageBonus: '乱流伤',
+  disorderDamageBonus: '紊乱伤',
+  disorderCritDmg: '紊乱暴击',
+  disorderStunVuln: '紊乱失衡易伤', anomalyReleaseDmgBonus: '异放伤', turbulenceDamageBonus: '乱流伤',
   enemyResReduction: '全减抗', enemyDefReduction: '减防',
   stunDmgMultiplierBonus: '失衡易伤', enemyDamageTakenBonus: '易伤', enemyCritDmgTakenBonus: '受暴伤',
   sheerDmgBonus: '贯穿伤', sharpDmgBonus: '锐化伤', sharpCritDmg: '锐暴', penRatio: '穿透率',

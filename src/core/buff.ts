@@ -1002,6 +1002,8 @@ export function applyStat(panel: PanelValues, stat: StatId, value: number, mode:
     case 'anomalyBuildUpEfficiencyOnStunChainBonus': panel.anomalyBuildUpEfficiencyOnStunChainBonus += value; break
     case 'infectionZoneBonus': panel.infectionZoneBonus += value; break
     case 'disorderDamageBonus': panel.disorderDamageBonus += value; break
+    case 'disorderCritDmg': panel.disorderCritDmg += value; break
+    case 'disorderStunVuln': panel.disorderStunVuln += value; break
     case 'disorderBaseMultiplierBonus': panel.disorderBaseMultiplierBonus += value; break
     case 'anomalyDurationBonusSeconds': panel.anomalyDurationBonusSeconds += value; break
     // 角色专属面板属性（`@/data/agentPanelStats`，如蕾米埃尔 14 项）也走这里：`emptyPanel()` 已按表铺好初值，

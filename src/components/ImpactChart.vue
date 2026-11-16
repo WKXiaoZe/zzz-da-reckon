@@ -224,7 +224,7 @@ function toggleTypeFilter(t: string) { if (typeFilterSet.value.has(t)) typeFilte
 const activeTypeOrder = computed(() => allTypeOrder.value.filter(t => typeFilterSet.value.has(t)))
 
 // ========== 颜色 ==========
-const TYPE_COLORS: Record<string,string> = { '直伤':'#93c5fd','灼烧':'#ef4444','感电':'#facc15','侵蚀':'#a78bfa','强击':'#9ca3af','碎冰':'#38bdf8','紊乱':'#f0a020','乱流':'#10b981','耀变':'#ec4899','特殊虚耀':'#f472b6','极性强击':'#9ca3af','爱丽丝6命附伤':'#fb923c','简6命附伤':'#fbbf24' }
+const TYPE_COLORS: Record<string,string> = { '直伤':'#93c5fd','灼烧':'#ef4444','感电':'#facc15','侵蚀':'#a78bfa','强击':'#9ca3af','碎冰':'#38bdf8','紊乱':'#f0a020','掣电':'#fde047','乱流':'#10b981','耀变':'#ec4899','特殊虚耀':'#f472b6','极性强击':'#9ca3af','爱丽丝6命附伤':'#fb923c','简6命附伤':'#fbbf24' }
 function typeColor(t:string){return TYPE_COLORS[t]??'#888'}
 function getTypeOrder(pts: DataPoint[]) {
   const all=new Set<string>()

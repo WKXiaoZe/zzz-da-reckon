@@ -103,7 +103,8 @@ describe('面板→失衡易伤区 / 敌方侧三乘区单一入口（CC-489）'
   it('紊乱与乱流结算都消费 calcEnemySideMultiplier（定义 1 + 调用 2）', () => {
     const src = code(readFileSync(join(SRC, OWNER), 'utf8'))
     expect(src.split('calcEnemySideMultiplier(').length - 1).toBe(3)
-    expect(src.split('= calcEnemySideMultiplier(p, baseRes, totalResReduction, stunned, stunMultiplier)').length - 1).toBe(2)
+    // 2026-11-16：紊乱结算多传第 6 参（紊乱专属失衡易伤 disorderStunVuln），乱流仍是 5 参
+    expect(src.split('= calcEnemySideMultiplier(p, baseRes, totalResReduction, stunned, stunMultiplier').length - 1).toBe(2)
   })
   it('数值口径：面板入口 = 三字段展开；三乘区合一 = 抗性 × 易伤 × 失衡（同序）', () => {
     const p = { stunDmgMultiplierBonus: 60, stunDmgMultiplierBonusAlways: 35, stunDmgMultiplierBonusCapAlways: 0, enemyDamageTakenBonus: 25 }

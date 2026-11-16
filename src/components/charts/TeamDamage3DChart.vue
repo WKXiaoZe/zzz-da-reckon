@@ -172,6 +172,8 @@ const TYPE_COLOR_MAP: Record<string, string> = {
   '强击': '#9ca3af',
   frost: '#38bdf8', // 碎冰 冰蓝
   '碎冰': '#38bdf8',
+  thunderclap: '#fde047', // 掣电 亮金（卡芙卡 1651）
+  '掣电': '#fde047',
   disorder: '#f97316', // 紊乱 橙色
   '紊乱': '#f97316',
   turbulence: '#10b981', // 乱流 翡翠绿

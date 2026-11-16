@@ -15,6 +15,7 @@ export const INTERACTION_COUNT_KEYS = [
   'parryCount', 'dodgeCounterCount', 'blockCount', 'perfectBlockCount', 'assaultOrderCount',
   'dualCounterCount', 'tauntCancelCount', 'claretBurialInterruptCount',
   'yixuanInk2Count', 'yixuanInk3Count', 'yixuanPerfectBlockCount', 'promiaNiyingCount',
+  'thunderTriggerCount',
 ] as const
 
 export const TAUNT_CANCEL_FULL = ACTION_COUNT_BOUNDS.tauntCancelCount.max

@@ -129,7 +129,8 @@ export const EXTRA_ANOMALY_ROW_ORDER = {
   assaultCritC6: 30,   // 块 3（19b）
   decisiveC6: 40,      // 块 4（19b）
   coweringDot: 50,     // 块 5（19b）
-  voidflare: 60,       // 块 6（19c）
+  voidflare: 60,
+  kafkaThunder: 70,     // 卡芙卡 1651 掣电（2026-11-16 新块）       // 块 6（19c）
 } as const
 
 /**
@@ -177,6 +178,8 @@ export interface ExtraAnomalyRowsInput {
   isAxis: boolean
   /** = ctx.stunCoverage */
   stunCoverage: number
+  /** = stunPoolResult?.stunCount ?? 0（本局失衡次数；影画4 类「每失衡一次」的计数源）；缺省视为 0（测试夹具可不填） */
+  stunCount?: number
   /** = env.inWindowFraction */
   inWindowFraction: (element: string) => number
   /** = env.ultimateInAxisFraction（模块调用时传 input.slot） */
