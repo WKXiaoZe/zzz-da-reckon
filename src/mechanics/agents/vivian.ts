@@ -73,37 +73,32 @@ export const VIVIAN_C2_BUILDUP_EFF = 25
  * **不进面板** `etherAnomalyBuildUpEfficiency`（那会波及悬落/其他以太招，SOP 铁律 6 禁止一视同仁）。
  */
 export const VIVIAN_POTENTIAL_BUILDUP_EFF = 50
-/** 潜能觉醒·星月诗篇：薇薇安自身异常掌控 +30 点（面板直接加算） */
+/**
+ * 潜能觉醒·星月诗篇：薇薇安自身异常掌控 **+10 点 / 层，至多 3 层**（3.4.4+20539349 文本；
+ * 满层 = +30，与 v2 的 +30 同值 —— 模型按满层取 30，逐层叠法不建）。
+ */
 export const VIVIAN_POTENTIAL_MASTERY = 30
 /**
- * 潜能觉醒·星月诗篇：[异放] 伤害 +50% —— 走**异放专用独立增伤区** `panel.anomalyReleaseDmgBonus`
- * （`core/damage.ts:552` 只在 settlementType=release 时进公式；与普罗米娅那条冰队异放增伤**加算**）。
+ * 潜能觉醒·星月诗篇：[异放] 伤害 **+35%**（3.4.4；v2 是 +50%）—— 走**异放专用独立增伤区**
+ * `panel.anomalyReleaseDmgBonus`（`core/damage.ts:552` 只在 settlementType=release 时进公式；
+ * 与普罗米娅那条冰队异放增伤**加算**）。
  * ⚠ 不得改写 `VIVIAN_RELEASE_RATIO_PER_TEN`（那是「异放/原异常比例」的口径，乘进去会污染比例语义、
  * 并破坏与其它异放增伤的加算关系）。
  */
-export const VIVIAN_POTENTIAL_RELEASE_BONUS = 50
+export const VIVIAN_POTENTIAL_RELEASE_BONUS = 35
 /**
- * v2 长按强特（堇花悼亡）附加段（3.4.2+20052336）：长按进入[淑女突刺]——至多 4 圈连续攻击（1331022，44%/圈、
- * 秽盾 2000 ⇒ 派生 0.2s/圈）+ 一次额外爆炸（1331024，440%、秽盾 0 ⇒ 0s）。
- * 用户 2026-11-02 判据：四圈 = 44%/0.2s = 220%/s ≈ 薇薇安平A 227.7%/s ⇒ **平A级 ⇒ 不建模**；
- * 额外爆炸 + 其触发的异放（0.5×落羽生花 = 220%）**不耗前台时间 ⇒ 白嫖**，次数上限 = 强特次数 ⇒ 建模。
- * 注意「耗时」是**派生**出来的（scripts/lib/nanoka-move-rows.mjs#actionTime，秽盾/10000 − 类型加成），不是我手填。
+ * 潜能觉醒·星月诗篇（3.4.4 新增两条全队拐，潜能 II~VI 同文）：
+ * ① 每次释放[普通攻击：落羽生花]⇒ 全队伤害 +8%，至多 3 层（满层 24%），30s 刷新；
+ * ② 全队造成的[紊乱]伤害 +25%。
+ * 落点 = spec `1331.json` teamBuffs（`vivian_potential_team_dmg` / `vivian_potential_disorder`），
+ * 经 `sourceStat: 'potentialLevel'` 取值 ⇒ 潜能开关关掉即归零。
  */
-/**
- * ⚠ 1331022（四圈连续攻击）与「至多 4 圈」**有意不落成导出常量**：本模型不物化那四圈
- * （见上条口径「平A级 ⇒ 不建模」），全仓零消费者 ⇒ 常量会被 deadChannelLs 死导出闸门判红。
- * 证据留在上面的散文注释里，要复现时按 1331022 去 raw 里查。
- */
-export const VIVIAN_ENHANCED_EXPLOSION_MOVE_ID = '1331024'
-/**
- * 额外爆炸命中异常目标 → 触发一次[异放]，「造成相当于[普通攻击：落羽生花]50%的伤害」。
- * 读法 = 0.5 × 落羽生花 440% = 220% 以太伤害（直接伤害通道）。
- * ⚠ 另一读法（按异放通道、0.5×perTen 比例强度）在异常暴击/抗性区会略有差异 —— 已挂 ⟳复核。
- */
-export const VIVIAN_ENHANCED_EXPLOSION_RELEASE_PCT = 220
+export const VIVIAN_POTENTIAL_TEAM_DMG_PER_STACK = 8
+export const VIVIAN_POTENTIAL_TEAM_DMG_MAX_STACKS = 3
+export const VIVIAN_POTENTIAL_DISORDER_BONUS = 25
 
-// @fact agent:1331/v2长按强特附加段 口径: v2 3.4.2+20052336 长按强特（堇花悼亡）新增段：① 淑女突刺连续攻击 1331022（44%/圈、秽盾 2000 ⇒ 派生 0.2s/圈）= 220%/s ≈ 薇薇安平A 227.7%/s ⇒ **平A级，不建模**；② 额外爆炸 1331024（440%、秽盾 0 ⇒ 0s）+ 其触发的[异放]（0.5×落羽生花 440% = 220% 以太伤害）**不耗前台时间 ⇒ 白嫖，只受次数限制（= 强特次数）** ⇒ 建模。判据 = 用户 2026-11-02「如果是平a级别那就不需要建模；真不耗前台时间就是白嫖，dps 短时间无穷，只是次数有限制」 | 据 data/raw/nanoka_missing/full/1331.json skill.special param + scripts/lib/nanoka-move-rows.mjs#actionTime 派生耗时 + 用户口径@2026-11-02 | 验 src/mechanics/__tests__/vivian.test.ts | 锚 src/mechanics/agents/vivian.ts#VIVIAN_ENHANCED_EXPLOSION_RELEASE_PCT | 信 确认
-// ⟳复核: 正式包落地后核对 1331022/1331024 倍率、「相当于落羽生花50%」的读法（现按 0.5×440%=220% 直接伤害；异放通道读法在异常暴击/抗性区略有差异）、以及长按是否真的零额外时间 | 到期 2027-03-31
+// @fact agent:1331/3.4.4强特链 口径: 3.4.4+20539349 把 v2 的「堇花悼亡长按段」整段换掉——旧 1331024「额外爆炸」（440%、秽盾 0 ⇒ 0s 白嫖）已从包里删除；改为可衔接的两段强化特殊技：1331021「裙裾浮游·坠袭」（1057.5% / 失衡 638.6 / 秽盾 105 ⇒ 1.05s / 20 能量）与 1331022「淑女礼仪·翩旋」（440% / 失衡 213.4 / 秽盾 105 ⇒ 1.05s / 20 能量）。两段都进 catalog，但**默认循环未建模**（链的能量/时间联立会改动她的 EX 预算，需用户裁决「每次强特固定接两段」的口径）⇒ 旧白嫖行随 1331024 一并下线 | 据 data/raw/nanoka_missing/full/1331.json（3.4.4+20539349）skill.special param | 验 src/mechanics/__tests__/vivian.test.ts | 锚 src/mechanics/agents/vivian.ts#VIVIAN_POTENTIAL_RELEASE_BONUS | 信 中
+// ⟳复核: 用户裁决强特链口径后，把 1331021/1331022 接进 buildVivianExecutions（含能量与时间），并按 A/B 重新定标 | 到期 2027-03-31
 /** 影画6：悬落消耗全部护羽的特殊异放，比例最多提高至 5 倍（5 点护羽） */
 export const VIVIAN_C6_RELEASE_MAX_MULT = 5
 /** 预言 DoT：每 0.55 秒 55% 攻击力以太伤害 */
@@ -251,21 +246,8 @@ function cycleFromInput({ cfg, state }: Pick<AgentResourceInput, 'cfg' | 'state'
 
 function buildVivianExecutions({ cfg, state, executions }: AgentResourceInput): void {
   const cycle = cycleFromInput({ cfg, state })
-  // v2 长按强特（堇花悼亡）附加段：只物化**白嫖的额外爆炸**（1331024，秽盾 0 ⇒ 0s）。
-  // ⚠ 淑女突刺连续攻击（1331022）**不建模**：派生 0.2s/圈（秽盾 2000）⇒ 44%/0.2s = 220%/s，
-  // 与薇薇安平A秒均 227.7%/s 同级（用户 2026-11-02 判据「如果是平a级别，那就不需要建模」）；
-  // 不物化等价于把那几段时间留给平A池（收益与耗时都≈平A）。
-  const exTotal = Math.max(0, Math.floor(state.exSpecialCount))
-  if (exTotal > 0) {
-    executions.push(moduleExecRow({
-      moveId: VIVIAN_ENHANCED_EXPLOSION_MOVE_ID,
-      moveName: '强化特殊技：堇花悼亡·额外爆炸',
-      category: 'special',
-      element: 'ether',
-      count: exTotal,
-      ...RECOVERY_OFF,
-    }))
-  }
+  // 3.4.4+20539349：v2 的「额外爆炸 1331024」（0s 白嫖行）已随包删除，链改由 1331021/1331022 承担；
+  // 两段进 catalog 但默认循环不物化（口径待用户裁决，见 VIVIAN_POTENTIAL_DISORDER_BONUS 上的 @fact）。
   if (cycle.followUpCount > 0) {
     executions.push(moduleExecRow({
       moveId: VIVIAN_LUOYU_MOVE_ID,
@@ -407,28 +389,6 @@ function buildVivianAnomalyEvents({ cfg, state, events, totalTime }: AgentEventI
   const followUpCount = cycle.followUpCount
   // 命中异常目标占比：异常角色异常覆盖率高，默认满覆盖（用户口径 2026-08）
   const hitAnomalyRatio = clampRatio(setting(cfg, 'vivian.releaseCoverage'))
-
-  /**
-   * v2 长按强特：额外爆炸命中异常目标 → 触发一次[异放]，「造成相当于[普通攻击：落羽生花]50%的伤害」。
-   * 次数 = 强特次数 × 命中异常占比（**与落羽生花次数无关**，故放在下面的提前返回之前）。
-   * 读法 = 0.5 × 440% = 220% 以太伤害（直接伤害通道），见 VIVIAN_ENHANCED_EXPLOSION_RELEASE_PCT。
-   */
-  const explosionReleases = Math.max(0, Math.floor(Math.max(0, Math.floor(state.exSpecialCount)) * hitAnomalyRatio))
-  if (explosionReleases > 0) {
-    events.push({
-      eventId: 'vivian_enhanced_explosion_release',
-      eventName: '额外爆炸·异放',
-      eventType: 'direct_damage',
-      element: 'ether',
-      carrierMoveId: VIVIAN_ENHANCED_EXPLOSION_MOVE_ID,
-      carrierMoveName: '强化特殊技：堇花悼亡·额外爆炸',
-      count: explosionReleases,
-      damageMultiplier: VIVIAN_ENHANCED_EXPLOSION_RELEASE_PCT,
-      formula: `0.5 × [普通攻击：落羽生花] 440% = ${VIVIAN_ENHANCED_EXPLOSION_RELEASE_PCT}% 以太伤害；次数 = 强特次数 × 命中异常占比`,
-      fields: ['exSpecialCount', 'vivian.releaseCoverage', 'VIVIAN_ENHANCED_EXPLOSION_RELEASE_PCT'],
-      note: `v2 长按强特（淑女突刺）额外爆炸触发（${explosionReleases} 次 = 强特 × 命中异常占比 ${(hitAnomalyRatio * 100).toFixed(0)}%）`,
-    })
-  }
 
   if (followUpCount <= 0) return
   const releaseCount = Math.max(0, Math.floor(followUpCount * hitAnomalyRatio))

@@ -471,12 +471,24 @@ export const JUFUFU_C6_POPCORN_PER_SPIN = 3
 export const JUFUFU_C6_POPCORN_MULT = 160
 export const JUFUFU_C6_CHAIN_DMG_BONUS = 30
 /**
- * 潜能觉醒·侠肝义胆（v2 测试服 3.4.2+20052336，II~VI 同文，2026-11-01 用户口径）：
- * [普通攻击：「虎威」] 与 [冲刺攻击：恶虎七式·山君鼎戏·「虎威」] 造成的失衡提升 +50%（招式限定）。
- * 另外两条（[虎啸] 下 连携/终结 最终伤害 +10%/30% → 独立乘区 finalDmgBonus；[虎啸] 命中 → 失衡易伤 +25%）走 spec teamBuffs 的
+ * 潜能觉醒·侠肝义胆（**3.4.4+20539349** 改为逐级递增；v2 是 II~VI 同文 +50）：
+ * [普通攻击：「虎威」] 与 [冲刺攻击：恶虎七式·山君鼎戏·「虎威」] 造成的失衡提升
+ * **L2 +16% → L6 +50%**（级间 16+8.5×(L−2)，端点之间线性插值；显示值按截断给出 16/24/32/40/50）。
+ *
+ * 另外两条（[虎啸] 下 连携/终结 最终伤害 L2 3%/8% → L6 10%/25%）走 spec teamBuffs 的
  * `sourceStat: 'potentialLevel'` formula 通道（本模块只承载招式级失衡）。
+ * ⚠ v2 的第三条「[虎啸] 命中 → 失衡易伤 +25%」**在 3.4.4 文本里已不存在**（已随版本删除，不是漏录）。
  */
-export const JUFUFU_POTENTIAL_STUN_BUILDUP = 50
+export const JUFUFU_POTENTIAL_STUN_BUILDUP_MAX = 50
+export const JUFUFU_POTENTIAL_STUN_BUILDUP_BASE = 16
+
+/** 潜能等级 → 虎威失衡加成（%；L1/关开关 = 0）。等级归一走唯一入口 potentialLevelOf（CC-503 源码锁） */
+export function jufufuPotentialStunBuildup(potentialLevel: unknown): number {
+  const level = potentialLevelOf(potentialLevel)
+  if (level < 2) return 0
+  return JUFUFU_POTENTIAL_STUN_BUILDUP_BASE
+    + (JUFUFU_POTENTIAL_STUN_BUILDUP_MAX - JUFUFU_POTENTIAL_STUN_BUILDUP_BASE) * (level - 2) / 4
+}
 
 const JUFUFU_MOVE = {
   huwei: '1391005', // 普通攻击：「虎威」
@@ -842,11 +854,12 @@ export const jufufuTigerRoarMechanic: AgentMechanicModule = {
   },
   patchExecutions: ({ cfg, executions }) => {
     const cinema = jufufuCinemaOf(cfg)
-    // 潜能觉醒·侠肝义胆：虎威/山君鼎戏·「虎威」失衡 +50%（II~VI 同文；cfg.panel.potentialLevel 已由开关折算）
-    if (potentialLevelOf(cfg.panel.potentialLevel) >= 2) {
+    // 潜能觉醒·侠肝义胆：虎威/山君鼎戏·「虎威」失衡 +16%(L2)→+50%(L6)（逐级；cfg.panel.potentialLevel 已由开关折算）
+    const potentialStun = jufufuPotentialStunBuildup(potentialLevelOf(cfg.panel.potentialLevel))
+    if (potentialStun > 0) {
       for (const e of executions) {
         if (e.moveId === JUFUFU_MOVE.huwei || e.moveId === JUFUFU_MOVE.spinHuwei) {
-          e.stunBuildUpBonus = (e.stunBuildUpBonus ?? 0) + JUFUFU_POTENTIAL_STUN_BUILDUP
+          e.stunBuildUpBonus = (e.stunBuildUpBonus ?? 0) + potentialStun
         }
       }
     }
@@ -1023,5 +1036,5 @@ declare module '@/types/resource/config' {
   }
 }
 
-// @fact agent:1391/潜能觉醒侠肝义胆 口径: v2 测试服 3.4.2+20052336 猛虎下山 II~VI 同文：① 虎威 1391005 与 山君鼎戏·「虎威」1391022 失衡 +50%（招式级 exec.stunBuildUpBonus）。1391005 = **已建模的后台自动攻击行**（`huweiHits = floor(有效后场时间 / 等效CD)`，CD 驱动；其威风产出再驱动威势→旋转/虎釜震煞 = 资源驱动，用户口径 2026-11-02「这个是后台自动攻击，资源和cd驱动的次数」）⇒ +50 落在活行上；1391022 是冲刺变体，同一名单里一并覆盖（引擎若改用它跑后台自动，无需再改代码）② [虎啸] 下 连携/终结 最终伤害 +10%/30%（spec teamBuffs，新独立乘区 finalDmgBonus + targetSkillType；2026-11-01 用户口径「最终伤害这可是个新独立乘区」，core/damage.ts 第 9.5 步）③ [虎啸] 命中 → 目标失衡易伤 +25%（stunDmgMultiplierBonus）；②③ 经 sourceStat=potentialLevel formula 通道取值 ⇒ 关开关归零 | 据 data/raw/nanoka_missing/full/1391.json potential_detail + 用户口径@2026-11-01 | 验 src/mechanics/__tests__/potentialSwitch.test.ts | 锚 src/mechanics/agents/specPanelBuffs.ts#JUFUFU_POTENTIAL_STUN_BUILDUP + src/mechanics/agents/specPanelBuffs.ts#patchExecutions | 信 确认
+// @fact agent:1391/潜能觉醒侠肝义胆 口径: 3.4.4+20539349 猛虎下山 II~VI **逐级递增**（v2 是同文）：① 虎威 1391005 与 山君鼎戏·「虎威」1391022 失衡 +16%(L2)→+50%(L6)（招式级 exec.stunBuildUpBonus，jufufuPotentialStunBuildup 级间 16+8.5×(L−2)）。1391005 = **已建模的后台自动攻击行**（huweiHits = floor(有效后场时间 / 等效CD)，CD 驱动；其威风产出再驱动威势→旋转/虎釜震煞 = 资源驱动，用户口径 2026-11-02「这个是后台自动攻击，资源和cd驱动的次数」）；1391022 是冲刺变体，同一名单里一并覆盖 ② [虎啸] 下 连携/终结 最终伤害 L2 3%/8% → L6 10%/25%（spec teamBuffs，独立乘区 finalDmgBonus + targetSkillType；core/damage.ts 第 9.5 步）；② 经 sourceStat=potentialLevel formula 通道 ⇒ 关开关归零。⚠ v2 的第三条「[虎啸] 命中 → 失衡易伤 +25%」在 3.4.4 文本里已删除（不要按旧口径再加回来） | 据 data/raw/nanoka_missing/full/1391.json potential_detail（3.4.4） | 验 src/mechanics/__tests__/potentialSwitch.test.ts | 锚 src/mechanics/agents/specPanelBuffs.ts#jufufuPotentialStunBuildup | 信 确认
 // ⟳复核: 下一个正式包落地后，逐条对账 1391 潜能三条数值（v2 是 (Test1) 占位，用户「后面可能微调数值」） | 到期 2027-03-31

@@ -51,6 +51,7 @@
   "verifications": [],
   "stateMachines": [],
   "notes": [
+    "[v4 3.4.4+20539349 潜能觉醒·星月诗篇（2026-11-16 重录）] v2 的三条被重写：① [普通攻击：落羽生花] 异常积蓄效率 +50%（不变，招式限定）；② **新增** 每次释放落羽生花 → 全队伤害 +8%（至多 3 层 = 24%，30s 刷新，spec teamBuff vivian_potential_team_dmg，满层近似）＋ 自身异常掌控 +10/层（满层 30，与 v2 的 +30 同值，模型取满层）；③ [异放] 伤害 +50% → **+35%**；④ **新增** 全队[紊乱]伤害 +25%（spec teamBuff vivian_potential_disorder）。另外包内把 v2 的「长按强特附加段」换掉：1331024 额外爆炸（0s 白嫖）删除，改为 1331021 坠袭（1057.5%/20 能量/1.05s）与 1331022 翩旋（440%/20 能量/1.05s）——两段进 catalog，默认循环暂不物化（链的能量/时间联立待口径，见 vivian.ts @fact agent:1331/3.4.4强特链）。判据 potentialSwitch.test.ts + vivian.test.ts。",
     "来源：nanoka.cc 3.2.1（Vivian）。",
     "基础属性与技能倍率由脚本自动导入；额外能力、落羽生花追击、护羽/飞羽折算与影画4/6已由独立模块接入。",
     "动作时间按「秽盾=时间×100+类型加成」推算（一般/100、闪反-1.5、弹刀-2.5、终结-5）；加成缺失时按积蓄/100 还原，招架支援#3 型按秽盾/100——2026-08 全库修正见 scripts/patch-move-action-time.mjs，个别歧义段仍待游戏内核对。",
@@ -65,6 +66,70 @@
     "[v2 潜能觉醒·星月诗篇 实现落点（2026-11-01/02 录入；原始证据 data/raw/nanoka_missing/full/1331.json potential_detail，正主 raw 已随 v2 3.4.2+20052336 更新）] ① [普通攻击：落羽生花] 异常积蓄效率 +50% → **招式限定**执行行 exec.buildUpEfficiencyBonusPct（vivian.ts#transformVivianExecutions，只挂 1331008；core/anomalyPool.ts 消费；格莉丝 1171 同款；不进元素面板）；② 薇薇安自身异常掌控 +30 → panel.anomalyMastery（vivian.ts#applyVivianPanel）；③ [异放] 伤害 +50% → **异放专用独立增伤区** panel.anomalyReleaseDmgBonus（core/damage.ts 仅 settlementType=release 进公式，与普罗米娅那条加算；**不改** perTen 比例语义）。三条都读 effective potentialLevel（>=2 生效）⇒ 潜能开关关掉即整条归零。判据 src/mechanics/__tests__/potentialSwitch.test.ts"
   ],
   "teamBuffs": [
+    {
+      "id": "vivian_potential_team_dmg",
+      "name": "薇薇安｜潜能觉醒·星月诗篇（全队增伤）",
+      "source": "潜能觉醒",
+      "description": "每次释放[普通攻击：落羽生花]时，全队造成的伤害提升 8%，至多叠加 3 层（满层 24%），持续 30 秒，重复触发刷新持续时间（3.4.4+20539349 潜能 II~VI 同文）。",
+      "target": "team",
+      "coverage": 1,
+      "effects": [
+        {
+          "id": "vivian-potential-team-dmg",
+          "type": "formula",
+          "stat": "dmgBonus",
+          "mode": "flat",
+          "sourceStat": "potentialLevel",
+          "sourcePanelPhase": "inCombat",
+          "formula": {
+            "expression": "min(1, max(0, x - 1)) * 24"
+          },
+          "target": {
+            "kind": "default"
+          },
+          "coverage": {
+            "default": 1,
+            "min": 0,
+            "max": 1,
+            "step": 0.05
+          }
+        }
+      ],
+      "status": "implemented_approximation",
+      "note": "满层近似：她每轮循环落羽生花次数远多于 3 次、30s 不断刷新 ⇒ 按 3 层（24%）满覆盖。经 sourceStat=potentialLevel 取值，关潜能开关（effective level=I）⇒ 归 0。"
+    },
+    {
+      "id": "vivian_potential_disorder",
+      "name": "薇薇安｜潜能觉醒·星月诗篇（紊乱增伤）",
+      "source": "潜能觉醒",
+      "description": "全队造成的[紊乱]伤害提升 25%（3.4.4+20539349 潜能 II~VI 同文）。",
+      "target": "team",
+      "coverage": 1,
+      "effects": [
+        {
+          "id": "vivian-potential-disorder",
+          "type": "formula",
+          "stat": "disorderDamageBonus",
+          "mode": "flat",
+          "sourceStat": "potentialLevel",
+          "sourcePanelPhase": "inCombat",
+          "formula": {
+            "expression": "min(1, max(0, x - 1)) * 25"
+          },
+          "target": {
+            "kind": "default"
+          },
+          "coverage": {
+            "default": 1,
+            "min": 0,
+            "max": 1,
+            "step": 0.05
+          }
+        }
+      ],
+      "status": "implemented",
+      "note": "3.4.4 新增条目。与额外能力那条（侵蚀/紊乱 +12）加算。"
+    },
     {
       "id": "vivian_extra_team_erosion",
       "name": "薇薇安｜额外能力",

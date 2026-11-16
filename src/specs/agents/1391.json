@@ -186,10 +186,19 @@
           "mode": "flat",
           "sourceStat": "potentialLevel",
           "sourcePanelPhase": "inCombat",
-          "formula": { "expression": "min(1, max(0, x - 1)) * 10" },
-          "target": { "kind": "default" },
+          "formula": {
+            "expression": "min(1, max(0, x - 1)) * (3 + 1.75 * (min(6, max(2, x)) - 2))"
+          },
+          "target": {
+            "kind": "default"
+          },
           "targetSkillType": "chain",
-          "coverage": { "default": 1, "min": 0, "max": 1, "step": 0.05 }
+          "coverage": {
+            "default": 1,
+            "min": 0,
+            "max": 1,
+            "step": 0.05
+          }
         },
         {
           "id": "jufufu-potential-ult-dmg",
@@ -198,37 +207,23 @@
           "mode": "flat",
           "sourceStat": "potentialLevel",
           "sourcePanelPhase": "inCombat",
-          "formula": { "expression": "min(1, max(0, x - 1)) * 30" },
-          "target": { "kind": "default" },
+          "formula": {
+            "expression": "min(1, max(0, x - 1)) * (8 + 4.25 * (min(6, max(2, x)) - 2))"
+          },
+          "target": {
+            "kind": "default"
+          },
           "targetSkillType": "ultimate",
-          "coverage": { "default": 1, "min": 0, "max": 1, "step": 0.05 }
+          "coverage": {
+            "default": 1,
+            "min": 0,
+            "max": 1,
+            "step": 0.05
+          }
         }
       ],
       "status": "implemented_approximation",
       "note": "v2 测试服（3.4.2+20052336）潜能觉醒·侠肝义胆（猛虎下山 II~VI 同文；用户 2026-11-01「后面可能微调数值」）。原文「最终伤害提升」是**独立乘区**（2026-11-01 用户口径「最终伤害这可是个新独立乘区」）⇒ 走新通道 `stat: finalDmgBonus`（core/damage.ts 第 9.5 步：暴击后 ×(1+值/100)），与核心被动虎啸的连携/终结 `skillDmgBonus` **相乘不相加**；targetSkillType 定向 chain/ultimate。经 sourceStat=potentialLevel 取值，关潜能开关（effective level=I）⇒ 归 0。"
-    },
-    {
-      "id": "jufufu.potential_stun_vuln",
-      "name": "橘福福｜潜能觉醒·侠肝义胆（失衡易伤）",
-      "source": "潜能觉醒",
-      "description": "[虎啸]状态下的角色攻击命中敌人时，使其失衡易伤倍率提升 25%，失衡结束时移除该效果（潜能 II~VI 同文）。",
-      "target": "enemy",
-      "coverage": 1,
-      "effects": [
-        {
-          "id": "jufufu-potential-stun-vuln",
-          "type": "formula",
-          "stat": "stunDmgMultiplierBonus",
-          "mode": "flat",
-          "sourceStat": "potentialLevel",
-          "sourcePanelPhase": "inCombat",
-          "formula": { "expression": "min(1, max(0, x - 1)) * 25" },
-          "target": { "kind": "default" },
-          "coverage": { "default": 1, "min": 0, "max": 1, "step": 0.05 }
-        }
-      ],
-      "status": "implemented_approximation",
-      "note": "v2 测试服潜能觉醒·侠肝义胆；原文「失衡结束时移除」⇒ 只在失衡窗口计数，与 panel.stunDmgMultiplierBonus 口径一致（仅失衡时）⇒ flat 25。虎啸满覆盖（用户口径），不做覆盖率折算。"
     }
   ],
   "notes": [
@@ -242,6 +237,6 @@
     "[已确认·数据] 影画3/5：技能等级 +2（通用）。",
     "[已确认·数据] 影画4：自身暴伤 +35%（虎啸满覆盖）。",
     "[已确认·数据] 影画6：连携技伤害 +30%（虎釜震煞/虎釜崩/爆米花 exec.dmgBonus）；旋转耗威势命中发射 3 爆米花，每个 160% 攻击力视为连携（次数=旋转×3）。",
-    "[v2 潜能觉醒·侠肝义胆（2026-11-01 录入，用户「注明 v2、后面可能微调数值」）实现落点] ① [虎啸] 下 连携/终结 **最终伤害** +10%/30% → spec teamBuffs `jufufu.potential_chain_ult_dmg`（新独立乘区 `finalDmgBonus`，可定向招式类型；直伤专属）；② [普通攻击：「虎威」]/[冲刺攻击：…山君鼎戏·「虎威」] 失衡 +50% → **模块** `specPanelBuffs.ts#patchExecutions` 行级 `exec.stunBuildUpBonus`（`JUFUFU_POTENTIAL_STUN_BUILDUP`；1391005 = 后台自动攻击行，1391022 = 冲刺变体同名单）；③ [虎啸] 状态下角色攻击命中敌人 → 目标失衡易伤 +25%（失衡结束时移除）→ spec teamBuffs `jufufu.potential_stun_vuln`（`stunDmgMultiplierBonus`，仅失衡窗口计数）。三条都经 `potentialLevel` 取值 ⇒ 潜能开关关掉（effective level=I）整条归零。判据：`src/mechanics/__tests__/potentialSwitch.test.ts`。"
+    "[v4 潜能觉醒·侠肝义胆（nanoka 3.4.4+20539349，2026-11-16 重录）——v2 的「II~VI 同文」改为逐级递增，且删掉「失衡易伤 +25%」] ① [虎啸] 下 连携/终结 最终伤害：L2 3%/8% → L6 10%/25%（finalDmgBonus 独立乘区；级间按端点线性插值：连携 3+1.75×(L−2)、终结 8+4.25×(L−2)）；② [普通攻击：「虎威」]/[冲刺攻击：…山君鼎戏·「虎威」] 失衡 +16%(L2) → +50%(L6)（模块 specPanelBuffs.ts#jufufuPotentialStunBuildup，级间 16+8.5×(L−2)）；③ v2 的「[虎啸] 命中 → 失衡易伤 +25%」在 3.4.4 文本里已不存在 ⇒ 移除 spec teamBuff jufufu.potential_stun_vuln（这会直接压低她的队伤读数，属版本改动不是口径回退）。全部经 potentialLevel 取值 ⇒ 关开关归零。判据 src/mechanics/__tests__/potentialSwitch.test.ts。"
   ]
 }

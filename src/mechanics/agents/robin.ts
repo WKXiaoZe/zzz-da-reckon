@@ -131,8 +131,8 @@ export const ROBIN_ENTRY_PER_AFTERSHOCK = 20
  * 字面量手抄会被 `handCopiedConstants` 的源码锁拦下）。
  */
 export const ROBIN_ADDITIONAL_DECIBEL_GIFT = ULTIMATE_COST_DEFAULT
-/** [星耀值]上限（v2 3.4.2+20049556：120 → 140，用户 2026-11-01 裁决取核心被动口径） */
-export const ROBIN_ENTRY_MAX = 140
+/** [星耀值]上限（3.4.4+20539349：**160**；沿革 120 → v2 140 → v4 160，取核心被动口径） */
+export const ROBIN_ENTRY_MAX = 160
 /** 触发[登场技]所需[星耀值]（也是每次消耗量；v2：100 → 120） */
 export const ROBIN_ENTRY_COST = 120
 /** 震律齐鸣：能量门槛 / 单次耗能（原文「若能量大于等于40点则升级为[强化特殊技：震律齐鸣]：持续消耗总计40点能量」） */

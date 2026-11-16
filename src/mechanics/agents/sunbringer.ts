@@ -80,21 +80,25 @@ export const JU_FENG_WISH_COST = 120
  */
 export const EMBER_SCAR_RATE = 0.6
 /**
- * 烬痕·第二条来源（**3.4.3 新增**，原文逐字）：「全队代理人造成的[毁伤]也可使目标积攒
- * 等同于该次实际伤害 **35%** 的[烬痕]」。
+ * 烬痕·第二条来源（3.4.3 新增，3.4.4 把比率从 35% 调到 **40%**，原文逐字）：「全队代理人造成的[毁伤]
+ * 也可使目标积攒等同于该次实际伤害 **40%** 的[烬痕]」。
  *
  * 落点 = 本模块自己产出的毁伤行（`meta.maim.damage × maimCount`）× 35%，与核心来源相加后再吃影画2 的 ×1.2
  * （影画2 原文是「使敌人积攒的[烬痕]量提升 20%」，对两条来源一视同仁 —— 与 2026-11-01 对「其他招式 15%」的
  * 裁决同口径）。⚠ 队友（其它锋御）打出的毁伤伤害本仓库没有通道（毁伤伤害不是跨槽可读量）⇒ 只算自己的，
  * 缺口写在 spec 1601 的「未建模」段（debt：跨槽毁伤伤害通道）。
  */
-export const EMBER_SCAR_MAIM_RATE = 0.35
-/** 影画2：使敌人积攒的[烬痕]量提升 20%（v2 文本） */
-export const EMBER_SCAR_C2_BONUS = 0.2
-/** 影画2：其他招式（除 5 个积攒招式外）按实际伤害 15% 也积攒（v2 文本） */
-export const EMBER_SCAR_OTHER_RATE = 0.15
-/** 影画6：终结技额外一次[烬灭] = 该次终结技积攒[烬痕]量的 150%（v2 文本） */
-export const EMBER_SCAR_C6_EXTRA_MULT = 1.5
+export const EMBER_SCAR_MAIM_RATE = 0.4
+/** 影画2：使敌人积攒的[烬痕]量提升 **30%**（3.4.4+20539349 文本，v2/3.4.3 为 20%） */
+export const EMBER_SCAR_C2_BONUS = 0.3
+/** 影画2：其他招式（除 5 个积攒招式外）按实际伤害 **22%** 也积攒（3.4.4 文本，v2/3.4.3 为 15%） */
+export const EMBER_SCAR_OTHER_RATE = 0.22
+/**
+ * 影画6（3.4.4 改写）：终结技触发[烬灭]后自动衔接一发**不造成伤害**的永昼之炬，
+ * 额外积攒「前一次终结技积攒[烬痕]量的 **80%**」并立刻消除全部[烬痕]再触发一次[烬灭]。
+ * ⇒ 额外伤害 = 该次终结技烬痕量 × 0.8（v2/3.4.3 是 ×1.5 的一次额外烬灭）。
+ */
+export const EMBER_SCAR_C6_EXTRA_MULT = 0.8
 /** 影画1：残痕积蓄效率 +10%（v2 文本）；灯塔白送的整层不吃此效率 */
 export const SUNBRINGER_C1_GASH_EFFICIENCY = 1.1
 /**
@@ -461,7 +465,8 @@ export function solveSunbringerLoops(input: {
   const gash = (meta.basic.gashPerSec * basicTime + exCount * meta.ex.gash + chainCount * meta.chain.gash
     + parryGash + assistFollowUpGash) * gashEfficiency
     + counterGiftStacks * GASH_PER_LAYER
-  // 消耗层：强化特殊技与连携技都会「重击命中后消耗」，每次最多 3 层
+  // 消耗层：强化特殊技与连携技都会「重击命中后消耗」，3.4.4 起明确为**消耗目标持有的全部[残痕]**
+  //（上限就是同时存量 3 层 ⇒ 每次最多 3 层，与旧口径逐位等价）
   //
   // 3.4.3 给这条消耗加了两个限定（原文）：「重击命中处于[残痕]状态下的敌人，**且挽昼为操作中的代理人时**，
   // 会消耗一层[残痕]」、「第四段…**且挽昼为操作中的代理人、[愿火]未达上限时**，消耗…」。
@@ -705,14 +710,14 @@ function buildSunbringerExecutions({ cfg, state, executions }: AgentResourceInpu
 }
 
 /**
- * 烬痕存量（纯函数；3.4.3+20278274 核心被动 + 影画 2/6）：
+ * 烬痕存量（纯函数；3.4.4+20539349 核心被动 + 影画 2/6）：
  * **0.60 × 5 个积攒招式（聚锋 / 长暗终焉 / 永昼之炬 / 此行共赴前路 / 此愿重塑万象）的实际伤害之和
- * + 0.35 × 自己打出的[毁伤]实际伤害**（3.4.3 新增第二条来源，队友那份无通道）
+ * + 0.40 × 全队[毁伤]实际伤害**（3.4.4 把 3.4.3 的 35% 调到 40%；队友那份经 ModuleFeedback）
  * ——存下来的数字是死数：不再吃失衡易伤、也不吃任何属性。引擎里以「同乘区倍率」承载（挂到二段大招行上），
  * 因为积攒行与结算行共用同一套乘区（同基底 def、同元素/防御/抗性/增伤，失衡易伤由引擎全局 coverage 统一供给）⇒
  * 「攒的时候吃到易伤、结算时不再追加」在总量上等价：总贡献 = 0.65 × Σ倍率 × 乘区 × 易伤(一次)。
- * ⚠ 影画2：积攒量整体 ×1.2——核心被动 60%→**72%**、**其他招式**（除上面 5 招外）实际伤害
- *   15%→**18%**（用户 2026-11-01 口径；3.4.3 把核心率降到 60% 后，同一 ×1.2 给出 72%）；
+ * ⚠ 影画2：积攒量整体 ×1.3——核心被动 60%→**78%**、**其他招式**（除上面 5 招外）实际伤害
+ *   22%→**28.6%**（3.4.4+20539349 文本「烬痕量提升30% / 其他招式 22%」），对所有来源一视同仁；
  *   挽昼所有招式都是锐化/火/DEF 基底 ⇒ 同基底倍率等价（`otherMultiplierSum`）。
  * ⚠ 影画6（v2）：终结技额外一次[烬灭] = 该次终结技积攒[烬痕]量的 150%。
  * ⚠ 前提：积攒行与结算行同乘区。若将来给某招挂招式级增伤/易伤差异，这里要改成按行加权。
@@ -733,7 +738,7 @@ export function computeEmberScar(input: {
 }): number {
   const { meta, loops, ultBCount } = input
   const cinema = cinemaLevelOf(input.cinemaLevel)
-  // 3.4.3 核心被动：5 个积攒招式，率 60%（影画1 的「首次聚锋 150%」早在 v2 已删）
+  // 3.4.4 核心被动：5 个积攒招式，率 60%（影画1 的「首次聚锋 150%」早在 v2 已删）
   const qualifying = (
     loops.jufengCount * meta.jufeng.damage
     + loops.changanCount * meta.changan.damage
@@ -741,17 +746,17 @@ export function computeEmberScar(input: {
     + loops.ultACount * meta.ultA.damage
     + ultBCount * meta.ultB.damage
   ) * EMBER_SCAR_RATE
-  // 3.4.3 第二条来源：**全队**[毁伤]按该次实际伤害 35% 也积攒——自己那份按本槽表值算，
+  // 3.4.4 第二条来源：**全队**[毁伤]按该次实际伤害 40% 也积攒——自己那份按本槽表值算，
   // 队友锋御那份由 `gashMaim#collectTeamMaimMultiplier` 经 ModuleFeedback 跨轮送进来（2026-11-10 接线）。
   const maimEmber = ((loops.maimCount ?? 0) * meta.maim.damage
     + Math.max(0, Number(input.teammateMaimMultiplier ?? 0))) * EMBER_SCAR_MAIM_RATE
-  // 影画2：积攒量整体 ×1.2——**三条来源都乘**：核心被动 60%→**72%**、毁伤 35%→**42%**、其他招式 15%→**18%**
-  // （用户 2026-11-01 逐字「2命分别是 78% 和 18%」是 65% 时代的口径；按比值口径 60/15 同样各 ×1.2）
+  // 影画2：积攒量整体 ×1.3——**三条来源都乘**：核心被动 60%→**78%**、毁伤 40%→**52%**、其他招式 22%→**28.6%**
+  // （3.4.4+20539349 文本：烬痕量 +30% / 其他招式 22%）
   const base = qualifying + maimEmber
   const c2 = cinema >= 2
     ? (base + (input.otherMultiplierSum ?? 0) * EMBER_SCAR_OTHER_RATE) * (1 + EMBER_SCAR_C2_BONUS)
     : base
-  // 影画6（v2）：额外一次[烬灭] = 该次终结技积攒[烬痕]量的 150%
+  // 影画6（3.4.4）：自动衔接的永昼之炬不造成伤害，额外积攒 = 该次终结技积攒[烬痕]量的 80%
   const ultBEmber = ultBCount * meta.ultB.damage * EMBER_SCAR_RATE * (cinema >= 2 ? 1 + EMBER_SCAR_C2_BONUS : 1)
   const c6 = cinema >= 6 ? ultBEmber * EMBER_SCAR_C6_EXTRA_MULT : 0
   return c2 + c6
