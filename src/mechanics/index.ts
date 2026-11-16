@@ -18,6 +18,7 @@ import { nekomataMechanic } from './agents/nekomata'
 import { miyabiMechanic } from './agents/miyabi'
 import { liuyinMechanic } from './agents/liuyin'
 import { normaMechanic } from './agents/norma'
+import { kafkaMechanic } from './agents/kafka'
 import { piperMechanic } from './agents/piper'
 import { hugoMechanic } from './agents/hugo'
 import { harumasaMechanic } from './agents/harumasa'
@@ -139,6 +140,7 @@ registerWithSpecSettings(corinMechanic)
 registerWithSpecSettings(miyabiMechanic)
 registerWithSpecSettings(liuyinMechanic)
 registerWithSpecSettings(normaMechanic)
+registerWithSpecSettings(kafkaMechanic)
 registerWithSpecSettings(zhendouMechanic)
 registerWithSpecSettings(antonMechanic)
 registerWithSpecSettings(yeshuguangMechanic)

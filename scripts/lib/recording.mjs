@@ -88,6 +88,12 @@ export function cleanRecordingText(text, nouns) {
       if (!name) throw new Error(`术语 ${id} 未命中 noun 表`)
       return name
     })
+    // 3.4.4 包出现未闭合的 <Term:id>（如「<Term:1000045>下」）：按 noun 名替换，标签本身不是证据
+    .replace(/<Term:(\d+)>/g, (_m, id) => {
+      const name = nouns[id]?.name
+      if (!name) throw new Error(`术语 ${id} 未命中 noun 表`)
+      return name
+    })
     .replace(/<IconMap:([^>]+)>/g, (_m, k) => ({ Icon_Normal: '[普攻键]', Icon_Special: '[特技键]', Icon_Dodge: '[闪避键]', Icon_Ultimate: '[终结键]', Icon_Assist: '[支援键]' })[k] ?? `[${k}]`)
     // Preserve Skill AND Prop: these are evidence, never catalog moveId assignments.
     .replace(/<\/?color(?:=[^>]*)?>/g, '')

@@ -1,0 +1,2662 @@
+{
+  "version": 1,
+  "packet": {
+    "version": 1,
+    "agentId": "1651",
+    "source": {
+      "raw": "data/raw/nanoka_missing/full/1651.json",
+      "nouns": "data/raw/nanoka_missing/noun_3.4.4.json"
+    },
+    "passiveLevel": 7,
+    "hashes": {
+      "raw": "7721002572f12c9b43c6bf61f265da159d7a7ba74a540fac52ff5254f69ce12d",
+      "nouns": "d2f9072414a6f886cdd99e4bb7d64f236d1b1c7b5335e8a5c8de10353c3bbf7d",
+      "moves": "2f0e9289d0957c151574618263c784f5c698baf9b853f388f79f02442e3d3166"
+    },
+    "moves": [
+      {
+        "id": "1651",
+        "agentId": "1651",
+        "name": {
+          "zhCN": "卡芙卡",
+          "en": "Kafka"
+        },
+        "categories": [
+          {
+            "id": "basic",
+            "name": {
+              "zhCN": "basic",
+              "en": "basic"
+            },
+            "levelRange": {
+              "min": 1,
+              "max": 12,
+              "default": 12
+            },
+            "moves": [
+              {
+                "id": "1651001",
+                "name": {
+                  "zhCN": "普通攻击：折磨",
+                  "en": "Basic Attack: Torment"
+                },
+                "damageElement": "electric",
+                "skillType": "basic",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      140.5
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      58.4
+                    ]
+                  },
+                  {
+                    "id": "energy_recovery",
+                    "kind": "energy",
+                    "values": [
+                      1.261
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      11.715
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      39.46
+                    ],
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      35.01
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.35
+              },
+              {
+                "id": "1651002",
+                "name": {
+                  "zhCN": "普通攻击：折磨",
+                  "en": "Basic Attack: Torment"
+                },
+                "damageElement": "electric",
+                "skillType": "basic",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      147.4
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      65.7
+                    ]
+                  },
+                  {
+                    "id": "energy_recovery",
+                    "kind": "energy",
+                    "values": [
+                      1.428
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      11.4125
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      43.5
+                    ],
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      39.65
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.396
+              },
+              {
+                "id": "1651003",
+                "name": {
+                  "zhCN": "普通攻击：折磨",
+                  "en": "Basic Attack: Torment"
+                },
+                "damageElement": "electric",
+                "skillType": "basic",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      340.5
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      154.4
+                    ]
+                  },
+                  {
+                    "id": "energy_recovery",
+                    "kind": "energy",
+                    "values": [
+                      3.361
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      25.685
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      101.69
+                    ],
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      93.36
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.934
+              },
+              {
+                "id": "1651004",
+                "name": {
+                  "zhCN": "普通攻击：折磨",
+                  "en": "Basic Attack: Torment"
+                },
+                "damageElement": "electric",
+                "skillType": "basic",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      817.5
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      378
+                    ]
+                  },
+                  {
+                    "id": "energy_recovery",
+                    "kind": "energy",
+                    "values": [
+                      8.231
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      60.3075
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      247.38
+                    ],
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      228.64
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 2.286
+              },
+              {
+                "id": "1651005",
+                "name": {
+                  "zhCN": "普通攻击：失序回响",
+                  "en": "Basic Attack: Disordered Echo"
+                },
+                "damageElement": "electric",
+                "skillType": "basic",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      2147
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      440.8
+                    ]
+                  },
+                  {
+                    "id": "energy_recovery",
+                    "kind": "energy",
+                    "values": [
+                      9.602
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      73.37
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      406.7
+                    ],
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      266.71
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 2.667
+              }
+            ]
+          },
+          {
+            "id": "dodge",
+            "name": {
+              "zhCN": "dodge",
+              "en": "dodge"
+            },
+            "levelRange": {
+              "min": 1,
+              "max": 12,
+              "default": 12
+            },
+            "moves": [
+              {
+                "id": "1651010",
+                "name": {
+                  "zhCN": "冲刺攻击：掠夺",
+                  "en": "Dash Attack: Plunder"
+                },
+                "damageElement": "electric",
+                "skillType": "dodge",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      201.6
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      59.3
+                    ]
+                  },
+                  {
+                    "id": "energy_recovery",
+                    "kind": "energy",
+                    "values": [
+                      1.291
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      9.8725
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      35.84
+                    ],
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      35.85
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.359
+              },
+              {
+                "id": "1651011",
+                "name": {
+                  "zhCN": "闪避反击：倏逝",
+                  "en": "Dodge Counter: Vanishing Act"
+                },
+                "damageElement": "electric",
+                "skillType": "dodge",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      650.7
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      333
+                    ]
+                  },
+                  {
+                    "id": "energy_recovery",
+                    "kind": "energy",
+                    "values": [
+                      3.662
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      27.995
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      101.7
+                    ],
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      251.71
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.017
+              }
+            ]
+          },
+          {
+            "id": "special",
+            "name": {
+              "zhCN": "special",
+              "en": "special"
+            },
+            "levelRange": {
+              "min": 1,
+              "max": 12,
+              "default": 12
+            },
+            "moves": [
+              {
+                "id": "1651006",
+                "name": {
+                  "zhCN": "特殊技：暮夜猎曲",
+                  "en": "Special Attack: Nightfall Hunt"
+                },
+                "damageElement": "electric",
+                "skillType": "special",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      65.7
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      38.9
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      6.435
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      23.33
+                    ],
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      23.34
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.233
+              },
+              {
+                "id": "1651007",
+                "name": {
+                  "zhCN": "特殊技：暮夜猎曲·狂想",
+                  "en": "Special Attack: Nightfall Hunt - Rhapsody"
+                },
+                "damageElement": "electric",
+                "skillType": "special",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      206.1
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      85.1
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      17.16
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      51.33
+                    ],
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      51.34
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.513
+              },
+              {
+                "id": "1651008",
+                "name": {
+                  "zhCN": "强化特殊技：暮夜猎曲·宣叙",
+                  "en": "EX Special Attack: Nightfall Hunt - Recitative"
+                },
+                "damageElement": "electric",
+                "skillType": "special",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      838.1
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      270.1
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      63.635
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      90.66
+                    ],
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      61.64
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.616
+              },
+              {
+                "id": "1651009",
+                "name": {
+                  "zhCN": "强化特殊技：暮夜猎曲·咏叹",
+                  "en": "EX Special Attack: Nightfall Hunt - Aria"
+                },
+                "damageElement": "electric",
+                "skillType": "special",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      476.8
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      281.7
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      65.725
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      179.2
+                    ],
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      66.7
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.667
+              },
+              {
+                "id": "1651019",
+                "name": {
+                  "zhCN": "强化特殊技：暮夜猎曲·宣叙",
+                  "en": "EX Special Attack: Nightfall Hunt - Recitative"
+                },
+                "damageElement": "electric",
+                "skillType": "special",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      285.9
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      128.7
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      24.7775
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      50.45
+                    ],
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      60.06
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.601,
+                "energyCost": {
+                  "Energy Cost": "20"
+                }
+              },
+              {
+                "id": "1651020",
+                "name": {
+                  "zhCN": "强化特殊技：暮夜猎曲·咏叹",
+                  "en": "EX Special Attack: Nightfall Hunt - Aria"
+                },
+                "damageElement": "electric",
+                "skillType": "special",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      279.1
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      164.5
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      31.5975
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      86.17
+                    ],
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      76.6
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.766,
+                "energyCost": {
+                  "Energy Cost": "20"
+                }
+              }
+            ]
+          },
+          {
+            "id": "chain",
+            "name": {
+              "zhCN": "chain",
+              "en": "chain"
+            },
+            "levelRange": {
+              "min": 1,
+              "max": 12,
+              "default": 12
+            },
+            "moves": [
+              {
+                "id": "1651012",
+                "name": {
+                  "zhCN": "连携技：巡弋",
+                  "en": "Chain Attack: Cruise"
+                },
+                "damageElement": "electric",
+                "skillType": "chain",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      2139.8
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      493.3
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      264.935
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      763.86
+                    ],
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      298.37
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 2.984
+              },
+              {
+                "id": "1651013",
+                "name": {
+                  "zhCN": "终结技：致昨日的挽歌",
+                  "en": "Ultimate: Elegy for Yesterday"
+                },
+                "damageElement": "electric",
+                "skillType": "chain",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      4025.6
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      248.7
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      922.5
+                    ],
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      650.01
+                    ]
+                  }
+                ],
+                "timeType": "ultimate",
+                "actionTime": 1.5
+              }
+            ]
+          },
+          {
+            "id": "assist",
+            "name": {
+              "zhCN": "assist",
+              "en": "assist"
+            },
+            "levelRange": {
+              "min": 1,
+              "max": 12,
+              "default": 12
+            },
+            "moves": [
+              {
+                "id": "1651014",
+                "name": {
+                  "zhCN": "快速支援：摩挲",
+                  "en": "Quick Assist: Caress"
+                },
+                "damageElement": "electric",
+                "skillType": "assist",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      142.7
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      84.6
+                    ]
+                  },
+                  {
+                    "id": "energy_recovery",
+                    "kind": "energy",
+                    "values": [
+                      1.831
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      13.9975
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      50.85
+                    ],
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      50.86
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.509
+              },
+              {
+                "id": "1651015",
+                "name": {
+                  "zhCN": "招架支援：支配·轻招架失衡倍率",
+                  "en": "Defensive Assist: Dominance"
+                },
+                "damageElement": "electric",
+                "skillType": "assist",
+                "rows": [
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      371.9
+                    ]
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      350.04
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1
+              },
+              {
+                "id": "1651016",
+                "name": {
+                  "zhCN": "招架支援：支配·重招架失衡倍率",
+                  "en": "Defensive Assist: Dominance"
+                },
+                "damageElement": "electric",
+                "skillType": "assist",
+                "rows": [
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      443.7
+                    ]
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      383.34
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.333
+              },
+              {
+                "id": "1651017",
+                "name": {
+                  "zhCN": "招架支援：支配·连续招架失衡倍率",
+                  "en": "Defensive Assist: Dominance"
+                },
+                "damageElement": "electric",
+                "skillType": "assist",
+                "rows": [
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      179.7
+                    ]
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      83.34
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.833
+              },
+              {
+                "id": "1651018",
+                "name": {
+                  "zhCN": "支援突击：独白",
+                  "en": "Assist Follow-Up: Monologue"
+                },
+                "damageElement": "electric",
+                "skillType": "assist",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      866.6
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      441.7
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      96.635
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      288.42
+                    ],
+                    "damageElement": "electric"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      141.64
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.416
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "units": [
+      {
+        "id": "/skill/assist/description/0/desc:0",
+        "pointer": "/skill/assist/description/0/desc",
+        "title": "快速支援：摩挲",
+        "category": "assist",
+        "quote": "当前操作中的角色被击飞时，点按 [Icon_Switch] 发动：",
+        "context": "当前操作中的角色被击飞时，点按 [Icon_Switch] 发动：\n向前方发动快速斩击，造成电属性伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/0/desc:1",
+        "pointer": "/skill/assist/description/0/desc",
+        "title": "快速支援：摩挲",
+        "category": "assist",
+        "quote": "向前方发动快速斩击，造成电属性伤害；",
+        "context": "当前操作中的角色被击飞时，点按 [Icon_Switch] 发动：\n向前方发动快速斩击，造成电属性伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/0/desc:2",
+        "pointer": "/skill/assist/description/0/desc",
+        "title": "快速支援：摩挲",
+        "category": "assist",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "当前操作中的角色被击飞时，点按 [Icon_Switch] 发动：\n向前方发动快速斩击，造成电属性伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/1/desc:0",
+        "pointer": "/skill/assist/description/1/desc",
+        "title": "招架支援：支配",
+        "category": "assist",
+        "quote": "前场角色即将被攻击时，点按 [Icon_Switch] 发动：",
+        "context": "前场角色即将被攻击时，点按 [Icon_Switch] 发动：\n招架敌人的攻击，累积大量失衡值；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/1/desc:1",
+        "pointer": "/skill/assist/description/1/desc",
+        "title": "招架支援：支配",
+        "category": "assist",
+        "quote": "招架敌人的攻击，累积大量失衡值；",
+        "context": "前场角色即将被攻击时，点按 [Icon_Switch] 发动：\n招架敌人的攻击，累积大量失衡值；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/1/desc:2",
+        "pointer": "/skill/assist/description/1/desc",
+        "title": "招架支援：支配",
+        "category": "assist",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "前场角色即将被攻击时，点按 [Icon_Switch] 发动：\n招架敌人的攻击，累积大量失衡值；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/2/desc:0",
+        "pointer": "/skill/assist/description/2/desc",
+        "title": "支援突击：独白",
+        "category": "assist",
+        "quote": "发动[招架支援]后，点按 [普攻键] 发动：",
+        "context": "发动[招架支援]后，点按 [普攻键] 发动：\n围绕敌人射击后，进行终结斩击，造成电属性伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/2/desc:1",
+        "pointer": "/skill/assist/description/2/desc",
+        "title": "支援突击：独白",
+        "category": "assist",
+        "quote": "围绕敌人射击后，进行终结斩击，造成电属性伤害；",
+        "context": "发动[招架支援]后，点按 [普攻键] 发动：\n围绕敌人射击后，进行终结斩击，造成电属性伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/2/desc:2",
+        "pointer": "/skill/assist/description/2/desc",
+        "title": "支援突击：独白",
+        "category": "assist",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "发动[招架支援]后，点按 [普攻键] 发动：\n围绕敌人射击后，进行终结斩击，造成电属性伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/basic/description/0/desc:0",
+        "pointer": "/skill/basic/description/0/desc",
+        "title": "普通攻击：折磨",
+        "category": "basic",
+        "quote": "点按 [普攻键] 发动：",
+        "context": "点按 [普攻键] 发动：\n向前方进行至多四段攻击，造成电属性伤害；\n第四段攻击的最后一击命中处于属性异常状态下的敌人时，触发1次[掣电]，造成原本[紊乱]效果2%的伤害，并额外附加卡芙卡{CAL:180+AvatarSkillLevel(0)*15,1,2}%异常精通的伤害；\n第三、四段攻击期间抗打断等级提升。"
+      },
+      {
+        "id": "/skill/basic/description/0/desc:1",
+        "pointer": "/skill/basic/description/0/desc",
+        "title": "普通攻击：折磨",
+        "category": "basic",
+        "quote": "向前方进行至多四段攻击，造成电属性伤害；",
+        "context": "点按 [普攻键] 发动：\n向前方进行至多四段攻击，造成电属性伤害；\n第四段攻击的最后一击命中处于属性异常状态下的敌人时，触发1次[掣电]，造成原本[紊乱]效果2%的伤害，并额外附加卡芙卡{CAL:180+AvatarSkillLevel(0)*15,1,2}%异常精通的伤害；\n第三、四段攻击期间抗打断等级提升。"
+      },
+      {
+        "id": "/skill/basic/description/0/desc:2",
+        "pointer": "/skill/basic/description/0/desc",
+        "title": "普通攻击：折磨",
+        "category": "basic",
+        "quote": "第四段攻击的最后一击命中处于属性异常状态下的敌人时，触发1次[掣电]，造成原本[紊乱]效果2%的伤害，并额外附加卡芙卡{CAL:180+AvatarSkillLevel(0)*15,1,2}%异常精通的伤害；",
+        "context": "点按 [普攻键] 发动：\n向前方进行至多四段攻击，造成电属性伤害；\n第四段攻击的最后一击命中处于属性异常状态下的敌人时，触发1次[掣电]，造成原本[紊乱]效果2%的伤害，并额外附加卡芙卡{CAL:180+AvatarSkillLevel(0)*15,1,2}%异常精通的伤害；\n第三、四段攻击期间抗打断等级提升。"
+      },
+      {
+        "id": "/skill/basic/description/0/desc:3",
+        "pointer": "/skill/basic/description/0/desc",
+        "title": "普通攻击：折磨",
+        "category": "basic",
+        "quote": "第三、四段攻击期间抗打断等级提升。",
+        "context": "点按 [普攻键] 发动：\n向前方进行至多四段攻击，造成电属性伤害；\n第四段攻击的最后一击命中处于属性异常状态下的敌人时，触发1次[掣电]，造成原本[紊乱]效果2%的伤害，并额外附加卡芙卡{CAL:180+AvatarSkillLevel(0)*15,1,2}%异常精通的伤害；\n第三、四段攻击期间抗打断等级提升。"
+      },
+      {
+        "id": "/skill/basic/description/1/desc:0",
+        "pointer": "/skill/basic/description/1/desc",
+        "title": "普通攻击：失序回响",
+        "category": "basic",
+        "quote": "即兴宣奏不少于90点时，消耗90点[即兴宣奏]，长按 [普攻键] 发动：",
+        "context": "即兴宣奏不少于90点时，消耗90点[即兴宣奏]，长按 [普攻键] 发动：\n对前方范围的敌人造成大量电属性伤害；\n招式的最后一击命中处于电属性异常状态下的敌人时不会触发属性异常，延长电属性异常状态3秒，最多延长至10秒；\n招式的最后一击命中处于属性异常状态下的敌人时，触发特殊的[紊乱]效果[极性紊乱]，对目标造成原本[紊乱]效果20%的伤害，并额外附加卡芙卡{CAL:16.4+AvatarSkillLevel(0)*1.3,100,2}%异常精通的伤害，[极性紊乱]不会清除目标所处的属性异常状态；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/basic/description/1/desc:1",
+        "pointer": "/skill/basic/description/1/desc",
+        "title": "普通攻击：失序回响",
+        "category": "basic",
+        "quote": "对前方范围的敌人造成大量电属性伤害；",
+        "context": "即兴宣奏不少于90点时，消耗90点[即兴宣奏]，长按 [普攻键] 发动：\n对前方范围的敌人造成大量电属性伤害；\n招式的最后一击命中处于电属性异常状态下的敌人时不会触发属性异常，延长电属性异常状态3秒，最多延长至10秒；\n招式的最后一击命中处于属性异常状态下的敌人时，触发特殊的[紊乱]效果[极性紊乱]，对目标造成原本[紊乱]效果20%的伤害，并额外附加卡芙卡{CAL:16.4+AvatarSkillLevel(0)*1.3,100,2}%异常精通的伤害，[极性紊乱]不会清除目标所处的属性异常状态；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/basic/description/1/desc:2",
+        "pointer": "/skill/basic/description/1/desc",
+        "title": "普通攻击：失序回响",
+        "category": "basic",
+        "quote": "招式的最后一击命中处于电属性异常状态下的敌人时不会触发属性异常，延长电属性异常状态3秒，最多延长至10秒；",
+        "context": "即兴宣奏不少于90点时，消耗90点[即兴宣奏]，长按 [普攻键] 发动：\n对前方范围的敌人造成大量电属性伤害；\n招式的最后一击命中处于电属性异常状态下的敌人时不会触发属性异常，延长电属性异常状态3秒，最多延长至10秒；\n招式的最后一击命中处于属性异常状态下的敌人时，触发特殊的[紊乱]效果[极性紊乱]，对目标造成原本[紊乱]效果20%的伤害，并额外附加卡芙卡{CAL:16.4+AvatarSkillLevel(0)*1.3,100,2}%异常精通的伤害，[极性紊乱]不会清除目标所处的属性异常状态；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/basic/description/1/desc:3",
+        "pointer": "/skill/basic/description/1/desc",
+        "title": "普通攻击：失序回响",
+        "category": "basic",
+        "quote": "招式的最后一击命中处于属性异常状态下的敌人时，触发特殊的[紊乱]效果[极性紊乱]，对目标造成原本[紊乱]效果20%的伤害，并额外附加卡芙卡{CAL:16.4+AvatarSkillLevel(0)*1.3,100,2}%异常精通的伤害，[极性紊乱]不会清除目标所处的属性异常状态；",
+        "context": "即兴宣奏不少于90点时，消耗90点[即兴宣奏]，长按 [普攻键] 发动：\n对前方范围的敌人造成大量电属性伤害；\n招式的最后一击命中处于电属性异常状态下的敌人时不会触发属性异常，延长电属性异常状态3秒，最多延长至10秒；\n招式的最后一击命中处于属性异常状态下的敌人时，触发特殊的[紊乱]效果[极性紊乱]，对目标造成原本[紊乱]效果20%的伤害，并额外附加卡芙卡{CAL:16.4+AvatarSkillLevel(0)*1.3,100,2}%异常精通的伤害，[极性紊乱]不会清除目标所处的属性异常状态；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/basic/description/1/desc:4",
+        "pointer": "/skill/basic/description/1/desc",
+        "title": "普通攻击：失序回响",
+        "category": "basic",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "即兴宣奏不少于90点时，消耗90点[即兴宣奏]，长按 [普攻键] 发动：\n对前方范围的敌人造成大量电属性伤害；\n招式的最后一击命中处于电属性异常状态下的敌人时不会触发属性异常，延长电属性异常状态3秒，最多延长至10秒；\n招式的最后一击命中处于属性异常状态下的敌人时，触发特殊的[紊乱]效果[极性紊乱]，对目标造成原本[紊乱]效果20%的伤害，并额外附加卡芙卡{CAL:16.4+AvatarSkillLevel(0)*1.3,100,2}%异常精通的伤害，[极性紊乱]不会清除目标所处的属性异常状态；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/chain/description/0/desc:0",
+        "pointer": "/skill/chain/description/0/desc",
+        "title": "连携技：巡弋",
+        "category": "chain",
+        "quote": "触发[连携技]时，选择对应角色发动：",
+        "context": "触发[连携技]时，选择对应角色发动：\n向前方发动多段攻击，造成大量电属性伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/chain/description/0/desc:1",
+        "pointer": "/skill/chain/description/0/desc",
+        "title": "连携技：巡弋",
+        "category": "chain",
+        "quote": "向前方发动多段攻击，造成大量电属性伤害；",
+        "context": "触发[连携技]时，选择对应角色发动：\n向前方发动多段攻击，造成大量电属性伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/chain/description/0/desc:2",
+        "pointer": "/skill/chain/description/0/desc",
+        "title": "连携技：巡弋",
+        "category": "chain",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "触发[连携技]时，选择对应角色发动：\n向前方发动多段攻击，造成大量电属性伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/chain/description/1/desc:0",
+        "pointer": "/skill/chain/description/1/desc",
+        "title": "终结技：致昨日的挽歌",
+        "category": "chain",
+        "quote": "喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：",
+        "context": "喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：\n在前方制造大范围爆炸，造成大量电属性伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/chain/description/1/desc:1",
+        "pointer": "/skill/chain/description/1/desc",
+        "title": "终结技：致昨日的挽歌",
+        "category": "chain",
+        "quote": "在前方制造大范围爆炸，造成大量电属性伤害；",
+        "context": "喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：\n在前方制造大范围爆炸，造成大量电属性伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/chain/description/1/desc:2",
+        "pointer": "/skill/chain/description/1/desc",
+        "title": "终结技：致昨日的挽歌",
+        "category": "chain",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：\n在前方制造大范围爆炸，造成大量电属性伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/dodge/description/0/desc:0",
+        "pointer": "/skill/dodge/description/0/desc",
+        "title": "闪避：逐影",
+        "category": "dodge",
+        "quote": "点按 [Icon_Evade] 发动：",
+        "context": "点按 [Icon_Evade] 发动：\n快速的冲刺闪避；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/dodge/description/0/desc:1",
+        "pointer": "/skill/dodge/description/0/desc",
+        "title": "闪避：逐影",
+        "category": "dodge",
+        "quote": "快速的冲刺闪避；",
+        "context": "点按 [Icon_Evade] 发动：\n快速的冲刺闪避；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/dodge/description/0/desc:2",
+        "pointer": "/skill/dodge/description/0/desc",
+        "title": "闪避：逐影",
+        "category": "dodge",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "点按 [Icon_Evade] 发动：\n快速的冲刺闪避；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/dodge/description/1/desc:0",
+        "pointer": "/skill/dodge/description/1/desc",
+        "title": "冲刺攻击：掠夺",
+        "category": "dodge",
+        "quote": "闪避时，点按 [普攻键] 发动：",
+        "context": "闪避时，点按 [普攻键] 发动：\n向前方进行攻击，造成电属性伤害。"
+      },
+      {
+        "id": "/skill/dodge/description/1/desc:1",
+        "pointer": "/skill/dodge/description/1/desc",
+        "title": "冲刺攻击：掠夺",
+        "category": "dodge",
+        "quote": "向前方进行攻击，造成电属性伤害。",
+        "context": "闪避时，点按 [普攻键] 发动：\n向前方进行攻击，造成电属性伤害。"
+      },
+      {
+        "id": "/skill/dodge/description/2/desc:0",
+        "pointer": "/skill/dodge/description/2/desc",
+        "title": "闪避反击：倏逝",
+        "category": "dodge",
+        "quote": "触发[极限闪避]时，点按 [普攻键] 发动：",
+        "context": "触发[极限闪避]时，点按 [普攻键] 发动：\n向前方发动快速斩击，造成电属性伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/dodge/description/2/desc:1",
+        "pointer": "/skill/dodge/description/2/desc",
+        "title": "闪避反击：倏逝",
+        "category": "dodge",
+        "quote": "向前方发动快速斩击，造成电属性伤害；",
+        "context": "触发[极限闪避]时，点按 [普攻键] 发动：\n向前方发动快速斩击，造成电属性伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/dodge/description/2/desc:2",
+        "pointer": "/skill/dodge/description/2/desc",
+        "title": "闪避反击：倏逝",
+        "category": "dodge",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "触发[极限闪避]时，点按 [普攻键] 发动：\n向前方发动快速斩击，造成电属性伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/0/desc:0",
+        "pointer": "/skill/special/description/0/desc",
+        "title": "特殊技：暮夜猎曲",
+        "category": "special",
+        "quote": "点按 [特技键] 发动：",
+        "context": "点按 [特技键] 发动：\n向前方发动斩击，造成电属性伤害。"
+      },
+      {
+        "id": "/skill/special/description/0/desc:1",
+        "pointer": "/skill/special/description/0/desc",
+        "title": "特殊技：暮夜猎曲",
+        "category": "special",
+        "quote": "向前方发动斩击，造成电属性伤害。",
+        "context": "点按 [特技键] 发动：\n向前方发动斩击，造成电属性伤害。"
+      },
+      {
+        "id": "/skill/special/description/1/desc:0",
+        "pointer": "/skill/special/description/1/desc",
+        "title": "特殊技：暮夜猎曲·狂想",
+        "category": "special",
+        "quote": "能量足够时，点按 [Icon_SpecialReady] 发动：",
+        "context": "能量足够时，点按 [Icon_SpecialReady] 发动：\n向前方发动斩击，造成电属性伤害；\n进入[狩猎序曲]并打开极限视域，在[狩猎序曲]下可以连续发动[强化特殊技：暮夜猎曲·宣叙]或[强化特殊技：暮夜猎曲·咏叹]；\n在[狩猎序曲]下点按 [Icon_Evade] 或停留一段时间，会退出[狩猎序曲]；若通过这种方式退出[狩猎序曲]，且本轮未发动任何强化特殊技，则消耗20点能量；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/1/desc:1",
+        "pointer": "/skill/special/description/1/desc",
+        "title": "特殊技：暮夜猎曲·狂想",
+        "category": "special",
+        "quote": "向前方发动斩击，造成电属性伤害；",
+        "context": "能量足够时，点按 [Icon_SpecialReady] 发动：\n向前方发动斩击，造成电属性伤害；\n进入[狩猎序曲]并打开极限视域，在[狩猎序曲]下可以连续发动[强化特殊技：暮夜猎曲·宣叙]或[强化特殊技：暮夜猎曲·咏叹]；\n在[狩猎序曲]下点按 [Icon_Evade] 或停留一段时间，会退出[狩猎序曲]；若通过这种方式退出[狩猎序曲]，且本轮未发动任何强化特殊技，则消耗20点能量；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/1/desc:2",
+        "pointer": "/skill/special/description/1/desc",
+        "title": "特殊技：暮夜猎曲·狂想",
+        "category": "special",
+        "quote": "进入[狩猎序曲]并打开极限视域，在[狩猎序曲]下可以连续发动[强化特殊技：暮夜猎曲·宣叙]或[强化特殊技：暮夜猎曲·咏叹]；",
+        "context": "能量足够时，点按 [Icon_SpecialReady] 发动：\n向前方发动斩击，造成电属性伤害；\n进入[狩猎序曲]并打开极限视域，在[狩猎序曲]下可以连续发动[强化特殊技：暮夜猎曲·宣叙]或[强化特殊技：暮夜猎曲·咏叹]；\n在[狩猎序曲]下点按 [Icon_Evade] 或停留一段时间，会退出[狩猎序曲]；若通过这种方式退出[狩猎序曲]，且本轮未发动任何强化特殊技，则消耗20点能量；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/1/desc:3",
+        "pointer": "/skill/special/description/1/desc",
+        "title": "特殊技：暮夜猎曲·狂想",
+        "category": "special",
+        "quote": "在[狩猎序曲]下点按 [Icon_Evade] 或停留一段时间，会退出[狩猎序曲]；",
+        "context": "能量足够时，点按 [Icon_SpecialReady] 发动：\n向前方发动斩击，造成电属性伤害；\n进入[狩猎序曲]并打开极限视域，在[狩猎序曲]下可以连续发动[强化特殊技：暮夜猎曲·宣叙]或[强化特殊技：暮夜猎曲·咏叹]；\n在[狩猎序曲]下点按 [Icon_Evade] 或停留一段时间，会退出[狩猎序曲]；若通过这种方式退出[狩猎序曲]，且本轮未发动任何强化特殊技，则消耗20点能量；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/1/desc:4",
+        "pointer": "/skill/special/description/1/desc",
+        "title": "特殊技：暮夜猎曲·狂想",
+        "category": "special",
+        "quote": "若通过这种方式退出[狩猎序曲]，且本轮未发动任何强化特殊技，则消耗20点能量；",
+        "context": "能量足够时，点按 [Icon_SpecialReady] 发动：\n向前方发动斩击，造成电属性伤害；\n进入[狩猎序曲]并打开极限视域，在[狩猎序曲]下可以连续发动[强化特殊技：暮夜猎曲·宣叙]或[强化特殊技：暮夜猎曲·咏叹]；\n在[狩猎序曲]下点按 [Icon_Evade] 或停留一段时间，会退出[狩猎序曲]；若通过这种方式退出[狩猎序曲]，且本轮未发动任何强化特殊技，则消耗20点能量；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/1/desc:5",
+        "pointer": "/skill/special/description/1/desc",
+        "title": "特殊技：暮夜猎曲·狂想",
+        "category": "special",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "能量足够时，点按 [Icon_SpecialReady] 发动：\n向前方发动斩击，造成电属性伤害；\n进入[狩猎序曲]并打开极限视域，在[狩猎序曲]下可以连续发动[强化特殊技：暮夜猎曲·宣叙]或[强化特殊技：暮夜猎曲·咏叹]；\n在[狩猎序曲]下点按 [Icon_Evade] 或停留一段时间，会退出[狩猎序曲]；若通过这种方式退出[狩猎序曲]，且本轮未发动任何强化特殊技，则消耗20点能量；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/2/desc:0",
+        "pointer": "/skill/special/description/2/desc",
+        "title": "强化特殊技：暮夜猎曲·宣叙",
+        "category": "special",
+        "quote": "[狩猎序曲]，造成原本[紊乱]效果12%的伤害，并额外附加卡芙卡{CAL:1080+AvatarSkillLevel(1)*90,1,2}%异常精通的伤害；",
+        "context": "[狩猎序曲]，造成原本[紊乱]效果12%的伤害，并额外附加卡芙卡{CAL:1080+AvatarSkillLevel(1)*90,1,2}%异常精通的伤害；\n招式的最后一击命中处于电属性异常状态下的敌人时，不会触发属性异常；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/2/desc:1",
+        "pointer": "/skill/special/description/2/desc",
+        "title": "强化特殊技：暮夜猎曲·宣叙",
+        "category": "special",
+        "quote": "招式的最后一击命中处于电属性异常状态下的敌人时，不会触发属性异常；",
+        "context": "[狩猎序曲]，造成原本[紊乱]效果12%的伤害，并额外附加卡芙卡{CAL:1080+AvatarSkillLevel(1)*90,1,2}%异常精通的伤害；\n招式的最后一击命中处于电属性异常状态下的敌人时，不会触发属性异常；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/2/desc:2",
+        "pointer": "/skill/special/description/2/desc",
+        "title": "强化特殊技：暮夜猎曲·宣叙",
+        "category": "special",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "[狩猎序曲]，造成原本[紊乱]效果12%的伤害，并额外附加卡芙卡{CAL:1080+AvatarSkillLevel(1)*90,1,2}%异常精通的伤害；\n招式的最后一击命中处于电属性异常状态下的敌人时，不会触发属性异常；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/3/desc:0",
+        "pointer": "/skill/special/description/3/desc",
+        "title": "强化特殊技：暮夜猎曲·咏叹",
+        "category": "special",
+        "quote": "[狩猎序曲]下，点按 [Icon_SpecialReady] 发动：",
+        "context": "[狩猎序曲]下，点按 [Icon_SpecialReady] 发动：\n消耗能量并向前方发动射击，造成电属性伤害；\n每轮[狩猎序曲]最多连续发动3轮[强化特殊技]，保持长按时，提前发动末轮[强化特殊技：暮夜猎曲·咏叹]；\n招式命中未处于电属性异常状态下的敌人时，异常积蓄效率提升50%；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/3/desc:1",
+        "pointer": "/skill/special/description/3/desc",
+        "title": "强化特殊技：暮夜猎曲·咏叹",
+        "category": "special",
+        "quote": "消耗能量并向前方发动射击，造成电属性伤害；",
+        "context": "[狩猎序曲]下，点按 [Icon_SpecialReady] 发动：\n消耗能量并向前方发动射击，造成电属性伤害；\n每轮[狩猎序曲]最多连续发动3轮[强化特殊技]，保持长按时，提前发动末轮[强化特殊技：暮夜猎曲·咏叹]；\n招式命中未处于电属性异常状态下的敌人时，异常积蓄效率提升50%；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/3/desc:2",
+        "pointer": "/skill/special/description/3/desc",
+        "title": "强化特殊技：暮夜猎曲·咏叹",
+        "category": "special",
+        "quote": "每轮[狩猎序曲]最多连续发动3轮[强化特殊技]，保持长按时，提前发动末轮[强化特殊技：暮夜猎曲·咏叹]；",
+        "context": "[狩猎序曲]下，点按 [Icon_SpecialReady] 发动：\n消耗能量并向前方发动射击，造成电属性伤害；\n每轮[狩猎序曲]最多连续发动3轮[强化特殊技]，保持长按时，提前发动末轮[强化特殊技：暮夜猎曲·咏叹]；\n招式命中未处于电属性异常状态下的敌人时，异常积蓄效率提升50%；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/3/desc:3",
+        "pointer": "/skill/special/description/3/desc",
+        "title": "强化特殊技：暮夜猎曲·咏叹",
+        "category": "special",
+        "quote": "招式命中未处于电属性异常状态下的敌人时，异常积蓄效率提升50%；",
+        "context": "[狩猎序曲]下，点按 [Icon_SpecialReady] 发动：\n消耗能量并向前方发动射击，造成电属性伤害；\n每轮[狩猎序曲]最多连续发动3轮[强化特殊技]，保持长按时，提前发动末轮[强化特殊技：暮夜猎曲·咏叹]；\n招式命中未处于电属性异常状态下的敌人时，异常积蓄效率提升50%；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/3/desc:4",
+        "pointer": "/skill/special/description/3/desc",
+        "title": "强化特殊技：暮夜猎曲·咏叹",
+        "category": "special",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "[狩猎序曲]下，点按 [Icon_SpecialReady] 发动：\n消耗能量并向前方发动射击，造成电属性伤害；\n每轮[狩猎序曲]最多连续发动3轮[强化特殊技]，保持长按时，提前发动末轮[强化特殊技：暮夜猎曲·咏叹]；\n招式命中未处于电属性异常状态下的敌人时，异常积蓄效率提升50%；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/passive/level/1651507/desc/0:0",
+        "pointer": "/passive/level/1651507/desc/0",
+        "title": "核心被动：终焉奏鸣",
+        "category": "passive",
+        "quote": "卡芙卡的异常精通提升84点，发动[强化特殊技：暮夜猎曲·宣叙]或[强化特殊技：暮夜猎曲·咏叹]时，回复15点[即兴宣奏]，[即兴宣奏]上限为120点；",
+        "context": "卡芙卡的异常精通提升84点，发动[强化特殊技：暮夜猎曲·宣叙]或[强化特殊技：暮夜猎曲·咏叹]时，回复15点[即兴宣奏]，[即兴宣奏]上限为120点；\n处于属性异常状态下的敌人发动攻击时，将触发1次[掣电]，造成原本[紊乱]效果3%的伤害，并额外附加卡芙卡460%异常精通的伤害，每名敌人10秒内最多触发1次；\n卡芙卡[掣电]造成的伤害均视为[紊乱]伤害，[掣电]触发时，会记录本次伤害，并向周围敌人弹射最多3次，每次弹射时，造成较前一次伤害衰减50%的[紊乱]伤害；\n全队角色造成[紊乱]伤害时，若目标未处于失衡状态，此次[紊乱]伤害额外计算50%的特殊失衡易伤倍率加成；\n若目标已处于失衡状态且此时失衡易伤倍率不高于50%，此次[紊乱]伤害的失衡易伤倍率视为50%。"
+      },
+      {
+        "id": "/passive/level/1651507/desc/0:1",
+        "pointer": "/passive/level/1651507/desc/0",
+        "title": "核心被动：终焉奏鸣",
+        "category": "passive",
+        "quote": "处于属性异常状态下的敌人发动攻击时，将触发1次[掣电]，造成原本[紊乱]效果3%的伤害，并额外附加卡芙卡460%异常精通的伤害，每名敌人10秒内最多触发1次；",
+        "context": "卡芙卡的异常精通提升84点，发动[强化特殊技：暮夜猎曲·宣叙]或[强化特殊技：暮夜猎曲·咏叹]时，回复15点[即兴宣奏]，[即兴宣奏]上限为120点；\n处于属性异常状态下的敌人发动攻击时，将触发1次[掣电]，造成原本[紊乱]效果3%的伤害，并额外附加卡芙卡460%异常精通的伤害，每名敌人10秒内最多触发1次；\n卡芙卡[掣电]造成的伤害均视为[紊乱]伤害，[掣电]触发时，会记录本次伤害，并向周围敌人弹射最多3次，每次弹射时，造成较前一次伤害衰减50%的[紊乱]伤害；\n全队角色造成[紊乱]伤害时，若目标未处于失衡状态，此次[紊乱]伤害额外计算50%的特殊失衡易伤倍率加成；\n若目标已处于失衡状态且此时失衡易伤倍率不高于50%，此次[紊乱]伤害的失衡易伤倍率视为50%。"
+      },
+      {
+        "id": "/passive/level/1651507/desc/0:2",
+        "pointer": "/passive/level/1651507/desc/0",
+        "title": "核心被动：终焉奏鸣",
+        "category": "passive",
+        "quote": "卡芙卡[掣电]造成的伤害均视为[紊乱]伤害，[掣电]触发时，会记录本次伤害，并向周围敌人弹射最多3次，每次弹射时，造成较前一次伤害衰减50%的[紊乱]伤害；",
+        "context": "卡芙卡的异常精通提升84点，发动[强化特殊技：暮夜猎曲·宣叙]或[强化特殊技：暮夜猎曲·咏叹]时，回复15点[即兴宣奏]，[即兴宣奏]上限为120点；\n处于属性异常状态下的敌人发动攻击时，将触发1次[掣电]，造成原本[紊乱]效果3%的伤害，并额外附加卡芙卡460%异常精通的伤害，每名敌人10秒内最多触发1次；\n卡芙卡[掣电]造成的伤害均视为[紊乱]伤害，[掣电]触发时，会记录本次伤害，并向周围敌人弹射最多3次，每次弹射时，造成较前一次伤害衰减50%的[紊乱]伤害；\n全队角色造成[紊乱]伤害时，若目标未处于失衡状态，此次[紊乱]伤害额外计算50%的特殊失衡易伤倍率加成；\n若目标已处于失衡状态且此时失衡易伤倍率不高于50%，此次[紊乱]伤害的失衡易伤倍率视为50%。"
+      },
+      {
+        "id": "/passive/level/1651507/desc/0:3",
+        "pointer": "/passive/level/1651507/desc/0",
+        "title": "核心被动：终焉奏鸣",
+        "category": "passive",
+        "quote": "全队角色造成[紊乱]伤害时，若目标未处于失衡状态，此次[紊乱]伤害额外计算50%的特殊失衡易伤倍率加成；",
+        "context": "卡芙卡的异常精通提升84点，发动[强化特殊技：暮夜猎曲·宣叙]或[强化特殊技：暮夜猎曲·咏叹]时，回复15点[即兴宣奏]，[即兴宣奏]上限为120点；\n处于属性异常状态下的敌人发动攻击时，将触发1次[掣电]，造成原本[紊乱]效果3%的伤害，并额外附加卡芙卡460%异常精通的伤害，每名敌人10秒内最多触发1次；\n卡芙卡[掣电]造成的伤害均视为[紊乱]伤害，[掣电]触发时，会记录本次伤害，并向周围敌人弹射最多3次，每次弹射时，造成较前一次伤害衰减50%的[紊乱]伤害；\n全队角色造成[紊乱]伤害时，若目标未处于失衡状态，此次[紊乱]伤害额外计算50%的特殊失衡易伤倍率加成；\n若目标已处于失衡状态且此时失衡易伤倍率不高于50%，此次[紊乱]伤害的失衡易伤倍率视为50%。"
+      },
+      {
+        "id": "/passive/level/1651507/desc/0:4",
+        "pointer": "/passive/level/1651507/desc/0",
+        "title": "核心被动：终焉奏鸣",
+        "category": "passive",
+        "quote": "若目标已处于失衡状态且此时失衡易伤倍率不高于50%，此次[紊乱]伤害的失衡易伤倍率视为50%。",
+        "context": "卡芙卡的异常精通提升84点，发动[强化特殊技：暮夜猎曲·宣叙]或[强化特殊技：暮夜猎曲·咏叹]时，回复15点[即兴宣奏]，[即兴宣奏]上限为120点；\n处于属性异常状态下的敌人发动攻击时，将触发1次[掣电]，造成原本[紊乱]效果3%的伤害，并额外附加卡芙卡460%异常精通的伤害，每名敌人10秒内最多触发1次；\n卡芙卡[掣电]造成的伤害均视为[紊乱]伤害，[掣电]触发时，会记录本次伤害，并向周围敌人弹射最多3次，每次弹射时，造成较前一次伤害衰减50%的[紊乱]伤害；\n全队角色造成[紊乱]伤害时，若目标未处于失衡状态，此次[紊乱]伤害额外计算50%的特殊失衡易伤倍率加成；\n若目标已处于失衡状态且此时失衡易伤倍率不高于50%，此次[紊乱]伤害的失衡易伤倍率视为50%。"
+      },
+      {
+        "id": "/passive/level/1651507/desc/1:0",
+        "pointer": "/passive/level/1651507/desc/1",
+        "title": "额外能力：宽恕无关慈悲",
+        "category": "passive",
+        "quote": "队伍中存在[支援]角色或其他[异常]角色时触发：",
+        "context": "队伍中存在[支援]角色或其他[异常]角色时触发：\n卡芙卡对敌人施加[感电]效果时，该效果的持续时间提升3秒；[普通攻击：失序回响]可延长电属性异常状态持续时间上限增加至13秒；\n进入战斗时或队伍中其他角色对敌人施加属性异常效果时，若卡芙卡初始能量自动回复大于1.2，超过部分每超过0.12，自身异常掌控提升10点，最多提升140点，持续30秒，重复触发时刷新持续时间。"
+      },
+      {
+        "id": "/passive/level/1651507/desc/1:1",
+        "pointer": "/passive/level/1651507/desc/1",
+        "title": "额外能力：宽恕无关慈悲",
+        "category": "passive",
+        "quote": "卡芙卡对敌人施加[感电]效果时，该效果的持续时间提升3秒；",
+        "context": "队伍中存在[支援]角色或其他[异常]角色时触发：\n卡芙卡对敌人施加[感电]效果时，该效果的持续时间提升3秒；[普通攻击：失序回响]可延长电属性异常状态持续时间上限增加至13秒；\n进入战斗时或队伍中其他角色对敌人施加属性异常效果时，若卡芙卡初始能量自动回复大于1.2，超过部分每超过0.12，自身异常掌控提升10点，最多提升140点，持续30秒，重复触发时刷新持续时间。"
+      },
+      {
+        "id": "/passive/level/1651507/desc/1:2",
+        "pointer": "/passive/level/1651507/desc/1",
+        "title": "额外能力：宽恕无关慈悲",
+        "category": "passive",
+        "quote": "[普通攻击：失序回响]可延长电属性异常状态持续时间上限增加至13秒；",
+        "context": "队伍中存在[支援]角色或其他[异常]角色时触发：\n卡芙卡对敌人施加[感电]效果时，该效果的持续时间提升3秒；[普通攻击：失序回响]可延长电属性异常状态持续时间上限增加至13秒；\n进入战斗时或队伍中其他角色对敌人施加属性异常效果时，若卡芙卡初始能量自动回复大于1.2，超过部分每超过0.12，自身异常掌控提升10点，最多提升140点，持续30秒，重复触发时刷新持续时间。"
+      },
+      {
+        "id": "/passive/level/1651507/desc/1:3",
+        "pointer": "/passive/level/1651507/desc/1",
+        "title": "额外能力：宽恕无关慈悲",
+        "category": "passive",
+        "quote": "进入战斗时或队伍中其他角色对敌人施加属性异常效果时，若卡芙卡初始能量自动回复大于1.2，超过部分每超过0.12，自身异常掌控提升10点，最多提升140点，持续30秒，重复触发时刷新持续时间。",
+        "context": "队伍中存在[支援]角色或其他[异常]角色时触发：\n卡芙卡对敌人施加[感电]效果时，该效果的持续时间提升3秒；[普通攻击：失序回响]可延长电属性异常状态持续时间上限增加至13秒；\n进入战斗时或队伍中其他角色对敌人施加属性异常效果时，若卡芙卡初始能量自动回复大于1.2，超过部分每超过0.12，自身异常掌控提升10点，最多提升140点，持续30秒，重复触发时刷新持续时间。"
+      },
+      {
+        "id": "/talent/1/desc:0",
+        "pointer": "/talent/1/desc",
+        "title": "绮梦华服的狂想",
+        "category": "talent",
+        "quote": "全队造成的[紊乱]伤害提升25%；",
+        "context": "全队造成的[紊乱]伤害提升25%；卡芙卡[掣电]造成的伤害无视目标10%的全属性伤害抗性。"
+      },
+      {
+        "id": "/talent/1/desc:1",
+        "pointer": "/talent/1/desc",
+        "title": "绮梦华服的狂想",
+        "category": "talent",
+        "quote": "卡芙卡[掣电]造成的伤害无视目标10%的全属性伤害抗性。",
+        "context": "全队造成的[紊乱]伤害提升25%；卡芙卡[掣电]造成的伤害无视目标10%的全属性伤害抗性。"
+      },
+      {
+        "id": "/talent/2/desc:0",
+        "pointer": "/talent/2/desc",
+        "title": "雾霭深处的梦魇",
+        "category": "talent",
+        "quote": "[狩猎序曲]期间，卡芙卡的异常精通提升40点，自身造成的伤害提升25%，退出[狩猎序曲]后，该效果继续生效20秒。",
+        "context": "[狩猎序曲]期间，卡芙卡的异常精通提升40点，自身造成的伤害提升25%，退出[狩猎序曲]后，该效果继续生效20秒。"
+      },
+      {
+        "id": "/talent/3/desc:0",
+        "pointer": "/talent/3/desc",
+        "title": "悲剧尽头的颤音",
+        "category": "talent",
+        "quote": "[普通攻击]、[闪避]、[支援技]、[特殊技]、[连携技] 技能等级+2",
+        "context": "[普通攻击]、[闪避]、[支援技]、[特殊技]、[连携技] 技能等级+2"
+      },
+      {
+        "id": "/talent/4/desc:0",
+        "pointer": "/talent/4/desc",
+        "title": "月影之下的狩猎",
+        "category": "talent",
+        "quote": "卡芙卡[连携技]重击命中同时处于属性异常和失衡状态下的敌人时，会对敌人触发[掣电]，对目标造成原本[紊乱]效果50%的伤害，敌人在同一失衡期间仅能触发一次该效果。",
+        "context": "卡芙卡[连携技]重击命中同时处于属性异常和失衡状态下的敌人时，会对敌人触发[掣电]，对目标造成原本[紊乱]效果50%的伤害，敌人在同一失衡期间仅能触发一次该效果。"
+      },
+      {
+        "id": "/talent/5/desc:0",
+        "pointer": "/talent/5/desc",
+        "title": "献予终末的旅途",
+        "category": "talent",
+        "quote": "[普通攻击]、[闪避]、[支援技]、[特殊技]、[连携技] 技能等级+2",
+        "context": "[普通攻击]、[闪避]、[支援技]、[特殊技]、[连携技] 技能等级+2"
+      },
+      {
+        "id": "/talent/6/desc:0",
+        "pointer": "/talent/6/desc",
+        "title": "命运交叉的城堡",
+        "category": "talent",
+        "quote": "同一次[狩猎序曲]期间，最多可以连续发动6次[强化特殊技]；",
+        "context": "同一次[狩猎序曲]期间，最多可以连续发动6次[强化特殊技]；每发动1次[强化特殊技]，同一次[狩猎序曲]期间后续[强化特殊技：暮夜猎曲·宣叙]及其触发[掣电]的伤害无视目标15%的防御力，最多无视60%；重新进入[狩猎序曲]后重置；发动[普通攻击：失序回响]后，卡芙卡的攻击力提升200点，持续30秒，重复触发时刷新持续时间；发动[终结技]后，接下来6次[强化特殊技]的能量消耗降至原本的50%，重复触发时刷新可生效次数。"
+      },
+      {
+        "id": "/talent/6/desc:1",
+        "pointer": "/talent/6/desc",
+        "title": "命运交叉的城堡",
+        "category": "talent",
+        "quote": "每发动1次[强化特殊技]，同一次[狩猎序曲]期间后续[强化特殊技：暮夜猎曲·宣叙]及其触发[掣电]的伤害无视目标15%的防御力，最多无视60%；",
+        "context": "同一次[狩猎序曲]期间，最多可以连续发动6次[强化特殊技]；每发动1次[强化特殊技]，同一次[狩猎序曲]期间后续[强化特殊技：暮夜猎曲·宣叙]及其触发[掣电]的伤害无视目标15%的防御力，最多无视60%；重新进入[狩猎序曲]后重置；发动[普通攻击：失序回响]后，卡芙卡的攻击力提升200点，持续30秒，重复触发时刷新持续时间；发动[终结技]后，接下来6次[强化特殊技]的能量消耗降至原本的50%，重复触发时刷新可生效次数。"
+      },
+      {
+        "id": "/talent/6/desc:2",
+        "pointer": "/talent/6/desc",
+        "title": "命运交叉的城堡",
+        "category": "talent",
+        "quote": "重新进入[狩猎序曲]后重置；",
+        "context": "同一次[狩猎序曲]期间，最多可以连续发动6次[强化特殊技]；每发动1次[强化特殊技]，同一次[狩猎序曲]期间后续[强化特殊技：暮夜猎曲·宣叙]及其触发[掣电]的伤害无视目标15%的防御力，最多无视60%；重新进入[狩猎序曲]后重置；发动[普通攻击：失序回响]后，卡芙卡的攻击力提升200点，持续30秒，重复触发时刷新持续时间；发动[终结技]后，接下来6次[强化特殊技]的能量消耗降至原本的50%，重复触发时刷新可生效次数。"
+      },
+      {
+        "id": "/talent/6/desc:3",
+        "pointer": "/talent/6/desc",
+        "title": "命运交叉的城堡",
+        "category": "talent",
+        "quote": "发动[普通攻击：失序回响]后，卡芙卡的攻击力提升200点，持续30秒，重复触发时刷新持续时间；",
+        "context": "同一次[狩猎序曲]期间，最多可以连续发动6次[强化特殊技]；每发动1次[强化特殊技]，同一次[狩猎序曲]期间后续[强化特殊技：暮夜猎曲·宣叙]及其触发[掣电]的伤害无视目标15%的防御力，最多无视60%；重新进入[狩猎序曲]后重置；发动[普通攻击：失序回响]后，卡芙卡的攻击力提升200点，持续30秒，重复触发时刷新持续时间；发动[终结技]后，接下来6次[强化特殊技]的能量消耗降至原本的50%，重复触发时刷新可生效次数。"
+      },
+      {
+        "id": "/talent/6/desc:4",
+        "pointer": "/talent/6/desc",
+        "title": "命运交叉的城堡",
+        "category": "talent",
+        "quote": "发动[终结技]后，接下来6次[强化特殊技]的能量消耗降至原本的50%，重复触发时刷新可生效次数。",
+        "context": "同一次[狩猎序曲]期间，最多可以连续发动6次[强化特殊技]；每发动1次[强化特殊技]，同一次[狩猎序曲]期间后续[强化特殊技：暮夜猎曲·宣叙]及其触发[掣电]的伤害无视目标15%的防御力，最多无视60%；重新进入[狩猎序曲]后重置；发动[普通攻击：失序回响]后，卡芙卡的攻击力提升200点，持续30秒，重复触发时刷新持续时间；发动[终结技]后，接下来6次[强化特殊技]的能量消耗降至原本的50%，重复触发时刷新可生效次数。"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "sourceId": "/skill/assist/description/0/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/0/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/0/desc:2",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/1/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/1/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/1/desc:2",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/2/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/2/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/2/desc:2",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/basic/description/0/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/basic/description/0/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/basic/description/0/desc:2",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/basic/description/0/desc:3",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/basic/description/1/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/basic/description/1/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/basic/description/1/desc:2",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/basic/description/1/desc:3",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/basic/description/1/desc:4",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/chain/description/0/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/chain/description/0/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/chain/description/0/desc:2",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/chain/description/1/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/chain/description/1/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/chain/description/1/desc:2",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/0/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/0/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/0/desc:2",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/1/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/1/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/2/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/2/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/2/desc:2",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/0/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/0/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/1/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/1/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/1/desc:2",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/1/desc:3",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/1/desc:4",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/1/desc:5",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/2/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/2/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/2/desc:2",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/3/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/3/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/3/desc:2",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/3/desc:3",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/3/desc:4",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/passive/level/1651507/desc/0:0",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "kafka_core_ap",
+        "kafka_improvisation"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1651507/desc/0:1",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "kafka_thunder"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1651507/desc/0:2",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "kafka_thunder"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1651507/desc/0:3",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "kafka_disorder_stun_vuln"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1651507/desc/0:4",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "kafka_disorder_stun_vuln"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1651507/desc/1:0",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/passive/level/1651507/desc/1:1",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/passive/level/1651507/desc/1:2",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/passive/level/1651507/desc/1:3",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "kafka_energy_mastery"
+      ]
+    },
+    {
+      "sourceId": "/talent/1/desc:0",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "kafka_c1_disorder"
+      ]
+    },
+    {
+      "sourceId": "/talent/1/desc:1",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "kafka_c1_thunder_res"
+      ]
+    },
+    {
+      "sourceId": "/talent/2/desc:0",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "kafka_c2_hunting"
+      ]
+    },
+    {
+      "sourceId": "/talent/3/desc:0",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "kafka_skill_level"
+      ]
+    },
+    {
+      "sourceId": "/talent/4/desc:0",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "kafka_c4_thunder"
+      ]
+    },
+    {
+      "sourceId": "/talent/5/desc:0",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "kafka_skill_level"
+      ]
+    },
+    {
+      "sourceId": "/talent/6/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/talent/6/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/talent/6/desc:2",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/talent/6/desc:3",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "kafka_c6_atk"
+      ]
+    },
+    {
+      "sourceId": "/talent/6/desc:4",
+      "status": "out_of_scope",
+      "reason": "招式本体倍率/动作时间归 catalog 倍率表（scripts/import-nanoka-beta-agent.mjs 导入），本轮未逐条重核",
+      "mechanics": []
+    }
+  ],
+  "mechanics": [
+    {
+      "id": "kafka_core_ap",
+      "name": "核心被动·异常精通",
+      "dimension": "D2",
+      "certainty": "L1",
+      "trigger": "见原文条目",
+      "target": "自身/全队（见 formula）",
+      "gate": "潜能/命座门控（见 spec）",
+      "formula": "panel.anomalyProficiency +84（Lv7）",
+      "field": "见 spec 1651.json",
+      "countSource": "见 spec",
+      "duration": "见原文",
+      "cap": "见原文",
+      "sources": [
+        "/passive/level/1651507/desc/0:0"
+      ],
+      "assumptions": [],
+      "decisionEvidence": "",
+      "implementation": {
+        "spec": "src/specs/agents/1651.json#/attributeConversions/0",
+        "consumer": "src/mechanics/agents/kafka.ts#applyKafkaPanel"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "异常精通 +84（满级核心被动）"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "异常精通 +84（满级核心被动）"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "异常精通 +84（满级核心被动）"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kafka_improvisation",
+      "name": "即兴宣奏 → 失序回响",
+      "dimension": "D4",
+      "certainty": "L1",
+      "trigger": "见原文条目",
+      "target": "自身/全队（见 formula）",
+      "gate": "潜能/命座门控（见 spec）",
+      "formula": "强特每发 +15（上限 120）；每 90 点换 1 发失序回响（1651005）",
+      "field": "见 spec 1651.json",
+      "countSource": "见 spec",
+      "duration": "见原文",
+      "cap": "见原文",
+      "sources": [
+        "/passive/level/1651507/desc/0:0"
+      ],
+      "assumptions": [],
+      "decisionEvidence": "",
+      "implementation": {
+        "spec": "src/specs/agents/1651.json#/resources/0",
+        "consumer": "src/mechanics/agents/kafka.ts#solveKafkaLoop"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "强特每发 +15、上限 120；每 90 点换 1 发失序回响"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "强特每发 +15、上限 120；每 90 点换 1 发失序回响"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "强特每发 +15、上限 120；每 90 点换 1 发失序回响"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kafka_thunder",
+      "name": "掣电",
+      "dimension": "D3",
+      "certainty": "L1",
+      "trigger": "见原文条目",
+      "target": "自身/全队（见 formula）",
+      "gate": "潜能/命座门控（见 spec）",
+      "formula": "次数 = 局内输入 thunderTriggerCount；单次 = 460% 异常精通 + 3% 紊乱均伤（紊乱结算区）",
+      "field": "见 spec 1651.json",
+      "countSource": "见 spec",
+      "duration": "见原文",
+      "cap": "见原文",
+      "sources": [
+        "/passive/level/1651507/desc/0:1",
+        "/passive/level/1651507/desc/0:2"
+      ],
+      "assumptions": [],
+      "decisionEvidence": "",
+      "implementation": {
+        "spec": "src/specs/agents/1651.json#/resources/1",
+        "consumer": "src/mechanics/agents/kafka.ts#buildKafkaExtraAnomalyRows"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "次数 0（默认空）⇒ 不出行；次数 3 ⇒ 一行、count=3、伤害 > 0"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "次数 0（默认空）⇒ 不出行；次数 3 ⇒ 一行、count=3、伤害 > 0"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "次数 0（默认空）⇒ 不出行；次数 3 ⇒ 一行、count=3、伤害 > 0"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kafka_disorder_stun_vuln",
+      "name": "紊乱特殊失衡易伤",
+      "dimension": "D3",
+      "certainty": "L1",
+      "trigger": "见原文条目",
+      "target": "自身/全队（见 formula）",
+      "gate": "潜能/命座门控（见 spec）",
+      "formula": "未失衡 ×(1+50%)；失衡取 max(当前倍率, 1+50%)（仅紊乱）",
+      "field": "见 spec 1651.json",
+      "countSource": "见 spec",
+      "duration": "见原文",
+      "cap": "见原文",
+      "sources": [
+        "/passive/level/1651507/desc/0:3",
+        "/passive/level/1651507/desc/0:4"
+      ],
+      "assumptions": [],
+      "decisionEvidence": "",
+      "implementation": {
+        "spec": "src/specs/agents/1651.json#/teamBuffs/2",
+        "consumer": "src/core/anomalyPool/helpers.ts#applyDisorderStunVuln"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "紊乱失衡易伤：未失衡时 disorderStunVuln 50 ⇒ ×1.5"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "紊乱失衡易伤：未失衡时 disorderStunVuln 50 ⇒ ×1.5"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "紊乱失衡易伤：未失衡时 disorderStunVuln 50 ⇒ ×1.5"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kafka_energy_mastery",
+      "name": "初始回能 → 异常掌控",
+      "dimension": "D2",
+      "certainty": "L1",
+      "trigger": "见原文条目",
+      "target": "自身/全队（见 formula）",
+      "gate": "潜能/命座门控（见 spec）",
+      "formula": "回能 >1.2 每 0.12 → 异常掌控 +10（上限 140）",
+      "field": "见 spec 1651.json",
+      "countSource": "见 spec",
+      "duration": "见原文",
+      "cap": "见原文",
+      "sources": [
+        "/passive/level/1651507/desc/1:3"
+      ],
+      "assumptions": [],
+      "decisionEvidence": "",
+      "implementation": {
+        "spec": "src/specs/agents/1651.json#/attributeConversions/0",
+        "consumer": "src/mechanics/agents/kafka.ts#applyKafkaPanel"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "初始回能 1.2 不触发；1.32 → +10；1.44 → +20；上限 140"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "初始回能 1.2 不触发；1.32 → +10；1.44 → +20；上限 140"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "初始回能 1.2 不触发；1.32 → +10；1.44 → +20；上限 140"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kafka_c1_disorder",
+      "name": "影画1·紊乱增伤",
+      "dimension": "D3",
+      "certainty": "L1",
+      "trigger": "见原文条目",
+      "target": "自身/全队（见 formula）",
+      "gate": "潜能/命座门控（见 spec）",
+      "formula": "panel.disorderDamageBonus +25（全队）",
+      "field": "见 spec 1651.json",
+      "countSource": "见 spec",
+      "duration": "见原文",
+      "cap": "见原文",
+      "sources": [
+        "/talent/1/desc:0"
+      ],
+      "assumptions": [],
+      "decisionEvidence": "",
+      "implementation": {
+        "spec": "src/specs/agents/1651.json#/teamBuffs/0",
+        "consumer": "src/core/buff.ts#applyStat"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "影画1：掣电造成伤害无视 10% 抗性 ⇒ 单次伤害上升（0 命不出）"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "影画1：掣电造成伤害无视 10% 抗性 ⇒ 单次伤害上升（0 命不出）"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "影画1：掣电造成伤害无视 10% 抗性 ⇒ 单次伤害上升（0 命不出）"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kafka_c1_thunder_res",
+      "name": "影画1·掣电无视抗性",
+      "dimension": "D3",
+      "certainty": "L1",
+      "trigger": "见原文条目",
+      "target": "自身/全队（见 formula）",
+      "gate": "潜能/命座门控（见 spec）",
+      "formula": "掣电行 enemyResReduction = 10（只作用于掣电）",
+      "field": "见 spec 1651.json",
+      "countSource": "见 spec",
+      "duration": "见原文",
+      "cap": "见原文",
+      "sources": [
+        "/talent/1/desc:1"
+      ],
+      "assumptions": [],
+      "decisionEvidence": "",
+      "implementation": {
+        "spec": "src/specs/agents/1651.json#/teamBuffs/0",
+        "consumer": "src/mechanics/agents/kafka.ts#buildKafkaExtraAnomalyRows"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "影画1：掣电造成伤害无视 10% 抗性 ⇒ 单次伤害上升（0 命不出）"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "影画1：掣电造成伤害无视 10% 抗性 ⇒ 单次伤害上升（0 命不出）"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "影画1：掣电造成伤害无视 10% 抗性 ⇒ 单次伤害上升（0 命不出）"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kafka_c2_hunting",
+      "name": "影画2·狩猎序曲",
+      "dimension": "D2",
+      "certainty": "L1",
+      "trigger": "见原文条目",
+      "target": "自身/全队（见 formula）",
+      "gate": "潜能/命座门控（见 spec）",
+      "formula": "异常精通 +40 / 自身伤害 +25%（满覆盖近似）",
+      "field": "见 spec 1651.json",
+      "countSource": "见 spec",
+      "duration": "见原文",
+      "cap": "见原文",
+      "sources": [
+        "/talent/2/desc:0"
+      ],
+      "assumptions": [],
+      "decisionEvidence": "",
+      "implementation": {
+        "spec": "src/specs/agents/1651.json#/notes/0",
+        "consumer": "src/mechanics/agents/kafka.ts#applyKafkaPanel"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "影画2：异常精通 +40、伤害 +25%；影画0 不触发（负控）"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "影画2：异常精通 +40、伤害 +25%；影画0 不触发（负控）"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "影画2：异常精通 +40、伤害 +25%；影画0 不触发（负控）"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kafka_skill_level",
+      "name": "影画3/5·技能等级",
+      "dimension": "D1",
+      "certainty": "L1",
+      "trigger": "见原文条目",
+      "target": "自身/全队（见 formula）",
+      "gate": "潜能/命座门控（见 spec）",
+      "formula": "技能等级 +2（引擎通用命座规则）",
+      "field": "见 spec 1651.json",
+      "countSource": "见 spec",
+      "duration": "见原文",
+      "cap": "见原文",
+      "sources": [
+        "/talent/3/desc:0",
+        "/talent/5/desc:0"
+      ],
+      "assumptions": [],
+      "decisionEvidence": "",
+      "implementation": {
+        "spec": "src/specs/agents/1651.json#/notes/0",
+        "consumer": "src/core/skillLevel.ts#getSkillLevelCoef"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "影画6：攻击 +200（只有 6 命给）"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "影画6：攻击 +200（只有 6 命给）"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "影画6：攻击 +200（只有 6 命给）"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kafka_c4_thunder",
+      "name": "影画4·连携触发掣电",
+      "dimension": "D3",
+      "certainty": "L1",
+      "trigger": "见原文条目",
+      "target": "自身/全队（见 formula）",
+      "gate": "潜能/命座门控（见 spec）",
+      "formula": "每次失衡一次：紊乱均伤 × 50%",
+      "field": "见 spec 1651.json",
+      "countSource": "见 spec",
+      "duration": "见原文",
+      "cap": "见原文",
+      "sources": [
+        "/talent/4/desc:0"
+      ],
+      "assumptions": [],
+      "decisionEvidence": "",
+      "implementation": {
+        "spec": "src/specs/agents/1651.json#/notes/0",
+        "consumer": "src/mechanics/agents/kafka.ts#buildKafkaExtraAnomalyRows"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "影画4：每次失衡一次掣电 = 50% × 紊乱均伤；4 命前不出"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "影画4：每次失衡一次掣电 = 50% × 紊乱均伤；4 命前不出"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "影画4：每次失衡一次掣电 = 50% × 紊乱均伤；4 命前不出"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kafka_c6_atk",
+      "name": "影画6·失序回响后攻击",
+      "dimension": "D2",
+      "certainty": "L1",
+      "trigger": "见原文条目",
+      "target": "自身/全队（见 formula）",
+      "gate": "潜能/命座门控（见 spec）",
+      "formula": "panel.atk +200（满覆盖近似）",
+      "field": "见 spec 1651.json",
+      "countSource": "见 spec",
+      "duration": "见原文",
+      "cap": "见原文",
+      "sources": [
+        "/talent/6/desc:3"
+      ],
+      "assumptions": [],
+      "decisionEvidence": "",
+      "implementation": {
+        "spec": "src/specs/agents/1651.json#/notes/0",
+        "consumer": "src/mechanics/agents/kafka.ts#applyKafkaPanel"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "影画6：攻击 +200（只有 6 命给）"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "影画6：攻击 +200（只有 6 命给）"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "c0 vs c6 / 次数 0 vs N",
+          "expected": "按 formula 生效或归零",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "影画6：攻击 +200（只有 6 命给）"
+          }
+        }
+      ]
+    }
+  ]
+}

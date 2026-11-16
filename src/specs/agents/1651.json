@@ -1,0 +1,159 @@
+{
+  "schemaVersion": 1,
+  "id": "agent:1651",
+  "name": "卡芙卡",
+  "agentIds": [
+    "1651"
+  ],
+  "status": "implemented_approximation",
+  "attributeConversions": [
+    {
+      "id": "kafka_energy_regen_to_mastery",
+      "name": "卡芙卡｜初始回能转异常掌控",
+      "sourceStat": "energyRegen",
+      "sourceValue": "panel",
+      "sourcePanelPhase": "outOfCombat",
+      "threshold": 1.2,
+      "stepSize": 0.12,
+      "stepRounding": "floor",
+      "targetStat": "anomalyMastery",
+      "valuePerStep": 10,
+      "cap": 140,
+      "coverage": 1,
+      "status": "implemented",
+      "note": "核心被动 Lv.7：「进入战斗时或队伍中其他角色对敌人施加属性异常效果时，若卡芙卡初始能量自动回复大于1.2，超过部分每超过0.12，自身异常掌控提升10点，最多提升140点，持续30秒」。实现位置：src/mechanics/agents/kafka.ts#applyKafkaPanel（读局外 energyRegen，整步 floor）。判据 src/mechanics/__tests__/kafka.test.ts。"
+    }
+  ],
+  "resources": [
+    {
+      "id": "kafka_improvisation",
+      "name": "即兴宣奏",
+      "nature": "resource",
+      "initialValue": 0,
+      "maxValue": 120,
+      "gainRules": [
+        {
+          "id": "improvisation_from_ex",
+          "trigger": "强化特殊技：暮夜猎曲·宣叙 / 咏叹 命中",
+          "countSource": "none",
+          "amountPerCount": 15,
+          "coverage": 1,
+          "status": "implemented",
+          "note": "3.4.4+20539349 核心被动：「发动[强化特殊技：暮夜猎曲·宣叙]或[强化特殊技：暮夜猎曲·咏叹]时，回复15点[即兴宣奏]，[即兴宣奏]上限为120点」。3.4.3 及更早是 +10 且带「掣电触发 +3」，3.4.4 文本已删后者。实现位置：kafka.ts#solveKafkaLoop（次数 = state.exSpecialCount）。"
+        }
+      ],
+      "spendRules": [
+        {
+          "id": "improvisation_chaos_echo",
+          "trigger": "普通攻击：失序回响",
+          "cost": 90,
+          "result": "消耗 90 点发动失序回响（1651005，2147%）",
+          "status": "implemented",
+          "note": "实现位置：kafka.ts#solveKafkaLoop（count = floor(min(120, ex×15)/90)）+ buildKafkaExecutions 发 1651005 执行行。"
+        }
+      ],
+      "properties": {
+        "perEx": 15,
+        "max": 120,
+        "costPerUse": 90
+      }
+    },
+    {
+      "id": "kafka_thunder",
+      "name": "掣电",
+      "nature": "resource",
+      "initialValue": 0,
+      "maxValue": null,
+      "gainRules": [
+        {
+          "id": "thunder_trigger",
+          "trigger": "处于属性异常状态下的敌人发动攻击",
+          "countSource": "cfgField",
+          "coverage": 1,
+          "status": "implemented_approximation",
+          "note": "触发条件在敌人行为 ⇒ 次数由局内交互输入 thunderTriggerCount 提供（默认空 = 0，上限 99；每敌 10s 内最多 1 次）。伤害进紊乱结算区：460% 异常精通 + 3% × 紊乱均伤，吃紊乱增伤/紊乱暴击/紊乱失衡易伤/防御/抗性（kafka.ts#buildKafkaExtraAnomalyRows）。多目标弹射 3 次（每次 50% 衰减）不建模（按单体结算）。",
+          "countField": "thunderTriggerCount"
+        }
+      ],
+      "spendRules": [],
+      "properties": {
+        "disorderShare": 3,
+        "apPctByLevel": [
+          160,
+          210,
+          260,
+          310,
+          360,
+          410,
+          460
+        ],
+        "bounce": 3,
+        "bounceDecay": 50
+      }
+    }
+  ],
+  "rowFusions": [],
+  "events": [],
+  "verifications": [],
+  "stateMachines": [],
+  "teamBuffs": [
+    {
+      "id": "kafka_c1_disorder",
+      "name": "卡芙卡｜影画一·紊乱增伤",
+      "source": "影画一",
+      "description": "全队造成的[紊乱]伤害提升 25%（3.4.4+20539349 文本）。",
+      "target": "team",
+      "coverage": 1,
+      "effects": [
+        {
+          "stat": "disorderDamageBonus",
+          "value": 25,
+          "mode": "flat"
+        }
+      ],
+      "status": "implemented",
+      "note": "影画1 另半句「卡芙卡[掣电]造成的伤害无视目标10%的全属性伤害抗性」已建模：kafka.ts#buildKafkaExtraAnomalyRows 对掣电行传 enemyResReduction = 10（只作用于掣电，不落面板）。"
+    },
+    {
+      "id": "kafka_disorder_crit",
+      "name": "卡芙卡｜紊乱暴击",
+      "source": "核心被动",
+      "description": "队伍中所有角色造成的[紊乱]伤害可以触发暴击，基础暴击率为 100%，暴击伤害为 18%（Lv1）~35%（Lv7，取满级）。",
+      "target": "team",
+      "coverage": 1,
+      "effects": [
+        {
+          "stat": "disorderCritDmg",
+          "value": 35,
+          "mode": "flat"
+        }
+      ],
+      "status": "implemented",
+      "note": "引擎新通道 disorderCritDmg（core/damage.ts 紊乱结算区 ×(1+值/100)，仅 damageKind=disorder）。判据 src/mechanics/__tests__/kafka.test.ts。"
+    },
+    {
+      "id": "kafka_disorder_stun_vuln",
+      "name": "卡芙卡｜紊乱特殊失衡易伤",
+      "source": "核心被动",
+      "description": "全队造成[紊乱]伤害时：目标未失衡 ⇒ 额外 ×(1+50%)；目标已失衡且失衡易伤倍率 ≤50% ⇒ 视为 50%（Lv1 25% → Lv7 50%，取满级）。",
+      "target": "team",
+      "coverage": 1,
+      "effects": [
+        {
+          "stat": "disorderStunVuln",
+          "value": 50,
+          "mode": "flat"
+        }
+      ],
+      "status": "implemented",
+      "note": "引擎新通道 disorderStunVuln（core/damage.ts 紊乱结算区：未失衡 ×(1+值)，失衡取 max(当前倍率, 1+值)）。判据 kafka.test.ts。"
+    }
+  ],
+  "notes": [
+    "★ 2026-11-16 补录（nanoka 3.4.4+20539349；gachabase 同构建）：卡芙卡首次出现在 3.4.2 包（3.4.1 无此角色文件），本仓库此前从未录入 ⇒ 本轮是新角色录入，不是老角色版本更新。3.4.4 相对 3.4.3 的改动：核心被动整段重写（即兴宣奏回复 10→15 且加 120 上限；删「掣电触发 +3 即兴宣奏」；新增「全队紊乱可暴击 100%/18~35%」「紊乱特殊失衡易伤 25%~50%」）；影画1 掣电无视抗性 12%→10%；影画2 改为「狩猎序曲期间异常精通+40、伤害+25%，退出后 20 秒」；影画4 改为「连携技重击命中异常+失衡敌人触发掣电（50% 紊乱，每失衡一次）」；影画6 保留防御无视/攻击+200/能量减半。",
+    "数据：catalog 由 scripts/import-nanoka-beta-agent.mjs 1651 从 full/1651.json 整片生成（20 招；1651008/1651009 为本体、1651019/1651020 为末轮变体，耗能 20）；gachabase 无 gash/sharpness 列。",
+    "★ 2026-11-16 第二刀：紊乱暴击与紊乱特殊失衡易伤已从「未建模」升级为**引擎通道**（core/damage.ts 紊乱结算区新增 disorderCritDmg / disorderStunVuln，spec teamBuffs kafka_disorder_crit / kafka_disorder_stun_vuln，Lv7 = 35% / 50%）。仍缺：掣电本体（敌人攻击触发）、影画4 连携触发、影画6 防御无视/耗能减半、感电延长、极性紊乱附伤。",
+    "⚠ 与 HSR 同名角色无关：这是 ZZZ 3.4 的新代理人（阵营未明界域，S 级异常/电）。",
+    "证据契约：data/recordings/1651.json 已建（68 条原文全部处置：13 条 modeled × 11 机制、55 条 out_of_scope 如实标注；plan/complete 双 PASS）。⚠ 契约只覆盖核心被动/影画/掣电/紊乱三条主线，招式本体倍率归 catalog 倍率表，不得据此宣称 1651 全场已复核。"
+  ]
+}
