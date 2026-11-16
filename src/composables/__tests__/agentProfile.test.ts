@@ -6,6 +6,8 @@
  * ② **三态纪律**：没数据的维度是 `null`，**不是 0**——归一化后仍是 null，雷达点整条跳过；
  * ③ **固定基准**（不是 min-max）：同一个 raw 无论和谁一起算，归一化值恒定（换一批角色图不变）；
  * ④ **几何自洽**：轴从 12 点起顺时针、0 分落圆心、100 分落外环；readyDimensionCount 与「有几维非 null」一致。
+ * ⑤ 维度契约（轴序 / 标签 / 标尺合法性）；⑥ **价值轴覆盖度**：不许退回「一次规划跑全库」那种 n=2 的口径，
+ *    且期轴上买不到的卡如实 null（2026-11-16）；⑦ 图内只收可玩角色。
  */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
@@ -25,6 +27,8 @@ import {
   type AgentProfileFile,
 } from '@/composables/agentProfile'
 import { deriveCoefficientReport, isCleanVerticalType } from '@/composables/multiplierCoefficients'
+import { AGENT_RELEASE_NODE, VERSION_NODES } from '@/data/versionTimeline'
+import { plannerTestServerVersions } from '@/composables/pullPlannerEngine'
 
 const catalog = JSON.parse(
   readFileSync(new URL('../../../public/static/catalog.json', import.meta.url), 'utf8'),
@@ -260,11 +264,74 @@ describe('⑤ 维度契约（顺序 / 标签 / 产物键）', () => {
     expect(checked, '没有任何一维走到分位判据 ⇒ 判据退化成只查钳边').toBeGreaterThanOrEqual(3)
     // 反空洞②：钳边机制必须真的在发生（否则「标尺不覆盖极值」这条设计意图没有被验证到）
     expect(clamped, '一次钳边都没有 ⇒ 数据分布变了，标尺可能需要重测（也可能是判据瞎了）').toBeGreaterThan(0)
-    // 样本不足的维度显式点名（扩大规划窗口后应从这里消失）
+    // 样本不足的维度显式点名（thin = n<20，只查钳边不查分位）
     expect(thin.join(',')).not.toContain('multiplier')
     expect(thin.join(',')).not.toContain('attribute')
   })
 
+})
+
+describe('⑥ 价值性价比 = 每卡本地窗口（口径 2026-11-16 修正）', () => {
+  /**
+   * 覆盖度判据（本口径的机器面）。
+   *
+   * 旧口径（一次 4 期规划跑全库）实测只有 2 个样本：VCG 值只对「最优策略真的掏钱买下的卡」有定义，
+   * 一次规划只买得起 2~3 张 ⇒ 拿它当标尺排名会误导。新口径 = 每卡本地窗口（首 UP 日起 4 期、
+   * 卡池只放该卡），覆盖 1.4 起的全部卡。
+   *
+   * 判据一 = **反退化**：value 的样本数掉回个位数（有人把它改回一次跑全库）必须红；
+   * 判据二 = **可测边界**：首 UP 窗口落在期轴起点之前的卡如实为 null（不是 0、不是被静默跳过）。
+   * 两条都从数据现算「哪张卡窗口内没有期」，不硬编码角色名单——期轴前移时判据自己跟着变。
+   */
+  it('价值性价比：每卡本地窗口覆盖足够排名（不是旧口径的 n=2）', () => {
+    const file = JSON.parse(readFileSync(new URL('../../../public/static/agent-profiles.json', import.meta.url), 'utf8')) as AgentProfileFile
+    const rows = computeAgentProfiles({ agents: catalog.agents, agentSkills: catalog.agentSkills, generated: file })
+    const withValue = rows.filter(r => r.dims.value.raw !== null)
+    // 旧口径实测 n=2；新口径实测 ~36（1.4~3.4）。门槛 30 是「不许退回个位数」的粗线，不是评分线。
+    // 实测 2026-11-16：27 张（44 张可购卡里 15 张窗口内无期、2 张窗口内有期但没买）。
+    // 门槛 20 是「不许退回个位数」的粗线，不是评分线。
+    expect(withValue.length, 'value 样本不足 20 ⇒ 可能被改回「一次规划跑全库」的旧口径（见 agentProfilesGen#collectValuePerCard）').toBeGreaterThanOrEqual(20)
+    for (const r of withValue) {
+      expect(Number.isFinite(r.dims.value.raw!), r.agentId + ' 的 value 不是有限数').toBe(true)
+      expect(r.dims.value.raw!, r.agentId + ' 的每万菲林价值为负').toBeGreaterThanOrEqual(0)
+    }
+
+    // 判据二：首 UP 窗口 **整体** 落在期轴起点之前 ⇒ 这张卡在期轴上永远买不到 ⇒ 必须如实 null
+    const bosses = JSON.parse(readFileSync(new URL('../../../public/static/boss-presets.json', import.meta.url), 'utf8')) as {
+      bosses: Array<{ phases: Array<{ modeType?: string; begin?: string; version?: string }> }>
+    }
+    // 期轴 = buildPlannerPeriods 的同一口径：defense 相位、**排除测试服版本**
+    //（planner 侧就是这么过滤的，见 plannerTestServerVersions；不排除会多出 3.2~3.4 的期，
+    //  而那几期在规划器里根本不存在 ⇒ 判据会把「诚实的 null」误判成缺陷）
+    const testServer = plannerTestServerVersions()
+    const defenseDates = bosses.bosses
+      .flatMap(b => b.phases)
+      .filter(p => p.modeType === 'defense' && p.begin && !testServer.has(p.version ?? ''))
+      .map(p => p.begin!.slice(0, 10))
+      .sort()
+    expect(defenseDates.length, '没有 defense 期轴 ⇒ 判据二无从谈起').toBeGreaterThan(0)
+    const firstPeriod = defenseDates[0]!
+    const unreachable: string[] = []
+    for (const [agentId, nodeId] of Object.entries(AGENT_RELEASE_NODE)) {
+      const idx = VERSION_NODES.findIndex(n => n.id === nodeId)
+      if (idx < 0) continue
+      const windowStart = VERSION_NODES[idx]!.date
+      const windowEnd = VERSION_NODES[idx + 1]?.date ?? null
+      // 窗口 [start, end) 与期轴第一个可用期不相交 ⇒ 买不到
+      const reachable = windowEnd === null ? firstPeriod >= windowStart : firstPeriod < windowEnd && firstPeriod >= windowStart
+      const anyLater = defenseDates.some(d => d >= windowStart && (windowEnd === null || d < windowEnd))
+      if (!reachable && !anyLater) unreachable.push(agentId)
+    }
+    expect(unreachable.length, '一个「其期轴上买不到」的卡都没有 ⇒ 判据二退化成空转').toBeGreaterThan(0)
+    for (const agentId of unreachable) {
+      const row = rows.find(r => r.agentId === agentId)
+      if (!row) continue // 队友专用/不在图里的角色不管
+      expect(row.dims.value.raw, agentId + ' 的首 UP 窗口期内没有期轴，值必须是 null（不是 0）').toBeNull()
+    }
+  })
+})
+
+describe('⑦ 图内角色范围', () => {
   it('只产出可玩角色（队友专用角色不进图）', () => {
     const rows = computeAgentProfiles({ agents: catalog.agents, agentSkills: catalog.agentSkills, generated: fileWith({}) })
     const teammateOnly = new Set(catalog.agents.filter(a => a.isTeammateOnly).map(a => String(a.id)))

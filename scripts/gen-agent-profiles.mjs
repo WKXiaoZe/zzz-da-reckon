@@ -12,6 +12,9 @@
  *   node scripts/gen-agent-profiles.mjs --dims=gold     # 只重算某维（其余沿用既有产物）
  *   node scripts/gen-agent-profiles.mjs --merge         # 增量：未重算的维度保留
  *   node scripts/gen-agent-profiles.mjs --agents=1091,1011
+ *   # 分片并行（value 维是每卡一次规划，实测 247s/卡）：各片写自己的 --out，再一次性并入
+ *   node scripts/gen-agent-profiles.mjs --dims=value --agents=<片内 id> --out=/tmp/v0.json
+ *   node scripts/gen-agent-profiles.mjs --absorb=/tmp/v0.json,/tmp/v1.json --merge
  *
  * ⚠ 全量 attribute+gold+value 是分钟级（gold 每角色 7 次完整外层求值、value 是整次抽卡规划）。
  * 需要收窄就用 --dims / --agents；本脚本按规则「可能耗时的脚本禁止前台跑」也不该被前台长跑。
@@ -28,13 +31,19 @@ function argOf(name) {
 }
 const dimsArg = argOf('dims')
 const agentsArg = argOf('agents')
+const outArg = argOf('out')
+const absorbArg = argOf('absorb')
 const merge = process.argv.includes('--merge')
+const absorb = absorbArg ? absorbArg.split(',').map(s => s.trim()).filter(Boolean) : null
 
 const opts = {
   root,
-  ...(dimsArg ? { dims: dimsArg.split(',').map(s => s.trim()).filter(Boolean) } : {}),
+  // 只给了 --absorb ⇒ 不跑引擎（dims 显式空数组），否则合并会把全量四维重算一遍
+  ...(dimsArg ? { dims: dimsArg.split(',').map(s => s.trim()).filter(Boolean) } : absorb && !absorb.length ? {} : absorb ? { dims: [] } : {}),
   ...(agentsArg ? { agents: agentsArg.split(',').map(s => s.trim()).filter(Boolean) } : {}),
   ...(merge ? { merge: true } : {}),
+  ...(outArg ? { outPath: outArg } : {}),
+  ...(absorb ? { absorb } : {}),
 }
 
 try {

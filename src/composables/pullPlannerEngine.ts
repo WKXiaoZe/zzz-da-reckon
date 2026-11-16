@@ -423,6 +423,19 @@ export interface PlannerRunOptions extends BatchTaskOptions {
   /** 是否跑 VCG 归因（贵：每卡一次重规划；默认 false） */
   withVcg?: boolean
   /**
+   * 只给这些 agentId 发卡（缺省 = 卡池全部）。
+   *
+   * 用途 = 六维图「价值性价比」轴的**每卡本地窗口**（`agentProfilesGen#collectValuePerCard`）：
+   * VCG 值只对「最优策略真的掏钱买下的卡」有定义（没买 ⇒ spentInPlan 0 ⇒ 每万菲林无分母），
+   * 而一次规划预算只够买少数卡 ⇒「一次规划覆盖全库」在数学上不成立。逐卡拿值的唯一办法是
+   * 每次规划只带一张卡：此时没有竞争，值 = 这张卡自己的边际贡献（口径变窄，见生成器头注释）。
+   *
+   * 与窗口过滤的关系：inWindow 照常生效，**不**在这里放宽——首 UP 早于期轴起点的卡仍然
+   * 买不到（值恒 null），因为「首 UP 窗口唯一可购、复刻不建模」是 planner 的口径，
+   * 不为凑数据而改（改了等于给出一个现实中不可执行的购买机会）。
+   */
+  onlyAgents?: readonly string[]
+  /**
    * 是否在 beam 之后跑 DC-LNS 精修（`pullPlannerLns`；默认 false）。
    *
    * 为什么默认关：精修的代价是 **oracle 求值次数**（每次 ~30ms），收益随队伍/期数变化——
@@ -468,7 +481,10 @@ export async function runPullPlanner(opts: PlannerRunOptions): Promise<PlannerRu
   const lastDate = trimmed.length > 0 ? trimmed[trimmed.length - 1].date : opts.startDate
   const inWindow = (c: { windowStart: string; initialTier?: number }) =>
     (c.initialTier ?? 0) > 0 || (c.windowStart >= opts.startDate && c.windowStart <= lastDate)
-  const cards = allCards.filter(inWindow)
+  // 单卡窗口（value 轴）：先把卡池收窄到指定的那几张，再过窗口——两种顺序结果等价（先收窄只是少扫几行）。
+  // 窗口过滤**不**为凑数据放宽：首 UP 窗口唯一可购是 planner 的口径（复刻不建模）。
+  const only = opts.onlyAgents && opts.onlyAgents.length > 0 ? new Set(opts.onlyAgents) : null
+  const cards = (only ? allCards.filter(c => only.has(c.agentId)) : allCards).filter(inWindow)
   const free = freePoolRepresentatives(opts.allAgentIds, catalog, opts.freePoolPerSpecialty ?? 1)
   const pool = [...new Set([...free, ...cards.map(c => c.agentId)])]
   const engine = createEngineOracle({

@@ -130,6 +130,7 @@
           <li v-for="d in DIMENSIONS" :key="'note' + d">
             <b>{{ DIMENSION_LABELS[d] }}</b>
             <span class="scale">基准 {{ PROFILE_SCALES[d].low }}~{{ PROFILE_SCALES[d].high }} {{ PROFILE_SCALES[d].unit }}</span>
+            <span class="cov">覆盖 {{ coverageOf(d) }}</span>
             — {{ PROFILE_SCALES[d].note }}
             <span class="src">来源：{{ polygons[0]?.row.dims[d].source ?? (d === 'ease' ? '本期留空（用户 2026-11-12 裁决）' : '静态产物') }}</span>
             <span v-if="pendingOf(d)" class="pending">⚠ {{ pendingOf(d) }}</span>
@@ -267,6 +268,16 @@ function ringPoints(level: number): string {
 function fmtRaw(v: number): string {
   if (Math.abs(v) >= 1000) return fmt(v, 0)
   return fmt(v, 2)
+}
+
+/**
+ * 某维的**覆盖度**（全表 n/总数，不是选中那几个）：标尺与中位都在分布上说话，
+ * 覆盖度是读者判断「这条轴能不能用来排名」的第一手读数——样本越少，越不该据此排名。
+ */
+function coverageOf(d: AgentProfileDimension): string {
+  const total = rows.value.length
+  if (total === 0) return '—'
+  return rows.value.filter(r => r.dims[d].raw !== null).length + '/' + total
 }
 
 /** 某维是否「还没生成」：从任一选中行取 pending 文案（同一批数据，文案相同） */
@@ -477,6 +488,12 @@ function selectTop(d: AgentProfileDimension): void {
 .notes .src {
   display: block;
   color: var(--fg-3);
+  font-size: 11px;
+}
+
+.notes .cov {
+  color: var(--fg-3);
+  margin-left: 6px;
   font-size: 11px;
 }
 

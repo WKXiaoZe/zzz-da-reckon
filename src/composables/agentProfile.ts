@@ -20,7 +20,7 @@
  * | 环境 | 当期 layerBuffs 只喂最高分队时的实际增量 | % | 引擎（静态产物，差分法） | 待生成 |
  * | 加金 | 逐级命座每万菲林收益 | %/万菲林 | `cinemaUpliftCost#cinemaFilmCostOf`（静态产物） | 待生成 |
  * | 操作 | —— | —— | 无（用户裁决本期留空） | 占位 |
- * | 性价比 | 卡在最优策略里的每万菲林价值 | 分/万菲林 | `pullPlanner#cardValuePer10kFilm`（静态产物） | 待生成 |
+ * | 性价比 | 每卡本地窗口（首 UP 日起 4 期 / 卡池只放该卡）的每万菲林价值 | 分/万菲林 | `pullPlanner#cardValuePer10kFilm`（静态产物） | 待生成 |
  *
  * ⚠ **null 与 0 必须可区分**（本仓三态纪律）：`raw: null` = 该维度没有数据（未生成 / 不适用），
  * `raw: 0` = 真的量到 0。归一化对 null 继续返回 null，绝不填 0——否则雷达图会把「没有数据」
@@ -76,6 +76,8 @@ export interface DimensionScale {
   note: string
 }
 
+// @fact ui:六维图/价值性价比轴 口径: value 轴 = 每卡本地窗口（起点 = 该卡首 UP 日、其后 4 期、卡池只放这一张、免费池当队友、DC-LNS + VCG 反事实；分母 = 该卡在最优轨迹里实际花掉的菲林）= 「买这张卡自己的档位值不值」，**不是**「一次 4 期规划跑全库」（旧口径实测 n=2、标尺 1200~1500 无统计意义），**也不是**「和别的卡抢预算时谁更值」；实测覆盖 27/44 张可购卡 | 据 交接《规划器与六维图》§3.1 + 实测@2026-11-16（旧 n=2 → 新 n=27；与加金轴 Spearman −0.128 ⇒ 不是加金轴复述） | 验 src/composables/__tests__/agentProfile.test.ts | 锚 src/composables/agentProfile.ts#PROFILE_SCALES + src/test/agentProfilesGen.ts#collectValuePerCard | 信 高
+// ⟳复核: 期轴前移（出现 2024-12 之前的 defense 期）或 3.2~3.4 转正式版后，value 覆盖应与可购卡数同步上升——届时重跑生成器并重测 PROFILE_SCALES.value 的 p10/p90 | 到期 2027-03-31
 /**
  * 固定基准表（**唯一事实源**：页面不另抄数字）。
  *
@@ -89,7 +91,7 @@ export interface DimensionScale {
  * | attribute | 2723.9 | 3568.3 | 7733.4 | 11346.3 | 13447.2 | 64 |
  * | environment | 0 | 13.8 | 17.5 | 24.0 | 27.6 | 36 |
  * | gold | 3.27 | 5.31 | 7.34 | 9.91 | 13.28 | 64 |
- * | value | — | — | 1349.6 | — | — | **2** |
+ * | value | 924.3 | 2677.7 | 4457.9 | 6605.6 | 7936.2 | 27 |
  *
  * low = p10、high = p90（取整到有意义的位数）。选择 p10/p90 而不是 min/max：
  * 极值来自个别机制特殊的角色（environment max 92.8、gold max 70.5），用它们当上界会把
@@ -99,8 +101,11 @@ export interface DimensionScale {
  * 分布会漂，届时应重测并更新本表（单测 `agentProfile.test.ts` 钉住了「标尺与产物分布同量级」，
  * 跑偏即红）。精调参数时只改这张表，不动算法。
  *
- * ⚠ `value` 的样本只有 **2** 个（VCG 只对有候选卡的窗口出值，且一次规划只覆盖 4 期），
- * 它的标尺**几乎没有统计意义**，只是让那两张卡不至于全贴边；扩大规划窗口后必须重测。
+ * `value` 行是 **2026-11-16 口径修正后**的实测（每卡本地窗口，见 `collectValuePerCard`）：n=27。
+ * 旧口径（一次 4 期规划跑全库）只有 2 个样本、标尺 1200~1500 无统计意义——那次教训是「样本量不足时标尺 = 假图」，
+ * 现在覆盖 27/44 张可购卡，判据 ⑥ 钉住「不许退回个位数」。仍缺的 17 张：15 张首 UP 窗口内没有期轴
+ *（8 张早于期轴起点 2024-12-20、6 张只有测试服期 3.2~3.4、1 张 13 天短池恰好跨过期轴）、
+ * 2 张窗口内有期但最优策略没买（1321 / 1381：买了不涨分，`spentInPlan` 0 ⇒ 每万菲林无分母）。
  */
 export const PROFILE_SCALES: Record<AgentProfileDimension, DimensionScale> = {
   // 秒均伤害倍率：干净招式（排除强特/招架/反制系/未分类）的总伤害倍率 / 总动作时间
@@ -115,7 +120,7 @@ export const PROFILE_SCALES: Record<AgentProfileDimension, DimensionScale> = {
   // 操作简易度：本期留空（用户裁决），标尺先占位，避免以后换单位时忘记填
   ease: { low: 0, high: 100, unit: '分', note: '本期留空占位（用户 2026-11-12 裁决）' },
   // 性价比 = VCG 价值 / 实际增量菲林
-  value: { low: 1200, high: 1500, unit: '分/万菲林', note: '卡在最优策略里的每万菲林价值（条件于起点持有集；样本仅 2 个，标尺仅供参考）' },
+  value: { low: 920, high: 7900, unit: '分/万菲林', note: '每卡本地窗口：该卡首 UP 日起 4 期、卡池只放这一张、免费池当队友 ⇒ 买它的档位每万菲林换多少分（p10~p90 实测 924~7936，n=27/44；不是「和别的卡抢预算时谁更值」）' },
 }
 
 /** 一维读数：原始值 + 归一化值 + 出处；三者一起展示才不会被归一化误导 */
@@ -208,7 +213,7 @@ export const GENERATED_SOURCES: Record<GeneratedDimension, string> = {
   attribute: '引擎：01 标准配装下的伤害属性区（静态产物）',
   environment: '引擎差分：当期 layerBuffs 只喂最高分队时的实际增量（静态产物）',
   gold: 'cinemaUpliftCost：逐级命座每万菲林收益（静态产物）',
-  value: 'pullPlanner：卡在最优策略里的每万菲林价值（静态产物）',
+  value: 'pullPlanner：每卡本地窗口（首 UP 日起 4 期 / 卡池只放该卡 / 免费池当队友）的每万菲林价值（静态产物）',
 }
 
 /** 未生成时的待办文案（页面照印，读者知道缺的是哪一环） */
@@ -216,7 +221,7 @@ export const GENERATED_PENDING: Record<GeneratedDimension, string> = {
   attribute: '待生成：scripts/gen-agent-profiles.mjs（引擎求值）',
   environment: '待生成：scripts/gen-agent-profiles.mjs（引擎差分）',
   gold: '待生成：scripts/gen-agent-profiles.mjs（命座分析）',
-  value: '待生成：scripts/gen-agent-profiles.mjs（抽卡规划）',
+  value: '待生成或不可测：scripts/gen-agent-profiles.mjs（每卡本地窗口抽卡规划）。无值有四类成因——首 UP 早于期轴起点（2024-12-20，8 张）/ 只有测试服期（3.2~3.4，6 张）/ 短池恰好跨过期轴（1471）/ 窗口内有期但最优策略没买（1321、1381）',
 }
 
 export interface ComputeAgentProfileInput {

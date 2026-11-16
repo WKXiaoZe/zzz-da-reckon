@@ -12,12 +12,13 @@
  * | attribute | 该角色单人在 01 标准配装（0 命 + 推荐音擎 1 精 + 推荐驱动盘）下的**伤害属性区**（`damageSourceTotals.attrRegion`）= 总伤害 ÷ (总倍率/100) |
  * | environment | 按归档「房间」取**顶分那支队**（一个 buff 只喂最高分队），把该期 `layerBuffs` 开/关各算一次，相对增量 % 记给该队三名成员；角色环境值 = 其出场各房间增量的均值 |
  * | gold | 固定失衡次数（静态口径）下逐级命座分析的**每万菲林收益均值**（`cinemaFilmCostOf#per10kFilmMeanPct`） |
- * | value | 抽卡规划器一次运行（成型号起点 / DC-LNS 精修 / VCG 反事实）产出的**每万菲林价值**（`cardValuePer10kFilm`） |
+ * | value | **每卡本地窗口**：起点 = 该卡首 UP 日、取其后 4 期、卡池只放这一张，DC-LNS 精修 + VCG 反事实后的**每万菲林价值**（`cardValuePer10kFilm`）。逐卡而不是一次跑全库的理由见 `collectValuePerCard` 头注释 |
  *
  * ⚠ 本模块**不发明队伍**：attribute 是单人、environment 用归档顶分队、gold 在单人 01 上跑、value 用规划器的免费池——
  * 全部是既有数据/既有入口，口径可追溯到文档。
  */
 import { readFileSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
 import { join } from 'node:path'
 import { createPinia, setActivePinia } from 'pinia'
 import { useCatalogStore } from '@/stores/catalog'
@@ -26,7 +27,7 @@ import { applyTeamToStore } from '@/composables/teamCompare'
 import { applyBossRoom, applyBossLayerBuffs } from '@/composables/bossRoom'
 import { analyzeCinemaUplift } from '@/composables/cinemaUplift'
 import { cinemaFilmCostOf } from '@/composables/cinemaUpliftCost'
-import { runPullPlanner } from '@/composables/pullPlannerEngine'
+import { buildPlannerCards, buildPlannerPeriods, plannerTestServerVersions, runPullPlanner } from '@/composables/pullPlannerEngine'
 import { cardValuePer10kFilm } from '@/composables/pullPlanner'
 import { matchBossPreset } from '@/composables/runArchiveImport'
 import type { AgentProfileFile } from '@/composables/agentProfile'
@@ -39,16 +40,31 @@ export type GenDimension = 'attribute' | 'environment' | 'gold' | 'value'
 export interface GenerateOptions {
   /** 仓库根（默认 process.cwd()） */
   root?: string
-  /** 要生成的维度（缺省 = 全部四个） */
+  /**
+   * 要生成的维度：缺省 = **全部四个**；**显式传空数组 = 什么都不算**（只并入 absorb 的分片）。
+   * 缺省与空数组必须可区分——否则「只并分片」会退化成全量重跑。
+   */
   dims?: readonly GenDimension[]
   /** 只生成这些 agentId（缺省 = 全部可玩角色） */
   agents?: readonly string[]
   /** 只重算并覆盖这些维度，其余维沿用既有产物（增量迭代用） */
   merge?: boolean
+  /** 输出路径（缺省 public/static/agent-profiles.json；分片生成时各写各的临时文件） */
+  outPath?: string
+  /**
+   * 额外并入的产物文件（分片结果，按 agentId 逐维覆盖）。
+   *
+   * 为什么需要分片：value 维是**每卡一次完整规划**（实测 247s/卡，见 collectValuePerCard），
+   * 串行 36 卡是 2.5 小时；16 核机器上按卡分 6 片并行 ≈ 25 分钟。分片结果只写各自的临时文件
+   *（--out），再由一次 --absorb 合并落盘，避免多进程 read-modify-write 互相覆盖。
+   */
+  absorb?: readonly string[]
 }
 
-/** 成型号起点与银行（与 Chart 6 实测口径一致，见 pullPlannerLns 头注释） */
-const VALUE_START_DATE = '2026-06-17'
+/**
+ * value 维的窗口参数（与 Chart 6 实测口径一致，见 pullPlannerLns 头注释）。
+ * 起点不再是固定日期——**起点 = 该卡自己的首 UP 日**（每卡本地窗口，见 collectValuePerCard 头注释）。
+ */
 const VALUE_INITIAL_BANK = 30000
 const VALUE_MAX_PERIODS = 4
 
@@ -191,39 +207,85 @@ function collectEnvironment(
   return { rooms: roomCount, used }
 }
 
-/** value：规划器一次运行（成型号 / LNS / VCG）→ 每万菲林价值 */
-async function collectValue(
+/**
+ * value：**每卡本地窗口**的每万菲林价值（2026-11-16 口径修正）。
+ *
+ * 旧口径 = 一次规划（固定起点 2026-06-17 / 4 期）跑全库，取 VCG 值。实测只有 **2 个样本**
+ *（1571 / 1581）：VCG 值只对「最优策略真的掏钱买下的卡」有定义（没买 ⇒ spentInPlan 0 ⇒
+ * 每万菲林没有分母），而一次 4 期规划的预算只够买 2~3 张 ⇒「一次规划覆盖全库」在数学上不成立；
+ * 窗口还锁死在 3.0 上半，更早的角色永久不可能有值。拿这 2 个点当标尺排名会误导（交接 §3.1）。
+ *
+ * 现口径 = 逐卡开自己的窗口：起点 = 该卡首 UP 日，取其后 4 期；卡池只放这一张
+ *（PlannerRunOptions#onlyAgents），免费池当队友。测的是「在这张卡自己的时代买它，每万菲林换多少分」。
+ *
+ * 于是：
+ * - 覆盖 = 首 UP 窗口与**期轴**（defense 相位、排除测试服版本）有交集的卡 ⇒ 实测 27/44；
+ *   其余如实 null（8 张早于期轴起点 2024-12-20、6 张只有测试服期 3.2~3.4、1 张 13 天短池恰好跨过期轴），
+ *   另有 2 张窗口内有期但最优策略没买（买了不涨分 ⇒ 分母 0）；
+ * - 每张卡的条件集相同（都只有自己可购）⇒ 跨卡可比；但**不是**「和别的卡抢预算时谁更值」，
+ *   那个问题要一次覆盖全时代的规划（小时级），且答案取决于起点持有集；
+ * - 三态纪律：买得下但分数零增益 ⇒ 0（有意义的读数）；窗口内根本没有期 ⇒ null（不可测）。
+ *
+ * 诚实边界（同时写进产物 note）：
+ * ① 免费池按**当前全库**取（无实装日期过滤）⇒ 早期窗口里的队友可能「来自未来」；
+ * ② beam2 + 4 期是近似解：searchInconsistent（rawGap < 0）由 cardValuePer10kFilm 转 null，不吞。
+ */
+async function collectValuePerCard(
+  scenario: AnalysisContext,
   allBosses: BossPreset[],
-  allAgentIds: string[],
+  /** 要测的卡（agent 白名单；探查时用 --agents 收窄） */
+  cardAgents: readonly string[],
+  /** 免费池来源（**全库**可玩角色；即便只测一张卡也不收窄，否则队友池跟着变，跨卡不可比） */
+  allAgentIds: readonly string[],
   out: Collected,
-): Promise<number> {
+): Promise<{ measured: number; untestable: string[] }> {
   const boss = allBosses.find(b => b.phases.length > 0)
-  if (!boss) return 0
-  const values = await withAnalysisScenario(async (s) => {
+  if (!boss) return { measured: 0, untestable: [] }
+  const periods = buildPlannerPeriods(allBosses, { testServerVersions: plannerTestServerVersions() })
+  // 卡与窗口读规划器同一张表（buildPlannerCards），不在这里另建一份窗口口径
+  const cards = buildPlannerCards('established', periods[0]?.date ?? '2000-01-01')
+    .filter(c => cardAgents.includes(c.agentId))
+  const untestable: string[] = []
+  let measured = 0
+  for (const card of cards) {
+    // 可测判据 = 首 UP 窗口内至少有一期：没有期，这次购买在期轴上从不存在，
+    // 算出来的「值」只能来自搜索噪声 ⇒ 明确 null（不是 0）
+    const buyable = periods.some(p => p.date >= card.windowStart && (card.windowEnd === null || p.date < card.windowEnd))
+    if (!buyable) {
+      untestable.push(card.agentId)
+      bump(out, card.agentId, 'value', null)
+      continue
+    }
+    const t0 = Date.now()
     const res = await runPullPlanner({
-      scenario: s,
+      scenario,
       allBosses,
       boss,
-      allAgentIds,
+      allAgentIds: [...allAgentIds],
       preset: 'established',
-      startDate: VALUE_START_DATE,
+      startDate: card.windowStart,
       initialBank: VALUE_INITIAL_BANK,
       maxPeriods: VALUE_MAX_PERIODS,
       beamWidth: 2,
       withVcg: true,
       withLns: true,
+      onlyAgents: [card.agentId],
     })
-    return res.values
-  })
-  let n = 0
-  for (const v of values) {
-    const per = cardValuePer10kFilm(v)
-    if (per === null || !Number.isFinite(per)) continue
-    bump(out, v.agentId, 'value', per)
-    n++
+    const v = res.values.find(x => x.agentId === card.agentId)
+    const per = v ? cardValuePer10kFilm(v) : null
+    const ok = per !== null && Number.isFinite(per)
+    bump(out, card.agentId, 'value', ok ? per : null)
+    if (ok) measured++
+    // 逐卡进度行：44 张可购卡 × 分钟级（单卡 100~807s），没有进度行就分不清「慢」和「卡死」（脚本只打印最后一行）。
+    // 诊断字段一起打：null 有两类成因（没买 / 搜索不自洽 rawGap<0），不打出来就分不清是哪一类。
+    const diag = v
+      ? 'spent=' + v.spentInPlan + ' tier=' + v.tierInPlan + ' rawGap=' + v.rawGap.toFixed(1) + (v.searchInconsistent ? ' ⚠搜索不自洽' : '')
+      : '无 VCG 行'
+    console.log('[value] ' + card.agentId + ' @' + card.windowStart + ' → ' + (ok ? per.toFixed(1) : 'null') + '（' + Math.round((Date.now() - t0) / 1000) + 's，' + diag + '）')
   }
-  return n
+  return { measured, untestable }
 }
+
 
 function bump(out: Collected, agentId: string, dim: GenDimension, raw: number | null): void {
   const cur = out.get(agentId) ?? {}
@@ -246,8 +308,11 @@ function readExisting(path: string): AgentProfileFile | null {
  */
 export async function generateAgentProfiles(opts: GenerateOptions = {}): Promise<string> {
   const root = opts.root ?? process.cwd()
-  const dims = opts.dims && opts.dims.length > 0 ? [...opts.dims] : (['attribute', 'environment', 'gold', 'value'] as GenDimension[])
-  const outPath = join(root, 'public/static/agent-profiles.json')
+  // 缺省 = 全量四维；**显式空数组 = 只并入分片，不跑引擎**（见 GenerateOptions.dims）
+  const dims = opts.dims === undefined
+    ? (['attribute', 'environment', 'gold', 'value'] as GenDimension[])
+    : [...opts.dims]
+  const outPath = opts.outPath ?? join(root, 'public/static/agent-profiles.json')
   installFetchStub(root)
   setActivePinia(createPinia())
 
@@ -284,8 +349,8 @@ export async function generateAgentProfiles(opts: GenerateOptions = {}): Promise
     scenario.dispose()
   }
   if (dims.includes('value')) {
-    const n = await collectValue(bosses, playable, collected)
-    stats.push('value=' + n)
+    const v = await withAnalysisScenario(async s => collectValuePerCard(s, bosses, agentIds, playable, collected))
+    stats.push('value=' + v.measured + (v.untestable.length > 0 ? '（首UP窗口内无期 ' + v.untestable.length + '：' + v.untestable.join(',') + '）' : ''))
   }
 
   const existing = readExisting(outPath)
@@ -293,15 +358,31 @@ export async function generateAgentProfiles(opts: GenerateOptions = {}): Promise
   if (opts.merge && existing?.agents) {
     for (const [id, dimsOf] of Object.entries(existing.agents)) merged[id] = { ...dimsOf }
   }
+  // 分片结果并入（顺序 = 命令行给的顺序；同一 agentId 同一维后者覆盖前者）
+  const absorbed: string[] = []
+  for (const p of opts.absorb ?? []) {
+    const f = readExisting(p)
+    if (!f?.agents) { absorbed.push(p + '（读不到，跳过）'); continue }
+    let n = 0
+    for (const [id, dimsOf] of Object.entries(f.agents)) {
+      merged[id] = { ...(merged[id] ?? {}), ...dimsOf }
+      n++
+    }
+    absorbed.push(p + '（' + n + ' 角色）')
+  }
   for (const [id, dimsOf] of collected) merged[id] = { ...(merged[id] ?? {}), ...dimsOf }
 
+  // 输入快照指纹：本仓是多会话共享工作区，产物生成期间 catalog 可能被并行会话改写 ⇒
+  // 产物里记下用的是哪一版输入，读者/后继会话能一眼看出「图与主数据是否脱节」。
+  const catalogHash = createHash('sha256').update(readFileSync(join(root, 'public/static/catalog.json'))).digest('hex').slice(0, 12)
   const file: AgentProfileFile = {
     generatedAt: new Date().toISOString(),
-    note: '六维静态产物（agentProfile.ts 的口径见该文件头）。attribute = 单人 01 标准配装的伤害属性区；environment = 归档顶分队在该房间 layerBuffs 开/关的相对增量均值；gold = 固定失衡次数下逐级命座的每万菲林收益均值；value = 抽卡规划器（成型号起点 / LNS / VCG）的每万菲林价值。null = 未量到（不是 0）。',
+    note: '六维静态产物（agentProfile.ts 的口径见该文件头）。attribute = 单人 01 标准配装的伤害属性区；environment = 归档顶分队在该房间 layerBuffs 开/关的相对增量均值；gold = 固定失衡次数下逐级命座的每万菲林收益均值；value = 抽卡规划器**每卡本地窗口**（该卡首 UP 日起 4 期、卡池只放这一张、免费池当队友、DC-LNS 精修、VCG 反事实）的每万菲林价值：分母 = 该卡在最优轨迹里实际花掉的菲林，实测覆盖 27/44 张可购卡。为 null 的四类成因（不是 0）：首 UP 早于期轴起点 2024-12-20（8 张）/ 所在版本只有测试服期（3.2~3.4，6 张）/ 13 天短池恰好跨过期轴（1471）/ 窗口内有期但最优策略没买（1321、1381：买了不涨分）。⚠ 免费池按当前全库取（无实装日期过滤）⇒ 早期窗口里的队友可能来自未来；⚠ 这是「买这张卡自己的档位值不值」，不是「和别的卡抢预算时谁更值」。null = 未量到（不是 0）。输入快照：catalog.json sha256 ' + catalogHash + '（并行会话改过 catalog 后本产物即脱节，需重跑生成器）。',
     agents: merged,
   }
   writeFileSync(outPath, JSON.stringify(file), 'utf8')
-  return '已写入 ' + outPath + '：' + stats.join('，') + '，共 ' + Object.keys(merged).length + ' 个角色'
+  const absorbPart = absorbed.length > 0 ? '；并入 ' + absorbed.join('、') : ''
+  return '已写入 ' + outPath + '：' + (stats.length > 0 ? stats.join('，') : '（未跑引擎）') + absorbPart + '，共 ' + Object.keys(merged).length + ' 个角色'
 }
 
 function countOf(out: Collected, dim: GenDimension): number {
