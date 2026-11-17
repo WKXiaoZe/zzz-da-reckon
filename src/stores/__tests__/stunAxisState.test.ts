@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { setupHarness } from '@/test/harness'
-import { stunAxisPresets } from '@/data/stunAxisPresets'
+import { resolveStunAxisPlan, stunAxisPresets } from '@/data/stunAxisPresets'
 import type { StunAxis, StunAxisPlan } from '@/types/resource'
 
 const AXIS: StunAxis = { name: '轴A', actions: [{ slot: 0, moveId: '1191011', count: 1 }] } as StunAxis
@@ -40,6 +40,27 @@ describe('config store 轴状态', () => {
     expect(config.applyStunAxisPreset({ axes: [], plans: [] })).toBe(false)
     expect(config.useStunAxis).toBe(false)
     expect(JSON.stringify(config.stunAxes)).toBe(JSON.stringify(JSON.parse(before).stunAxes))
+  })
+
+  /**
+   * **条件方案 → 手动轴**（用户 2026-11-17：「挽昼我想自己捏轴，打开轴后他选了只读条件轴，我想更新都没办法交互」）。
+   *
+   * 前提必须钉住：挽昼队唯一命中的预设是 **plans-only**（无 `axes`）⇒ 页面 `hasPlans` 为真时所有编辑入口
+   * 都被 `beginEdit` 拒写，若再没有「解除」通道，用户就只能去改 JSON。
+   * 这里锁的是解除动作的**契约**：把命中方案解析出的轴物化成手动轴 + 清空方案表（页面按钮走同一条 store 入口）。
+   */
+  it('条件方案（plans-only 预设）可物化为手动轴：方案表清空、轴可编辑', async () => {
+    const { config } = await setupHarness([{ agentId: '1601' }, { agentId: '1571' }, { agentId: '1661' }])
+    const preset = stunAxisPresets.find(x => x.id === 'preset-1601-any-window')!
+    expect(preset.plans?.length, '挽昼通用必须是条件方案型').toBeGreaterThan(0)
+    expect(preset.axes ?? [], '且确认它是 plans-only（否则页面本来就能编辑）').toEqual([])
+    expect(config.applyStunAxisPreset(preset)).toBe(true)
+    expect(config.stunAxisPlans.length).toBe(preset.plans!.length)
+    const resolved = resolveStunAxisPlan(config.stunAxisPlans, { stunCount: 4, goodReview: 0, windowDuration: 20 })
+    expect(resolved, '给足 state 必须能解析出轴').not.toBeNull()
+    config.applyStunAxisPreset({ axes: resolved!.axes, plans: [] })
+    expect(config.stunAxisPlans.length, '物化后方案表必须清空（否则编辑器仍是只读）').toBe(0)
+    expect(config.stunAxes.length, '物化后必须留下可编辑的手动轴').toBeGreaterThan(0)
   })
 
   it('内置轴预设全部非空（applyStunAxisPreset 的「皆空」分支对内置数据不可达）', () => {

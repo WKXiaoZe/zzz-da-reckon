@@ -34,6 +34,8 @@
         <span class="sap-plan-label">条件轴方案</span>
         <span class="sap-plan-name">{{ matchedPlanName || '解析中…' }}</span>
         <span class="sap-plan-note">按失衡次数 + 好评（摇人值）自动选择，下方为命中方案的轴</span>
+        <!-- 条件方案本身只能在 JSON 预设里改；没这个按钮时整个编辑器全灰（用户 2026-11-17 报「挽昼想自己捏轴，打开轴后选了只读条件轴，想更新都没办法交互」） -->
+        <n-button size="tiny" type="warning" ghost style="margin-left:8px" @click="materializePlanToManual">转为手动轴</n-button>
       </div>
 
       <!-- 预设轴 -->
@@ -900,6 +902,27 @@ const stackWarnings = computed(() => {
 })
 
 
+/**
+ * **条件轴方案 → 手动轴**（2026-11-17）。
+ *
+ * 用户报：「挽昼我想自己捏轴，打开轴后他选了只读条件轴，我想更新都没办法交互」。
+ * 根因不是 bug 而是**没给出路**：`plans` 型预设按定义只能在 JSON 里改（`beginEdit` 直接拒写），
+ * 而挽昼队唯一命中的预设 `挽昼通用` 恰好就是 plans-only（无 `axes`）⇒ 页面上没有任何一条路能解除它，
+ * 「+ 新建轴」「改名」「拖块」全部被拒。
+ *
+ * 做法与自动轴模式的物化同源（`beginEdit` 里那句 splice）：把**当前命中方案解析出的轴**写成手动轴、
+ * 清空方案表，此后编辑直接生效。条件方案不丢——它仍在 JSON 里，重新应用预设即可恢复。
+ */
+function materializePlanToManual() {
+  const materialized = cloneStunAxes(effectiveStunAxes.value as StunAxis[])
+  if (materialized.length === 0) {
+    message.warning('当前方案没有解析出轴（可能还没收敛完），无法转为手动轴')
+    return
+  }
+  // 走 store 的单一入口（方案/固定轴互斥写入的实现，见 applyStunAxisPreset）
+  configStore.applyStunAxisPreset({ axes: materialized, plans: [] })
+  message.success('已把命中方案的轴转为手动轴（条件方案已解除），后续编辑直接生效')
+}
 function applyPreset(p: StunAxisPreset) {
   // 方案 / 固定轴互斥写入的唯一实现（arena-D 第 368 轮，原在本页与 teamCompare 各写一份）；
   // 手动应用到 UI 现场 ⇒ 同自动命中一样预填预设声明的保底目标（CC-358；批量求值不预填）
