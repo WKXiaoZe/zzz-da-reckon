@@ -160,13 +160,17 @@ export const EX_ENERGY_CONVERSION = {
  * **反制支援本体 = @40（招族价，三家反解一致）**：克拉蕾 1611028 / 挽昼 1601204 / 知更鸟 1661017
  * 按各自列系数反解，失衡/喧响/积蓄三列都落在 40.0±0.06。
  * **反制支援的专属追击 = 招式级事实、不按招族定价**（见 `COUNTER_ASSIST_FOLLOW_UP_EQUIVALENT_ENERGY`）：
- * 克拉蕾 1611030 琢形 = @80（基线 + 60），挽昼 1601205 灯塔 = @20（**普通支援突击基线本身、零奖励**）。
- * 2026-10-31 用户提问「灯塔说送了很多等效能量、各项数值却都低」触发复核：按 @80 评估会把四列统一压到
- * 0.51~0.59 的假象，按 @20 评估则失衡/喧响/积蓄 1.000、伤害 = 她的直伤系数 1.091（四列同证）。
+ * 克拉蕾 1611030 琢形 = @80（基线 + 60）。
+ *
+ * **挽昼 1601205 灯塔 = 不按反制系定价、改按普攻基础式**（2026-11-17 用户裁决「灯塔倍率系数都很低…
+ * 用更少等效能量或者平a基础值」）。时间线：2026-10-31 按 @20 复核时四列确实等于支援突击基线
+ * （1.000 / 1.000 / 1.000 / 直伤 1.091）；**3.4.4 重录把它整列砍到平A水准**（伤害 899.7→338.4、
+ * 失衡 566.9→187、喧响 126.8→32.64、积蓄 367.2→113、t 2.0→1.13）⇒ 反解 e ≈ **−35**（低于支援突击
+ * 基线 e=0，负能量没有语义），而普攻式 130t/100t/27.5t/100t 四列逐项命中 1.047 / 1.003 / 1.050 / 1.000。
  * 融合只体现在动作/时间层，倍率按行各算各的（见 data/moveFusions.ts）。
  *
- * @fact data:倍率系数/反制支援等效能量 口径: 反制支援本体 = 支援突击基线 + 20（整行 = 强特公式@40，克拉蕾/挽昼/知更鸟三家反解一致）；专属追击**逐招式登记**（克拉蕾 1611030 = @80，挽昼 1601205 = @20 基线零奖励）；支援突击本身 = 强特公式@20 | 据 用户@2026-10-24（「其奖励倍率是相当于等效多少能量×能量转化率算出来的数值」）·反解自 1611028/1611030（40.0/80.0）·1601204/1601205（40.0/20.0）·1661017（40.0） | 验 src/composables/__tests__/multiplierCoefficients.test.ts | 锚 src/data/standardMultiplierTable.ts#COUNTER_ASSIST_FOLLOW_UP_EQUIVALENT_ENERGY | 信 确认
- * ⟳复核: 新增反制支援角色时，先反解「本体 + 专属追击」两行的失衡/喧响/积蓄——本体不在 40、追击不在 20/80 说明这族又不是这个价，按解出的整数登记到 COUNTER_ASSIST_FOLLOW_UP_EQUIVALENT_ENERGY，不要套类型默认；若官方补 energyCost，等效能量口径让位给真耗能 | 到期 2027-06-30
+ * @fact data:倍率系数/反制支援等效能量 口径: 反制支援本体 = 支援突击基线 + 20（整行 = 强特公式@40，克拉蕾/挽昼/知更鸟三家反解一致）；专属追击**逐招式定价**（克拉蕾 1611030 = @80；挽昼 1601205 灯塔自 3.4.4 起重录到平A水准、反解 e 为负 ⇒ 改按**普攻基础式**评估，不再登记等效能量）；支援突击本身 = 强特公式@20 | 据 用户@2026-10-24（「其奖励倍率是相当于等效多少能量×能量转化率算出来的数值」）+ 用户@2026-11-17（「灯塔的反制支援·专属支援突击的倍率系数都很低…用更少等效能量或者平a基础值」）·反解自 1611028/1611030（40.0/80.0）·1601204（40.0）·1601205（3.4.4 实测对普攻式 1.047/1.003/1.050/1.000） | 验 src/composables/__tests__/multiplierCoefficients.test.ts | 锚 src/data/standardMultiplierTable.ts#BASIC_PRICED_MOVES | 信 确认
+ * ⟳复核: 新增反制支援角色时，先反解「本体 + 专属追击」两行——本体不在 40、追击解出负值或落在普攻式上，说明它不按反制系定价；登记前先问「它是支突基线还是平A基线」，别把族价硬套 | 到期 2027-06-30
  */
 export const EQUIVALENT_ENERGY: Partial<Record<MoveType, number>> = {
   assistFollowUp: 20,
@@ -176,16 +180,27 @@ export const EQUIVALENT_ENERGY: Partial<Record<MoveType, number>> = {
 /**
  * 反制支援**专属追击**段的等效能量 —— **逐招式登记**（MoveType 级只留 20 这个基线价）。
  *
- * 为什么不能按类型定价：@80 是克拉蕾一个人的价。她与挽昼同为锋御、同形的「反制支援后点按攻击发动」段，
- * 灯塔(1601205) 却反解出 20.02 / 20.05 / 20.00（失衡/喧响/积蓄三列独立命中）——就是普通支援突击基线、
- * **零奖励**（伤害列 109.1% = 她的直伤系数 1.091，第四列同证）。套 @80 会让这四列统一显示 0.51~0.59。
+ * 为什么不能按类型定价：@80 是克拉蕾一个人的价。同为「反制支援后点按攻击发动」的段，价位可以完全不同
+ * （挽昼的灯塔 3.4.4 之前是 @20 基线、3.4.4 之后连基线都不到 ⇒ 见 `BASIC_PRICED_MOVES`）。
  * 值 = 整行等效能量（含支援突击基线的 20）；标准式由 `counterAssistFormulaForEquivalentEnergy` 生成。
  * 未登记 = 没有标准式（该招只展示实际值），新增角色必须反解后登记（判据会点名）。
  */
 export const COUNTER_ASSIST_FOLLOW_UP_EQUIVALENT_ENERGY: Partial<Record<string, number>> = {
   '1611030': 80, // 克拉蕾·血华誓·琢形：79.96 / 80.03 / 80.01
-  '1601205': 20, // 挽昼·灯塔，立于苍穹：20.02 / 20.05 / 20.00 = 基线、零奖励（2026-10-31 复核）
 }
+
+/**
+ * **按普攻标准式评估的招式**（逐招式登记；标准式取 `STANDARD_MULTIPLIER_TABLE.basic`）。
+ *
+ * 为什么需要这个桶：反制系的「专属追击」默认按「支援突击基线 + 奖励等效能量」定价，但**有一档会更弱**——
+ * 挽昼·灯塔（1601205）在 3.4.4 重录后整列掉到平A水准，反解 e ≈ −35（低于支援突击基线 e=0）：
+ * 等效能量是「基线 + 奖励」的记账单位，负奖励没有语义。此时正确的表达不是「更小的等效能量」，
+ * 而是**换一把尺**——普攻式（130t / 100t / 27.5t / 100t）四列命中 1.047 / 1.003 / 1.050 / 1.000。
+ *
+ * 落在这张表里的招式：`equivalentEnergyOfMove` 返回 null（演算页不标等效能量）、
+ * `standardTableForMove` 返回普攻式；`moveType` 不变（仍是 counterAssistFollowUp，不进直伤锚点/纵向聚合）。
+ */
+export const BASIC_PRICED_MOVES: ReadonlySet<string> = new Set(['1601205'])
 
 /** 反制支援本体在「支援突击基线」之上额外的奖励等效能量（= 40 − 20） */
 export const COUNTER_ASSIST_REWARD_ENERGY = 20
@@ -383,6 +398,8 @@ export const STANDARD_MULTIPLIER_TABLE: Record<MoveType, Partial<Record<Standard
  */
 export function equivalentEnergyOfMove(moveType: MoveType | 'other', moveId: string): number | null {
   if (moveType === 'other') return null
+  // 按普攻式定价的招式没有「奖励等效能量」这回事（见 BASIC_PRICED_MOVES）
+  if (BASIC_PRICED_MOVES.has(moveId)) return null
   if (moveType === 'counterAssistFollowUp') return COUNTER_ASSIST_FOLLOW_UP_EQUIVALENT_ENERGY[moveId] ?? null
   return EQUIVALENT_ENERGY[moveType] ?? null
 }
@@ -393,6 +410,8 @@ export function equivalentEnergyOfMove(moveType: MoveType | 'other', moveId: str
  * 反制系那一格是空的（没有类型级标准式）。
  */
 export function standardTableForMove(moveType: MoveType, moveId: string): Partial<Record<StandardRowId, StdFormula>> {
+  // 「连支援突击基线都不到」的招式换尺（见 BASIC_PRICED_MOVES）——优先于类型/等效能量分支
+  if (BASIC_PRICED_MOVES.has(moveId)) return STANDARD_MULTIPLIER_TABLE.basic
   if (moveType === 'counterAssist' || moveType === 'counterAssistFollowUp') {
     const energy = equivalentEnergyOfMove(moveType, moveId)
     return energy == null ? {} : counterAssistFormulaForEquivalentEnergy(energy)

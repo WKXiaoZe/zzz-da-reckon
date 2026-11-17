@@ -6,8 +6,8 @@
  *      **反制支援本体与专属追击各自是独立招式类型**（counterAssist / counterAssistFollowUp），
  *      分类上就不属于支援突击，恒不进锚点，见 classifyMove）
  *   3. 反制支援系「等效能量」（standardMultiplierTable#EQUIVALENT_ENERGY）：支援突击 = 强特公式@20、
- *      反制本体 = @40（招族价）、专属追击 = **逐招式登记**（克拉蕾 1611030 @80 / 挽昼 1601205 @20）
- *      —— 奖励值是「等效多少能量 × 能量转化率」算出来的
+ *      反制本体 = @40（招族价）、专属追击 = **逐招式定价**（克拉蕾 1611030 @80；挽昼 1601205 自 3.4.4 起
+ *      掉到连基线都不到 ⇒ 换尺按普攻式评估，见 #BASIC_PRICED_MOVES）——奖励值是「等效多少能量 × 能量转化率」算出来的
  *   3. 招式特定偏差（单招式比值 vs 本角色该列基准：连携增强/大招削弱一类设计空间）
  *
  * 纯函数：输入 catalog 原始数组、输出类型化报告，页面（MultiplierCoeffPage）与测试共用同一实现。
@@ -359,8 +359,9 @@ export interface MoveEval {
   /**
    * 等效能量（奖励口径）：支援突击 / 反制支援系的标准式是「等效多少能量 × 强特耗能利用率系数」
    * 堆出来的，不是玩家花掉的真能量。支援突击 = 20，反制支援本体 = 40（招族价），
-   * **反制专属追击 = 逐招式登记**（克拉蕾 1611030 = 80 / 挽昼 1601205 = 20，见
-   * standardMultiplierTable#COUNTER_ASSIST_FOLLOW_UP_EQUIVALENT_ENERGY）。
+   * **反制专属追击 = 逐招式定价**（克拉蕾 1611030 = 80，见
+   * standardMultiplierTable#COUNTER_ASSIST_FOLLOW_UP_EQUIVALENT_ENERGY；挽昼 1601205 不在此列——
+   * 它按普攻式评估，见 #BASIC_PRICED_MOVES，故这里恒为 null）。
    * 其余招式（含强特）为 null —— 它们的 energy 是真实耗能。
    */
   equivalentEnergy: number | null

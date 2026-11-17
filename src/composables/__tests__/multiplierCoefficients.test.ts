@@ -26,7 +26,7 @@ import {
   type CoefficientRowId,
   type MoveType,
 } from '@/data/standardMultiplierTable'
-import { COUNTER_ASSIST_FOLLOW_UP_EQUIVALENT_ENERGY } from '@/data/standardMultiplierTable'
+import { BASIC_PRICED_MOVES, COUNTER_ASSIST_FOLLOW_UP_EQUIVALENT_ENERGY } from '@/data/standardMultiplierTable'
 import { COUNTER_ASSIST_FOLLOW_UP_MOVE_IDS, COUNTER_ASSIST_MOVE_IDS, COUNTER_ASSIST_REGISTRY } from '@/data/counterAssists'
 import {
   buildDirectDamageTimeline,
@@ -200,10 +200,11 @@ describe('反制支援 / 支援突击的「等效能量」口径（2026-10-24 �
       { agentId: '1611', moveId: '1611028', t: 3.717, expect: 40 }, // 克拉蕾 本体
       { agentId: '1611', moveId: '1611030', t: 1.117, expect: 80 }, // 克拉蕾 琢形
       { agentId: '1601', moveId: '1601204', t: 3, expect: 40 },     // 挽昼 希望堡垒
-      // ⚠ 挽昼 1601205 灯塔**移出反解表**（3.4.4+20539349）：它的四列整列下调（伤害 899.7→338.4、
+      // ⚠ 挽昼 1601205 灯塔**不在反解表里**（3.4.4+20539349）：它的四列整列下调（伤害 899.7→338.4、
       //   失衡 566.9→187、喧响 126.75→32.64、积蓄 367.22→113、秽盾 200→113 ⇒ t 2.0→1.13），
-      //   反解出的等效能量 ≈ **−35**（低于标准式的 const 项）⇒ 数据已不再按「支援突击基线 @20」缩放。
-      //   登记价 20 保留为族基线（只用于演算页标签），偏差由下面「灯塔数据缩放」用例单独留档。
+      //   反解出的等效能量 ≈ **−35**（低于标准式的 const 项）⇒ 数据已不再按「支援突击基线 @20」缩放，
+      //   也不存在「更小的等效能量」这种表达（负奖励没有语义）。2026-11-17 用户裁决改按**普攻基础式**
+      //   评估（standardMultiplierTable#BASIC_PRICED_MOVES），判据见下面「灯塔按普攻式定价」用例。
       { agentId: '1661', moveId: '1661017', t: 3.784, expect: 40 }, // 知更鸟 角力
     ]
     for (const r of rows) {
@@ -227,34 +228,45 @@ describe('反制支援 / 支援突击的「等效能量」口径（2026-10-24 �
     }
   })
 
-  it('★挽昼 1601205 灯塔：3.4.4 起数据整列下调，不再贴合「支援突击基线 @20」（偏差留档，非标准式错）', () => {
+  /**
+   * **挽昼 1601205 灯塔 = 按普攻基础式定价**（用户 2026-11-17 裁决，逐字：
+   * 「他的反制支援·专属支援突击的倍率系数都很低，他是否不该使用 20 能量等效的支突公式计算呢，
+   *  而是用更弱的一些公式，比如更少等效能量或者平a基础值」）。
+   *
+   * 为什么不是「更少的等效能量」：反解 e ≈ −35（低于支援突击基线 e=0）——等效能量是「基线 + 奖励」的
+   * 记账单位，负奖励没有语义 ⇒ 只能**换尺**。换到普攻式后四列同时归位，这才是「数据按这一档缩放」的证据。
+   */
+  it('★挽昼 1601205 灯塔：3.4.4 起按普攻基础式定价（四列归位，不再挂等效能量）', () => {
     const m = report.moves.find((x) => x.moveId === '1601205')!
     expect(m.moveType, '仍是反制专属追击（不进直伤锚点/纵向聚合）').toBe('counterAssistFollowUp')
-    // 登记价 = 族基线（演算页标签用）；数据本身已不按它缩放 ⇒ 反解负面，见上方反解表注释
-    expect(m.equivalentEnergy).toBe(20)
-    expect(m.rewardEnergy, '灯塔没有奖励等效能量').toBe(0)
-    // 3.4.4+20539349 实测比值（3.4.3 的喧响 ×1.05 也一并体现）：
-    //   damage 338.4 / 593.01 = 0.5706、daze 187 / 380.16 = 0.4919、
-    //   decibel 32.6425 / 84.7125 = 0.3853、anomaly 113 / 249.75 = 0.4525
-    // 这四列一起掉到 0.39~0.57 ⇒ 3.4.4 把灯塔改成轻量追击（t 2.0→1.13），
-    // 不是「标准表被改坏」：同版她的希望堡垒（1601204）三列仍 1.0002/1.0001/1.0506。
+    expect(m.equivalentEnergy, '不再登记等效能量（负奖励没有语义）').toBeNull()
+    expect(m.rewardEnergy).toBeNull()
+    // 3.4.4+20539349 实测（普攻式 130t / 100t / 27.5t / 100t，t=1.13，含等级/稀有度系数）：
+    //   damage 338.4 / 323.18 = 1.047、daze 187 / 186.45 = 1.003、
+    //   decibel 32.6425 / 31.075 = 1.050、anomaly 113 / 113 = 1.000
     const expectedRatio: Record<string, number> = {
-      damage: 0.5706, daze: 0.4919, decibel_recovery: 0.3853, anomaly_buildup: 0.4525,
+      damage: 1.047, daze: 1.003, decibel_recovery: 1.050, anomaly_buildup: 1.000,
     }
     for (const [rowId, expected] of Object.entries(expectedRatio)) {
-      expectNear(m.cells.find((c) => c.rowId === rowId)!.ratio!, expected, 0.005, `灯塔 ${rowId} 比值（3.4.4 实测）`)
+      expectNear(m.cells.find((c) => c.rowId === rowId)!.ratio!, expected, 0.06, `灯塔 ${rowId} 对普攻式的比值`)
     }
-    // 反锁：克拉蕾的琢形仍按 @80 计价（逐招式登记不是把整族压平成 20）
+    // 反锁：换尺只对登记过的招式生效——克拉蕾的琢形仍按 @80 计价，希望堡垒/角力仍按 @40
     const claret = report.moves.find((x) => x.moveId === '1611030')!
     expect(claret.equivalentEnergy).toBe(80)
+    expect(report.moves.find((x) => x.moveId === '1601204')!.equivalentEnergy).toBe(40)
+    expect(BASIC_PRICED_MOVES.has('1601205')).toBe(true)
   })
 
-  it('反制支援追击段：有动作时间的必须登记等效能量（新增角色不许继承别人的价）', () => {
+  it('反制支援追击段：有动作时间的必须定价（等效能量，或显式登记为普攻基础式）', () => {
     for (const id of COUNTER_ASSIST_FOLLOW_UP_MOVE_IDS) {
       const m = report.moves.find((x) => x.moveId === id)
       // 1661019：catalog 无 actionTime（t=0）、只有伤害/失衡两行 ⇒ 反解不了，也没有比值需要标准式
       if (!m || !m.cells.some((c) => c.ratio != null)) continue
-      expect(COUNTER_ASSIST_FOLLOW_UP_EQUIVALENT_ENERGY[id], `${id} 必须登记等效能量`).toBeDefined()
+      // 两条合法出口：按等效能量定价（@80 …），或显式换尺成普攻基础式（连基线都不到的档）
+      expect(
+        COUNTER_ASSIST_FOLLOW_UP_EQUIVALENT_ENERGY[id] !== undefined || BASIC_PRICED_MOVES.has(id),
+        `${id} 必须登记定价口径（等效能量或 BASIC_PRICED_MOVES）`,
+      ).toBe(true)
     }
   })
 
