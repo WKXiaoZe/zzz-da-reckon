@@ -232,7 +232,7 @@ export function resultFromDataset(dataset: AnalysisDataset): FreeCompareResult {
   }
 }
 /** CSV 单元格：逗号/引号/换行必须转义（RFC 4180），否则一行会被拆成两列或两行 */
-function csvCell(text: string): string {
+export function csvCell(text: string): string {
   return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text
 }
 

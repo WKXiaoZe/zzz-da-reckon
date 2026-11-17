@@ -25,6 +25,8 @@ const LEGACY: Record<string, Array<{ field: string; label: string; hint?: string
   ],
   '1651': [
     { field: 'thunderTriggerCount', label: '掣电触发次数', hint: '默认空，待实测', mode: 'autoIfNonPositive', title: '[掣电] 触发次数：处于属性异常状态下的敌人发动攻击的次数（每名敌人 10s 内最多 1 次）。这是敌人行为，无法由时间/资源推算 ⇒ 由你在局内手动填，默认空 = 0（不产行）；伤害按紊乱结算区算（460% 异常精通 + 3% 紊乱均伤，吃紊乱增伤/暴击/失衡易伤）。' },
+    // 2026-11-17 用户口径：强特两形态 + 剩余闪能使用率属**新交互**（不是旧页面迁移项）⇒ 按头注释规矩补快照
+    { field: 'kafkaAriaSharePercent', label: '咏叹（积蓄形态）占比 %', hint: '默认 0 = 全部打宣叙', title: '强特两形态分配：宣叙 1651008 = 838.1% 伤害 / 90.66 积蓄（出伤，且**每次触发一次掣电**）；咏叹 1651009 = 476.8% 伤害 / 179.2 积蓄（积蓄形态，不触发掣电）。**能量是定的**：总强特次数由闪能决定，本滑块只把同一笔次数在两形态间分配，不改次数/时长/能量账。⚠ 咏叹**只在「积蓄是瓶颈」时有价值**：紊乱需要多个异常互相覆盖，单个异常堆满并不触发紊乱；所以它的收益来自①配装低、整场积蓄填不满 180s ⇒ 多积蓄换感电时长与紊乱次数 ②队友积蓄高、紊乱次数成瓶颈时补一脚。卡芙卡自己积蓄已溢出时，这个招式纯亏伤害 ⇒ 缺省 0 = 全宣叙。' },
   ],
   '1541': [
     { field: 'promiaNiyingCount', label: '处刑式·匿影', title: '强特变体：耗强特能量（用户自控预算）；每次触发+10寒蚀值，之后可接特殊技「处刑式·重霜」' },
@@ -69,6 +71,7 @@ const LEGACY_MINMAX: Record<string, [number, number]> = {
   yixuanInk2Count: [0, 99], yixuanInk3Count: [0, 99], yixuanPerfectBlockCount: [0, 99], yixuanExtremeAssistCount: [-1, 99],
   autoEvadeCount: [0, 99],
   thunderTriggerCount: [0, 99],
+  kafkaAriaSharePercent: [0, 100],
 }
 // 原页面 :value 表达式
 const LEGACY_VALUE: Record<string, (x: number | undefined) => number | null> = {
@@ -83,6 +86,7 @@ const LEGACY_VALUE: Record<string, (x: number | undefined) => number | null> = {
   yixuanExtremeAssistCount: x => ((x ?? -1) < 0 ? -1 : x!),
   autoEvadeCount: x => x ?? 0,
   thunderTriggerCount: x => ((x ?? 0) > 0 ? x! : null),
+  kafkaAriaSharePercent: x => x ?? 0,
 }
 const LEGACY_CLEAR: Record<string, number> = { yixuanExtremeAssistCount: -1 }
 
@@ -99,7 +103,7 @@ describe('CC-65 角色专属计数输入框 → characterCountInputs', () => {
     }
     // T197（2026-10-22）：仪玄「墨影凝云合轴」按用户裁决删除 ⇒ 11 → 10 条；
     // 2026-10-22 `692e2a3b` 赛维里安自动闪避 +1 ⇒ 11 条。
-    expect(hits).toBe(12) // 旧页面 9 条 + 克拉蕾 1 + 菲欧妮完美格挡 1 + 赛维里安自动闪避 1 − 仪玄后台合轴 1
+    expect(hits).toBe(13) // 旧页面 9 + 克拉蕾 1 + 菲欧妮完美格挡 1 + 赛维里安自动闪避 1 − 仪玄后台合轴 1 + 卡芙卡咏叹占比 1（2026-11-17）
     expect(agentCharacterCountInputs(null)).toEqual([])
     expect(agentCharacterCountInputs(undefined)).toEqual([])
   }, 60000)

@@ -30,7 +30,8 @@ import { extractSkillExecutions, axisMoveEndsStunWindow, axisMoveActionTimeOf, a
 import { findMoveById, fusedRowReader } from '@/data/moveTableQueries'
 import { findChainAttack } from '@/core/resource/moveLookup'
 import { supplyTargetTeamSlot } from '@/core/resource/crossAgentSupply'
-import { findWindSlot } from './anomalyPanels'
+import { findWindSlot, getTeamAnomalyDurationBonus } from './anomalyPanels'
+import { ANOMALY_DURATION } from '@/core/anomalyPool/helpers'
 import { chainMoveKind } from '@/data/chainMoveKind'
 import { movePerformanceGroupOf } from '@/data/movePerformanceGroups'
 import { ULTIMATE_COST_DEFAULT } from '@/data/resourceDefaults'
@@ -213,6 +214,11 @@ export function createConvergenceRoundInputs(deps: {
       // CC-78：赠送注入不再要求 anomalyPoolSetup 声明者（原 `setup &&`）；槽位 setup 优先，否则第一个有赠送的槽（giftedPolarAssault.ts 头注释）
       giftedTriggerCounts: giftedPolarAssault > 0 ? { 'physical_polar_assault': giftedPolarAssault } : undefined,
       giftedTriggerSlot: setup?.slot ?? giftedSlotFallback,
+      // 团队级异常时长（模块能力通道）：与 DoT 跳数侧同一个函数，避免「DoT 13s / 紊乱 T 10s」分裂
+      elementDurationBonus: Object.keys(ANOMALY_DURATION).reduce<Record<string, number>>((acc, el) => {
+        acc[el] = getTeamAnomalyDurationBonus(configStore, catalogStore, el)
+        return acc
+      }, {}),
       teamMechanics: teamMechanicSlots(configStore.team),
     })
   }

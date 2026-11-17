@@ -153,6 +153,10 @@ export const DEBT_REGISTRY = {
   // 按贡献点数比例分配 + 声明需求封顶 + 余量给兜底槽；跨轮通道 = ModuleFeedback.gashPoolClaims）。
   // 判据：gashMaimDualSharpen.test.ts（分配算术）+ gashMaimDualPipeline.test.ts（双锋御端到端）。
   'src/mechanics/agents/sunbringer.ts:状态机未建模': { since: '2026-10-25', due: '引擎具备逐事件时间通道后落极昼真窗口（当前满覆盖近似；正式包数值若有变化一并重录）' },
+  // 2026-11-17：卡芙卡额外能力「感电 +3s」（10→13s）的**时序**未建模——原文是长按普攻后才转 13s，
+  // 引擎没有逐事件时间通道表达这个窗口。当前按全程覆盖写进 panel.anomalyDurationBonusSeconds
+  // ⇒ DoT 覆盖与紊乱 T 都吃满（偏高的方向）。清偿 = 拿到「13s 窗口占比」的实战默认值后换覆盖率。
+  'src/mechanics/agents/kafka.ts:感电延长全程覆盖': { since: '2026-11-17', due: '拿到实战「13s 窗口占比」默认值后换覆盖率滑块；当前真正程覆盖，DoT 与紊乱 T 均按 13s 计（高估方向）' },
   // 2026-11-08：非轴侧的多锋御整队分配已接线（resolveTeamGashPool），但**轴内**仍是各槽
   // 单跑一条 simulateAxisGashTimeline —— 跨槽合并需要「同一时刻哪一槽在消耗」的先后信息，
   // 引擎当前没有逐事件时间通道。清偿 = 拿到先后信息后把各槽 sequence 按时间合并再喂推演器。

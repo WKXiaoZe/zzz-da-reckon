@@ -138,7 +138,10 @@ const A_CLASS: ACell[] = [
   // ⚠ 2026-11-09 分解口径修正（cinemaUpliftBreakdown）：覆盖率差归**资源**通道，
   //    不再落进面板段 ⇒ 入口门口径下这一格的 ATTR 标签消失（读数 9.65% 不变）。
   //    原 tierOn = 'RESOURCE+EXEC+ATTR' 正是那个缺陷的表现（覆盖率 0.23999→0.26667 被记成面板 1.19%）。
-  { agentId: '1011', cinema: 4, name: '安比', mates: ['1041', '1211'], total: 1.49, tier: 'RESOURCE+EXEC', totalOn: 9.65, tierOn: 'RESOURCE+EXEC' },
+  // ⚠ 2026-11-17 重取：9.65 → **8.06**（−1.59pp）。归因：异常池修正「紊乱/DoT 双计」
+  // （紊乱 T = α×d、被覆盖实例的 DoT 扣 α×d）⇒ 紊乱与电 DoT 伤害同时下调，安比 C4 的
+  // RESOURCE+EXEC 通道随之缩水。判据本意不变（单人 0 → 配条件队友开入口门即测出）。
+  { agentId: '1011', cinema: 4, name: '安比', mates: ['1041', '1211'], total: 1.49, tier: 'RESOURCE+EXEC', totalOn: 8.06, tierOn: 'RESOURCE+EXEC' },
   { agentId: '1211', cinema: 1, name: '丽娜', mates: ['1011'], total: 1.16, tier: 'ATTR' },
   { agentId: '1461', cinema: 4, name: '「席德」', mates: ['1021'], total: 1.07, tier: 'EXEC' },
   { agentId: '1161', cinema: 4, name: '莱特', mates: ['1021'], total: 0.92, tier: 'RESOURCE+EXEC' },

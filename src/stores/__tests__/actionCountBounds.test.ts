@@ -34,6 +34,7 @@ const LEGACY_BOUNDS: Record<ActionCountField, { min: number; max: number }> = {
   claretBurialInterruptCount: { min: 0, max: 99 },
   autoEvadeCount: { min: 0, max: 99 },
   thunderTriggerCount: { min: 0, max: 99 },
+  kafkaAriaSharePercent: { min: 0, max: 100 },
 }
 
 describe('ACTION_COUNT_BOUNDS（上下界表 = 数值口径的单一事实源）', () => {
@@ -42,7 +43,7 @@ describe('ACTION_COUNT_BOUNDS（上下界表 = 数值口径的单一事实源）
   })
 
   it('字段数 = 17（新增/删除字段必须显式来改这条；T197 删了 yixuanBackstageComboCount、2026-10-22 加 autoEvadeCount、2026-10-26 删 quickAssistCount、2026-11-16 加 thunderTriggerCount）', () => {
-    expect(Object.keys(ACTION_COUNT_BOUNDS)).toHaveLength(17)
+    expect(Object.keys(ACTION_COUNT_BOUNDS)).toHaveLength(18)
   })
 })
 

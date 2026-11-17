@@ -381,6 +381,36 @@ export const SUNBRINGER_COUNTER_ASSIST: MoveFusionGroup = {
 
 // @fact engine:autoField/能量场不占前台时间 口径: 自动攻击/能力场段（妮可 1031303 连携能量场、1031305 终结能量场、1031106 强特能量场）倍率·失衡·积蓄·喧响照算，时间通道按 0 计——一次招式「打是全打，站场不算」 | 据 用户@2026-09-11「只有炮击算时间，能力场是自动攻击，不算时间」+ nanoka full/1031.json 炮击/能量场分行·复核@2026-09-25·复核@2026-10-07 | 验 src/composables/__tests__/moveFusion.test.ts#倍率融合：时间通道（连携技「单次时长」） | 锚 src/data/moveFusions.ts#NICOLE_CHAIN + src/data/moveFusions.ts#NICOLE_ULTIMATE + src/data/sustainedEx.ts#1031 + src/core/resource/moveLookup.ts#fusedGroupMetrics | 信 确认
 
+/**
+ * 卡芙卡（1651）强特两形态的「末轮」是**追加段**、不是弱化版另一招：
+ * nanoka full/1651.json 原文写死「末轮伤害倍率」={{Skill:1651008, Prop:1001} + {Skill:1651019, Prop:1001}}，
+ * 即一次宣叙 = 08 + 19 两行相加（838.1% + 285.9%）；咏叹同理 = 09 + 20。
+ * 用户 2026-11-17 观察（base 网悬浮显示「末轮一千多」= 两行合并）触发的复核。
+ * scripts/extract-move-fusions.mjs 自动抽出，逐组与本表一致。
+ */
+const KAFKA_EX_SINCERE: MoveFusionGroup = {
+  moveId: '1651008',
+  agentId: '1651',
+  label: '卡芙卡·强化特殊技·宣叙（出伤形态，含末轮追加段）',
+  terms: [
+    { moveId: '1651008', count: 1 },
+    { moveId: '1651019', count: 1 },
+  ],
+  note: 'full/1651.json「末轮伤害倍率」={{Skill:1651008, Prop:1001}+{Skill:1651019, Prop:1001}}；末轮失衡倍率同构。',
+}
+
+/** 卡芙卡·强化特殊技·咏叹（积蓄形态）＝ 09 + 20 */
+const KAFKA_EX_ARIA: MoveFusionGroup = {
+  moveId: '1651009',
+  agentId: '1651',
+  label: '卡芙卡·强化特殊技·咏叹（积蓄形态，含末轮追加段）',
+  terms: [
+    { moveId: '1651009', count: 1 },
+    { moveId: '1651020', count: 1 },
+  ],
+  note: 'full/1651.json「末轮伤害倍率」={{Skill:1651009, Prop:1001}+{Skill:1651020, Prop:1001}}。',
+}
+
 export const MOVE_FUSION_GROUPS: MoveFusionGroup[] = [
   MIYABI_EX_SLASH,
   MIYABI_EX_FOLLOWUP,
@@ -405,6 +435,8 @@ export const MOVE_FUSION_GROUPS: MoveFusionGroup[] = [
   LUCIA_ULTIMATE,
   CLARET_COUNTER_ASSIST,
   SUNBRINGER_COUNTER_ASSIST,
+  KAFKA_EX_SINCERE,
+  KAFKA_EX_ARIA,
 ]
 
 /** 主段 moveId → 融合组（查表键） */

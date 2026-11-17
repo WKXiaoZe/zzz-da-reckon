@@ -25,7 +25,9 @@ import {
   kafkaMechanic,
   patchKafkaExecutions,
   kafkaBonusEnergy,
-  KAFKA_C6_DEF_IGNORE_AVG,
+  kafkaC6DefIgnoreAvg,
+  kafkaC6DefIgnoreForCast,
+  kafkaC6CastBuckets,
 } from '@/mechanics/agents/kafka'
 
 const panelOf = (energyRegen: number) => {
@@ -61,6 +63,11 @@ describe('1651 卡芙卡 · 即兴宣奏 → 失序回响', () => {
 })
 
 describe('1651 卡芙卡 · 核心被动面板', () => {
+  it('额外能力：感电 +3s 走丽娜同款模块能力（DoT 跳数通道），不写面板', () => {
+    expect(kafkaMechanic.teamAnomalyDurationBonus?.({ element: 'electric' } as never)).toBe(3)
+    expect(kafkaMechanic.teamAnomalyDurationBonus?.({ element: 'fire' } as never)).toBe(0)
+  })
+
   it('异常精通 +84（满级核心被动）', () => {
     const panel = panelOf(1.2)
     const before = panel.anomalyProficiency
@@ -182,6 +189,20 @@ describe('1651 卡芙卡 · 影画1/4 对掣电的接线', () => {
     expect(withC1).toBeGreaterThan(base)
   })
 
+  it('影画4 紊乱基底：优先取卡芙卡自身感电那条，取不到才回落池均伤', () => {
+    const pool = { disorderDamage: { avgDamage: 1000, details: [
+      { element: 'electric', applierSlot: 0, events: 2, perEventDamage: 800 },
+      { element: 'ether', applierSlot: 1, events: 5, perEventDamage: 2000 },
+    ] } }
+    const own = buildKafkaExtraAnomalyRows(mk({ cinemaLevel: 4, stunCount: 1, anomalyPool: pool }))[0]!.rows
+    expect(own.find(r => r.id === 'kafka-thunderclap-c4')!.perDamage, '800 × 50%').toBeCloseTo(400, 6)
+    const noElectric = { disorderDamage: { avgDamage: 1000, details: [
+      { element: 'ether', applierSlot: 0, events: 1, perEventDamage: 2000 },
+    ] } }
+    const fallback = buildKafkaExtraAnomalyRows(mk({ cinemaLevel: 4, stunCount: 1, anomalyPool: noElectric }))[0]!.rows
+    expect(fallback.find(r => r.id === 'kafka-thunderclap-c4')!.perDamage, '回落到池均伤 1000 × 50%').toBeCloseTo(500, 6)
+  })
+
   it('影画4：每次失衡一次掣电 = 50% × 紊乱均伤；4 命前不出', () => {
     const pool = { disorderDamage: { avgDamage: 1000 } }
     expect(buildKafkaExtraAnomalyRows(mk({ cinemaLevel: 3, stunCount: 3, anomalyPool: pool }))[0]!.rows
@@ -194,18 +215,28 @@ describe('1651 卡芙卡 · 影画1/4 对掣电的接线', () => {
 })
 
 describe('1651 卡芙卡 · 影画6（平均顶替时序 + 耗能减半按回能入账）', () => {
-  it('防御无视：6 命给宣叙行与掣电行 +35%（平均），5 命不给', () => {
-    const run = (cinemaLevel: number) => {
-      const executions: any[] = [{ moveId: '1651008', count: 1 }, { moveId: '1651019', count: 1 }, { moveId: '1651009', count: 1 }]
-      patchKafkaExecutions({ cfg: { kafkaCinemaLevel: cinemaLevel } as never, state: { ultimateCount: 0, exSpecialCount: 0 } as never, executions } as AgentResourceInput)
-      return executions
-    }
-    const c5 = run(5)
-    expect(c5.every((e: any) => e.defIgnore === undefined)).toBe(true)
-    const c6 = run(6)
-    expect(c6[0].defIgnore).toBe(KAFKA_C6_DEF_IGNORE_AVG)
-    expect(c6[1].defIgnore).toBe(KAFKA_C6_DEF_IGNORE_AVG)
-    expect(c6[2].defIgnore, '咏叹不吃这条（原文只点宣叙）').toBeUndefined()
+  it('防御无视：6 命按「6 连 E」阶梯拆行（0/15/30/45/60/60），池守恒', () => {
+    const executions: any[] = [{ moveId: '1651008', count: 6, actionTime: 1, totalTime: 6, totalComboAlignTime: 0, totalEnergyConsume: 120, totalDecibelRecovery: 60 }]
+    patchKafkaExecutions({ cfg: { kafkaCinemaLevel: 6 } as never, state: { ultimateCount: 0, exSpecialCount: 6 } as never, executions } as AgentResourceInput)
+    const rows = executions.filter((e: any) => e.moveId === '1651008')
+    expect(rows.map((r: any) => r.defIgnore), '第 6 发与第 5 发同为 60% ⇒ 合并成一桶').toEqual([0, 15, 30, 45, 60])
+    expect(rows.map((r: any) => r.count)).toEqual([1, 1, 1, 1, 2])
+    expect(rows.reduce((s: number, r: any) => s + r.totalTime, 0)).toBeCloseTo(6, 6)
+    expect(rows.reduce((s: number, r: any) => s + r.totalEnergyConsume, 0)).toBeCloseTo(120, 6)
+    expect(rows.reduce((s: number, r: any) => s + r.totalDecibelRecovery, 0)).toBeCloseTo(60, 6)
+  })
+
+  it('防御无视：5 命不给这条（原文只点影画6）', () => {
+    const executions: any[] = [{ moveId: '1651008', count: 6, actionTime: 1, totalTime: 6, totalComboAlignTime: 0, totalEnergyConsume: 120 }]
+    patchKafkaExecutions({ cfg: { kafkaCinemaLevel: 5 } as never, state: { ultimateCount: 0, exSpecialCount: 6 } as never, executions } as AgentResourceInput)
+    expect(executions.every((e: any) => e.defIgnore === undefined)).toBe(true)
+  })
+
+  it('阶梯函数：一轮 6 发均值 35%，非整轮低于 35%（22 发 → 32.7%）', () => {
+    expect([0, 1, 2, 3, 4, 5, 6].map(kafkaC6DefIgnoreForCast)).toEqual([0, 15, 30, 45, 60, 60, 0])
+    expect(kafkaC6DefIgnoreAvg(6)).toBe(35)
+    expect(kafkaC6DefIgnoreAvg(22)).toBeCloseTo(720 / 22, 6)
+    expect(kafkaC6CastBuckets(4).map((b) => b.count)).toEqual([1, 1, 1, 1])
   })
 
   it('耗能减半：每次终结技最多 6 发、每发退 10 点；无终结技 ⇒ 0', () => {
@@ -227,5 +258,89 @@ describe('1651 卡芙卡 · 影画6（平均顶替时序 + 耗能减半按回能
     expect(rows).toHaveLength(1)
     expect(rows[0]!.value).toBe(60)
     expect(rows[0]!.key).toBe('kafkaC6ExDiscount')
+  })
+})
+
+describe('1651 卡芙卡 · 强特两形态 + 剩余闪能滑块（2026-11-17 用户口径）', () => {
+  const exRow = () => ({
+    moveId: '1651008',
+    moveName: '强化特殊技（EX Special）',
+    count: 10,
+    actionTime: 1,
+    totalTime: 10,
+    totalComboAlignTime: 0,
+    totalEnergyConsume: 200,
+    totalDecibelRecovery: 60,
+  })
+  const split = (percent: number) => {
+    const cfg: any = { exSpecialMoveId: '1651008', kafkaCinemaLevel: 0, kafkaAriaSharePercent: percent }
+    const executions: any[] = [exRow()]
+    patchKafkaExecutions({ cfg, state: { ultimateCount: 0, exSpecialCount: 10 } as never, executions } as AgentResourceInput)
+    return { cfg, executions }
+  }
+
+  it('咏叹占比 0 ⇒ 单行宣叙，次数不变（默认口径 = 现有行为）', () => {
+    const { cfg, executions } = split(0)
+    expect(executions).toHaveLength(1)
+    expect(executions[0].moveId).toBe('1651008')
+    expect(executions[0].count).toBe(10)
+    expect(cfg.kafkaSincereCount).toBe(10)
+  })
+
+  it('咏叹占比 50 ⇒ 宣叙/咏叹各 5 发，能量·时间·喧响按次数分摊守恒', () => {
+    const { cfg, executions } = split(50)
+    const sincere = executions.find((e: any) => e.moveId === '1651008')
+    const aria = executions.find((e: any) => e.moveId === '1651009')
+    expect(sincere.count).toBe(5)
+    expect(aria.count).toBe(5)
+    expect(sincere.totalEnergyConsume + aria.totalEnergyConsume).toBeCloseTo(200, 6)
+    expect(sincere.totalTime + aria.totalTime).toBeCloseTo(10, 6)
+    expect(sincere.totalDecibelRecovery + aria.totalDecibelRecovery).toBeCloseTo(60, 6)
+    expect(cfg.kafkaSincereCount, '咏叹不触发掣电').toBe(5)
+  })
+
+  it('掣电 EX 支按宣叙次数产行：只有咏叹时不出行，与敌攻支并存', () => {
+    const p = emptyPanel()
+    p.atk = 2000
+    const base = {
+      slot: 0,
+      panel: p,
+      enemy: { defense: 953, level: 60, stunVuln: 1.5 },
+      enemyDamageRes: { electric: 0 },
+      stunCoverage: 0,
+      cinemaLevel: 0,
+      stunCount: 0,
+      anomalyPool: { disorderDamage: { avgDamage: 1000 } },
+      teamAgentId: () => '1651',
+      agentName: () => '卡芙卡',
+    }
+    const rowsOf = (thunder: number, sincere: number) => {
+      const groups = buildKafkaExtraAnomalyRows({ ...base, charResult: { kafkaThunderCount: thunder, kafkaSincereCount: sincere } } as unknown as ExtraAnomalyRowsInput)
+      return groups.length ? groups[0]!.rows : []
+    }
+    expect(rowsOf(0, 0), '两支都为 0 ⇒ 不出行').toHaveLength(0)
+    const onlyEx = rowsOf(0, 7)
+    expect(onlyEx).toHaveLength(1)
+    expect(onlyEx[0]!.id).toBe('kafka-thunderclap-ex')
+    expect(onlyEx[0]!.count).toBe(7)
+    const both = rowsOf(6, 7)
+    expect(both.find(r => r.id === 'kafka-thunderclap')!.count).toBe(6)
+    expect(both.find(r => r.id === 'kafka-thunderclap-ex')!.count).toBe(7)
+  })
+
+  it('滑块只分配形态、不改次数：任何占比下强特总数与能量账守恒', () => {
+    for (const pct of [0, 25, 50, 100]) {
+      const { executions } = split(pct)
+      const total = executions.reduce((s: number, e: any) => s + e.count, 0)
+      const energy = executions.reduce((s: number, e: any) => s + e.totalEnergyConsume, 0)
+      expect(total, `占比 ${pct}% 时强特总数不变`).toBe(10)
+      expect(energy, `占比 ${pct}% 时能量账不变`).toBeCloseTo(200, 6)
+    }
+  })
+
+  it('滑块进上下界表，缺省 0% = 全宣叙', () => {
+    expect(ACTION_COUNT_BOUNDS.kafkaAriaSharePercent).toEqual({ min: 0, max: 100 })
+    expect(kafkaMechanic.characterCountInputs?.some(i => i.field === 'kafkaAriaSharePercent')).toBe(true)
+    expect(ACTION_COUNT_BOUNDS).not.toHaveProperty('kafkaLeftoverExPercent')
   })
 })

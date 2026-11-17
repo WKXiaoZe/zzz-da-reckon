@@ -212,7 +212,8 @@ describe(`判据③ 负控：把交付规则改回 max-K ⇒ 判据变红（witn
     expect(maxKPct).toBeCloseTo(-19.06, 1)
     // 差值的来源可归因：C1 的两条候选集差别（收敛停点 K3 的 37.01M vs max-K 的 K1 26.66M）
     expect(c1!.delivery.convergedK, 'C1 的收敛停点应落在 K3（plan≠pin 的形态）').toBe(3)
-    expect(c1!.delivery.convergedDmg / 1e6).toBeCloseTo(37.01, 1)
+    // ⚠ 2026-11-17 重取：37.01 → 36.95（异常池紊乱/DoT 双计修正后收敛停点微降；容差仍 1 位小数）
+    expect(c1!.delivery.convergedDmg / 1e6).toBeCloseTo(36.95, 1)
   }, 240_000)
 })
 

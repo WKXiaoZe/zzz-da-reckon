@@ -10,6 +10,7 @@
         placeholder="选择角色"
         style="width: 240px"
       />
+      <n-button size="small" secondary :disabled="!currentSkills" @click="exportCsv">导出 CSV</n-button>
       <div v-if="currentAgent" class="agent-info-bar">
         <div v-if="agentImageUrl" class="agent-portrait-wrapper">
           <img :src="agentImageUrl" :alt="agentName" class="agent-portrait" @error="onImageError" />
@@ -39,24 +40,18 @@
     </div>
     <div v-else class="no-data">该角色无技能数据</div>
 
-    <!-- 时间公式说明 -->
-    <div class="formula-legend">
-      <div class="legend-title">动作时间公式</div>
-      <div class="legend-item"><n-tag size="small" type="default">normal</n-tag> 一般招式：秽盾/100</div>
-      <div class="legend-item"><n-tag size="small" type="warning">dodgeCounter</n-tag> 闪避反击：秽盾/100 - 1.5</div>
-      <div class="legend-item"><n-tag size="small" type="info">parry</n-tag> 弹刀：秽盾/100 - 2.5</div>
-      <div class="legend-item"><n-tag size="small" type="error">ultimate</n-tag> 终结技：秽盾/100 - 5</div>
-    </div>
+
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import { NSelect, NDataTable, NTag, type DataTableColumns } from 'naive-ui'
+import { NSelect, NDataTable, NTag, NButton, type DataTableColumns } from 'naive-ui'
 import { useCatalogStore } from '@/stores/catalog'
 import { useConfigStore } from '@/stores/config'
 import { getImageUrl } from '@/utils/image'
 import { localized } from '@/utils/format'
+import { csvCell } from '@/composables/analysis/dataset'
 import { ATTRIBUTE_LABEL, SPECIALTY_LABEL, attributeTagColor, rarityTagType, specialtyTagColor } from '@/utils/agentLabelMaps'
 import type { SkillCategory, SkillMove, Agent } from '@/types/catalog'
 
@@ -128,14 +123,45 @@ const attributeTag = computed(() => attributeTagColor(currentAgent.value?.attrib
 /** 招式表行：固定列 + 倍率表动态列（动态列的键是 move row id，值只用于展示） */
 type MoveRow = Record<string, unknown>
 
+/**
+ * 导出倍率表 CSV（长表：分类 × 招式 × 倍率项 → 值）。
+ *
+ * 为什么用长表而不是宽表：各分类的倍率项集合不同（basic 有 6 行、special 有 5 行），
+ * 宽表会出现大量空列；长表可直接透视，且与页面上看到的每个格子一一对应。
+ * 数值保留原始精度（分析用），不做展示格式化；单元格转义复用 `analysis/dataset` 的 RFC 4180 实现。
+ */
+function exportCsv() {
+  const skills = currentSkills.value
+  if (!skills) return
+  const lines: string[] = [['分类', '招式', '类型', '动作时间', '倍率项', '值'].map(c => csvCell(c ?? '')).join(',')]
+  for (const category of skills.categories) {
+    const catName = category.name.zhCN || category.name.en
+    for (const move of category.moves) {
+      const moveName = move.name.zhCN || move.name.en
+      const actionTime = move.actionTime != null ? String(move.actionTime) : ''
+      for (const r of move.rows ?? []) {
+        const label = r.label?.zhCN || r.label?.en || r.id
+        const val = Array.isArray(r.values) ? r.values[0] : r.values
+        lines.push([catName ?? '', moveName ?? '', move.skillType ?? '', actionTime, label ?? '', val == null ? '' : String(val)]
+          .map(c => csvCell(c ?? '')).join(','))
+      }
+    }
+  }
+  const blob = new Blob(['\ufeff' + lines.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = (agentName.value || selectedAgentId.value || 'agent') + '-倍率表.csv'
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
 // 构建列定义
 function buildColumns(category: SkillCategory) {
   const cols: DataTableColumns<MoveRow> = [
     { title: '招式', key: 'name', fixed: 'left', width: 200 },
     { title: '类型', key: 'skillType', width: 80 },
-    { title: '时间类型', key: 'timeType', width: 110 },
     { title: '动作时间', key: 'actionTime', width: 90 },
-    { title: '合轴率', key: 'comboAlignRatio', width: 80 },
   ]
 
   // 动态列：从第一个 move 的 rows 推断
@@ -161,9 +187,7 @@ function buildRows(category: SkillCategory) {
     const row: MoveRow = {
       name: move.name.zhCN || move.name.en,
       skillType: move.skillType || '-',
-      timeType: move.timeType || '-',
       actionTime: move.actionTime != null ? `${move.actionTime}s` : '-',
-      comboAlignRatio: move.comboAlignRatio != null ? `${(move.comboAlignRatio * 100).toFixed(0)}%` : '0%',
     }
     if (move.rows) {
       for (const r of move.rows) {
@@ -251,30 +275,6 @@ function buildRows(category: SkillCategory) {
   text-align: center;
   padding: 40px;
   color: var(--wa-300);
-}
-
-.formula-legend {
-  margin-top: 24px;
-  padding: 12px 16px;
-  background: var(--app-inset);
-  border-radius: 8px;
-  border: 1px solid var(--wa-60);
-}
-
-.legend-title {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--wa-600);
-  margin-bottom: 8px;
-}
-
-.legend-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--wa-550);
-  margin-bottom: 4px;
 }
 
 /* 覆盖 Naive UI 表格暗色主题 */

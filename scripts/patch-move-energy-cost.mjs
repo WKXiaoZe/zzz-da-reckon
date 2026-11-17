@@ -23,6 +23,12 @@ const catalogPath = join(root, 'public', 'static', 'catalog.json')
 const ENERGY_COST_OVERRIDES = {
   // 真斗「强化特殊技：归烬·天坠」：闪能消耗 80 点（命破角色的能均指闪能）
   1441015: { 'Flash Energy Cost': '80' },
+  // 卡芙卡（1651）四个强特同价：用户口径 2026-11-17「1651008 和 1651009 也是 20 能量一次」。
+  // 原始数据两源都是 sp_consume=0（gachabase/nanoka 均无耗能），原先只有末轮 1019/1020 由人工补了 20
+  // ⇒ 本体 1008/1009 一直空着。补上后 findExSpecial 会按 catalog 顺序取到 1651008（本体，838.1%）而不是
+  // 1651019（末轮，285.9%）——这是**有意**的：实战 3.4.3 七场里 1008 命中数是 1019 的 5~13 倍。
+  1651008: { 'Energy Cost': '20' },
+  1651009: { 'Energy Cost': '20' },
 }
 
 /**

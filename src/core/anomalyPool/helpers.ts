@@ -242,6 +242,12 @@ export interface AnomalyPoolInput {
   anomalyCoeff?: number
   /** 各元素异常积蓄抗性（百分比，如 { fire: 10, ice: 10 }） */
   enemyAnomalyResistances?: Record<string, number>
+  /**
+   * 各元素异常时长**追加秒数**（团队级通道：模块能力 `teamAnomalyDurationBonus`，如丽娜电 +3、柏妮思火 +3、卡芙卡感电 +3）。
+   * 与 `getAnomalyDuration(panel)` 里的面板字段互补（两条通道互斥、不重叠，见 anomalyPanels.ts 头注释）。
+   * ⚠ 不传 ⇒ 只吃面板时长（旧行为）；DoT 跳数侧一直走团队通道，两条通道必须同时喂，否则紊乱 T 与 DoT 会分裂。
+   */
+  elementDurationBonus?: Record<string, number>
   // ---- 以下为新增字段 ----
   /** 总战斗时间（秒）= `enemy.battleTime`（r726 起必填；缺省 180 只写在 store 的 defaultEnemy） */
   totalTime: number
@@ -911,6 +917,11 @@ export function calcCoverage(
   invincibleTime: number,
   elementDurations: Record<string, number> = {},
   hasWindChar = false,
+  /**
+   * 被紊乱覆盖掉的 DoT 时间（秒，按元素）：该元素每次被覆盖损失 α_e × d_e。
+   * 与 `calcDisorderDamage` 的 T = α_e × d_e 互补（不变式：已跳 DoT + α·d = d），防止同一段时间双计。
+   */
+  dotTimeLostPerElement: Record<string, number> = {},
 ): AnomalyCoverageResult {
   const effectiveTime = Math.max(0, totalTime - invincibleTime)
   // 风化实际覆盖率：风异常总时长 / 有效战斗时间，最高 1
@@ -925,11 +936,13 @@ export function calcCoverage(
   for (const [element, count] of Object.entries(elementTriggerCounts)) {
     const duration = elementDurations[element] ?? defaultAnomalyDuration(element)
     // 风化覆盖的时间窗内非风状态不生效；其余时间按正常异常处理。
-    const dotTime = element === 'wind'
+    const rawDotTime = element === 'wind'
       ? count * duration
       : hasWindChar
         ? count * duration * (1 - windCoverageRate)
         : count * duration
+    // 被紊乱覆盖的实例不再计满：扣掉 α_e × d_e（每个被覆盖实例一处）
+    const dotTime = Math.max(0, rawDotTime - (dotTimeLostPerElement[element] ?? 0))
     perElementDoTTime[element] = dotTime
     totalDoTTime += dotTime
   }
@@ -1003,6 +1016,27 @@ export function calcCoverage(
  * @param panels 各角色面板
  * @param config 伤害计算全局配置
  */
+/**
+ * 紊乱覆盖时该元素异常的**剩余时长占比** α（用户 2026-11-17 口径，无滑块、无特殊常数）：
+ *
+ *   α_e = 1 − 该元素积蓄总量占比
+ *
+ * 语义：积蓄快的那门会快速紊乱掉别人、自己的 DoT 基本打满（α→0）；积蓄弱的那门刚挂上就被顶掉
+ * （α→1，DoT 几乎清零、紊乱吃满 T）。两门势均力敌时自然落到 0.5——**不是常数，是占比的推论**。
+ * 缺 totalBuildUp 的元素回落按触发次数占比。
+ *
+ * 不变式（这条是修双计的关键）：一次异常实例「已跳 DoT 秒数 + α·d = d」，
+ * 所以 DoT 与紊乱的 T 加起来永远等于该实例的总时长。
+ */
+export function disorderRemainingFraction(elements: DisorderElementInput[], element: string): number {
+  const useBuild = elements.every((e) => Number(e.totalBuildUp ?? 0) > 0)
+  const weightOf = (e: DisorderElementInput) => (useBuild ? Number(e.totalBuildUp ?? 0) : Math.max(0, e.triggerCount))
+  const total = elements.reduce((s, e) => s + weightOf(e), 0)
+  if (!(total > 0)) return 0.5
+  const mine = elements.filter((e) => e.element === element).reduce((s, e) => s + weightOf(e), 0)
+  return Math.min(1, Math.max(0, 1 - mine / total))
+}
+
 export function calcDisorderDamage(
   elements: DisorderElementInput[],
   disorderCount: number,
@@ -1020,8 +1054,9 @@ export function calcDisorderDamage(
     const applierPanel = panelAt(panels, applierSlot) ?? emptyPanel()
     const triggerPanel = panelAt(panels, triggerSlot) ?? emptyPanel()
 
-    // T = 该元素异常在施加者身上的剩余时间；异常持续时间加成只影响这里，不影响积蓄
-    const T = getAnomalyDuration(applierPanel, element)
+    // T = 该元素异常在施加者身上的剩余时间 = α_e × 完整时长（α 由积蓄占比决定，见 disorderRemainingFraction）
+    // 异常持续时间加成只影响这里的完整时长，不影响积蓄
+    const T = getAnomalyDuration(applierPanel, element) * disorderRemainingFraction(elements, element)
 
     // 紊乱倍率 = (基础倍率 + 基础倍率提升) + 剩余 T 秒按跳折算
     const baseElement = getBaseElement(element)

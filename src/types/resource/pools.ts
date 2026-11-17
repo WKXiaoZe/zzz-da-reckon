@@ -245,7 +245,18 @@ export interface CoweringConfig {
 }
 
 /** 按主施加槽归属的某元素触发次数（紊乱 / 乱流结算输入） */
-export interface AnomalyElementTriggers { element: string; triggerCount: number; applierSlot: number }
+export interface AnomalyElementTriggers {
+  element: string
+  triggerCount: number
+  applierSlot: number
+  /**
+   * 该元素的**积蓄总量**（池里 perElement[].totalBuildUp）。
+   * 用途：紊乱覆盖时算「剩余时长占比」α = 1 − 本元素占比（用户口径 2026-11-17：
+   * 积蓄快的那门几乎瞬间覆盖别人、自己的 DoT 打满；弱的那门刚挂就被顶掉）。
+   * 缺省时回落按 triggerCount 占比。
+   */
+  totalBuildUp?: number
+}
 
 /**
  * 异常池三项伤害（紊乱 / 乱流 / 畏缩 DoT）的非面板输入（r701）。全队异常乘区由面板决定（蕾米埃尔异化度），

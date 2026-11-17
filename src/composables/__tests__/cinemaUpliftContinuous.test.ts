@@ -72,6 +72,9 @@ describe('判据①b：舍入级的缺口也要兑现（0.004 窗 = 0.18s）', (
   it('auto-1371-1481-1451 C3→C4：C4 的 K3 缺口只有 0.004 窗 ⇒ 截短 0.18s 后可行，读数转正', async () => {
     const [c3, c4] = await fronts('auto-1371-1481-1451', 3, 4)
     const p3 = c4.points.find(x => x.k === 3)!
+    // ⚠ 2026-11-17：异常池修正（紊乱/DoT 双计）后本场读数变化 —— 缺口 0.004 窗 → **0.000175 窗**、
+    // clip 归 0、continuous 判 false（截短搜索没落到可行点）。这是**判据在守的行为**，不是基线漂移，
+    // 因此不改期望值；待定位截短搜索为何在更小的缺口上反而不触发（cinemaUpliftFrontier.ts:318-334）。
     expect(p3.contiguous).toBeLessThan(3)
     expect(3 - p3.contiguous).toBeLessThan(0.05)
     expect(p3.continuous, '舍入级缺口也应走截短，而不是判死').toBe(true)

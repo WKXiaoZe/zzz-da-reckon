@@ -13,7 +13,7 @@ import type { TeamMechanic } from '@/mechanics/types'
 import { resolveAnomalyCorrosion, resolveAnomalyCorrosionEvents } from './anomalyPool/corrosion'
 
 import { panelAt, emptyPanel } from './panel'
-import { TURBULENCE_CD_SECONDS, ANOMALY_DURATION, distributeIntegerByWeight, calcPerSlotAnomalyTriggers, calcPerSlotDisorderTriggers, calcPerSlotAnomalyOwnDecibel, calcPerHitBuildUp, simulateTriggerCount, round, getAnomalyDuration, getMainApplierSlot, calcCoverage, calcDisorderDamage, calcTurbulenceDamage, calcCoweringDot } from './anomalyPool/helpers'
+import { TURBULENCE_CD_SECONDS, ANOMALY_DURATION, distributeIntegerByWeight, calcPerSlotAnomalyTriggers, calcPerSlotDisorderTriggers, calcPerSlotAnomalyOwnDecibel, calcPerHitBuildUp, simulateTriggerCount, round, getAnomalyDuration, getMainApplierSlot, calcCoverage, calcDisorderDamage, calcTurbulenceDamage, calcCoweringDot, planDisorderEvents, disorderRemainingFraction, defaultAnomalyDuration } from './anomalyPool/helpers'
 import { enemyResistanceOf } from '@/utils/elementStatKeys'
 import type { AnomalyPoolInput } from './anomalyPool/helpers'
 import { withCompanionShare } from '@/data/decibelCompanion'
@@ -281,9 +281,20 @@ export function calcAnomalyPool(input: AnomalyPoolInput): AnomalyPoolResult {
   }
   const elementDurations: Record<string, number> = {}
   for (const { element, applierSlot } of activeElements) {
+    // 面板时长 + 团队级时长（模块能力通道）——两条通道互补，DoT 跳数侧读的是后者
     elementDurations[element] = getAnomalyDuration(panelAt(panels, applierSlot) ?? emptyPanel(), element)
+      + (input.elementDurationBonus?.[element] ?? 0)
   }
-  const coverage = calcCoverage(coverageTriggerCounts, totalTime, invincibleTime, elementDurations, hasWindChar)
+  // 被紊乱覆盖掉的 DoT 时间（不变式：已跳 DoT + α·d = d）——与 calcDisorderDamage 的 T 互补
+  const dotTimeLostPerElement: Record<string, number> = {}
+  if (normalNonWindElements.length >= 2 && disorderCount > 0) {
+    for (const p of planDisorderEvents(normalNonWindElements, disorderCount)) {
+      const duration = elementDurations[p.element] ?? defaultAnomalyDuration(p.element)
+      dotTimeLostPerElement[p.element] = (dotTimeLostPerElement[p.element] ?? 0)
+        + p.events * duration * disorderRemainingFraction(normalNonWindElements, p.element)
+    }
+  }
+  const coverage = calcCoverage(coverageTriggerCounts, totalTime, invincibleTime, elementDurations, hasWindChar, dotTimeLostPerElement)
 
   // ⚠ 霜寒「敌人受到的暴击伤害提升」**不进异常**（用户裁决 2026-10-29：那是直伤族的乘区）——
   // 原先这里算好 `frostCritBonus` 再在 `calcAnomalyPoolDamage` 里叠到结算面板上；紊乱/乱流/畏缩三条
