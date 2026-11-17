@@ -31,7 +31,7 @@ import type { AnalysisContext } from '@/composables/analysisScenario'
 import { applyBossRoom } from '@/composables/bossRoom'
 import { applyBuffToStore, applyTeamToStore } from '@/composables/teamCompare'
 import { analyzeCinemaUplift, type CinemaUpliftEntry } from '@/composables/cinemaUplift'
-import { isBatchAborted, batchReporter, type BatchTaskOptions } from '@/composables/batchTask'
+import { isBatchAborted, batchReporter, yieldToMacrotask, type BatchTaskOptions } from '@/composables/batchTask'
 import type { BossPreset, BossPresetPhase, PhaseBuffCard } from '@/types/bossPreset'
 import { whole } from '@/utils/finiteClamp'
 import type { TeamPreset } from '@/types/teamPreset'
@@ -269,6 +269,13 @@ export async function computeCinemaUpliftGrid(
           return finish(cells, rows, cols, slots[0] ?? 0, maxLevel, opts.presets[0]?.team[slots[0] ?? 0] ?? '')
         }
         report(done / total, `${preset.id} · ${row.boss.name} · ${col.label}`)
+        /**
+         * 每格让出**宏任务**一拍（2026-11-17）：单格 = `1 + maxLevel` 级 × 一次全量求值（实测最贵的
+         * 队 × Boss 组合单格 15~30s），只靠 `nextTick` 的话进度与取消按钮整段点不动 = 「卡死」。
+         * 让出时场景里还是**上一格**的现场（队/房间/牌），从下面 `applyTeamToStore` 起才进入本格——
+         * 场景是调用方现场的独立深拷贝，让出期间没有读者，所以不存在「半格中间态漏给页面」。
+         */
+        await yieldToMacrotask()
         // ① 队伍（复位到预设基础档：0命1精 + 预设音擎/驱动盘/权重/交互）
         applyTeamToStore(config, preset)
         // ② 房间（敌人参数 + 该期关卡固有 buff）

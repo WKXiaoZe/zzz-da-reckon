@@ -40,7 +40,7 @@
  * `solveTeam` 必须保持零 Vue/store 依赖的原因。
  */
 import type { AnalysisContext } from '@/composables/analysisScenario'
-import { isBatchAborted, type BatchControl } from '@/composables/batchTask'
+import { isBatchAborted, yieldToMacrotask, type BatchControl } from '@/composables/batchTask'
 import { netFitsBudget } from '@/composables/resourceCalc/solveTeam'
 import { continuousStunClip, continuousStunCount } from '@/core/stunPool'
 import { netFrontlineOccupation } from '@/core/resource/timeOccupation'
@@ -264,6 +264,15 @@ export async function scanKFrontier(
     const points: KFrontierPoint[] = []
     for (let k = 0; k <= maxK; k++) {
       if (isBatchAborted(opts.control)) return null
+      /**
+       * 每个 K 让出**宏任务**一拍（2026-11-17）：一次钉 K 扫描 = `maxK + 2` 整轮重解（实测 1 槽 6 级
+       * 60~80 次求值），只 `await nextTick()` 会整段霸占主线程 ⇒ 收益分析页点「计算」像卡死。
+       *
+       * ⚠ 本扫描**全程持有** `stunCountLock`（逐 K 设置、末尾 `finally` 才复位）⇒ 让出那一刻锁是
+       * 「上一个 K」的值。安全前提 = 传入的 `scenario` 是调用方现场的**独立深拷贝**、让出期间没有
+       * 任何读者（页面读的是自己的 calc）。若将来把本场景暴露给页面读，必须改成「锁外让出」。
+       */
+      await yieldToMacrotask()
       let f = await readFrame(k)
       /** 整数 K 下的读数（判据左边 + 分布条「差多少窗」都用它，**不**随截短改写） */
       const contAtK = f.contiguous

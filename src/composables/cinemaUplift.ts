@@ -34,7 +34,7 @@ import { fmt } from '@/utils/format'
 import { nextTick } from 'vue'
 import { useCatalogStore } from '@/stores/catalog'
 import type { AnalysisContext } from '@/composables/analysisScenario'
-import { isBatchAborted, type BatchControl } from '@/composables/batchTask'
+import { isBatchAborted, yieldToMacrotask, type BatchControl } from '@/composables/batchTask'
 import type { ResourceCalc } from '@/composables/useResourceCalc'
 import { computePanelPhases } from '@/composables/resourceCalc/panelPhases'
 import { bindPoolStore, computeCinemaBreakdown, formulaRoleOf, isExecPanelStat } from '@/composables/cinemaUpliftBreakdown'
@@ -817,6 +817,13 @@ export async function analyzeCinemaUplift(
 
     for (let to = 1; to <= maxLevel; to++) {
       if (isBatchAborted(control)) return rows
+      /**
+       * 每级让出**宏任务**一拍（2026-11-17）：本级的求值是同步的（实测 C4 起 2.5~5s：留白 4.47s 触发
+       * 边际填充搜索，每级多两条顶层候选），只 `await nextTick()` 的话微任务队列从不清空 ⇒ 浏览器
+       * 整段不重绘、不派发点击，用户看到的就是「卡死」。让出点必须在**锁窗外**（此时 stunCountLock /
+       * stunClipLock 已由 readFrame 的 finally 复位），否则锁会跨拍泄漏给页面。
+       */
+      await yieldToMacrotask()
       config.setCinemaLevel(slot, to)
       config.syncTeammateBuffsFromTeam()
       const afterScene = await readScene(slot, frozenClip)

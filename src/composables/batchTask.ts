@@ -39,6 +39,26 @@ export function batchReporter(opts: Pick<BatchTaskOptions, 'onProgress'>): (pct:
   return (pct, text) => opts.onProgress?.({ pct, text })
 }
 
+/**
+ * 批任务边界让出**主线程**一拍（宏任务）。
+ *
+ * ## 为什么必须有（2026-11-17，用户报「挽昼预设队算命座提升率会卡死」）
+ * 分析器里常见 `await nextTick()` —— 那是**微任务**：微任务队列排空之前浏览器既不重绘、也不派发输入。
+ * 于是「一屏跑几十次全量求值」的分析在页面上表现为**冻结**（进度条不动、取消按钮点不动），
+ * 用户读作「卡死」。实测该队逐级分析单槽 C0→C6 就要 15~20s（C4 起每级 2.5~5s），
+ * 队伍对比的命座提升率网格 3 Boss × 4 列 ≈ 110s ⇒ 冻结分钟级。
+ *
+ * ## 用法
+ * 放在**格 / 级**这种批任务边界上（单次全量求值本身是同步的，打不断它——最坏阻塞 = 一次求值）。
+ * 让出期间不得持有「只在本次求值内成立」的全局可变状态（如 `pendingFillSeed`、`stunCountLock`）：
+ * 那些必须在一个同步段内 set → 求值 → clear。
+ *
+ * 判据：`cinemaUpliftLiveness.test.ts`（纯微任务实现下计时器一次都跑不了）。
+ * 同款实现此前在 `interactionSurface` / `interactionSweep` / `substatScore` 等分析器里各自内联了一行
+ * —— 新代码一律从这里引（规则 11）。
+ */
+export const yieldToMacrotask = (): Promise<void> => new Promise<void>(resolve => setTimeout(resolve, 0))
+
 
 export interface BatchRun {
   readonly signal: AbortSignal
