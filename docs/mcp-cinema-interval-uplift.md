@@ -958,6 +958,47 @@ T180 的证据：上一版用 `nec` 推上界 ⇒ `searchMax=1` ⇒ 只搜到 K=
 `cinemaUpliftBand.test.ts` 与 `cinemaUpliftSlots.test.ts` 的旧期望随之更新（K3 不再断、仪玄 C1→C2 的
 「全队 −0.03% / 本槽 +1.46%」不再出现——那一版的 −0.03% 正是掉窗造成的）。
 
+### ★★★★ ⑨ 已落地（2026-11-07 第八轮）：**同一条机制进结算侧**（kStar 判据 + 覆盖率）
+
+⑧ 只动了分析层 ⇒ **结算侧**（`solveTeam` 的 kStar）仍按 `floor(cont) ≥ K` 判，交付的 K 永远
+≤ `floor(cont)` ⇒ `K×W ≤ effTime` ⇒ **「第 K 窗开了但被时钟截短」在结算侧构造不出来**
+（全库 `clippedByClock=0`）。本轮把它接进结算侧。
+
+**实现**（算式单源 = `core/stunPool#continuousStunClip`，分析层也改调它）：
+
+| 落点 | 改动 |
+|---|---|
+| `solveTeam#feasibleAtK` | 自洽判据加一条并列分支：`δ ∈ (0,W)` 也算自洽（**并**要求装配溢出 ≤ δ，见下） |
+| `solveTeam` 交付循环 | 候选按 K **降序**试到「旧口径 kStar」为止，首个重跑 stable 者交付 |
+| `solveTeam#deliveredStunWindowClip` | 末窗截短 = `max(装配溢出, δ)`，上限一窗（两趟 + 覆盖率 + 展示三处同源） |
+| `convergence.stunContinuityClip` | 新读数：本次交付真的用了多少 δ（判据据此断「真经由该路径」） |
+| `useResourceCalc#a10LastWindowClipOf` | 展示侧改读同一算式（显示 = 计算） |
+
+**三条判据（每条都有负控）**：
+① **假截短不采纳**——装配期已经砍掉的秒数（`overflowSeconds`）超过 δ 时，「末窗还能让出 δ 秒」的前提不成立
+（末窗本来就被那笔装配截断压短了）。实测反例 `auto-1431-1481-1491` C2：δ=0.94s 但装配溢出 5.93s ⇒
+不加这条时 K2 交付 37.446M，**低于** K1 的 37.541M；加上后全库 **19 个升 K 格零负值**。
+② **δ ≥ W 不采纳**（⑧ 已有，结算侧同一条）。
+③ **降档不许比旧口径差**——下界 = 旧口径 kStar；否则 `auto-1591-1481-1211` p16 的 C1 会从 K3（40.02M）
+被下扫到 K1（26.66M）。
+
+**全库实测**（`.zc/perf/contFullAB.json`，105 预设 × C0..C5 = 630 格，`PROBE_STUN_CONT_TRUNC` A/B）：
+
+| 量 | 读数 |
+|---|---|
+| 格子被动过 | **19 / 630** |
+| K 上升 / 下降 | **19 / 0** |
+| 伤害上升 / 下降 | **19 / 0** |
+| `timeGolden` | 21 条（8 条目）全为「换 K」的必然伴随；时间字段零独立漂移 |
+| `timeFillRatchet` | 1 队（`auto-1051-1141-1451` slack 1.3→3.0s，K3→K4）——净占用反而 178.74→176.96 |
+
+预测、逐条对账、两条证伪闸门、否决记录：`.zc/perf/PREDICTION-continuous-engine.md`。
+判据 `continuityTruncation.test.ts`（7 条，含**真 A/B 负控**：同代码只差旗标 ⇒ 关掉逐位退回改动前）。
+
+⚠ **已知未做**（如实记）：结算层仍是「取最大可行 K」，**不是**按伤害 argmax——它读不到伤害
+（`CalcRoundResult` 只有资源面，注入伤害求值器会重入）。argmax 留在分析层 `pickDelivery`（候选集含
+收敛停点），所以**页面读数**不会被 max-K 拖低；`auto-1431-1481-1491` C2 正是靠这一层兜住的。
+
 ## 6. 否决记录
 
 - ❌ **「C2 符法千重-破抢走平A时间 ⇒ C4 变弱」**（我第一版归因，被用户当场否定）：
