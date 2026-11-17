@@ -109,6 +109,7 @@ import type { DataTableColumns } from 'naive-ui'
 import { useCatalogStore } from '@/stores/catalog'
 import { SPECIALTY_LABEL } from '@/utils/agentLabelMaps'
 import {
+  BASIC_PRICED_MOVES,
   COUNTER_ASSIST_FOLLOW_UP_EQUIVALENT_ENERGY,
   EQUIVALENT_ENERGY,
   MOVE_TYPE_LABELS,
@@ -189,6 +190,16 @@ const stdRows = computed<StdRow[]>(() => {
           moveType,
           label: `${MOVE_TYPE_LABELS[moveType]}·${moveName}`,
           equivalentEnergyText: `${energy}（奖励）`,
+          cells: stdCellsOf(moveType, moveId),
+        })
+      }
+      // 连支援突击基线都不到的专属追击（反解 e 为负 ⇒ 换尺按普攻式评估，见 BASIC_PRICED_MOVES）
+      for (const moveId of BASIC_PRICED_MOVES) {
+        const moveName = report.value.moves.find((m) => m.moveId === moveId)?.moveName ?? moveId
+        rows.push({
+          moveType,
+          label: `${MOVE_TYPE_LABELS[moveType]}·${moveName}`,
+          equivalentEnergyText: '普攻基础式',
           cells: stdCellsOf(moveType, moveId),
         })
       }
