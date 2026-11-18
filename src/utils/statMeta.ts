@@ -1,7 +1,8 @@
 import { localized } from '@/utils/format'
 import { penetrationPowerFormulaLabel } from '@/data/penetrationPower'
 import { SKILL_DMG_TARGET_LABELS } from '@/data/skillDamageTargets'
-import { DAMAGE_ELEMENTS, ELEMENT_LABEL, ENEMY_DEBUFF_KIND_CONFIG, LEGACY_ENEMY_DEBUFF_STAT_IDS, enemyDebuffStatId, type EnemyDebuffKind } from '@/utils/enemyDebuffStats'
+import { DAMAGE_ELEMENTS, ELEMENT_LABEL } from '@/utils/damageElements'
+import { ENEMY_DEBUFF_KIND_CONFIG, LEGACY_ENEMY_DEBUFF_STAT_IDS, enemyDebuffStatId, type EnemyDebuffKind } from '@/utils/enemyDebuffStats'
 import { RESISTANCE_CHANNELS, RESISTANCE_CHANNEL_LABEL, resIgnoreStatId } from '@/utils/resistanceChannels'
 
 export type FormulaZone =

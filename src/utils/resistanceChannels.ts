@@ -97,6 +97,3 @@ export const GENERATED_RES_IGNORE_STAT_IDS: string[] = RESISTANCE_CHANNELS.flatM
   resIgnoreBaseStatId(channel),
   ...DAMAGE_ELEMENTS.map(element => resIgnoreStatId(channel, element)),
 ])
-
-/** 两通道的全元素字段名（面板声明 / 初始化用） */
-export const ALL_ELEMENT_RES_IGNORE_STAT_IDS: string[] = RESISTANCE_CHANNELS.map(resIgnoreBaseStatId)

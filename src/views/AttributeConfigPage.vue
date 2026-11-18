@@ -403,7 +403,7 @@ import { useStatLabel } from '@/composables/useStatLabel'
 import { getGlobalBuffStatOptions } from '@/utils/statMeta'
 import { localized } from '@/utils/format'
 import { damageElementLabel } from '@/utils/agentLabelMaps'
-import { STANDARD_ENEMY_DEBUFF_ELEMENTS, type StandardEnemyDebuffElement } from '@/utils/enemyDebuffStats'
+import { STANDARD_ENEMY_DEBUFF_ELEMENTS, type StandardEnemyDebuffElement } from '@/utils/damageElements'
 import { SKILL_DMG_TARGETS, SKILL_DMG_TARGET_LABELS } from '@/data/skillDamageTargets'
 import { isTeammateBuffInteractive, declaredOnlyReason } from '@/utils/teammateBuffRows'
 import {

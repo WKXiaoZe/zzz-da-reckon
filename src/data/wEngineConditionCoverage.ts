@@ -231,21 +231,6 @@ export function occupiedSecondsOf(rows: readonly CoverageExecutionRow[], kind: T
 }
 
 /**
- * 触发门控覆盖率（0-1）：min(1, 命中数 × 持续秒 / 战斗时长) × 单次触发占比。
- * battleSeconds ≤ 0（未跑资源）⇒ null = 不折算。
- */
-export function triggerGateCoverage(
-  hits: number,
-  durationSeconds: number,
-  battleSeconds: number,
-  sharePerTrigger = 1,
-): number | null {
-  if (!(battleSeconds > 0) || !(durationSeconds > 0)) return null
-  const uptime = Math.min(1, Math.max(0, hits) * durationSeconds / battleSeconds)
-  return Math.max(0, Math.min(1, uptime * sharePerTrigger))
-}
-
-/**
  * 失衡清空型的**平均层数**（时间分段积分）。
  *
  * 分段口径（用户 2026-11-06）：失衡 N 次、每次 W 秒 ⇒ 非失衡时间 = 战斗时长 − N×W，均分为

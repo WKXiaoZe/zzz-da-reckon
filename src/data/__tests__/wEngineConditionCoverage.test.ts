@@ -2,7 +2,7 @@
  * 触发型音擎效果覆盖率折算（wEngineConditionCoverage）的判据。
  *
  * 每个断言对应一个真实失败模式：
- * ① 三选一被当成三条同时满覆盖（13128 实测虚高 7.8pp）；
+ * ① 可以并存的效果被错算为三选一，或没达到实际触发预算却按满覆盖（13128）；
  * ② 失衡清空型的层数按满层算（13008 实测虚高约 3pp）；
  * ③ 未登记的效果被瞎折算（应当返回 null 回退既有行为）。
  */
@@ -13,22 +13,7 @@ import {
   TRIGGER_GATED_EFFECTS,
   conditionCoverageOf,
   stunClearedStackLayers,
-  triggerGateCoverage,
 } from '@/data/wEngineConditionCoverage'
-
-describe('triggerGateCoverage（触发门控）', () => {
-  it('★ 轰鸣座驾三选一：15 次强特 × 5s / 180s = 41.7%，每种效果再 ×1/3 = 13.9%', () => {
-    const uptime = triggerGateCoverage(15, 5, 180, 1 / 3)!
-    expect(uptime).toBeCloseTo((15 * 5 / 180) / 3, 6)
-    expect(uptime * 100).toBeCloseTo(13.89, 1)
-  })
-
-  it('覆盖率夹在 [0,1]：命中数极多时封顶 1；未跑资源（battleSeconds=0）返回 null', () => {
-    expect(triggerGateCoverage(1000, 5, 180, 1)).toBe(1)
-    expect(triggerGateCoverage(0, 5, 180, 1)).toBe(0)
-    expect(triggerGateCoverage(15, 5, 0, 1)).toBeNull()
-  })
-})
 
 describe('stunClearedStackLayers（失衡清空型平均层数）', () => {
   it('★ 用户算法：失衡 3 次 × 18s，非失衡 126s 分 3.5 段（每段 36s）+ 末段 18s ⇒ 平均 ≈ 2.62 层', () => {
@@ -120,6 +105,7 @@ describe('conditionCoverageOf（登记表派发）', () => {
     expect(conditionCoverageOf({ ...base, effectId: 'effect_wiki_1340_self_sheer_force' })!).toBeCloseTo(60, 1)
     // 13004 星徽引擎（闪避反击，12s）：10 次 × 12s / 180s = 66.7%
     expect(conditionCoverageOf({ ...base, effectId: 'effect_wiki_156_self_atk' })!).toBeCloseTo(66.67, 1)
+    expect(conditionCoverageOf({ ...base, effectId: 'effect_wiki_156_self_atk', triggerCountValues: {} })).toBe(0)
     // 13111 旋钻机「强化特殊技**或**连携技」= 两源取和（15+9 = 24 次 × 10s / 180s = 100% 封顶）
     expect(conditionCoverageOf({ ...base, effectId: 'effect_wiki_265_self_basic_dash_electric_dmg' })!).toBe(100)
     // 13113 含羞恶面（强特，12s）：15 次 × 12s / 180s = 100%（封顶）

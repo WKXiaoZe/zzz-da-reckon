@@ -2,7 +2,7 @@
  * DC-LNS（`pullPlannerLns`）判据：纯逻辑、假 oracle 注入，不碰引擎。
  *
  * 钉住四件事：
- * 1. **重放与 beam 同账**：incumbent 轨迹回放后总分/银行/持有集与 `planPullStrategy` 逐位相同——
+ * 1. **修复与 beam 同账**：购买轨迹相同，修复产出的总分/银行/持有集与 `planPullStrategy` 逐位相同——
  *    这是「LNS 的分数与 beam 可比」的全部前提。
  * 2. **单调不劣**：任何邻域都不许把 incumbent 改差（穷举多组窗口 × 多种子）。
  * 3. **真能补窄 beam 的漏**：两期陷阱夹具上 beam(1) 得 10000，DC-LNS 从同一个 incumbent 出发补到 50000。
@@ -12,12 +12,14 @@
 import { describe, expect, it } from 'vitest'
 import {
   computeCardValuesVcg,
+  pickPeriodAssignment,
   planPullStrategy,
   tierCost,
   type PlannerBossRoom,
   type PlannerCard,
   type PlannerOptions,
   type PlannerPeriod,
+  type PlannerResult,
   type TeamOracle,
 } from '@/composables/pullPlanner'
 import {
@@ -25,8 +27,7 @@ import {
   buildCardClusters,
   curateNeighbourhood,
   improveWithLns,
-  replayPlan,
-  scheduleOf,
+  repairNeighbourhood,
 } from '@/composables/pullPlannerLns'
 
 const DAY = 86400000
@@ -114,51 +115,49 @@ function trapOptions(beamWidth: number): PlannerOptions {
   })
 }
 
-describe('replayPlan · 与 beam 同账（全部前提）', () => {
-  it('incumbent 轨迹回放：总分 / 终态银行 / 持有集 / 花费与 beam 逐位相同', () => {
+describe('修复与 beam 使用同一套购买账', () => {
+  it('只重解无可购卡的首期：同轨迹的分数 / 银行 / 持有集 / 花费与 beam 一致', () => {
     const o = opts({
-      cards: [card(1, 0), card(2, 10), card(3, 20)],
-      periods: [period(0, [80000, 80000]), period(14, [80000, 80000]), period(28, [80000, 80000])],
+      cards: [card(1, -14, 1, -7), card(2, -14, 1, -7), card(3, 14)],
+      periods: [period(0, [80000]), period(14, [80000]), period(28, [80000])],
       initialBank: 40000,
-      oracle: simpleOracle((h, room) => {
-        const sum = Object.values(h).reduce((a, b) => a + b, 0)
-        return Math.min(20000, sum * 1000) + (room.endsWith('1') ? 0 : 100)
-      }),
+      oracle: simpleOracle(h => Object.values(h).reduce((sum, tier) => sum + tier, 0) * 1000),
     })
     const base = planPullStrategy(o)
-    const replayed = replayPlan(o, scheduleOf(base))
-    expect(replayed.feasible).toBe(true)
-    expect(replayed.score).toBe(base.totalScore)
-    expect(replayed.finalBank).toBe(base.finalBank)
-    expect(replayed.totalSpent).toBe(base.totalSpent)
-    expect(replayed.holdings).toEqual(base.holdings)
-    expect(replayed.steps.map(s => s.purchases)).toEqual(base.steps.map(s => s.purchases))
+    expect(base.steps[0]?.purchases).toEqual([])
+    expect(base.totalScore).toBeGreaterThan(0)
+    // 降低比较基准，取回原轨迹的实际重算结果，而不是「没有改进」的 null。
+    const result = repairNeighbourhood(o, { ...base, totalScore: -1 }, [0]).plan
+    expect(result).toMatchObject({
+      steps: base.steps,
+      totalScore: base.totalScore,
+      finalBank: base.finalBank,
+      totalSpent: base.totalSpent,
+      holdings: base.holdings,
+    })
   })
 
-  it('非法轨迹判不可行：跳过阶梯 / 超预算 / 窗口外购买', () => {
-    const base = opts({
-      cards: [card(1, 0)],
-      periods: [period(0, [80000]), period(14, [80000])],
-      initialBank: 20000,
-    })
+  it('冻结的非法购买挡住后续修复：跳过阶梯 / 超预算 / 窗口外购买', () => {
     const o = opts({
       cards: [card(1, 0)],
       periods: [period(0, [80000]), period(14, [80000])],
       initialBank: 20000,
+      filmPerVersion: 0,
     })
-    void base
-    // 直接跳到满配档 = 非法（必须逐档）
-    const skipLadder = replayPlan(o, [[{ agentId: 'A1', tier: 3, cost: 0 }], []])
-    expect(skipLadder.feasible).toBe(false)
-    // 买不起
-    const poor = replayPlan(opts({ ...o, initialBank: 1 }), [[{ agentId: 'A1', tier: 1, cost: 0 }], []])
-    expect(poor.feasible).toBe(false)
-    // 窗口之外（第 14 天窗口已关）
-    const closed = replayPlan(
-      opts({ ...o, cards: [card(1, 0, 0, 1)] }),
-      [[], [{ agentId: 'A1', tier: 1, cost: 0 }]],
-    )
-    expect(closed.feasible).toBe(false)
+    const base = planPullStrategy(o)
+    const repair = (input: PlannerOptions, tier: 1 | 3) => repairNeighbourhood(input, {
+      ...base,
+      totalScore: -1,
+      steps: [
+        { ...base.steps[0], purchases: [{ agentId: 'A1', tier, cost: 0 }] },
+        { ...base.steps[1], purchases: [] },
+      ],
+    }, [1]).plan
+
+    expect(repair(o, 1)?.totalSpent, '同样的窗口允许合法购买，且价格从阶梯重算').toBe(tierCost(1))
+    expect(repair(o, 3), '不能跳过入手档').toBeNull()
+    expect(repair({ ...o, initialBank: 1 }, 1), '银行余额不足').toBeNull()
+    expect(repair({ ...o, cards: [card(1, 1)] }, 1), '购买时首 UP 尚未开窗').toBeNull()
   })
 })
 
@@ -325,32 +324,37 @@ describe('次要目标：同分时最小化菲林冗余消耗（弱梯度）', (
     })
   }
 
-  it('★ 同分但更省：incumbent 买了零贡献的 A1 ⇒ LNS 降到只买 A2（分数一分不降、花费少一张卡）', () => {
-    const o = wastefulOptions()
-    // 直接构造「浪费」的 incumbent：两期都持有 A2，额外白买一张 A1
-    const wasteful = replayPlan(o, [
-      [
-        { agentId: 'A1', tier: 1, cost: tierCost(1) },
-        { agentId: 'A2', tier: 1, cost: tierCost(1) },
-      ],
-      [],
-    ])
-    expect(wasteful.feasible).toBe(true)
-    // 反空洞：incumbent 真的浪费了两张卡的钱
-    expect(wasteful.totalSpent).toBe(2 * tierCost(1))
-    expect(wasteful.score).toBe(100000)
-
-    const incumbent = {
-      steps: wasteful.steps,
-      totalScore: wasteful.score,
-      holdings: wasteful.holdings,
-      finalBank: wasteful.finalBank,
-      totalSpent: wasteful.totalSpent,
+  /** 这组夹具只在首期买本体、后续不花钱，且没有版本发薪。 */
+  function incumbentWith(o: PlannerOptions, buyers: readonly string[]): PlannerResult {
+    const holdings = Object.fromEntries(buyers.map(id => [id, 1]))
+    const purchases = buyers.map(agentId => ({ agentId, tier: 1 as const, cost: tierCost(1) }))
+    const totalSpent = purchases.length * tierCost(1)
+    const finalBank = o.initialBank - totalSpent
+    const steps = o.periods.map((p, i) => ({
+      periodId: p.id,
+      periodLabel: p.label,
+      date: p.date,
+      purchases: i === 0 ? purchases : [],
+      bankBefore: i === 0 ? o.initialBank : finalBank,
+      bankAfter: finalBank,
+      assignment: pickPeriodAssignment(o.oracle, p, holdings),
+    }))
+    return {
+      steps, holdings, finalBank, totalSpent,
+      totalScore: steps.reduce((sum, step) => sum + step.assignment.totalScore, 0),
       stats: { beamStates: 0, oracleCalls: 0 },
     }
-    const refined = improveWithLns(o, incumbent as never, { iterations: 12 })
+  }
+
+  it('★ 同分但更省：incumbent 买了零贡献的 A1 ⇒ LNS 降到只买 A2（分数一分不降、花费少一张卡）', () => {
+    const o = wastefulOptions()
+    const wasteful = incumbentWith(o, ['A1', 'A2'])
+    expect(wasteful.totalSpent).toBe(2 * tierCost(1))
+    expect(wasteful.totalScore).toBe(100000)
+
+    const refined = improveWithLns(o, wasteful, { iterations: 12 })
     // 主目标守住：分数一分不降
-    expect(refined.plan.totalScore).toBe(wasteful.score)
+    expect(refined.plan.totalScore).toBe(wasteful.totalScore)
     // 次目标生效：少买一张卡
     expect(refined.plan.totalSpent).toBe(tierCost(1))
     expect(refined.plan.totalSpent).toBeLessThan(wasteful.totalSpent)
@@ -375,21 +379,9 @@ describe('次要目标：同分时最小化菲林冗余消耗（弱梯度）', (
     const o = wastefulOptions()
     // ⚠ 前提必须**手工构造**：`planPullStrategy` 在分数相同时不比较花费，它自己就会把零贡献的 A1 一起买下
     // （实测 totalSpent = 2×tierCost(1)）。直接拿它当「已经最省」的见证物，断言就会失败在测试自己的前提上。
-    const leanReplay = replayPlan(o, [
-      [{ agentId: 'A2', tier: 1, cost: tierCost(1) }],
-      [],
-    ])
-    expect(leanReplay.feasible).toBe(true)
-    expect(leanReplay.totalSpent).toBe(tierCost(1))
-    const lean = {
-      steps: leanReplay.steps,
-      totalScore: leanReplay.score,
-      holdings: leanReplay.holdings,
-      finalBank: leanReplay.finalBank,
-      totalSpent: leanReplay.totalSpent,
-      stats: { beamStates: 0, oracleCalls: 0 },
-    }
-    const refined = improveWithLns(o, lean as never, { iterations: 12 })
+    const lean = incumbentWith(o, ['A2'])
+    expect(lean.totalSpent).toBe(tierCost(1))
+    const refined = improveWithLns(o, lean, { iterations: 12 })
     expect(refined.plan.totalScore).toBe(lean.totalScore)
     // 一分钱都不该多花，也不该少花（同分且已最省 ⇒ 无可改进）
     expect(refined.plan.totalSpent).toBe(lean.totalSpent)

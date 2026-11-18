@@ -68,20 +68,7 @@ import {
 } from '@/composables/pullPlanner'
 import { batchReporter, isBatchAborted, type BatchTaskOptions } from '@/composables/batchTask'
 
-// ========== 轨迹重放（给定轨迹求值的唯一实现） ==========
-
-/** 一期的购买列表；下标与 `plan.steps` / activePeriods 对齐 */
-export type PurchaseSchedule = ReadonlyArray<ReadonlyArray<PlannedPurchase>>
-
-export interface ReplayedPlan {
-  /** false = 轨迹违反某条约束（银行 / 阶梯 / 窗口），或调用被中止 */
-  feasible: boolean
-  score: number
-  steps: PlannerStep[]
-  holdings: Record<string, number>
-  finalBank: number
-  totalSpent: number
-}
+// ========== 购买校验（修复与 beam 共用阶梯口径） ==========
 
 /** 期轴过滤口径与 `planPullStrategy` 逐字相同（早于起点的期不计分） */
 function activePeriodsOf(opts: PlannerOptions): PlannerPeriod[] {
@@ -138,55 +125,6 @@ function applyPurchases(
     applied.push({ agentId: p.agentId, tier: np.tier, cost: np.cost })
   }
   return { holdings: next, bank: bankLeft, spent: spentTotal, applied }
-}
-
-function infeasibleReplay(
-  score: number,
-  steps: PlannerStep[],
-  holdings: Record<string, number>,
-  bank: number,
-  spent: number,
-): ReplayedPlan {
-  return { feasible: false, score, steps, holdings, finalBank: bank, totalSpent: spent }
-}
-
-/**
- * 按购买轨迹重放整条规划。incumbent 的轨迹回放后必须与 beam 结果逐位相同
- * （`pullPlannerLns.test` 的不变量）。`onPeriod` 每期必调——引擎 oracle 靠它切 Boss / 期相位。
- */
-export function replayPlan(opts: PlannerOptions, schedule: PurchaseSchedule): ReplayedPlan {
-  const periods = activePeriodsOf(opts)
-  const grants = versionFilmGrants(periods, opts.versionStartDates, opts.filmPerVersion, opts.startDate)
-  const cardById = cardMapOf(opts.cards)
-  let holdings = initialHoldingsOf(opts.cards)
-  let bank = opts.initialBank
-  let spent = 0
-  let score = 0
-  const steps: PlannerStep[] = []
-  for (let i = 0; i < periods.length; i++) {
-    if (isBatchAborted(opts.control)) return infeasibleReplay(score, steps, holdings, bank, spent)
-    const period = periods[i]
-    opts.onPeriod?.(period)
-    const bankBefore = bank + grants[i]
-    const wanted = i < schedule.length ? schedule[i] : []
-    const applied = applyPurchases(cardById, holdings, bankBefore, spent, period.date, wanted)
-    if (!applied) return infeasibleReplay(score, steps, holdings, bankBefore, spent)
-    holdings = applied.holdings
-    bank = applied.bank
-    spent = applied.spent
-    const assignment = pickPeriodAssignment(opts.oracle, period, holdings)
-    score += assignment.totalScore
-    steps.push({
-      periodId: period.id,
-      periodLabel: period.label,
-      date: period.date,
-      purchases: applied.applied,
-      bankBefore,
-      bankAfter: bank,
-      assignment,
-    })
-  }
-  return { feasible: true, score, steps, holdings, finalBank: bank, totalSpent: spent }
 }
 
 /** 计划 → 购买轨迹（下标与 `plan.steps` 对齐） */

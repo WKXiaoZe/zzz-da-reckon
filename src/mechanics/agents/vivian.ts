@@ -86,19 +86,6 @@ export const VIVIAN_POTENTIAL_MASTERY = 30
  * 并破坏与其它异放增伤的加算关系）。
  */
 export const VIVIAN_POTENTIAL_RELEASE_BONUS = 35
-/**
- * 潜能觉醒·星月诗篇（3.4.4 新增两条全队拐，潜能 II~VI 同文）：
- * ① 每次释放[普通攻击：落羽生花]⇒ 全队伤害 +8%，至多 3 层（满层 24%），30s 刷新；
- * ② 全队造成的[紊乱]伤害 +25%。
- * 落点 = spec `1331.json` teamBuffs（`vivian_potential_team_dmg` / `vivian_potential_disorder`），
- * 经 `sourceStat: 'potentialLevel'` 取值 ⇒ 潜能开关关掉即归零。
- */
-export const VIVIAN_POTENTIAL_TEAM_DMG_PER_STACK = 8
-export const VIVIAN_POTENTIAL_TEAM_DMG_MAX_STACKS = 3
-export const VIVIAN_POTENTIAL_DISORDER_BONUS = 25
-
-// @fact agent:1331/3.4.4强特链 口径: 3.4.4+20539349 把 v2 的「堇花悼亡长按段」整段换掉——旧 1331024「额外爆炸」（440%、秽盾 0 ⇒ 0s 白嫖）已从包里删除；改为可衔接的两段强化特殊技：1331021「裙裾浮游·坠袭」（1057.5% / 失衡 638.6 / 秽盾 105 ⇒ 1.05s / 20 能量）与 1331022「淑女礼仪·翩旋」（440% / 失衡 213.4 / 秽盾 105 ⇒ 1.05s / 20 能量）。两段都进 catalog，但**默认循环未建模**（链的能量/时间联立会改动她的 EX 预算，需用户裁决「每次强特固定接两段」的口径）⇒ 旧白嫖行随 1331024 一并下线 | 据 data/raw/nanoka_missing/full/1331.json（3.4.4+20539349）skill.special param | 验 src/mechanics/__tests__/vivian.test.ts | 锚 src/mechanics/agents/vivian.ts#VIVIAN_POTENTIAL_RELEASE_BONUS | 信 中
-// ⟳复核: 用户裁决强特链口径后，把 1331021/1331022 接进 buildVivianExecutions（含能量与时间），并按 A/B 重新定标 | 到期 2027-03-31
 /** 影画6：悬落消耗全部护羽的特殊异放，比例最多提高至 5 倍（5 点护羽） */
 export const VIVIAN_C6_RELEASE_MAX_MULT = 5
 /** 预言 DoT：每 0.55 秒 55% 攻击力以太伤害 */
@@ -244,10 +231,10 @@ function cycleFromInput({ cfg, state }: Pick<AgentResourceInput, 'cfg' | 'state'
   })
 }
 
+// @fact agent:1331/3.4.4强特链 口径: 3.4.4+20539349 把 v2 的「堇花悼亡长按段」整段换掉——旧 1331024「额外爆炸」（440%、秽盾 0 ⇒ 0s 白嫖）已从包里删除；改为可衔接的两段强化特殊技：1331021「裙裾浮游·坠袭」（1057.5% / 失衡 638.6 / 秽盾 105 ⇒ 1.05s / 20 能量）与 1331022「淑女礼仪·翩旋」（440% / 失衡 213.4 / 秽盾 105 ⇒ 1.05s / 20 能量）。两段都进 catalog，但**默认循环未建模**（链的能量/时间联立会改动她的 EX 预算，需用户裁决「每次强特固定接两段」的口径）⇒ 旧白嫖行随 1331024 一并下线 | 据 data/raw/nanoka_missing/full/1331.json（3.4.4+20539349）skill.special param | 验 src/mechanics/__tests__/vivian.test.ts | 锚 src/mechanics/agents/vivian.ts#buildVivianExecutions | 信 中
+// ⟳复核: 用户裁决强特链口径后，把 1331021/1331022 接进 buildVivianExecutions（含能量与时间），并按 A/B 重新定标 | 到期 2027-03-31
 function buildVivianExecutions({ cfg, state, executions }: AgentResourceInput): void {
   const cycle = cycleFromInput({ cfg, state })
-  // 3.4.4+20539349：v2 的「额外爆炸 1331024」（0s 白嫖行）已随包删除，链改由 1331021/1331022 承担；
-  // 两段进 catalog 但默认循环不物化（口径待用户裁决，见 VIVIAN_POTENTIAL_DISORDER_BONUS 上的 @fact）。
   if (cycle.followUpCount > 0) {
     executions.push(moduleExecRow({
       moveId: VIVIAN_LUOYU_MOVE_ID,

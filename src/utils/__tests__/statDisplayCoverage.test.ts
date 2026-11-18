@@ -12,8 +12,8 @@
  *
  * ## 判据
  *
- * `allDamageFormulaFields()` 里的每一个字段，都必须在**状态面板（StatPanel）或终局面板
- * （FinalPanel）**上出现（源码里能搜到该字段名）。缺一个就红，并点名缺哪个。
+ * 白名单和角色模块声明的每个字段都必须在伤害公式表中注册，并在**状态面板（StatPanel）或
+ * 终局面板（FinalPanel）**上出现（源码里能搜到该字段名）。缺一个就红，并点名缺哪个。
  *
  * ## 为什么「源码含字段名」够用
  *
@@ -28,9 +28,8 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { allDamageFormulaFields } from '@/core/damageFormulaFields'
-// 触发角色专属字段注册（`mechanics/index` 统一注册，副作用 import）
-import '@/mechanics'
+import { DAMAGE_FORMULA_FIELDS, damageFormulaFieldOf } from '@/core/damageFormulaFields'
+import { getRegisteredAgentMechanics } from '@/mechanics'
 
 const SRC = join(__dirname, '..', '..')
 
@@ -42,6 +41,11 @@ const SRC = join(__dirname, '..', '..')
  */
 const EXEMPT = new Map<string, string>()
 
+function declaredFormulaStats(): string[] {
+  const roleFields = getRegisteredAgentMechanics().flatMap(module => module.damageFormulaFields?.() ?? [])
+  return [...new Set([...DAMAGE_FORMULA_FIELDS, ...roleFields].map(field => field.stat))]
+}
+
 function panelSources(): string {
   return [
     readFileSync(join(SRC, 'components/StatPanel.vue'), 'utf8'),
@@ -50,10 +54,11 @@ function panelSources(): string {
 }
 
 describe('展示完整性：在册的伤害公式字段必须都能在面板上看到', () => {
-  it('★ 每一条 `allDamageFormulaFields()` 都在 StatPanel / FinalPanel 里出现', () => {
+  it('★ 每个伤害公式字段都已注册，并在 StatPanel / FinalPanel 里出现', () => {
     const sources = panelSources()
-    const missing = allDamageFormulaFields()
-      .map(f => f.stat)
+    const stats = declaredFormulaStats()
+    expect(stats.filter(stat => !damageFormulaFieldOf(stat)), '声明未注册的伤害公式字段').toEqual([])
+    const missing = stats
       .filter(stat => !EXEMPT.has(stat))
       .filter(stat => !sources.includes(stat))
     expect(
@@ -65,12 +70,12 @@ describe('展示完整性：在册的伤害公式字段必须都能在面板上�
   })
 
   it('反空洞：白名单非空、面板源码非空（判据本身不能空转）', () => {
-    expect(allDamageFormulaFields().length).toBeGreaterThanOrEqual(30)
+    expect(declaredFormulaStats().length).toBeGreaterThanOrEqual(30)
     expect(panelSources().length).toBeGreaterThan(10_000)
   })
 
   it('异放专属层字段在册且被展示（2026-11-09 新增，防回退）', () => {
-    const stats = allDamageFormulaFields().map(f => f.stat)
+    const stats = declaredFormulaStats()
     expect(stats).toContain('enemyAnomalyReleaseDefReduction')
     expect(stats).toContain('enemyAnomalyReleaseResIgnore')
     const sources = panelSources()

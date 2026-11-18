@@ -17,7 +17,8 @@
  * - `level`：等级系数是常量 `LEVEL_COEFF_60`（`core/damageMultipliers.ts`），引擎不读 enemy.level（只有 applyBossPreset 写入）；
  * - `bodySize`：分类值（small/medium/large），数值采样轴表达不了。
  */
-import { STANDARD_ENEMY_DEBUFF_ELEMENTS, type ResistanceTable, type StandardEnemyDebuffElement } from '@/utils/enemyDebuffStats'
+import { STANDARD_ENEMY_DEBUFF_ELEMENTS, type StandardEnemyDebuffElement } from '@/utils/damageElements'
+import type { ResistanceTable } from '@/utils/enemyDebuffStats'
 import { damageElementLabel } from '@/utils/agentLabelMaps'
 
 /**

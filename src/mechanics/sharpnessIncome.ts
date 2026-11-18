@@ -43,7 +43,7 @@
  * 锐能：**进场赠送** 60 点（勘域 180s 一次 ⇒ 每局一次）。
  *
  * 单一事实源在此（改造前 `claret.ts` 与 `sunbringer.ts` 各抄一份字面量 60）。
- * 两个模块现在都 `export { SHARPNESS_INITIAL }` 自本文件，测试的既有 import 路径不变。
+ * 两个角色模块和测试都从本文件直接导入。
  */
 export const SHARPNESS_INITIAL = 60
 

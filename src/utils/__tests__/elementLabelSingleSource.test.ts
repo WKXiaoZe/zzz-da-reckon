@@ -2,7 +2,7 @@
  * CC-214 源码锁：伤害元素 / 角色属性的中文名映射，每个语义域只允许一份。
  * - 伤害元素：`utils/agentLabelMaps#DAMAGE_ELEMENT_LABEL`（含变种元素）；
  * - 角色属性：`utils/agentLabelMaps#ATTRIBUTE_LABEL`；
- * - 允许的其他用途：`utils/enemyDebuffStats#ELEMENT_LABEL`（「火属性」后缀，拼减抗标签）、
+ * - 允许的其他用途：`utils/damageElements#ELEMENT_LABEL`（「火属性」后缀，拼减抗标签）、
  *   `components/StatPanel.vue` 乘区说明（「火属性」后缀风格；lumiflux 写「辉光」而 enemyDebuffStats 写「辉光/耀变」，合并会改文案口径，CC-214 不做）。
  * - CC-447（r487）：`views/StunAxisPage.vue` 进窗异常下拉与 `views/AttributeConfigPage.vue` 抗性格子的私有表删除，改 `damageElementLabel`；
  *   正则同时覆盖 `{ key: 'physical', label: '物理' }` 这种数组写法（CC-214 的 `physical:\s*'物理'` 匹配不到它，AttributeConfigPage 因此漏网）。
@@ -17,8 +17,7 @@ const SRC = join(__dirname, '..', '..')
 const ALLOWED = new Set([
   'utils/agentLabelMaps.ts',
   // 2026-11-09 三通道重构：元素常量（DAMAGE_ELEMENTS / ELEMENT_LABEL / ELEMENT_FIELD_PREFIX）
-  // 从 enemyDebuffStats 下沉到叶子模块 damageElements（断开与 utils/resistanceChannels 的初始化环），
-  // 定义的物理位置随之移动；enemyDebuffStats 只做再导出。
+  // 从 enemyDebuffStats 下沉到叶子模块 damageElements（断开与 utils/resistanceChannels 的初始化环）。
   'utils/damageElements.ts',
   'components/StatPanel.vue',
 ])

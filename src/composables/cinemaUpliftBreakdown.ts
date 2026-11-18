@@ -44,10 +44,8 @@ import { buildDamagePoolRows, type DamagePoolContext } from '@/composables/resou
 import type { DamagePoolRow } from '@/composables/resourceCalc/helpers'
 import { getPanelStat, setPanelStat } from '@/utils/panelStat'
 import { damageFormulaFieldOf } from '@/core/damageFormulaFields'
-import {
-  DAMAGE_ELEMENTS, ELEMENT_FIELD_PREFIX, ENEMY_DEBUFF_KIND_CONFIG, enemyDebuffStatId,
-  type EnemyDebuffKind,
-} from '@/utils/enemyDebuffStats'
+import { DAMAGE_ELEMENTS, ELEMENT_FIELD_PREFIX } from '@/utils/damageElements'
+import { ENEMY_DEBUFF_KIND_CONFIG, enemyDebuffStatId, type EnemyDebuffKind } from '@/utils/enemyDebuffStats'
 import { RESISTANCE_CHANNELS, resIgnoreBaseStatId, resIgnoreStatId } from '@/utils/resistanceChannels'
 import type { PanelValues } from '@/types/catalog'
 

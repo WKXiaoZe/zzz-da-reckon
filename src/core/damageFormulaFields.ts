@@ -148,18 +148,6 @@ export function damageFormulaFieldOf(stat: string): DamageFormulaField | undefin
 export const DAMAGE_FORMULA_BY_STAT: ReadonlyMap<string, DamageFormulaField> =
   new Map(DAMAGE_FORMULA_FIELDS.map(f => [f.stat, f]))
 
-/**
- * 全部伤害公式字段（core 白名单 + 已注册的角色专属）——**展示层完整性判据**的输入。
- *
- * 判据 `src/utils/__tests__/statDisplayCoverage.test.ts`：每一个都在册字段必须在状态面板或
- * 终局面板上有展示行，否则报红。为什么要有它：展示层原先靠**手写行**列举，
- * 新增/存量字段会静默「算而不显」——用户看到面板没有就会以为没算（2026-11-09 用户原话
- * 「面板该显示乘区的一切内容……你一个一个修补，肯定要漏」）。
- */
-export function allDamageFormulaFields(): DamageFormulaField[] {
-  return [...DAMAGE_FORMULA_FIELDS, ...ROLE_FIELD_REGISTRY.values()]
-}
-
 /** 某字段是否是「伤害公式值」 */
 export function isDamageFormulaStat(stat: string): boolean {
   return damageFormulaFieldOf(stat) !== undefined

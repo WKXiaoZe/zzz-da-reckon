@@ -34,12 +34,6 @@ import { DAMAGE_ELEMENTS, ELEMENT_FIELD_PREFIX } from '@/utils/damageElements'
 /** 通用通道（**降低怪物身上的防御**）全元素字段名：直伤与一切异常都读它 */
 export const GENERIC_DEF_REDUCTION_STAT = 'enemyDefReduction'
 
-/** 异常专属通道（存量字段，语义本就正确，只是此前没有直伤族的对照） */
-export const ANOMALY_DEF_REDUCTION_STAT = 'enemyAnomalyDefReduction'
-
-/** 强击专属通道（仅物理强击读） */
-export const ASSAULT_DEF_REDUCTION_STAT = 'enemyAssaultDefReduction'
-
 /** 自身**直伤**无视防御的字段后缀：全元素 = `enemy` + 本后缀；元素版 = `enemy` + [元素前缀] + 本后缀 */
 export const DEF_IGNORE_DIRECT_SUFFIX = 'DefIgnoreDirect'
 

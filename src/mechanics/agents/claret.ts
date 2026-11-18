@@ -65,12 +65,7 @@ export const MAIM_MOVE_ID = '1611013'
 export const BLOOD_BURIAL_MOVE_ID = '1611014'
 /** 秘血铸锋（锐能强特）表 id（v12 = 1249.6%） */
 export const EX_MOVE_ID = '1611010'
-/**
- * 锐能：进场 60（勘域 180s 一次）；秘血铸锋 60/发。
- * ⚠ 进场基数**不在本文件定义**——单一事实源 = `mechanics/sharpnessIncome#SHARPNESS_INITIAL`
- * （规则 11：改造前它与 sunbringer.ts 各抄一份字面量）。此处 re-export 保住既有 import 路径。
- */
-export { SHARPNESS_INITIAL }
+/** 锐能：秘血铸锋 60/发。进场锐能由 sharpnessIncome 模块统一定义。 */
 export const SHARPNESS_COST_PER_EX = 60
 /**
  * 终结技：千锤百炼 发动时回复 10 点锐能。

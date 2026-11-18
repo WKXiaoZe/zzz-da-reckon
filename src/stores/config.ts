@@ -31,7 +31,8 @@ import type { AppliedBossPreset, BossParryTotals, BossPresetDefaults, PhaseBuffE
 import { counterAssistOf } from '@/data/counterAssists'
 import { localized } from '@/utils/format'
 import { elementStatKey } from '@/utils/elementStatKeys'
-import type { ResistanceTable, StandardEnemyDebuffElement } from '@/utils/enemyDebuffStats'
+import type { StandardEnemyDebuffElement } from '@/utils/damageElements'
+import type { ResistanceTable } from '@/utils/enemyDebuffStats'
 import {
   discEffectCoverageOf,
   mechanicSettingOf,

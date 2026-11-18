@@ -37,15 +37,10 @@
  */
 import type { PanelValues } from '@/types/catalog'
 import { getTargetedElementStat, getTargetedStat } from './buff'
-import { RES_IGNORE_SUFFIX, type ResistanceChannel } from '@/utils/resistanceChannels'
+import { GENERIC_RES_REDUCTION_STAT, RES_IGNORE_SUFFIX, type ResistanceChannel } from '@/utils/resistanceChannels'
 
 /** 伤害族：只有「直伤 / 异常」两族各自拥有独立的自身无视抗性通道 */
 export type ResistanceDamageFamily = ResistanceChannel
-
-export const RESISTANCE_DAMAGE_FAMILIES: readonly ResistanceDamageFamily[] = ['direct', 'anomaly']
-
-/** 通用减抗（怪物身上）的全元素 stat 名——直伤与异常都读它 */
-export const GENERIC_RES_REDUCTION_STAT = 'enemyResReduction'
 
 /** 该族的「自身无视抗性」全元素 stat 名 */
 export function selfResIgnoreStatName(family: ResistanceDamageFamily): string {
@@ -87,18 +82,4 @@ export function selfResIgnoreOf(
   return extra
     + getTargetedStat(panel, stat, skillDamageTarget)
     + getTargetedElementStat(panel, elementKind, element, skillDamageTarget)
-}
-
-/** 一次性取两通道（调用方直接喂 `resistanceMultiplierDetail` 的第 2 / 3 参） */
-export function resistanceChannelsOf(
-  panel: PanelValues,
-  family: ResistanceDamageFamily,
-  element?: string | null,
-  skillDamageTarget?: string,
-  extraIgnore = 0,
-): { reduction: number; ignore: number } {
-  return {
-    reduction: enemyResReductionOf(panel, element, skillDamageTarget),
-    ignore: selfResIgnoreOf(panel, family, element, skillDamageTarget, extraIgnore),
-  }
 }

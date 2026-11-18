@@ -625,7 +625,7 @@ import { calcPenetrationPower, penetrationPowerFormulaLabel, penetrationPowerFor
 import { elementAnomalyBuildUpEfficiency, anomalyBuildUpAfterMasteryAndEfficiency } from '@/data/anomalyElement'
 import { calcEnergyRegenTotal } from '@/data/agentPanelStats'
 import { elementStatKey, panelElementStat } from '@/utils/elementStatKeys'
-import { DAMAGE_ELEMENTS, ELEMENT_FIELD_PREFIX } from '@/utils/enemyDebuffStats'
+import { DAMAGE_ELEMENTS, ELEMENT_FIELD_PREFIX } from '@/utils/damageElements'
 import { targetedPanelRows } from '@/utils/targetedPanelRows'
 import { damageElementLabel } from '@/utils/agentLabelMaps'
 

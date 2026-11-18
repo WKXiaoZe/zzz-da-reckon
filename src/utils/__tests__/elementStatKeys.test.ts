@@ -8,7 +8,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { emptyPanel } from '@/core/panel'
 import { elementStatKey, enemyResistanceOf, panelElementStat } from '@/utils/elementStatKeys'
-import { DAMAGE_ELEMENTS } from '@/utils/enemyDebuffStats'
+import { DAMAGE_ELEMENTS } from '@/utils/damageElements'
 
 const SRC = join(__dirname, '..', '..')
 function walk(dir: string, out: string[] = []): string[] {

@@ -9,7 +9,6 @@ import { describe, expect, it } from 'vitest'
 import {
   solveSunbringerLoops,
   computeEmberScar,
-  SHARPNESS_INITIAL,
   SHARPNESS_COST_PER_EX,
   JU_FENG_WISH_COST,
   WISH_PER_MAIM,
@@ -19,6 +18,7 @@ import {
   EMBER_SCAR_C6_EXTRA_MULT,
 } from '@/mechanics/agents/sunbringer'
 import { GASH_PER_LAYER } from '@/mechanics/gashMaim'
+import { SHARPNESS_INITIAL } from '@/mechanics/sharpnessIncome'
 
 const meta = {
   basic: { damagePerSec: 268.7, gashPerSec: 80.3, sharpPerSec: 2.0 },

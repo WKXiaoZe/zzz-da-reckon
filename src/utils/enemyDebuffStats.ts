@@ -1,19 +1,8 @@
 import type { DamageElement } from '@/types/catalog'
-import {
-  DAMAGE_ELEMENTS,
-  ELEMENT_FIELD_PREFIX,
-  ELEMENT_LABEL,
-  STANDARD_ENEMY_DEBUFF_ELEMENTS,
-  type StandardEnemyDebuffElement,
-} from '@/utils/damageElements'
-import { resIgnoreStatId } from '@/utils/resistanceChannels'
+import { DAMAGE_ELEMENTS, ELEMENT_FIELD_PREFIX, type StandardEnemyDebuffElement } from '@/utils/damageElements'
+import { GENERIC_RES_REDUCTION_STAT, resIgnoreStatId } from '@/utils/resistanceChannels'
 
 export type EnemyDebuffKind = 'def' | 'res' | 'stunRes' | 'anomalyRes'
-
-// 元素常量已下沉到叶子模块 `utils/damageElements`（2026-11-09 三通道重构：断开与
-// `resistanceChannels` 的**模块初始化环**）。这里原样再导出，既有调用点不用改。
-export { DAMAGE_ELEMENTS, ELEMENT_FIELD_PREFIX, ELEMENT_LABEL, STANDARD_ENEMY_DEBUFF_ELEMENTS }
-export type { StandardEnemyDebuffElement }
 
 /**
  * 敌人抗性表（伤害 / 失衡 / 积蓄三张同形）：标准 6 元素各一项，缺键是类型错误（r756 CC-539）。
@@ -38,7 +27,7 @@ export const ENEMY_DEBUFF_KIND_CONFIG: Record<EnemyDebuffKind, {
     description: '进入防御区，与减防/无视防御加算，不是独立乘区',
   },
   res: {
-    baseStat: 'enemyResReduction',
+    baseStat: GENERIC_RES_REDUCTION_STAT,
     suffix: 'ResReduction',
     legacyIgnoreSuffix: 'ResIgnore',
     label: '伤害抗性降低/无视抗性',

@@ -13,7 +13,8 @@ import { readFileSync } from 'node:fs'
 import { setupHarness } from '@/test/harness'
 import { useConfigStore } from '@/stores/config'
 import { computePanel } from '@/composables/resourceCalc/panelPhases'
-import { getTargetedElementStat, getTargetedStatExtra } from '@/core/buff'
+import { getTargetedElementStat } from '@/core/buff'
+import { selfDefIgnoreOf } from '@/core/defenseChannels'
 import { targetedPanelRows } from '@/utils/targetedPanelRows'
 
 const statPanel = readFileSync(new URL('../../components/StatPanel.vue', import.meta.url), 'utf8')
@@ -47,8 +48,8 @@ describe('招式限定的敌方减益', () => {
     // 防御三通道（2026-11-09）：14146「普攻/终结无视防御」= 自身**直伤**无视防御（定向键随之改名）
     expect(p.enemyDefIgnoreDirect__basic).toBe(20)
     expect(p.enemyDefIgnoreDirect__ultimate).toBe(20)
-    expect(getTargetedStatExtra(p as never, 'enemyDefIgnoreDirect', 'basic'), '按普攻读得到').toBe(20)
-    expect(getTargetedStatExtra(p as never, 'enemyDefIgnoreDirect', 'exSpecial'), '强特不应吃到').toBe(0)
+    expect(selfDefIgnoreOf(p as never, undefined, 'basic'), '按普攻读得到').toBe(20)
+    expect(selfDefIgnoreOf(p as never, undefined, 'exSpecial'), '强特不应吃到').toBe(0)
     const rows = targetedPanelRows(p as never, ['enemyDefIgnoreDirect'])
     expect(rows.map(r => r.key).sort()).toEqual(['enemyDefIgnoreDirect__basic', 'enemyDefIgnoreDirect__ultimate'])
   }, 120000)

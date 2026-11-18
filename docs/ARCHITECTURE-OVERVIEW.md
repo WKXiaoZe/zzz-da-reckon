@@ -81,7 +81,7 @@ core/panel.ts
         applyBuffs → applyEffect / applyStat      core/buff.ts（fixed / derived / stacked 三类效果）
 core/inCombatBuffs.ts  collectInCombatTeamBuffs   局内「给全队 / 队友」的 buff：角色 teammate-buffs、音擎 teamBuff、4 件套 teamBuff
   ← core/teammateBuffSource.ts buildTeammateBuffSourceContext ← resourceCalc/panelPhases.ts、stores/config.ts
-伤害侧读面板：core/damage.ts getTargetedStat / getTargetedStatExtra / getSkillDmgBonus；失衡侧：core/stunPool.ts getStunBuildUpBonus
+伤害侧读面板：core/damage.ts 经 core/buff.ts 的 getTargetedStat / getTargetedElementStat 读取定向字段；失衡侧：core/stunPool.ts getStunBuildUpBonus
 局外面板展示：composables/outOfCombatPanel.ts computeOutOfCombatPanel = computePanelPhases(...).outOfCombat 的副本（CC-169 第 195 轮；全局 Buff 是局内效果，不进局外）
 ```
 

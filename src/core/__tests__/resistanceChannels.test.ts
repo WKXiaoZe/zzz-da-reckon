@@ -18,7 +18,7 @@
 import { describe, expect, it } from 'vitest'
 import { emptyPanel } from '@/core/panel'
 import { calcAnomalyDamage, calcDirectDamage } from '@/core/damage'
-import { enemyResReductionOf, selfResIgnoreOf, resistanceChannelsOf } from '@/core/resistanceChannels'
+import { enemyResReductionOf, selfResIgnoreOf } from '@/core/resistanceChannels'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -70,8 +70,6 @@ describe('① 读数层：三族字段互不串味', () => {
     expect(enemyResReductionOf(p, 'fire')).toBe(15) // 10 + 5
     expect(selfResIgnoreOf(p, 'direct', 'fire')).toBe(18) // 15 + 3
     expect(selfResIgnoreOf(p, 'anomaly', 'fire')).toBe(27) // 20 + 7
-    expect(resistanceChannelsOf(p, 'direct', 'fire')).toEqual({ reduction: 15, ignore: 18 })
-    expect(resistanceChannelsOf(p, 'anomaly', 'fire')).toEqual({ reduction: 15, ignore: 27 })
   })
 
   it('元素口径与元素减抗同源（烈霜按冰读，见 elementStatKeys）', () => {

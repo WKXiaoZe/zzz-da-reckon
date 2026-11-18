@@ -8,7 +8,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { DAMAGE_ELEMENTS } from '@/utils/enemyDebuffStats'
+import { DAMAGE_ELEMENTS } from '@/utils/damageElements'
 import { elementStatKey, panelElementStat } from '@/utils/elementStatKeys'
 import { emptyPanel } from '@/core/panel'
 

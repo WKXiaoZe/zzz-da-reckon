@@ -60,13 +60,6 @@ export const INITIAL_CRIT_DMG_TO_CRIT_RATE = 0.35
 export const POLAR_DAY_CRIT_RATE = 40
 /** 极昼：造成伤害无视目标 20% 防御力（满覆盖近似） */
 export const POLAR_DAY_DEF_IGNORE = 20
-/**
- * 锐能：进场 +60（勘域 180s 一次 ⇒ 每局一次）。
- *
- * ⚠ 进场基数**不在本文件定义**——单一事实源 = `mechanics/sharpnessIncome#SHARPNESS_INITIAL`
- * （规则 11：改造前本文件与 `claret.ts` 各抄一份字面量 60）。本行 re-export 保持既有 import 路径不变。
- */
-export { SHARPNESS_INITIAL }
 /** 锐能：强化特殊技单发消耗（raw「锐能消耗 30点」） */
 export const SHARPNESS_COST_PER_EX = 30
 /** 愿力：每消除 1 层残痕 +40，上限 160 */

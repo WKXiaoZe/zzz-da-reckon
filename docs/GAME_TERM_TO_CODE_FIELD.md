@@ -173,7 +173,7 @@ Buff 引擎默认规则：**来源没有显式写 `scope: 'outOfCombat'` 时，�
 
 > 「面板该显示乘区的一切内容，所以会包含一切吧。你现在一个一个修补，肯定要漏。」
 
-**机器判据**：`src/utils/__tests__/statDisplayCoverage.test.ts` 断言 `allDamageFormulaFields()`（= core 白名单 36 条 + 模块注册的角色专属字段）**每一条**都能在 `StatPanel.vue` 或 `FinalPanel.vue` 里搜到，缺一个就红并点名。
+**机器判据**：`src/utils/__tests__/statDisplayCoverage.test.ts` 断言 core 白名单和角色模块声明的每个字段都已注册，并能在 `StatPanel.vue` 或 `FinalPanel.vue` 里搜到，缺一个就红并点名。
 
 - 起因：展示层原先靠**手写行**列举，每加一个乘区字段都要人记得「顺手补一行展示」。忘了就变成**算而不显**，而这类漏项无法靠 review 拦住（没人会去数 36 个字段）。
 - 首次运行立刻抓出 4 个存量漏项：`disorderBaseMultiplierBonus`、`turbulenceResIgnore`、`anomalyDurationBonusSeconds`、`remielleRefringeCoefficientBonusPct`——全部已补展示行。

@@ -12,8 +12,6 @@
  * 官方设定流明是高级属性：流明角色（蕾米埃尔）的伤害跟随**下一位队友的属性**，耀变沿用**原主人的属性**
  * ⇒ 引擎里不存在按流明结算的伤害，也就不需要流明抗性/弱点/增伤。
  */
-import type { DamageElement } from '@/types/catalog'
-
 /**
  * 伤害元素全集（6 个标准元素，顺序即 UI 顺序）。
  *
@@ -46,6 +44,3 @@ export const ELEMENT_LABEL: Record<string, string> = {
   ether: '以太',
   wind: '风属性',
 }
-
-/** 元素 → 展示/UI 用的元素名（`DamageElement` 的收窄视图：本文件是元素清单的单一事实源） */
-export type StandardDamageElement = DamageElement

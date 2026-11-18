@@ -136,12 +136,6 @@ export function getTargetedElementStat(
   return stat ? getTargetedStat(panel, stat, targetSkillType) : 0
 }
 
-export function getTargetedStatExtra(panel: PanelValues, stat: string, targetSkillType?: string): number {
-  const target = normalizeSkillDamageTarget(targetSkillType)
-  if (target === 'all') return 0
-  return getPanelStat(panel, targetedStatKey(stat, target)) ?? 0
-}
-
 export function getSkillDmgBonus(panel: PanelValues, targetSkillType?: string): number {
   return getTargetedStat(panel, 'skillDmgBonus', targetSkillType)
 }

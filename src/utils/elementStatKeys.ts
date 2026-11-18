@@ -1,7 +1,8 @@
 import { getPanelStat } from '@/utils/panelStat'
 import type { PanelValues } from '@/types/catalog'
 import { resolveStatElement } from '@/data/anomalyElement'
-import { ELEMENT_FIELD_PREFIX, enemyDebuffElementStatId } from '@/utils/enemyDebuffStats'
+import { ELEMENT_FIELD_PREFIX } from '@/utils/damageElements'
+import { enemyDebuffElementStatId } from '@/utils/enemyDebuffStats'
 import { resIgnoreElementStatId } from '@/utils/resistanceChannels'
 import { defIgnoreDirectElementStatId } from '@/utils/defenseChannels'
 

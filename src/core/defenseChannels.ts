@@ -59,14 +59,3 @@ export function selfDefIgnoreOf(
     + getTargetedStat(panel, defIgnoreDirectStatId(), skillDamageTarget)
     + (elementStat ? getTargetedStat(panel, elementStat, skillDamageTarget) : 0)
 }
-
-/** 一次性取直伤侧两段（调用方直接喂 `defenseMultiplierDetail` 的第 2 参） */
-export function directDefReductionOf(
-  panel: PanelValues,
-  element?: string | null,
-  skillDamageTarget?: string,
-  extraIgnore = 0,
-): number {
-  return enemyDefReductionOf(panel, element, skillDamageTarget)
-    + selfDefIgnoreOf(panel, element, skillDamageTarget, extraIgnore)
-}

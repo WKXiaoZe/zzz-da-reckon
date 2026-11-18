@@ -9,12 +9,11 @@
  * **间接覆盖已到位，不为其灌水**（体检结论一并记录，防下任重复劳动）。
  */
 import { describe, expect, it } from 'vitest'
+import { DAMAGE_ELEMENTS, STANDARD_ENEMY_DEBUFF_ELEMENTS } from '@/utils/damageElements'
 import {
-  DAMAGE_ELEMENTS,
   ENEMY_DEBUFF_KIND_CONFIG,
   GENERATED_ENEMY_DEBUFF_STAT_IDS,
   LEGACY_ENEMY_DEBUFF_STAT_IDS,
-  STANDARD_ENEMY_DEBUFF_ELEMENTS,
   enemyDebuffElementStatId,
   enemyDebuffStatId,
   normalizeEnemyDebuffStatAlias,

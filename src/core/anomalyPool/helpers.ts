@@ -521,10 +521,6 @@ export function getElementDmgBonus(panel: PanelValues, element: string): number 
   return panelElementStat(panel, 'dmg', element)
 }
 
-export function getElementEnemyResReduction(panel: PanelValues, element: string): number {
-  return panelElementStat(panel, 'enemyRes', element)
-}
-
 export function getElementEnemyDefReduction(panel: PanelValues, element: string): number {
   return panelElementStat(panel, 'enemyDef', element)
 }
