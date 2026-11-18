@@ -1383,11 +1383,11 @@ const wEngineLogicEffects = computed(() => {
 // CC-111（R5 D3）：同 stackGroup 的效果共享叠层状态 ⇒ 覆盖率滑块联动（引擎仍按 effect.id 读）。
 function setWEngineCoverageLinked(effectId: string, v: number) {
   const members = wEngineLogicEffects.value.filter(e => !!e.id).map(e => ({ id: e.id as string, stackGroup: e.stackGroup }))
-  for (const id of stackGroupPeerIds(members, effectId)) configStore.setWEngineEffectCoverage(id, v)
+  for (const id of stackGroupPeerIds(members, effectId)) configStore.setUserWEngineEffectCoverage(id, v)
 }
 function setDiscCoverageLinked(setId: string, key: string, v: number) {
   const members = discEffectRows.value.filter(r => r.setId === setId && r.adjustable).map(r => ({ id: r.key, stackGroup: r.stackGroup }))
-  for (const id of stackGroupPeerIds(members, key)) configStore.setDiscEffectCoverage(id, v)
+  for (const id of stackGroupPeerIds(members, key)) configStore.setUserDiscEffectCoverage(id, v)
 }
 
 function mainStatOptions(slot: number) {

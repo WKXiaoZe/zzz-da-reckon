@@ -28,6 +28,9 @@ const sample = (): MemoryFile => ({
   global: {
     teammateBuffs: { 'rina.core_pen_ratio': { coverage: 30 } },
     mechanicSettings: { 'lycaon.exHoldRatio': 0.65 },
+    resourceUtilization: { '1211:1211009': { rate: 0.4 }, '1141:ex': { cap: null } },
+    wEngineEffectCoverages: { 'engine-effect': 0 },
+    discEffectCoverages: { 'disc-effect': 100 },
   },
   teams: {
     '1081+1211': {
@@ -43,7 +46,7 @@ describe('memoryFile · 往返幂等', () => {
     const parsed = parseMemory(first)
     expect(parsed.ok).toBe(true)
     if (!parsed.ok) return
-    expect(parsed.file.global.mechanicSettings).toEqual({ 'lycaon.exHoldRatio': 0.65 })
+    expect(parsed.file.global).toEqual(sample().global)
     expect(serializeMemory(parsed.file)).toBe(first)
     // 第三轮：再导入再导出仍相同（幂等，不是「第一次碰巧」）
     const again = parseMemory(serializeMemory(parsed.file))
@@ -59,6 +62,18 @@ describe('memoryFile · 往返幂等', () => {
       global: {
         teammateBuffs: { a: { coverage: Number.NaN }, b: { coverage: Number.POSITIVE_INFINITY }, c: { enabled: undefined } },
         mechanicSettings: { a: Number.NaN, b: Number.POSITIVE_INFINITY, c: null, d: '0.7', 'lycaon.exHoldRatio': 0 },
+        resourceUtilization: {
+          '1211:cap-zero': { cap: 0 },
+          '1211:cap-cleared': { cap: null },
+          '1211:clamped': { rate: 2, cap: -1 },
+          '1211:rate-zero': { rate: -1 },
+          '1211:invalid': { rate: Number.NaN, cap: '2' },
+          '1211:infinite': { cap: Infinity },
+          constructor: { rate: 0.5 },
+          '': { rate: 0.5 },
+        },
+        wEngineEffectCoverages: { low: -1, high: 103, invalid: null, constructor: 5 },
+        discEffectCoverages: { zero: 0, full: 100, invalid: Infinity },
       },
       teams: {},
     }
@@ -68,6 +83,12 @@ describe('memoryFile · 往返幂等', () => {
     // NaN / Infinity 的覆盖率被丢弃；enabled: undefined 让该条整条消失（无有效字段）
     expect(parsed.file.global.teammateBuffs).toEqual({})
     expect(parsed.file.global.mechanicSettings).toEqual({ 'lycaon.exHoldRatio': 0 })
+    expect(parsed.file.global.resourceUtilization).toEqual({
+      '1211:cap-zero': { cap: 0 }, '1211:cap-cleared': { cap: null },
+      '1211:clamped': { rate: 1, cap: 0 }, '1211:rate-zero': { rate: 0 },
+    })
+    expect(parsed.file.global.wEngineEffectCoverages).toEqual({ low: 0, high: 100 })
+    expect(parsed.file.global.discEffectCoverages).toEqual({ zero: 0, full: 100 })
     // 幂等：再走一轮导出→导入，字节不变（NaN/Infinity 没有被「洗」成 null 或 0）
     const second = parseMemory(serializeMemory(parsed.file))
     expect(second.ok).toBe(true)
@@ -110,12 +131,26 @@ describe('memoryFile · 损坏与版本（可见报错）', () => {
     }
   })
 
+  it('v2 能读回：保留滑块和两层 buff，新增的三张表为空', () => {
+    const prior = sample()
+    const { teammateBuffs, mechanicSettings } = prior.global
+    const migrated = parseMemory(JSON.stringify({ ...prior, schemaVersion: 2, global: { teammateBuffs, mechanicSettings } }))
+    expect(migrated).toMatchObject({ ok: true, migratedFrom: 2 })
+    if (!migrated.ok) throw new Error(migrated.error)
+    expect(migrated.file).toEqual({ ...prior, global: { ...createEmptyMemory().global, teammateBuffs, mechanicSettings } })
+    const upgraded = serializeMemory(migrated.file)
+    const again = parseMemory(upgraded)
+    expect(again).toMatchObject({ ok: true, migratedFrom: null })
+    if (!again.ok) throw new Error(again.error)
+    expect(serializeMemory(again.file)).toBe(upgraded)
+  })
+
   it('v1 能读回：保留队友 buff，新增空滑块记忆，随后导入导出逐字节幂等', () => {
     const prior = { ...sample(), schemaVersion: 1, global: { teammateBuffs: sample().global.teammateBuffs } }
     const migrated = parseMemory(JSON.stringify(prior))
     expect(migrated).toMatchObject({ ok: true, migratedFrom: 1 })
     if (!migrated.ok) throw new Error(migrated.error)
-    expect(migrated.file.global).toEqual({ ...prior.global, mechanicSettings: {} })
+    expect(migrated.file.global).toEqual({ ...createEmptyMemory().global, ...prior.global })
     expect(migrated.file.teams).toEqual(prior.teams)
     expect(migrated.file.savedAt).toBe(prior.savedAt)
 

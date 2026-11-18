@@ -36,7 +36,9 @@ import {
   parseMemory,
   serializeMemory,
   type BuffMemory,
+  type GlobalMemory,
   type MemoryFile,
+  type ResourceUtilizationMemory,
   type TeamMemory,
 } from '@/composables/memoryFile'
 
@@ -46,6 +48,9 @@ export interface MemorySlot {
   savedAt: string
   file: MemoryFile
 }
+
+type EquipmentCoverageField = 'wEngineEffectCoverages' | 'discEffectCoverages'
+type RememberedOverrides = Pick<GlobalMemory, 'resourceUtilization' | EquipmentCoverageField>
 
 /** config model 读写的记忆端口（注入式：独立分析场景不注入 ⇒ 无记忆，行为不变） */
 export interface ConfigMemoryPort {
@@ -59,6 +64,11 @@ export interface ConfigMemoryPort {
   /** 角色声明的局内滑块只读写全局层，数值用引擎口径。 */
   resolveMechanicSetting: (id: string) => number | undefined
   recordMechanicSetting: (id: string, value: number) => void
+  /** 冷启动或切换记忆时读取；调用方以独立的现场表接收。 */
+  readOverrides: () => Readonly<RememberedOverrides>
+  recordResourceUtilization: (key: string, patch: ResourceUtilizationMemory) => void
+  clearResourceUtilization: (matches?: (key: string) => boolean) => void
+  recordEquipmentCoverage: (field: EquipmentCoverageField, effectId: string, coverage: number) => void
 }
 
 /** 具名槽存档的净化（损坏/异形一律丢弃整槽，不静默塞半份进去） */
@@ -201,9 +211,34 @@ export const useMemoryStore = defineStore('memory', () => {
     file.value.global.mechanicSettings[id] = value
   }
 
+  // @fact ui:用户记忆/招式利用率与配装覆盖率 决: 显式手调只入全局层；利用率按角色加招式分字段合并，配装覆盖率按效果 id 显式保存；关闭记忆或试算均不写 | 据 用户@2026-10-31（Q4：维持全局层） | 验 src/stores/__tests__/configMemory.test.ts | 锚 src/stores/memory.ts#recordResourceUtilization | 信 确认
+  function recordResourceUtilization(key: string, patch: ResourceUtilizationMemory) {
+    if (!recording.value || Object.keys(patch).length === 0) return
+    const table = file.value.global.resourceUtilization
+    table[key] = { ...table[key], ...patch }
+  }
+
+  function clearResourceUtilization(matches?: (key: string) => boolean) {
+    if (!recording.value) return
+    if (!matches) {
+      file.value.global.resourceUtilization = {}
+      return
+    }
+    const table = file.value.global.resourceUtilization
+    for (const key of Object.keys(table)) if (matches(key)) delete table[key]
+  }
+
+  function recordEquipmentCoverage(field: EquipmentCoverageField, effectId: string, coverage: number) {
+    if (!recording.value || !Number.isFinite(coverage) || !effectId || Object.hasOwn(Object.prototype, effectId)) return
+    file.value.global[field][effectId] = coverage
+  }
+
   /** 供 config model 注入的端口（见文件头注释：场景不注入 ⇒ 无记忆） */
   function port(): ConfigMemoryPort {
-    return { resolveEnabled, resolveCoverage, recordEnabled, recordCoverage, resolveMechanicSetting, recordMechanicSetting }
+    return {
+      resolveEnabled, resolveCoverage, recordEnabled, recordCoverage, resolveMechanicSetting, recordMechanicSetting,
+      readOverrides: () => file.value.global, recordResourceUtilization, clearResourceUtilization, recordEquipmentCoverage,
+    }
   }
 
   // ---------- 整份记忆的加载 / 导出 / 导入 / 具名槽 / 恢复出厂 ----------

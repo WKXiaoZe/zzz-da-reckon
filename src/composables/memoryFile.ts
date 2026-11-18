@@ -7,7 +7,7 @@
  * 所以这里需要用户修改前决定该修改是否持久。此外保存了记忆后可以恢复默认值或者某个记忆文件。」
  *
  * 落地为**两层**（用户裁决）：
- * - **全局层**（`global`）：跨队伍通用的改动。默认承载队友 buff **覆盖率**；手调的局内机制滑块也只记这一层。
+ * - **全局层**（`global`）：默认承载队友 buff **覆盖率**；局内机制滑块、招式利用率和配装效果覆盖率只记这一层。
  * - **队伍层**（`teams[teamKey]`）：绑定到某支队伍的低成本局部调整。当前承载 = 队友 buff **开关**
  *   （勾选随队伍组成变；同角色换到别队往往不该沿用）。
  * 解析顺序 = **队伍层优先，其次全局层，都没有 = 临时改动**（回落派生默认值，用户明示可接受）。
@@ -31,8 +31,11 @@
  * @fact ui:用户记忆/文件格式 决: 记忆文件 = { schemaVersion, savedAt, global, teams }；两层（全局=跨队通用改动，队伍=按成员 id 集合顺序无关索引）；解析顺序队伍层优先其次全局层，两层都无 = 临时改动（回落派生默认）；解析失败必须可见报错不得静默回落；净化是幂等投影 ⇒ 导出→导入往返逐字节相同 | 据 用户@2026-10-09（记忆文件 + 两层 + 队伍身份） | 验 src/composables/__tests__/memoryFile.test.ts | 锚 src/composables/memoryFile.ts#parseMemory + src/composables/memoryFile.ts#teamKeyOf | 信 确认
  */
 
+import type { ResourceUtilizationRule } from '@/types/resource'
+import { clampRatio } from '@/utils/finiteClamp'
+
 /** 当前 schema 版本。改结构 ⇒ +1 并在 `MIGRATIONS` 加一步（旧文件必须能读回）。 */
-export const MEMORY_SCHEMA_VERSION = 2
+export const MEMORY_SCHEMA_VERSION = 3
 
 /** 当前记忆的 localStorage 键（自动存；键不随文件 schema 迁移而变） */
 export const MEMORY_STORAGE_KEY = 'zzz-config-memory:v1'
@@ -53,11 +56,19 @@ export interface TeamMemory {
   teammateBuffs: Record<string, BuffMemory>
 }
 
+/** 只记实际手调的字段；缺省 cap 未调，null 则是显式取消上限。 */
+export type ResourceUtilizationMemory = Partial<ResourceUtilizationRule>
+
 /** 全局层（跨队伍通用的改动） */
 export interface GlobalMemory {
   teammateBuffs: Record<string, BuffMemory>
   /** 按声明 id 记引擎口径的滑块值（例如 0.4 = 40%）。 */
   mechanicSettings: Record<string, number>
+  /** 与现场利用率表使用同一个 agentId:actionId 键。 */
+  resourceUtilization: Record<string, ResourceUtilizationMemory>
+  /** 按 effectId 记实际手调值；0 和 100 都不等于自动折算。 */
+  wEngineEffectCoverages: Record<string, number>
+  discEffectCoverages: Record<string, number>
 }
 
 /** 记忆文件本体 */
@@ -93,7 +104,7 @@ export function teamLabelOf(team: ReadonlyArray<{ agentId?: string }>, nameOf: (
 
 /** 出厂记忆 = 「全为不修改」：两层都空 ⇒ 一切回落派生默认值 */
 export function createEmptyMemory(savedAt = new Date().toISOString()): MemoryFile {
-  return { schemaVersion: MEMORY_SCHEMA_VERSION, savedAt, global: { teammateBuffs: {}, mechanicSettings: {} }, teams: {} }
+  return { schemaVersion: MEMORY_SCHEMA_VERSION, savedAt, global: sanitizeGlobal(undefined), teams: {} }
 }
 
 // ---------------------------------------------------------------- 净化（幂等投影）
@@ -127,20 +138,42 @@ function sanitizeBuffTable(raw: unknown): Record<string, BuffMemory> {
   return out
 }
 
-function sanitizeMechanicSettings(raw: unknown): Record<string, number> {
-  const out: Record<string, number> = {}
+function sanitizeIdTable<T>(raw: unknown, sanitize: (value: unknown) => T | undefined): Record<string, T> {
+  const out: Record<string, T> = {}
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out
   for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
-    if (id && !Object.hasOwn(Object.prototype, id) && typeof value === 'number' && Number.isFinite(value)) out[id] = value
+    if (!id || Object.hasOwn(Object.prototype, id)) continue
+    const clean = sanitize(value)
+    if (clean !== undefined) out[id] = clean
   }
   return out
+}
+
+function sanitizeFinite(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined
+}
+
+function sanitizeResourceUtilization(raw: unknown): ResourceUtilizationMemory | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const out: ResourceUtilizationMemory = {}
+  const rate = sanitizeFinite('rate' in raw ? raw.rate : undefined)
+  if (rate !== undefined) out.rate = clampRatio(rate)
+  if ('cap' in raw) {
+    const cap = sanitizeFinite(raw.cap)
+    if (raw.cap === null) out.cap = null
+    else if (cap !== undefined) out.cap = Math.max(0, cap)
+  }
+  return Object.keys(out).length > 0 ? out : undefined
 }
 
 function sanitizeGlobal(raw: unknown): GlobalMemory {
   const fields = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}
   return {
     teammateBuffs: sanitizeBuffTable('teammateBuffs' in fields ? fields.teammateBuffs : undefined),
-    mechanicSettings: sanitizeMechanicSettings('mechanicSettings' in fields ? fields.mechanicSettings : undefined),
+    mechanicSettings: sanitizeIdTable('mechanicSettings' in fields ? fields.mechanicSettings : undefined, sanitizeFinite),
+    resourceUtilization: sanitizeIdTable('resourceUtilization' in fields ? fields.resourceUtilization : undefined, sanitizeResourceUtilization),
+    wEngineEffectCoverages: sanitizeIdTable('wEngineEffectCoverages' in fields ? fields.wEngineEffectCoverages : undefined, sanitizeCoverage),
+    discEffectCoverages: sanitizeIdTable('discEffectCoverages' in fields ? fields.discEffectCoverages : undefined, sanitizeCoverage),
   }
 }
 
@@ -188,6 +221,11 @@ export function serializeMemory(file: MemoryFile): string {
  */
 const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => Record<string, unknown>> = {
   1: raw => ({ ...raw, global: { ...sanitizeGlobal(raw.global), mechanicSettings: {} } }),
+  2: raw => {
+    const { teammateBuffs, mechanicSettings } = sanitizeGlobal(raw.global)
+    // 新增三张全局表由 normalizeMemory 填空；v2 只承认当时已有的两张表。
+    return { ...raw, global: { teammateBuffs, mechanicSettings } }
+  },
 }
 
 /**
@@ -236,7 +274,7 @@ export function parseMemory(raw: unknown): MemoryParseResult {
 
 /** 记忆文件摘要（UI 展示「全局 N 条 / 队伍 M 支」，不复制统计口径到组件里） */
 export function memorySummary(file: MemoryFile): { globalEntries: number; teams: number; teamEntries: number } {
-  const globalEntries = Object.keys(file.global.teammateBuffs).length + Object.keys(file.global.mechanicSettings).length
+  const globalEntries = Object.values(file.global).reduce((sum, table) => sum + Object.keys(table).length, 0)
   const teamList = Object.values(file.teams)
   return {
     globalEntries,

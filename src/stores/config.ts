@@ -41,6 +41,7 @@ import {
 } from './selectionReads'
 import { teamKeyOf, teamLabelOf } from '@/composables/memoryFile'
 import { useMemoryStore, type ConfigMemoryPort } from './memory'
+import type { ResourceUtilizationRule } from '@/types/resource'
 
 // ========== 类型定义 ==========
 
@@ -102,11 +103,8 @@ export interface GlobalBuffRow {
   cond?: PhaseBuffEffect['cond']
 }
 
-/** 单个资源利用率覆盖：按 slot + actionId/eventId 作用于最终执行计划 */
-export interface ResourceUtilizationOverride {
-  rate: number       // 释放率，0-1
-  cap?: number | null // 次数上限；空表示不封顶
-}
+/** 单个资源利用率覆盖：按角色 + actionId/eventId 作用于最终执行计划 */
+export type ResourceUtilizationOverride = ResourceUtilizationRule
 
 /** 敌人配置 */
 export interface EnemyConfig {
@@ -554,8 +552,7 @@ export function createConfigModel(
    * 用户记忆端口（可选，注入式；2026-10-09）。缺省 = **无记忆**：派生值说了算（= 本改动前的行为）。
    * UI store 由 `useConfigStore` 注入 `stores/memory.ts` 的端口；独立分析场景（`analysisScenario`）
    * **刻意不注入**——场景必须与 UI 现场隔离，读记忆会让分析结果取决于用户的持久偏好。
-   * 端口只被两处消费：`syncTeammateBuffsFromTeam`（读，记忆优先于派生）与
-   * `toggleTeammateBuff` / `setTeammateBuffCoverage`（写，记忆模式关闭时端口自己不落盘）。
+   * 只在重放记忆、同步队伍 buff 时读取，在显式手调入口写入；试算 setter 不触碰端口。
    */
   memoryPort?: () => ConfigMemoryPort | null,
 ) {
@@ -598,6 +595,10 @@ export function createConfigModel(
   const subStatAllocationManual = ref<Record<number, boolean>>({})
   function setDiscEffectCoverage(effectId: string, coverage: number) {
     discEffectCoverages.value[effectId] = Math.max(0, Math.min(100, coverage))
+  }
+  function setUserDiscEffectCoverage(effectId: string, coverage: number) {
+    setDiscEffectCoverage(effectId, coverage)
+    memoryPort?.()?.recordEquipmentCoverage('discEffectCoverages', effectId, discEffectCoverages.value[effectId])
   }
   function getDiscEffectCoverage(effectId: string): number {
     return discEffectCoverageOf(discEffectCoverages.value, effectId)
@@ -1127,12 +1128,12 @@ export function createConfigModel(
    * - `coverage`：sync 只在**建新条目**时写 100（覆盖率是用户手调值、不是派生值，sync 刻意不碰已有条目）
    *   ⇒ 这里在 sync 之后对**有记忆的条**补写一次，否则「恢复出厂后再加载备份」会丢掉覆盖率（实测抓到）。
    *
-   * 同时重刷全局记忆承载的角色局内滑块；不碰队伍/配装/敌人和未接入记忆的配置。
+   * 同时重放全局记忆里的手调参数；不换队员、装备或敌人，不碰未接入记忆的配置。
    * （用户裁决：恢复出厂 = 清记忆，不是重置整个 store）。
    */
   function applyMemoryReset() {
     const port = memoryPort?.()
-    if (port) applyRememberedMechanicSettings(port)
+    if (port) applyRememberedOverrides(port)
     teammateBuffSelections.value = {}
     // 手调标记同批清空（恢复出厂 = 清记忆）：否则旧的手调值会继续压住自动折算
     teammateBuffManualCoverages.value = {}
@@ -1153,6 +1154,11 @@ export function createConfigModel(
 
   function setWEngineEffectCoverage(effectId: string, coverage: number) {
     wEngineEffectCoverages.value[effectId] = Math.max(0, Math.min(100, coverage))
+  }
+
+  function setUserWEngineEffectCoverage(effectId: string, coverage: number) {
+    setWEngineEffectCoverage(effectId, coverage)
+    memoryPort?.()?.recordEquipmentCoverage('wEngineEffectCoverages', effectId, wEngineEffectCoverages.value[effectId])
   }
 
   /**
@@ -1210,9 +1216,8 @@ export function createConfigModel(
 
   /** 该槽当前角色的全部资源利用率覆盖（actionId -> 覆盖）。引擎经此读取，不自己拼键。 */
   function resourceUtilizationOf(slot: number): Record<string, ResourceUtilizationOverride> {
-    const owner = ownerKeyOf(slot)
-    if (!owner) return {}
-    const prefix = `${owner}:`
+    const prefix = resourceUtilizationKey(slot, '')
+    if (!prefix) return {}
     return Object.fromEntries(
       Object.entries(resourceUtilization.value)
         .filter(([key]) => key.startsWith(prefix))
@@ -1220,32 +1225,56 @@ export function createConfigModel(
     )
   }
 
+  function normalizeResourceUtilization({ rate = 1, cap }: Partial<ResourceUtilizationOverride>): ResourceUtilizationOverride {
+    return {
+      rate: clampRatio(Number.isFinite(rate) ? rate : 1),
+      cap: cap != null && Number.isFinite(Number(cap)) ? Math.max(0, Number(cap)) : null,
+    }
+  }
+
+  function applyResourceUtilizationPatch(key: string, patch: Partial<ResourceUtilizationOverride>) {
+    const next = normalizeResourceUtilization({ ...resourceUtilization.value[key], ...patch })
+    resourceUtilization.value[key] = next
+    return next
+  }
+
   function setResourceUtilization(slot: number, actionId: string, patch: Partial<ResourceUtilizationOverride>) {
     const key = resourceUtilizationKey(slot, actionId)
+    if (key) applyResourceUtilizationPatch(key, patch)
+  }
+
+  function setUserResourceUtilization(slot: number, actionId: string, patch: Partial<ResourceUtilizationOverride>) {
+    const key = resourceUtilizationKey(slot, actionId)
     if (!key) return
-    const current = resourceUtilization.value[key] ?? { rate: 1, cap: null }
-    const next = { ...current, ...patch }
-    next.rate = Math.max(0, Math.min(1, Number.isFinite(next.rate) ? next.rate : 1))
-    if (next.cap === undefined || next.cap === null || !Number.isFinite(Number(next.cap))) next.cap = null
-    else next.cap = Math.max(0, Number(next.cap))
-    resourceUtilization.value[key] = next
+    const next = applyResourceUtilizationPatch(key, patch)
+    const port = memoryPort?.()
+    if (!port) return
+    // 只记此次手调的字段，不能把关记忆时暂改的另一半带进文件。
+    const edited: Partial<ResourceUtilizationOverride> = {}
+    if (patch.rate !== undefined) edited.rate = next.rate
+    if (patch.cap !== undefined) edited.cap = next.cap
+    port.recordResourceUtilization(key, edited)
+  }
+
+  function clearResourceUtilization(slot?: number, actionId?: string, port?: ConfigMemoryPort | null) {
+    if (slot === undefined) {
+      resourceUtilization.value = {}
+      port?.clearResourceUtilization()
+      return
+    }
+    const prefix = resourceUtilizationKey(slot, '')
+    if (!prefix) return
+    const match = actionId ? (key: string) => key === prefix + actionId : (key: string) => key.startsWith(prefix)
+    for (const key of Object.keys(resourceUtilization.value)) if (match(key)) delete resourceUtilization.value[key]
+    port?.clearResourceUtilization(match)
   }
 
   function resetResourceUtilization(slot?: number, actionId?: string) {
-    if (slot === undefined) {
-      resourceUtilization.value = {}
-      return
-    }
-    const owner = ownerKeyOf(slot)
-    if (!owner) return
-    if (actionId) {
-      delete resourceUtilization.value[`${owner}:${actionId}`]
-    } else {
-      const prefix = `${owner}:`
-      for (const key of Object.keys(resourceUtilization.value)) {
-        if (key.startsWith(prefix)) delete resourceUtilization.value[key]
-      }
-    }
+    clearResourceUtilization(slot, actionId)
+  }
+
+  function resetUserResourceUtilization(slot?: number, actionId?: string) {
+    clearResourceUtilization(slot, actionId, memoryPort?.())
   }
 
   /** 读取机制模块声明参数的当前值 */
@@ -1265,6 +1294,18 @@ export function createConfigModel(
     if (port && getRegisteredMechanicSettings().some(setting => setting.id === id)) {
       port.recordMechanicSetting(id, value)
     }
+  }
+
+  function applyRememberedOverrides(port: ConfigMemoryPort) {
+    // 替换而非合并，加载别的记忆或出厂时不遗留上一份的手调键。
+    const saved = port.readOverrides()
+    resourceUtilization.value = Object.fromEntries(
+      Object.entries(saved.resourceUtilization).map(([key, entry]) => [key, normalizeResourceUtilization(entry)]),
+    )
+    wEngineEffectCoverages.value = { ...saved.wEngineEffectCoverages }
+    discEffectCoverages.value = { ...saved.discEffectCoverages }
+
+    applyRememberedMechanicSettings(port)
   }
 
   function applyRememberedMechanicSettings(port: ConfigMemoryPort) {
@@ -1448,7 +1489,7 @@ export function createConfigModel(
   } else {
     // 新建页面 store 时，在任何计算或默认配装开始前应用记忆；独立场景没有端口。
     const port = memoryPort?.()
-    if (port) applyRememberedMechanicSettings(port)
+    if (port) applyRememberedOverrides(port)
   }
 
   /**
@@ -1687,14 +1728,18 @@ export function createConfigModel(
     toggleTeammateBuff,
     setTeammateBuffCoverage,
     setWEngineEffectCoverage,
+    setUserWEngineEffectCoverage,
     mergeWEngineEffectCoverageAuto,
     mergeDiscEffectCoverageAuto,
     setDiscEffectCoverage,
+    setUserDiscEffectCoverage,
     getDiscEffectCoverage,
     getResourceUtilization,
     resourceUtilizationOf,
     setResourceUtilization,
+    setUserResourceUtilization,
     resetResourceUtilization,
+    resetUserResourceUtilization,
     getMechanicSetting,
     setMechanicSetting,
     setUserMechanicSetting,

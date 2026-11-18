@@ -12,7 +12,7 @@
           资源池先计算理论上限，再用本页的释放率和次数上限折算最终进入失衡、积蓄和事件表的次数。默认 100% 且不封顶，表示“回复多少资源都能用完”。
         </div>
         <div class="intro-actions">
-          <n-button size="small" type="warning" secondary @click="configStore.resetResourceUtilization()">清空全部覆盖</n-button>
+          <n-button size="small" type="warning" secondary @click="configStore.resetUserResourceUtilization()">清空全部覆盖</n-button>
         </div>
       </n-card>
 
@@ -151,7 +151,7 @@
         <template #header>
           <div class="card-header">
             <span>{{ group.name }}</span>
-            <n-button size="tiny" quaternary type="warning" @click="configStore.resetResourceUtilization(group.slot)">重置本角色</n-button>
+            <n-button size="tiny" quaternary type="warning" @click="configStore.resetUserResourceUtilization(group.slot)">重置本角色</n-button>
           </div>
         </template>
 
@@ -186,7 +186,7 @@
             <span>{{ fmt(row.count, 2) }}</span>
             <n-input-number
               class="num-input"
-              :value="getRate(group.slot, row.id) * 100"
+              :value="ratioPercent(getRate(group.slot, row.id))"
               size="small"
               :min="0"
               :max="100"
@@ -204,7 +204,7 @@
               clearable
               @update:value="v => setCap(group.slot, row.id, v)"
             />
-            <n-button size="tiny" quaternary @click="configStore.resetResourceUtilization(group.slot, row.id)">重置</n-button>
+            <n-button size="tiny" quaternary @click="configStore.resetUserResourceUtilization(group.slot, row.id)">重置</n-button>
           </div>
         </div>
       </n-card>
@@ -221,7 +221,7 @@ import { useCatalogStore } from '@/stores/catalog'
 import { useResourceCalc } from '@/composables/useResourceCalc'
 import type { AnomalyVirtualPanelBuild, AnomalyVirtualPanelRow } from '@/composables/resourceCalc/anomalyPanels'
 import type { AnomalyProgress } from '@/types/resource'
-import { fmt } from '@/utils/format'
+import { fmt, ratioPercent } from '@/utils/format'
 import { panelElementStat } from '@/utils/elementStatKeys'
 import { damageElementLabel as elementLabel } from '@/utils/agentLabelMaps'
 import { teamMechanicSettings, teamReleaseShares, teamTeammateDrop } from '@/composables/agentMechanicView'
@@ -417,16 +417,17 @@ function getRate(slot: number, id: string): number {
   return getRule(slot, id).rate ?? 1
 }
 
+
 function getCap(slot: number, id: string): number | null {
   return getRule(slot, id).cap ?? null
 }
 
 function setRate(slot: number, id: string, value: number | null) {
-  configStore.setResourceUtilization(slot, id, { rate: (value ?? 100) / 100 })
+  configStore.setUserResourceUtilization(slot, id, { rate: (value ?? 100) / 100 })
 }
 
 function setCap(slot: number, id: string, value: number | null) {
-  configStore.setResourceUtilization(slot, id, { cap: value })
+  configStore.setUserResourceUtilization(slot, id, { cap: value })
 }
 </script>
 

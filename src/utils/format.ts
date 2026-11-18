@@ -36,6 +36,17 @@ export function fmt(value: number | undefined | null, decimals = 2): string {
   return r.toLocaleString()
 }
 
+/**
+ * 比例 → 百分比**数值**（喂 `n-input-number` 的 `:value`，不是显示串）。
+ * 二进制噪声会让 `0.55 * 100` 露成 `55.00000000000001`（记忆恢复出来的手调值必然踩到，
+ * 2026-11-18 实机验收抓到）⇒ 统一在这里按 `decimals` 位消掉，页面不要再各写 `x * 100`。
+ */
+export function ratioPercent(value: number | undefined | null, decimals = 2): number {
+  if (value == null || !Number.isFinite(value)) return 0
+  const f = 10 ** decimals
+  return Math.round(value * 100 * f) / f
+}
+
 /** 百分比格式化 */
 export function pct(value: number | undefined | null, decimals = 1): string {
   if (value == null || !Number.isFinite(value)) return '-'

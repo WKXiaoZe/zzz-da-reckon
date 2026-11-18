@@ -166,6 +166,171 @@ describe('手调局内滑块记进全局层（不记计算试值）', () => {
   })
 })
 
+describe('手调招式利用率记进全局层', () => {
+  it('只记本次手调的字段，区分上限 0 与清空，并随角色跨槽读回', async () => {
+    const { config } = await setupHarness([{ agentId: RINA }, '', ''])
+    const memory = useMemoryStore()
+    const action = '1211009'
+    const key = RINA + ':' + action
+    const empty = memory.exportText()
+
+    config.setUserResourceUtilization(0, action, { cap: 3 })
+    await nextTick()
+    expect(config.getResourceUtilization(0, action)).toEqual({ rate: 1, cap: 3 })
+    expect(memory.exportText()).toBe(empty)
+    expect(storage.getItem(MEMORY_STORAGE_KEY)).toBeNull()
+
+    memory.recording = true
+    config.setUserResourceUtilization(0, action, { rate: 0.4 })
+    await nextTick()
+    expect(memory.file.global.resourceUtilization).toEqual({ [key]: { rate: 0.4 } })
+    expect(config.getResourceUtilization(0, action)).toEqual({ rate: 0.4, cap: 3 })
+    const savedRate = memory.exportText()
+    expect(storage.getItem(MEMORY_STORAGE_KEY)).toBe(savedRate)
+
+    memory.recording = false
+    config.setUserResourceUtilization(0, action, { rate: 0.8 })
+    await nextTick()
+    expect(memory.exportText()).toBe(savedRate)
+    expect(storage.getItem(MEMORY_STORAGE_KEY)).toBe(savedRate)
+
+    memory.recording = true
+    config.setUserResourceUtilization(0, action, { cap: 0 })
+    expect(memory.file.global.resourceUtilization[key]).toEqual({ rate: 0.4, cap: 0 })
+    expect(config.getResourceUtilization(0, action)).toEqual({ rate: 0.8, cap: 0 })
+    await nextTick()
+    expect(storage.getItem(MEMORY_STORAGE_KEY)).toBe(memory.exportText())
+
+    config.setUserResourceUtilization(0, action, { cap: null })
+    await nextTick()
+    expect(memory.file.global.resourceUtilization[key]).toEqual({ rate: 0.4, cap: null })
+    expect(memory.file.teams).toEqual({})
+
+    memory.recording = false
+    const { config: reloaded } = await setupHarness([{ agentId: LYCAON }, { agentId: RINA }, ''])
+    expect(useMemoryStore().recording).toBe(false)
+    expect(reloaded.getResourceUtilization(0, action)).toEqual({ rate: 1, cap: null })
+    expect(reloaded.getResourceUtilization(1, action)).toEqual({ rate: 0.4, cap: null })
+    reloaded.setAgent(1, '')
+    expect(reloaded.resourceUtilizationOf(1)).toEqual({})
+    reloaded.setAgent(2, RINA)
+    expect(reloaded.resourceUtilizationOf(2)).toEqual({ [action]: { rate: 0.4, cap: null } })
+  })
+
+  it('单招、单角色、全部清空保留原范围，关闭记忆时清空只改现场', async () => {
+    const { config } = await setupHarness([{ agentId: RINA }, { agentId: LYCAON }, ''])
+    const memory = useMemoryStore()
+    memory.recording = true
+    config.setUserResourceUtilization(0, 'a', { rate: 0.2 })
+    config.setUserResourceUtilization(0, 'b', { cap: 3 })
+    config.setUserResourceUtilization(1, 'a', { rate: 0.6 })
+    config.setUserResourceUtilization(2, 'a', { rate: 0.1 })  // 空槽不能记
+    await nextTick()
+    const saved = memory.exportText()
+    expect(memory.summary.globalEntries).toBe(3)
+
+    memory.recording = false
+    config.resetUserResourceUtilization(0)
+    expect(config.resourceUtilizationOf(0)).toEqual({})
+    await nextTick()
+    expect(memory.exportText()).toBe(saved)
+    expect(storage.getItem(MEMORY_STORAGE_KEY)).toBe(saved)
+
+    memory.recording = true
+    config.resetUserResourceUtilization(0, 'a')  // 即使现场已清，仍删除已记的单招
+    expect(memory.file.global.resourceUtilization).toEqual({ '1211:b': { cap: 3 }, '1141:a': { rate: 0.6 } })
+    config.resetUserResourceUtilization(0)
+    expect(memory.file.global.resourceUtilization).toEqual({ '1141:a': { rate: 0.6 } })
+    expect(config.getResourceUtilization(1, 'a').rate).toBe(0.6)
+    config.setAgent(1, '')
+    config.resetUserResourceUtilization(1)  // 空槽不会误清其它角色
+    expect(memory.summary.globalEntries).toBe(1)
+    config.resetUserResourceUtilization()  // 全部包含当前未上场角色
+    config.setAgent(1, LYCAON)
+    expect(config.getResourceUtilization(1, 'a')).toEqual({ rate: 1, cap: null })
+    expect(memory.summary.globalEntries).toBe(0)
+    await nextTick()
+    expect(storage.getItem(MEMORY_STORAGE_KEY)).toBe(memory.exportText())
+  })
+})
+
+describe('招式利用率与配装覆盖率随记忆文件恢复', () => {
+  it('只记调过的覆盖率，显式 0/100 优先于自动折算，不记录底层试值', async () => {
+    const { config } = await setupHarness([{ agentId: RINA }, '', ''])
+    const memory = useMemoryStore()
+    const empty = memory.exportText()
+    config.setUserWEngineEffectCoverage('engine-effect', 44)
+    config.setUserDiscEffectCoverage('disc-effect', 55)
+    await nextTick()
+    expect(memory.exportText()).toBe(empty)
+    expect(storage.getItem(MEMORY_STORAGE_KEY)).toBeNull()
+
+    memory.recording = true
+    config.setUserWEngineEffectCoverage('engine-effect', 0)
+    config.setUserDiscEffectCoverage('disc-effect', 100)
+    await nextTick()
+    const saved = memory.exportText()
+    expect(storage.getItem(MEMORY_STORAGE_KEY)).toBe(saved)
+    expect(memory.file.global.wEngineEffectCoverages).toEqual({ 'engine-effect': 0 })
+    expect(memory.file.global.discEffectCoverages).toEqual({ 'disc-effect': 100 })
+    expect(memory.file.teams).toEqual({})
+
+    config.setWEngineEffectCoverage('engine-effect', 25)
+    config.setDiscEffectCoverage('disc-effect', 25)
+    config.setResourceUtilization(0, '1211009', { rate: 0.2, cap: 2 })
+    await nextTick()
+    expect(memory.exportText()).toBe(saved)
+    expect(storage.getItem(MEMORY_STORAGE_KEY)).toBe(saved)
+
+    const { config: reloaded } = await setupHarness([{ agentId: RINA }, '', ''])
+    expect(reloaded.getResourceUtilization(0, '1211009')).toEqual({ rate: 1, cap: null })
+    expect(reloaded.mergeWEngineEffectCoverageAuto({ 'engine-effect': 68, other: 34 }))
+      .toEqual({ 'engine-effect': 0, other: 34 })
+    expect(reloaded.mergeDiscEffectCoverageAuto({ 'disc-effect': 42, other: 47 }))
+      .toEqual({ 'disc-effect': 100, other: 47 })
+  })
+
+  it('只有本批设置也会备份，具名槽和导入替换旧覆盖，出厂回到默认', async () => {
+    const { config } = await setupHarness([{ agentId: RINA }, '', ''])
+    const memory = useMemoryStore()
+    memory.recording = true
+    config.setUserResourceUtilization(0, '1211009', { cap: 0 })
+    config.setUserWEngineEffectCoverage('engine-effect', 25)
+    config.setUserDiscEffectCoverage('disc-effect', 65)
+    const saved = memory.exportText()
+    expect(memory.summary.globalEntries).toBe(3)
+    config.setMechanicSetting('optimizer.substatCap', 17)
+
+    const backup = memory.factoryReset()
+    expect(backup).not.toBe('')
+    config.applyMemoryReset()
+    expect(memory.summary.globalEntries).toBe(0)
+    expect(config.getResourceUtilization(0, '1211009')).toEqual({ rate: 1, cap: null })
+    expect(config.mergeWEngineEffectCoverageAuto({ 'engine-effect': 50 })).toEqual({ 'engine-effect': 50 })
+    expect(config.mergeDiscEffectCoverageAuto({ 'disc-effect': 50 })).toEqual({ 'disc-effect': 50 })
+    expect(config.getMechanicSetting('optimizer.substatCap', 20)).toBe(17)
+
+    memory.recording = false
+    expect(memory.loadSlot(backup)).toBe(true)
+    config.applyMemoryReset()
+    expect(memory.exportText()).toBe(saved)
+    expect(config.getResourceUtilization(0, '1211009')).toEqual({ rate: 1, cap: 0 })
+    expect(config.wEngineEffectCoverages).toEqual({ 'engine-effect': 25 })
+    expect(config.discEffectCoverages).toEqual({ 'disc-effect': 65 })
+
+    config.setUserResourceUtilization(0, '1211009', { rate: 0.7 })
+    config.setUserWEngineEffectCoverage('other-engine', 50)
+    config.setUserDiscEffectCoverage('other-disc', 0)
+    expect(memory.importText(saved)).toBe(true)
+    config.applyMemoryReset()
+    expect(config.getResourceUtilization(0, '1211009')).toEqual({ rate: 1, cap: 0 })
+    expect(config.wEngineEffectCoverages).toEqual({ 'engine-effect': 25 })
+    expect(config.discEffectCoverages).toEqual({ 'disc-effect': 65 })
+    expect(config.getMechanicSetting('optimizer.substatCap', 20)).toBe(17)
+    expect(memory.exportText()).toBe(saved)
+  })
+})
+
 describe('自动分层（覆盖率 → 全局；开关 → 队伍）', () => {
   it('覆盖率记进全局层，开关记进队伍层', async () => {
     const { config } = await setupHarness([{ agentId: RINA }, '', ''])
@@ -432,14 +597,22 @@ describe('回归：新建 store 实例不得继承上一实例的记忆（实测
 })
 
 describe('独立分析场景不读记忆（隔离）', () => {
-  it('场景复制当前滑块现场，不读另存的值；场景内手调也不计入记忆', async () => {
+  it('场景复制当前手调现场，不读另存的值；场景内手调也不计入记忆', async () => {
     const { config, catalog } = await setupHarness([{ agentId: LYCAON }, '', ''])
     const memory = useMemoryStore()
+    const action = 'example-ex'
+    const effect = 'example-uptime'
     memory.recording = true
     config.setUserMechanicSetting(EX_HOLD_RATIO, 0.65)
+    config.setUserResourceUtilization(0, action, { rate: 0.75 })
+    config.setUserWEngineEffectCoverage(effect, 70)
+    config.setUserDiscEffectCoverage(effect, 20)
     await nextTick()
     const saved = memory.exportText()
     config.setMechanicSetting(EX_HOLD_RATIO, 0.35)
+    config.setResourceUtilization(0, action, { rate: 0.5 })
+    config.setWEngineEffectCoverage(effect, 40)
+    config.setDiscEffectCoverage(effect, 100)
 
     const { createAnalysisScenario } = await import('@/composables/analysisScenario')
     const scenario = createAnalysisScenario(config, catalog)
@@ -450,6 +623,19 @@ describe('独立分析场景不读记忆（隔离）', () => {
       scenario.config.setUserMechanicSetting(EX_HOLD_RATIO, 0.2)
       expect(scenario.config.getMechanicSetting(EX_HOLD_RATIO, 1)).toBe(0.2)
       expect(config.getMechanicSetting(EX_HOLD_RATIO, 1)).toBe(0.35)
+      expect(scenario.config.getResourceUtilization(0, action).rate).toBe(0.5)
+      expect(scenario.config.wEngineEffectCoverages[effect]).toBe(40)
+      expect(scenario.config.discEffectCoverages[effect]).toBe(100)
+      scenario.config.setUserResourceUtilization(0, action, { cap: 0 })
+      scenario.config.setUserWEngineEffectCoverage(effect, 50)
+      scenario.config.setUserDiscEffectCoverage(effect, 0)
+      expect(scenario.config.getResourceUtilization(0, action)).toEqual({ rate: 0.5, cap: 0 })
+      expect(scenario.config.wEngineEffectCoverages[effect]).toBe(50)
+      expect(scenario.config.discEffectCoverages[effect]).toBe(0)
+      scenario.config.resetUserResourceUtilization()
+      expect(config.getResourceUtilization(0, action)).toEqual({ rate: 0.5, cap: null })
+      expect(config.wEngineEffectCoverages[effect]).toBe(40)
+      expect(config.discEffectCoverages[effect]).toBe(100)
       await nextTick()
       expect(memory.exportText()).toBe(saved)
       expect(storage.getItem(MEMORY_STORAGE_KEY)).toBe(saved)

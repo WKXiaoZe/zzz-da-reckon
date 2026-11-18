@@ -7,7 +7,7 @@
  * ② 数字/null 等形态一律走 fallback（不吃 `String(42)` 的意外产物）。
  */
 import { describe, expect, it } from 'vitest'
-import { fmt, localized } from '@/utils/format'
+import { fmt, localized, ratioPercent } from '@/utils/format'
 
 describe('fmt 快路径与 toLocaleString 参照实现逐字相同', () => {
   // 参照 = 快路径引入前的原式（2026-09-23 快路径：|r|<1000 且 ≤3 位小数直接 String(r)）
@@ -50,5 +50,25 @@ describe('localized（字符串原样 / 对象 zhCN→en→fallback 的 nullish 
   it('fallback 缺省为空串', () => {
     expect(localized(undefined)).toBe('')
     expect(localized({ zhCN: '值' })).toBe('值')
+  })
+})
+describe('ratioPercent（比例 → 输入框百分比数值）', () => {
+  it('消掉二进制噪声：0.55 → 55，不是 55.00000000000001', () => {
+    expect(ratioPercent(0.55)).toBe(55)
+    expect(String(0.55 * 100)).toBe('55.00000000000001') // 前提仍在（不是靠巧合过）
+  })
+
+  it('保留两位小数：0.3333 → 33.33；0.0009 → 0.09', () => {
+    expect(ratioPercent(0.3333)).toBe(33.33)
+    expect(ratioPercent(0.0009)).toBe(0.09)
+  })
+
+  it('边界：0 / 1 / null / NaN / Infinity', () => {
+    expect(ratioPercent(0)).toBe(0)
+    expect(ratioPercent(1)).toBe(100)
+    expect(ratioPercent(null)).toBe(0)
+    expect(ratioPercent(undefined)).toBe(0)
+    expect(ratioPercent(Number.NaN)).toBe(0)
+    expect(ratioPercent(Number.POSITIVE_INFINITY)).toBe(0)
   })
 })
