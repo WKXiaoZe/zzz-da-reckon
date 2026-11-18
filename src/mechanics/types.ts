@@ -1056,6 +1056,8 @@ export interface AgentMechanicModule {
    * 读取方：`resourceCalc/anomalyPanels.ts#getWindInfectionTargetSlot`，按槽位 agentId 派发。现实现：蕾米埃尔。
    */
   excludeFromWindInfectionPick?: boolean
+  /** 本招「释放后锁定失衡轴 N 秒」（2026-11-18，挽昼 1601011）：只放宽本块 fits 窗，不截断。口径见 sunbringer.ts。 */
+  axisMoveStunLockSeconds?(moveId: string, actionTime: number): number
   /** **轴块动作时长兜底**（CC-39b）：返回实际用于窗口截断的时长；现唯一实现：雨果（`1291_ex_verdict_final` 且 ≤ 0 时取 1.805s）。 */
   axisMoveActionTime?(moveId: string, catalogActionTime: number): number
   axisMoveFreeOfDecibel?(moveId: string): boolean

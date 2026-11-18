@@ -26,7 +26,7 @@ import type { ExecutedMoveCount, StackActionCost, StackAxisInput, StackSequenceE
 import { axisKindOf, allocateAxisWindows } from '@/core/stunAxisStack'
 import { resolveStunAxisPlan, autoStunAxisPresetOf, cloneStunAxes } from '@/data/stunAxisPresets'
 import { AUTO_AXIS_PRESET_HINTS, getAgentMechanic, teamMechanicSlots } from '@/mechanics'
-import { extractSkillExecutions, axisMoveEndsStunWindow, axisMoveActionTimeOf, axisMoveDamageSecondsOf, axisMoveFreeOfDecibelOf, axisSwayFlowOf } from './helpers'
+import { extractSkillExecutions, axisMoveEndsStunWindow, axisMoveActionTimeOf, axisMoveDamageSecondsOf, axisMoveFreeOfDecibelOf, axisMoveStunLockOf, axisSwayFlowOf } from './helpers'
 import { findMoveById, fusedRowReader } from '@/data/moveTableQueries'
 import { findChainAttack } from '@/core/resource/moveLookup'
 import { supplyTargetTeamSlot } from '@/core/resource/crossAgentSupply'
@@ -535,6 +535,9 @@ export function createConvergenceRoundInputs(deps: {
         // 与窗口的重叠算（时间账仍按整段 actionTime）。缺省 undefined = 逐位不变，见
         // `mechanics/types.ts#axisMoveDamageSeconds` 的用户原文与实测数字。
         const damageSeconds = axisMoveDamageSecondsOf(configStore.team[act.slot]?.agentId, act.moveId, actionTime)
+        // **锁失衡 N 秒**（2026-11-18，挽昼二段大招）：只放宽本块的 fits 判定窗口，不截断窗口。
+        // 缺省 0 ⇒ 逐位不变，口径见 `mechanics/types.ts#axisMoveStunLockSeconds`。
+        const stunLockSeconds = axisMoveStunLockOf(configStore.team[act.slot]?.agentId, act.moveId, actionTime)
         // 窗口终结（决算）：佩洛伊斯右分支 1551016；雨果强特终结一击(1291_ex_verdict_final) 永远结束失衡；
         // 雨果终结技本体(1291018) 仅 C0/C1 结束失衡——影画2「终结技决算不结束失衡」不截断窗口（0命2命区分）。
         const slotCinema = configStore.team[act.slot]?.cinemaLevel ?? 0
@@ -552,6 +555,7 @@ export function createConvergenceRoundInputs(deps: {
           startTime: act.startTime ?? 0,
           // 伤害前置的招式（挽昼第二段大招 1601011）：易伤折算按伤害段算，见上面 damageSeconds 注释
           ...(damageSeconds !== undefined ? { damageSeconds } : {}),
+          ...(stunLockSeconds > 0 ? { stunLockSeconds } : {}),
           // 佩洛伊斯右分支·永陷幽囚 / 雨果决算 = 决算：做完时清空窗口剩余失衡时间（填充归零+窗口截断）
           ...(endsWindow ? { endsStunWindow: true } : {}),
         })

@@ -157,6 +157,22 @@ describe('stunAxisPresets', () => {
     expect(r.axes.map(a => `${a.name}×${a.count}`)).toEqual(['常规×4'])
   })
 
+  it('★ normalizeAxesForExport 保留 duration（块时长覆盖是「后摇被吞」的唯一载体）', () => {
+    /**
+     * 2026-11-18：挽昼 18s 双投轴靠 `action.duration` 表达「后摇被下一招吞掉」。
+     * 本函数是**白名单**——漏一个字段就会在「导出/应用预设」时静默丢失（同 entryGash 那类坑）。
+     * 丢了 ⇒ 退回倍率表全长 ⇒ 轴撑成 21.3s、Q2 只剩 10% 易伤。
+     */
+    const out = normalizeAxesForExport([{
+      name: 'a',
+      actions: [{ slot: 0, moveId: '1601107', count: 1, startTime: 1.4, duration: 3.6 }],
+    }])
+    expect(out[0].actions[0]).toEqual({ slot: 0, moveId: '1601107', count: 1, startTime: 1.4, duration: 3.6 })
+    // 未声明 duration ⇒ 不写该键（保持预设最小化，与 startTime 同口径）
+    const out2 = normalizeAxesForExport([{ name: 'b', actions: [{ slot: 0, moveId: '1601107', count: 1 }] }])
+    expect('duration' in out2[0].actions[0]).toBe(false)
+  })
+
   it('normalizeAxesForExport strips label and default startTime, preserves count/basicFillerSlot', () => {
     const normalized = normalizeAxesForExport([{
       name: '轴1',

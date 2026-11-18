@@ -25,6 +25,10 @@ function legacySelect(team: (string | undefined | null)[], cinemaBySlot: Record<
   }
   const lukys = candidates.filter(p => p.team.includes('1481'))
   if (lukys.length > 0) candidates = lukys
+  // 2026-11-18 新增业务口径（非 CC-60 迁移内容）：**三槽全指名**的专用预设优先于通配预设，
+  // 否则同队命中多条时选中谁取决于文件名序（挽昼 1601+1621+1661 重录了 18s 专用轴）。
+  const fullPinned = candidates.filter(p => p.team.every(x => x !== '*'))
+  if (fullPinned.length > 0 && fullPinned.length < candidates.length) candidates = fullPinned
   const plans = candidates.filter(p => p.plans && p.plans.length > 0)
   if (plans.length > 0) candidates = plans
   return candidates[0] ?? null

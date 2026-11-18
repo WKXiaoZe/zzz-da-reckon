@@ -52,6 +52,15 @@ export type PerActionDuration = Record<string, number>
  */
 export type PerActionDamageSeconds = Record<string, number>
 
+/**
+ * 每动作**锁失衡秒数**：`${slot}:${moveId}` → 该招施放后把**本块自己的**判定窗口放宽 N 秒。
+ *
+ * 只影响本块的 `inAxisRatio`，不改 `perActionDuration` / 不改窗口本身（窗尾平A填充不受影响）。
+ * 缺键 = 未声明。口径与用户原文见 `mechanics/types.ts#axisMoveStunLockSeconds`；
+ * 与轴栈 `StackActionCost#stunLockSeconds` **同源同值**（编排层派发同一模块钩子）。
+ */
+export type PerActionStunLockSeconds = Record<string, number>
+
 export interface CalcStunAxisInput {
   axes: StunAxis[]
   globalPool: GlobalActionPool
@@ -59,6 +68,8 @@ export interface CalcStunAxisInput {
   perActionDuration: PerActionDuration
   /** 每动作**伤害段**时长（可选；缺键 = 未声明）。只改易伤折算比例，不改时间账 */
   perActionDamageSeconds?: PerActionDamageSeconds
+  /** 每动作**锁失衡秒数**（可选；缺键 = 未声明）。只放宽本块的判定窗口 */
+  perActionStunLockSeconds?: PerActionStunLockSeconds
   /** 失衡次数（固定，来自失衡池收敛结果；捏轴不改变它） */
   stunCount: number
   /** 单次失衡窗口时长（秒）= stunTime + 连携窗口(4) + 队伍失衡持续时间延长 */
@@ -79,7 +90,7 @@ export function computeInAxisRatio(startTime: number, duration: number, windowDu
 }
 
 export function calcStunAxis(input: CalcStunAxisInput): StunAxisResult {
-  const { axes, globalPool, perActionStun, perActionDuration, perActionDamageSeconds, stunCount, windowDuration } = input
+  const { axes, globalPool, perActionStun, perActionDuration, perActionDamageSeconds, perActionStunLockSeconds, stunCount, windowDuration } = input
 
   const axisDetails: StunAxisResult['axisDetails'] = []
   const globalWarnings: string[] = []
@@ -118,9 +129,20 @@ export function calcStunAxis(input: CalcStunAxisInput): StunAxisResult {
           ? `${action.slot}:norma-hat-chain`
           : `${action.slot}:${action.moveId}`
       const perStun = isGiftBlock || isHatMarker ? 0 : (perActionStun[key] ?? 0)
-      const perDur = isGiftBlock
-        ? (perActionDuration[`${action.slot}:${action.moveId}`] ?? 0)
-        : isHatMarker ? 0 : (perActionDuration[key] ?? 0)
+      /**
+       * **逐块时长优先**（2026-11-18）：轴动作自带 `duration` 时用它，否则回落 `perActionDuration`。
+       *
+       * 为什么必须在**这里**读、而不是往 `perActionDuration` 里塞：那个表按 `slot:moveId` 键控，
+       * 同一招式在一条轴里出现两次（挽昼双投轴的 长暗终焉 / 连携）就会互相覆盖，
+       * 而 `action.duration` 是**逐块**的。与轴栈 `buildStackAxes`（`act.duration ?? actionTime`）
+       * 同源同值 —— 两处各算一份正是「同一物理量两把尺」。
+       */
+      const durOverride = typeof action.duration === 'number' && action.duration > 0 ? action.duration : undefined
+      const perDur = durOverride !== undefined
+        ? durOverride
+        : isGiftBlock
+          ? (perActionDuration[`${action.slot}:${action.moveId}`] ?? 0)
+          : isHatMarker ? 0 : (perActionDuration[key] ?? 0)
       const available = globalPool[key] ?? 0
       const alreadyConsumed = consumed[key] ?? 0
       // 轴专属块（combo/触手/诺姆转连携等不在全局执行计划池的动作，如 yidhari-heavy-*/1051024）：
@@ -150,7 +172,9 @@ export function calcStunAxis(input: CalcStunAxisInput): StunAxisResult {
       const damageDur = damagePerUnit !== undefined && damagePerUnit > 0 && damagePerUnit < perDur
         ? perRoundCount * damagePerUnit
         : blockDuration
-      const ratio = computeInAxisRatio(action.startTime ?? 0, damageDur, windowDuration)
+      // 锁失衡（2026-11-18）：本块判定窗口放宽 N 秒，与轴栈 `StackActionCost#stunLockSeconds` 同源
+      const lockSeconds = Math.max(0, perActionStunLockSeconds?.[key] ?? 0)
+      const ratio = computeInAxisRatio(action.startTime ?? 0, damageDur, windowDuration + lockSeconds)
       const inAxisUnits = effective * ratio
       const outAxisUnits = effective * (1 - ratio)
 

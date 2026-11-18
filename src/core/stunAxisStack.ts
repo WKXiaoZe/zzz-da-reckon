@@ -85,6 +85,18 @@ export interface StackActionCost {
    */
   damageSeconds?: number
   /**
+   * **本招「释放后锁定失衡轴 N 秒」**（2026-11-18，挽昼二段终结技 1601011）。
+   *
+   * @fact engine:失衡轴/锁失衡 口径: `stunLockSeconds` = 逐块放宽本招的 `fits` 判定窗（伤害段落窗），不截断窗口、不改 `effectiveWindowDuration`（不喂窗尾平A填充、不动其它块）；与 `stunWindowExtendOnEnd`（同时截断）和 `damageSeconds`（只改分母）互斥；现唯一声明 = 挽昼 1601011 锁 1s ⇒ 18s 轴 17.9s 起手 inAxisCount 0.1→1 | 据 用户@2026-11-18「释放后锁定失衡轴一秒，并且他的伤害也在1秒内打完」 | 验 src/mechanics/__tests__/sunbringerAxisWindow.test.ts | 锚 src/core/stunAxisStack.ts#stunLockSeconds | 信 确认
+   * ⟳复核: 若官方改动「释放后锁定失衡」秒数或出现第二个此类招式，重核本字段与模块声明 | 到期 2027-03-31
+   *
+   * 语义 = 本窗的**有效时长**在计算 `fits` 时放宽 N 秒，让窗尾起手的这一招的伤害段落进窗内；
+   * **不截断窗口**（对比 `endsStunWindow` + `stunWindowExtendOnEnd`：那条同时截断并清空剩余时间）。
+   * 值由角色模块 `axisMoveStunLockSeconds` 声明、编排层 `axisMoveStunLockOf` 派发 ⇒ 引擎不认 id。
+   * 缺省 0 ⇒ 逐位不变。用户口径见 `mechanics/types.ts#axisMoveStunLockSeconds`。
+   */
+  stunLockSeconds?: number
+  /**
    * **同族每窗上限**（2026-10-27 用户口径）：同一 `fillFamily` 的动作**每窗**最多执行
    * `maxPerWindow` 次，超出的**整条跳过**（不占时间、不扣资源）。
    *
@@ -692,6 +704,11 @@ export function calcStunAxisStack(input: StackTraversalInput): StackTraversalRes
       const extend = Math.max(0, input.extendOnEndOf?.(act.slot, act.moveId) ?? 0)
       if (extend > 0) { effectiveWindowDuration = windowDuration + extend; break }
     }
+    /**
+     * ⚠ **锁失衡不走这里**（2026-11-18）：`stunLockSeconds` 是**逐块**放宽——它只让声明它的那一招的
+     * 伤害段落进窗，不改窗口本身（不改其它块的 fits、不喂窗尾平A填充）。实现见下方 fits 计算处的
+     * `lockSeconds`。放在这里做整窗延长会让窗尾凭空多出 1s 平A，是错的。
+     */
     // A10：最后一窗被时钟截短（连续失衡）——溢出从**窗尾时间**里丢；窗内动作按缩短后的时长
     // 门控 ⇒ 超出部分自动落到轴外（吃 1.0 倍、并照常攒条）。缺省 0 ⇒ 逐位不变。
     if (windowNo === schedule.length) {
@@ -771,9 +788,19 @@ export function calcStunAxisStack(input: StackTraversalInput): StackTraversalRes
          * 缺省 `damageSeconds === actionTime` ⇒ 与旧口径**逐位相同**（未声明伤害段的角色零变化）。
          */
         const damageSeconds = act.damageSeconds && act.damageSeconds > 0 ? act.damageSeconds : act.actionTime
+        /**
+         * **锁失衡（2026-11-18，挽昼二段终结技 1601011）**：本招声明「释放后锁定失衡轴 N 秒」⇒
+         * 它自己的 `fits` 用**放宽 N 秒后**的窗长算，让伤害段落进窗内。
+         *
+         * ⚠ **只管本块**：不放宽 `effectiveWindowDuration` 本身——那是整窗延长，会让窗尾凭空多出
+         * N 秒平A填充（实测会把 21.3s 的轴填成 22.3s），也会改其它块的 fits。
+         * ⚠ 时间账仍按整段 `actionTime`（后摇照占前台），与 `damageSeconds` 同口径。
+         */
+        const lockSeconds = Math.max(0, act.stunLockSeconds ?? 0)
+        const fitsWindow = lockSeconds > 0 ? effectiveWindowDuration + lockSeconds : effectiveWindowDuration
         const fits = act.endsStunWindow || act.actionTime <= 0
           ? 1
-          : Math.max(0, Math.min(1, (effectiveWindowDuration - used) / damageSeconds))
+          : Math.max(0, Math.min(1, (fitsWindow - used) / damageSeconds))
         /**
          * ## A10 时钟截短的末窗：`fits = 0` 的动作**认领但不进窗**（2026-11-09）
          *

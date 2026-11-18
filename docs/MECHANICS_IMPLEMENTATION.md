@@ -987,6 +987,14 @@ elementResReduction= panelElementStat(source, 'enemyRes', element)  // 元素减
   · `sunbringer-norma-robin`（诺姆 +2s ⇒ **第二轮起**才命中 18s 分支）81.69M→**94.13M（+15.2%）**、失衡 3→4。
   时间账同批变化（槽0 chain +1 / 槽1 chain −3 等，见 golden diff），棘轮 slack 1 条（robin 0.8→0.1）。拆账：**只加轴**（钩子临时关）时两队分别是 +14.4% / +17.2%，余下 +1.3% / +2.6% 来自伤害段折算。判据 `sunbringerAxisWindow.test.ts` 8 例（含「按全长折算只剩 0.76/0.64」的反空洞臂与时间账不变臂）。
 
+**18s 双投专用轴 + 「释放后锁定失衡轴 1 秒」（2026-11-18 用户导出预设）**：
+- **预设** `stunAxisPresets/挽昼18s双投.json`（id `preset-1601-1621-1661`，team `["1601","1621","1661"]` 全指名）：
+  双投基础（2 连携，负担底）/ 单投基础（1 连携 + 2 发焚夜·曦生，`tail` 收尾）。
+- **动作块重叠 = 后摇被下一招吞掉**（用户逐字）：「双投的动作块稍微重叠了一些，**因为后摇可以吞**，这让 q2 极限在失衡内，配合他延时1秒可以打完伤害」⇒ 每块写 `action.duration`（= 相邻 `startTime` 差），否则引擎按倍率表全长排成 21.3s。⚠ `normalizeAxesForExport` 是白名单，`duration` 必须一起带走（同 `entryGash` 那类坑）。
+- **锁失衡 1 秒**（用户逐字）：「最后一个大招由于技能机制是**释放后锁定失衡轴一秒**，并且他的伤害也在 1 秒内打完，所以即便是 17.9 秒放的大招也能吃满伤害」⇒ 新模块钩子 `axisMoveStunLockSeconds`（唯一实现 1601011）+ 轴栈 `StackActionCost#stunLockSeconds`：**逐块**放宽本招的 `fits` 判定窗，不截断窗口、不改 `effectiveWindowDuration`（否则窗尾凭空多出 1s 平A）。与 `stunWindowExtendOnEnd`（佩洛伊斯决算，同时截断）、`axisMoveDamageSeconds`（只改分母）三者互斥。展示侧 `core/stunAxis#perActionStunLockSeconds` 同源（同一个模块钩子）。
+- **选择器口径**（2026-11-18）：`selectAutoStunAxisPreset` 在章/有琉之后加一档「**三槽全指名**的专用预设优先」。刻意取「全槽指名」而不是「通配位最少」——后者会改判 `banyue-norma-lucia`（实测 golden 6 条翻账）。
+- **实测**：挽昼+洛克茜+知更鸟 伤害 106.21M → **111.10M（+4.60%）**、失衡 4→3；锁失衡开关拆账 = **+6.74%**（单开锁失衡）。判据 `sunbringerAxisWindow.test.ts` T3b（模块声明 / 引擎原语 / 真管线 / 两把尺同源）+ `stunAxisPresets.test.ts`「normalizeAxesForExport 保留 duration」。
+
 **二段终结技不扣喧响（2026-10-31 用户报障，逐字）**：
 > 「挽昼失衡轴第二个大招消耗的资源不是喧响，但却说我喧响不够只打了一个。结果导致总量说2个，失衡轴显示1个。」
 - **根因**：两段终结技的英文名都带 `Ultimate:` ⇒ 轴栈按 `chainMoveKind === 'ultimate'` **各收 3000 喧响**；而原文本是「一段（此行，共赴前路）耗[旗令]→产 1 点[愿核]；二段（此愿，重塑万象）**耗[愿核]、不耗喧响**」。实测槽0 喧响 `decibelSource.total = 7577` ⇒ 只够 2 段中的 1 组：轴栈 executed 1/1，而资源页（总量口径 `floor(喧响/单价)`）两行各 2 发。

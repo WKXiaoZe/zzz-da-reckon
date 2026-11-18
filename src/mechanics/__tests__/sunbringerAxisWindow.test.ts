@@ -21,7 +21,7 @@ import { useResourceCalc } from '@/composables/useResourceCalc'
 import { stunAxisPresets, resolveStunAxisPlan } from '@/data/stunAxisPresets'
 import { calcStunAxis, computeInAxisRatio } from '@/core/stunAxis'
 import { calcStunAxisStack } from '@/core/stunAxisStack'
-import { SUNBRINGER_ULT_B_DAMAGE_SECONDS, SUNBRINGER_ULT_B_MOVE_ID, sunbringerMechanic } from '@/mechanics/agents/sunbringer'
+import { SUNBRINGER_ULT_B_DAMAGE_SECONDS, SUNBRINGER_ULT_B_MOVE_ID, SUNBRINGER_ULT_B_STUN_LOCK_SECONDS, sunbringerMechanic } from '@/mechanics/agents/sunbringer'
 import { axisMoveDamageSecondsOf } from '@/composables/resourceCalc/helpers'
 
 const ULT_ACTION_TIME = 4.083
@@ -59,9 +59,13 @@ describe('T1 不锁队伍：挽昼在槽0 + 任意两个队友都命中同一条
     const p = stunAxisPresets.find(x => x.id === PRESET_ID)
     expect(p, '缺挽昼通用轴预设').toBeDefined()
     expect(p!.team).toEqual(['1601', '*', '*'])
-    // 旧的两条「按队伍锁死」预设必须已删除（否则同队会命中多条、选中谁取决于文件名序）
+    // 16s 锁队预设仍应已删除（16s 窗只有通用轴一条，按窗长分支即可）
     expect(stunAxisPresets.some(x => x.id === 'preset-1601-1101-1661'), '16s 锁队预设应已删除').toBe(false)
-    expect(stunAxisPresets.some(x => x.id === 'preset-1601-1621-1661'), '18s 锁队预设应已删除').toBe(false)
+    // 18s 专用轴（用户 2026-11-18 重新指定）：**允许**与通用轴同队命中——
+    // 选择器已按「通配位越少越优先」消歧（selectAutoStunAxisPreset），不再取决于文件名序。
+    const dedicated = stunAxisPresets.find(x => x.id === 'preset-1601-1621-1661')
+    expect(dedicated, '18s 专用轴应已录入').toBeDefined()
+    expect(dedicated!.team, '专用轴只服务这一支队').toEqual(['1601', '1621', '1661'])
   })
 
   it('★ 真管线：四种辅助组合都命中同一预设（含完全不带延长的组合）', async () => {
@@ -73,7 +77,10 @@ describe('T1 不锁队伍：挽昼在槽0 + 任意两个队友都命中同一条
     ]
     for (const team of combos) {
       const r = await runTeam(team)
-      expect(r.autoPreset?.id, `${team.join('-')} 应命中挽昼通用轴`).toBe(PRESET_ID)
+      // 洛克茜+知更鸟有专属 18s 轴（2026-11-18 用户指定）⇒ 命中专用预设；
+      // 其余三组没有专用轴 ⇒ 仍命中通用轴（本命名的判据仍然成立）
+      const expected = team[1] === '1621' ? 'preset-1601-1621-1661' : PRESET_ID
+      expect(r.autoPreset?.id, `${team.join('-')} 应命中 ${expected}`).toBe(expected)
       expect(r.planName, `${team.join('-')} 应有命中方案名`).toBeTruthy()
       expect(r.ultEntry, `${team.join('-')} 末位大招应被执行`).toBeDefined()
     }
@@ -87,9 +94,9 @@ describe('T2 按「失衡窗口长度」分支（不是按队友）', () => {
     expect(r16.planName).toContain('16s窗')
     expect(r16.exCount, '16s 窗装不下多发强特 ⇒ 轴里不放 1601106').toBe(0)
 
-    // 洛克茜额外能力「辉金心脏」失衡持续时间 +2 ⇒ 18s
-    const r18 = await runTeam(['1601', '1621', '1661'])
-    expect(r18.window, '洛克茜 +2s ⇒ 18s').toBeCloseTo(18, 6)
+    // 诺姆 +2s ⇒ 18s（用诺姆而非洛克茜：洛克茜队已有 18s 专用轴，见 T1）
+    const r18 = await runTeam(['1601', '1571', '1661'])
+    expect(r18.window, '诺姆 +2s ⇒ 18s').toBeCloseTo(18, 6)
     expect(r18.planName).toContain('18s窗')
     expect(r18.exCount, '18s 轴多一个强特（用户口径逐字）').toBeGreaterThan(0)
   }, 180_000)
@@ -154,6 +161,67 @@ describe('T3 末位大招：伤害整段吃满失衡易伤', () => {
     expect(hook(SUNBRINGER_ULT_B_MOVE_ID, ULT_ACTION_TIME)).toBe(SUNBRINGER_ULT_B_DAMAGE_SECONDS)
     expect(hook('1601111', 2.883), '第一段大招没有「伤害前置」的原文').toBeUndefined()
     expect(hook('1601006', 2.433)).toBeUndefined()
+  })
+})
+
+describe('T3b 锁失衡 1 秒：17.9s 起手的二段大招整发吃满（用户口径 2026-11-18）', () => {
+  /**
+   * 用户原话（逐字）：
+   * 「最后一个大招由于技能机制是**释放后锁定失衡轴一秒**，并且他的伤害也在 1 秒内打完，
+   *  所以即便是 17.9 秒放的大招也能吃满伤害」；
+   * 「q2 极限在失衡内，**配合他延时 1 秒可以打完伤害**」。
+   *
+   * 判据 = 与「只声明伤害段」互斥的反空洞臂：18s 窗里 17.9s 起手的 1s 伤害段必然跨界
+   * （18 − 17.9 = 0.1s ⇒ 只剩 10%），只有锁失衡能把它抬到 1。
+   */
+  it('★ 模块声明：只对 1601011 返回 1s，其余招式 0', () => {
+    const hook = sunbringerMechanic.axisMoveStunLockSeconds!
+    expect(hook('1601011', 4.083)).toBe(SUNBRINGER_ULT_B_STUN_LOCK_SECONDS)
+    expect(hook('1601111', 2.883), '第一段大招没有「锁失衡」原文').toBe(0)
+    expect(hook('1601007', 3.667)).toBe(0)
+    expect(SUNBRINGER_ULT_B_STUN_LOCK_SECONDS, '锁 1 秒').toBe(1)
+  })
+
+  it('★ 引擎原语：只放宽本块的判定窗口，不改轴时长、不改其它块', () => {
+    const base = {
+      axes: [{
+        name: 't', count: 1,
+        actions: [
+          // fits 门按 Σ 动作时长累计（不是 startTime）⇒ 前置块必须占满 17.9s
+          { slot: 0, moveId: 'A', count: 1, actionTime: 17.9, energyCost: 0, decibelCost: 0, startTime: 0 },
+          { slot: 0, moveId: 'U', count: 1, actionTime: 4.083, energyCost: 0, decibelCost: 0, startTime: 17.9, damageSeconds: 1 },
+        ],
+        basicFillerSlot: 0,
+      }],
+      stunCount: 1,
+      windowDuration: 18,
+    }
+    const noLock = calcStunAxisStack(base)
+    expect(noLock.executed['0:U']!.inAxisCount, '只声明伤害段 ⇒ 只剩 0.1s 落窗').toBeCloseTo(0.1, 6)
+    const locked = calcStunAxisStack({
+      ...base,
+      axes: [{ ...base.axes[0], actions: base.axes[0].actions.map(a => a.moveId === 'U' ? { ...a, stunLockSeconds: 1 } : a) }],
+    })
+    expect(locked.executed['0:U']!.inAxisCount, '锁 1 秒 ⇒ 整发落窗').toBeCloseTo(1, 6)
+    expect(locked.executed['0:U']!.count, '施放次数不变').toBe(1)
+    // 不截断窗口：窗尾平A填充量不变（锁失衡只影响本块）
+    expect(locked.basicFillBySlot[0] ?? 0, '锁失衡不得让窗尾凭空多出平填').toBeCloseTo(noLock.basicFillBySlot[0] ?? 0, 6)
+  })
+
+  it('★ 真管线：18s 专用轴的二段大招整发吃满，且资源页与轴一致', async () => {
+    const r = await runTeam(['1601', '1621', '1661'])
+    const ult = r.ultEntry!
+    expect(ult).toBeDefined()
+    expect(ult.inAxisCount, '锁失衡后整发落窗').toBeCloseTo(ult.count, 9)
+    const inSum = r.ultRows.filter(row => (row.stunCoverage ?? 0) > 0).reduce((a, row) => a + row.count, 0)
+    expect(inSum).toBeCloseTo(ult.count, 6)
+  }, 180_000)
+
+  it('反空洞：展示侧与轴栈同源（两条尺都抬到 1）', () => {
+    // 展示侧 perActionStunLockSeconds 与轴栈 stunLockSeconds 走同一个模块钩子：
+    // 17.9 + 1(伤害段) = 18.9 > 18 ⇒ 未声明锁失衡时 ratio = 0.1；声明后 = 1
+    expect(computeInAxisRatio(17.9, 1, 18)).toBeCloseTo(0.1, 6)
+    expect(computeInAxisRatio(17.9, 1, 18 + 1), '锁 1 秒后整段落窗').toBeCloseTo(1, 6)
   })
 })
 

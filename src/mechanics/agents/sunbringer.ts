@@ -1097,6 +1097,21 @@ export function expandSunbringerBasicFill(input: {
  * ⚠ 不声明成「窗口延长」：窗口一秒都不变长（那是佩洛伊斯决算 1551016 的口径，见 `stunWindowExtendOnEnd`）。
  */
 export const SUNBRINGER_ULT_B_DAMAGE_SECONDS = 1
+/**
+ * **第二段大招「释放后锁定失衡轴 1 秒」**（用户口径 2026-11-18，逐字）：
+ * > 「最后一个大招由于技能机制是**释放后锁定失衡轴一秒**，并且他的伤害也在 1 秒内打完，
+ * >  所以即便是 17.9 秒放的大招也能吃满伤害」；
+ * > 「q2 极限在失衡内，**配合他延时 1 秒可以打完伤害**」
+ *
+ * 落地 = 模块钩子 `axisMoveStunLockSeconds`（引擎不认角色 id，判据 26）：轴栈把**这一块**的
+ * `fits` 分母窗口放宽 1s ⇒ 窗尾 17.9s 起手的这一发整段算在窗内。
+ *
+ * ⚠ **不是** `stunWindowExtendOnEnd`（佩洛伊斯决算）：那条会连带 `endsStunWindow` 截断窗口；
+ * 这里窗口一秒都不提前结束，只给这一块放宽判定。也**不是**单纯的 `damageSeconds`：那条只改分母、
+ * 不放宽窗长（17.9+1=18.9 > 18 仍会只剩 10%）。
+ * ⚠ 时间账仍按整段 4.083s（后摇照占前台），与 `SUNBRINGER_ULT_B_DAMAGE_SECONDS` 同口径。
+ */
+export const SUNBRINGER_ULT_B_STUN_LOCK_SECONDS = 1
 /** 第二段终结技·此愿，重塑万象（`meta.ultB` 的 moveId；轴内伤害段声明的键） */
 export const SUNBRINGER_ULT_B_MOVE_ID = '1601011'
 /**
@@ -1142,6 +1157,9 @@ export const sunbringerMechanic: AgentMechanicModule = {
   // 轴内易伤折算：第二段大招伤害前置 1s、其余为后摇（用户口径 2026-10-30）
   axisMoveDamageSeconds: (moveId: string) =>
     (moveId === SUNBRINGER_ULT_B_MOVE_ID ? SUNBRINGER_ULT_B_DAMAGE_SECONDS : undefined),
+  // 锁失衡 1 秒（用户口径 2026-11-18）：只让这一声的伤害段落进窗，不截断窗口
+  axisMoveStunLockSeconds: (moveId: string) =>
+    (moveId === SUNBRINGER_ULT_B_MOVE_ID ? SUNBRINGER_ULT_B_STUN_LOCK_SECONDS : 0),
   /**
    * ## 二段终结技**不是喧响大**（用户口径 2026-10-31，逐字）
    * > 「挽昼失衡轴第二个大招消耗的资源不是喧响，但却说我喧响不够只打了一个。」

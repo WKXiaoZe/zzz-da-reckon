@@ -869,6 +869,20 @@ export function axisMoveExtendOnEndOf(agentId: string | undefined, moveId: strin
   return Number.isFinite(v) && v > 0 ? v : 0
 }
 
+/**
+ * **本招「释放后锁定失衡轴 N 秒」**：按本槽角色派发模块能力 `axisMoveStunLockSeconds`。
+ * 无该能力 / 返回 ≤ 0 ⇒ 0（不延长，其余角色逐位不变）。
+ *
+ * 与 `axisMoveExtendOnEndOf` 的分工：那个是「本招结束时把窗口放宽」且**同时截断窗口**
+ * （佩洛伊斯决算）；本函数**只放宽窗口**、不截断、不清空剩余失衡时间。
+ * 口径与用户原文见 `mechanics/types.ts#axisMoveStunLockSeconds`。
+ */
+export function axisMoveStunLockOf(agentId: string | undefined, moveId: string, actionTime: number): number {
+  const fn = agentId ? getAgentMechanic(agentId)?.axisMoveStunLockSeconds : undefined
+  const v = fn ? fn(moveId, actionTime) : 0
+  return Number.isFinite(v) && v > 0 ? v : 0
+}
+
 /** CC-39b：轴块动作时长兜底，按本槽角色派发模块能力 `axisMoveActionTime`；无此能力 ⇒ 原值。 */
 export function axisMoveActionTimeOf(agentId: string | undefined, moveId: string, actionTime: number): number {
   const fn = agentId ? getAgentMechanic(agentId)?.axisMoveActionTime : undefined

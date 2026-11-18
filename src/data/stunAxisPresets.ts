@@ -272,6 +272,16 @@ export function selectAutoStunAxisPreset(
   // 有琉优先：同队多预设时含琉音的预设优先（如 0章-琉 vs 0章其他）
   const lukys = candidates.filter(p => p.team.some(pid => pid !== '*' && hints.isPreferred(pid)))
   if (lukys.length > 0) candidates = lukys
+  // **三槽全指名的专用预设优先**（2026-11-18）：`team` 三项都不是通配 = 这条轴**专为这一支队**
+  // 写的，应当压过同队命中的通配预设（如 `["1601","*","*"]` 的通用轴），否则同队命中多条时
+  // 谁被选中取决于文件名序（用户 2026-11-18 重新指定了 1601+1621+1661 的 18s 专用轴）。
+  //
+  // ⚠ **判据刻意取「全槽指名」而不是「通配位最少」**：后者的影响面是全局的——实测会把
+  // `banyue-norma-lucia`（1471+1571+*）从通配轴改判到专用轴，连带 timeGolden 6 条翻账。
+  // 全槽指名（spec === 3）当前只有本预设与席德系两条（后者本来就独占），改动面 = 0。
+  const isFullTeamPinned = (p: StunAxisPreset) => p.team.every(t => t !== '*')
+  const fullPinned = candidates.filter(isFullTeamPinned)
+  if (fullPinned.length > 0 && fullPinned.length < candidates.length) candidates = fullPinned
   // 条件轴优先：同队多预设时选带 plans 的条件轴（一般用途轴）而非固定轴（如般琉通用 vs 5火10大）
   const plans = candidates.filter(p => p.plans && p.plans.length > 0)
   if (plans.length > 0) candidates = plans
@@ -340,6 +350,10 @@ export function normalizeAxesForExport(axes: StunAxis[]): StunAxis[] {
       const ca: StunAxis['actions'][number] = { slot: a.slot, moveId: a.moveId, count: a.count }
       if (a.startTime && a.startTime !== 0) ca.startTime = a.startTime
       if (a.promoteVariant) ca.promoteVariant = a.promoteVariant
+      // **块时长覆盖必须一起带走**（2026-11-18，同 entryGash 那类白名单漏字段坑）：
+      // 挽昼 18s 双投轴的「后摇被下一招吞掉」就是靠它表达的，丢了就退回倍率表全长、
+      // 轴撑成 21.3s ⇒ 导出再导入的预设与实际计算不是同一条轴。
+      if (a.duration !== undefined && a.duration > 0) ca.duration = a.duration
       return ca
     }) }
     if (axis.count !== undefined) clean.count = axis.count

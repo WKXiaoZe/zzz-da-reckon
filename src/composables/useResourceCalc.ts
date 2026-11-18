@@ -25,7 +25,7 @@ import { createRunCalcRound, setPendingFillSeed } from './resourceCalc/convergen
 import { fillCacheEnabled, fillCacheKey, fillCacheLookup, fillCacheStats, fillCacheStore, resetFillCache, setFillCacheEnabled } from './resourceCalc/fillCache'
 import { netFrontlineOccupation } from '@/core/resource/timeOccupation'
 import { createConvergenceRoundInputs, type FillResourceBudget } from './resourceCalc/roundInputs'
-import { axisMoveDamageSecondsOf } from './resourceCalc/helpers'
+import { axisMoveDamageSecondsOf, axisMoveStunLockOf } from './resourceCalc/helpers'
 // CC-10（2026-09-25）：外层不动点 + S3 可行化决策已原样外提 `./resourceCalc/solveTeam`，
 // 本文件不再 import `roundThreads` / `outerCycle` / `feasibilitySearch` / `netFrontlineOccupation`
 // （全部随搬移成为新文件的依赖）。
@@ -732,6 +732,11 @@ export function createResourceCalc(
      * ——两处各算一份就是「页面写 A、实际按 B」的静默漂移。缺键 = 未声明（回落动作全长）。
      */
     const perActionDamageSeconds: Record<string, number> = {}
+    /**
+     * 每动作**锁失衡秒数**（2026-11-18）：与轴栈 `StackActionCost#stunLockSeconds` 同源
+     * （同一个模块钩子 `axisMoveStunLockSeconds`，经 `axisMoveStunLockOf` 派发）。
+     */
+    const perActionStunLockSeconds: Record<string, number> = {}
     configStore.team.forEach((tc, slot) => {
       // ⚠ 按身份查（`resRes.characters` 按位置压缩，槽位号 ≠ 下标）
       const char = resRes.characters.find(ch => ch.slot === slot)
@@ -740,6 +745,10 @@ export function createResourceCalc(
         const mid = exec.moveId === 'basic_attack' ? 'basic' : exec.moveId
         if (!mid || exec.count <= 0) continue
         const key = `${slot}:${mid}`
+        if (!(key in perActionStunLockSeconds)) {
+          const lockSec = axisMoveStunLockOf(tc.agentId, mid, exec.actionTime || 0)
+          if (lockSec > 0) perActionStunLockSeconds[key] = lockSec
+        }
         if (key in perActionDamageSeconds) continue
         const dmgSec = axisMoveDamageSecondsOf(tc.agentId, mid, exec.actionTime || 0)
         if (dmgSec !== undefined) perActionDamageSeconds[key] = dmgSec
@@ -768,6 +777,7 @@ export function createResourceCalc(
       perActionStun,
       perActionDuration,
       perActionDamageSeconds,
+      perActionStunLockSeconds,
       stunCount: stunRes.stunCount,
       windowDuration: computeWindowDuration(),
     })

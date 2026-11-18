@@ -1,0 +1,133 @@
+{
+  "id": "preset-1601-1621-1661",
+  "name": "挽昼18s双投（18s 窗·双投/单投）",
+  "team": [
+    "1601",
+    "1621",
+    "1661"
+  ],
+  "note": "挽昼（1601）·**18s 失衡窗**双投轴（用户 2026-11-18 导出并录入）。\n\n## 两条轴\n- **双投基础**（兜底，吃剩余窗）：聚锋→长暗终焉→此行共赴前路→连携→聚锋→长暗终焉→连携→此愿，重塑万象（**2 次连携**）。\n- **单投基础**（收尾轴 `tail`，预留最后 1 窗）：聚锋→长暗终焉→此行共赴前路→连携→焚夜·曦生→连携→焚夜·曦生→此愿，重塑万象\n  （**1 次连携 + 2 发强特**）。\n\n## 动作块为什么「稍微重叠」（用户原话 2026-11-18）\n> 「双投的动作块稍微重叠了一些，**因为后摇可以吞**，这让 q2 极限在失衡内，\n>  配合他延时1秒可以打完伤害。」\n\n⇒ 每块写了 `duration` = 到下一块起手的间隔（= **后摇被下一招吞掉后的真实占用**）：\n  聚锋 1.4s / 长暗终焉 3.6–3.7s / 此行共赴前路 2.8–2.9s / 连携 2.5s / 强特 2.3s。\n  ⚠ 不写 `duration` 引擎会按倍率表 `actionTime`（含完整后摇）排 ⇒ 轴撑成 21.3s、Q2 掉出窗口。\n\n## 末位大招：伤害段 1s + 释放后锁定失衡 1s\n二段「此愿，重塑万象」17.9s 起手：伤害只在前 1s（模块 `axisMoveDamageSeconds`），\n伤害段落在 17.9–18.9s，比 18s 窗多 0.9s；技能机制「释放后锁定失衡轴 1 秒」\n（模块 `axisMoveStunLockSeconds`）补上这 0.9s ⇒ 整发吃满易伤，后摇照占 4.083s 前台。",
+  "axes": [
+    {
+      "name": "双投基础",
+      "actions": [
+        {
+          "slot": 0,
+          "moveId": "1601015",
+          "count": 1,
+          "duration": 1.4
+        },
+        {
+          "slot": 0,
+          "moveId": "1601107",
+          "count": 1,
+          "startTime": 1.4,
+          "duration": 3.6
+        },
+        {
+          "slot": 0,
+          "moveId": "1601111",
+          "count": 1,
+          "startTime": 5,
+          "duration": 2.8
+        },
+        {
+          "slot": 0,
+          "moveId": "1601010",
+          "count": 1,
+          "startTime": 7.8,
+          "duration": 2.5
+        },
+        {
+          "slot": 0,
+          "moveId": "1601015",
+          "count": 1,
+          "startTime": 10.3,
+          "duration": 1.4
+        },
+        {
+          "slot": 0,
+          "moveId": "1601107",
+          "count": 1,
+          "startTime": 11.7,
+          "duration": 3.7
+        },
+        {
+          "slot": 0,
+          "moveId": "1601010",
+          "count": 1,
+          "startTime": 15.4,
+          "duration": 2.5
+        },
+        {
+          "slot": 0,
+          "moveId": "1601011",
+          "count": 1,
+          "startTime": 17.9,
+          "duration": 4.083
+        }
+      ]
+    },
+    {
+      "name": "单投基础",
+      "actions": [
+        {
+          "slot": 0,
+          "moveId": "1601015",
+          "count": 1,
+          "duration": 1.4
+        },
+        {
+          "slot": 0,
+          "moveId": "1601107",
+          "count": 1,
+          "startTime": 1.4,
+          "duration": 3.7
+        },
+        {
+          "slot": 0,
+          "moveId": "1601111",
+          "count": 1,
+          "startTime": 5.1,
+          "duration": 2.9
+        },
+        {
+          "slot": 0,
+          "moveId": "1601010",
+          "count": 1,
+          "startTime": 8,
+          "duration": 2.5
+        },
+        {
+          "slot": 0,
+          "moveId": "1601106",
+          "count": 1,
+          "startTime": 10.5,
+          "duration": 2.3
+        },
+        {
+          "slot": 0,
+          "moveId": "1601010",
+          "count": 1,
+          "startTime": 12.8,
+          "duration": 2.5
+        },
+        {
+          "slot": 0,
+          "moveId": "1601106",
+          "count": 1,
+          "startTime": 15.3,
+          "duration": 2.3
+        },
+        {
+          "slot": 0,
+          "moveId": "1601011",
+          "count": 1,
+          "startTime": 17.6,
+          "duration": 4.083
+        }
+      ],
+      "kind": "tail"
+    }
+  ]
+}
