@@ -25,9 +25,9 @@
           <n-input-number
             :value="settingDisplayValue(setting)"
             size="small"
-            :min="settingMin(setting)"
-            :max="settingMax(setting)"
-            :step="settingStep(setting)"
+            :min="mechanicSettingDisplayMin(setting)"
+            :max="mechanicSettingDisplayMax(setting)"
+            :step="mechanicSettingDisplayStep(setting)"
             :suffix="setting.suffix"
             @update:value="v => updateMechanicSetting(setting, v)"
           />
@@ -228,6 +228,13 @@ import { teamMechanicSettings, teamReleaseShares, teamTeammateDrop } from '@/com
 import { resolveWindInfectionPick, getWindInfectionCoverage, buildAnomalySettlementEntries } from '@/composables/resourceCalc/anomalyPanels'
 import type { TeammateDropDecl } from '@/composables/agentMechanicView'
 import type { MechanicSetting } from '@/types/resource'
+import {
+  mechanicSettingDisplayMax,
+  mechanicSettingDisplayMin,
+  mechanicSettingDisplayStep,
+  mechanicSettingDisplayValue,
+  mechanicSettingRawValue,
+} from '@/composables/mechanicSettingDisplay'
 
 const configStore = useConfigStore()
 const catalogStore = useCatalogStore()
@@ -358,26 +365,16 @@ function vpTotalTriggers(vp: AnomalyVirtualPanelBuild): number {
 }
 
 
+/**
+ * 换算走 mechanicSettingDisplay 单一事实源（2026-11-18：对比页「局内滑块」也要这套换算，
+ * 三份各写一次正是「改了上限另一个页面不跟」的来源）。本页只保留「读当前 store 值」这一步。
+ */
 function settingDisplayValue(setting: MechanicSetting): number {
-  const raw = configStore.getMechanicSetting(setting.id, setting.default)
-  return setting.suffix === '%' ? raw * 100 : raw
+  return mechanicSettingDisplayValue(setting, configStore.getMechanicSetting(setting.id, setting.default))
 }
 
 function updateMechanicSetting(setting: MechanicSetting, value: number | null): void {
-  const next = value ?? setting.default
-  configStore.setMechanicSetting(setting.id, setting.suffix === '%' ? next / 100 : next)
-}
-
-function settingMin(setting: MechanicSetting): number {
-  return setting.suffix === '%' ? (setting.min ?? 0) * 100 : (setting.min ?? 0)
-}
-
-function settingMax(setting: MechanicSetting): number {
-  return setting.suffix === '%' ? (setting.max ?? 100) * 100 : (setting.max ?? 100)
-}
-
-function settingStep(setting: MechanicSetting): number {
-  return setting.suffix === '%' ? (setting.step ?? 1) * 100 : (setting.step ?? 1)
+  configStore.setMechanicSetting(setting.id, mechanicSettingRawValue(setting, value))
 }
 
 const rowGroups = computed(() => {

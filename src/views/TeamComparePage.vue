@@ -143,6 +143,50 @@
             </div>
           </n-popover>
         </div>
+        <!--
+          局内滑块（用户 2026-11-18：「我修改一条难度曲线他的所有内置局内滑块」）：
+          对比页此前没有任何机制滑块入口 —— 要改合轴吸收率/角色覆盖率滑块，得切到
+          「资源利用率」页逐个改再切回来重算，而散点/曲线/第三人/提升率四张图共用同一份
+          config 现场（曲线 worker 也走 configState）⇒ 在这里改一次，四张图都吃。
+        -->
+        <div class="ctl-field" title="本图型可能进场的角色声明过的**局内滑块**（合轴吸收率、各角色覆盖率/次数近似等）。改动直接写进当前配置 ⇒ 四张图共用同一份现场；标「已改」的行正在影响结果，「恢复默认」一键回到开发者声明值">
+          <n-popover trigger="click" placement="bottom-end" :style="{ width: '460px' }">
+            <template #trigger>
+              <n-button size="small" quaternary>
+                局内滑块（{{ compareSliderCustomizedCount }}/{{ compareSliderRowsAll.length }} 已改）
+              </n-button>
+            </template>
+            <div class="diff-weight-pop slider-pop">
+              <div class="diff-weight-tip">
+                清单 = 当前{{ chartMode === 'sweep' ? '固定队友 + 手选候选人' : '勾选队伍' }}里各角色<b>模块声明</b>的机制滑块。
+                改动<b>立刻写进当前配置</b>（四张图共用同一份现场），改完直接点计算。
+              </div>
+              <div v-if="compareSliderRowsAll.length === 0" class="diff-weight-tip">
+                当前没有可调的局内滑块：先勾选队伍{{ chartMode === 'sweep' ? ' / 选齐固定队友' : '' }}。
+              </div>
+              <div v-for="row in compareSliderRowsAll" :key="row.setting.id" class="diff-weight-row">
+                <span class="diff-weight-label" :title="row.setting.description">
+                  {{ row.setting.label }}
+                  <span v-if="isMechanicSettingCustomized(row.setting, configStore.mechanicSettings[row.setting.id])" class="slider-customized">已改</span>
+                </span>
+                <n-input-number
+                  :value="mechanicSettingDisplayValue(row.setting, configStore.getMechanicSetting(row.setting.id, row.setting.default))"
+                  size="tiny"
+                  :min="mechanicSettingDisplayMin(row.setting)"
+                  :max="mechanicSettingDisplayMax(row.setting)"
+                  :step="mechanicSettingDisplayStep(row.setting)"
+                  :suffix="row.setting.suffix"
+                  style="width: 108px"
+                  @update:value="v => setCompareSlider(row, v)"
+                />
+              </div>
+              <n-button v-if="compareSliderCustomizedCount > 0" size="tiny" style="margin-top: 6px" @click="resetCompareSliders">
+                恢复默认（{{ compareSliderCustomizedCount }} 项）
+              </n-button>
+            </div>
+          </n-popover>
+        </div>
+
         <!-- 以下旋钮只服务散点（曲线口径固定为「预设基础档 + 当前 Boss」，见 difficultyCurve.ts 文件头） -->
         <template v-if="chartMode === 'scatter'">
         <div class="ctl-field">
@@ -1218,6 +1262,15 @@ import { planCurveViewport, X_COMPRESS_DEFAULTS, type LaneXRange } from '@/compo
 import { cinemaCostOf, cinemaFilmCostOf, GOLD_PER_CINEMA_LEVEL } from '@/composables/cinemaUpliftCost'
 import type { CinemaUpliftEntry as CinemaUpliftEntryType } from '@/composables/cinemaUplift'
 import { DEFAULT_NO_AXIS_VULN_SHARE, NO_AXIS_VULN_SHARE_SETTING } from '@/composables/resourceCalc/noAxisVulnShare'
+import { compareSliderRows, type CompareSliderRow } from '@/composables/compareMechanicSliders'
+import {
+  isMechanicSettingCustomized,
+  mechanicSettingDisplayMax,
+  mechanicSettingDisplayMin,
+  mechanicSettingDisplayStep,
+  mechanicSettingDisplayValue,
+  mechanicSettingRawValue,
+} from '@/composables/mechanicSettingDisplay'
 import type { KnobPointName } from '@/composables/difficultyLadder'
 import { useSeriesFilter } from '@/composables/seriesFilter'
 import { teamPresets } from '@/data/teamPresets'
@@ -1263,6 +1316,36 @@ const configStore = useConfigStore()
 const noAxisVulnShare = computed(() =>
   configStore.getMechanicSetting(NO_AXIS_VULN_SHARE_SETTING, DEFAULT_NO_AXIS_VULN_SHARE))
 const catalogStore = useCatalogStore()
+
+// ========== 局内滑块（用户 2026-11-18：「我修改一条难度曲线他的所有内置局内滑块」）==========
+/**
+ * 清单 = 本图型**可能进场的角色**声明过的机制滑块并集（纯函数在 `compareMechanicSliders`，判据同名单测）。
+ *
+ * 口径：散点/曲线/提升率 = 勾选队伍的成员；选第三人 = 固定两槽 + 手选候选（候选池可能几十人，
+ * 全铺出来只会淹没真正要调的那几个 ⇒ 手选候选人后他们的滑块才出现）。
+ */
+const compareSliderRowsAll = computed<CompareSliderRow[]>(() => {
+  if (chartMode.value === 'sweep') {
+    const fixed = sweepFixedSlots.value.map(s => sweepFixedBySlot.value[s]).filter((v): v is string => !!v)
+    return compareSliderRows([[...fixed, ...sweepCandidateSel.value]])
+  }
+  return compareSliderRows(selectedPresets.value.map(p => p.team))
+})
+/** 已改条数（按钮上如实报，用户才知道自己动过什么） */
+const compareSliderCustomizedCount = computed(() =>
+  compareSliderRowsAll.value.filter(r => isMechanicSettingCustomized(r.setting, configStore.mechanicSettings[r.setting.id])).length)
+
+function setCompareSlider(row: CompareSliderRow, value: number | null): void {
+  configStore.setMechanicSetting(row.setting.id, mechanicSettingRawValue(row.setting, value))
+}
+
+/** 「恢复默认」= 逐条写回声明默认（写默认而不是删键：值确实回到声明值，且用户看得见） */
+function resetCompareSliders(): void {
+  for (const row of compareSliderRowsAll.value) {
+    if (!isMechanicSettingCustomized(row.setting, configStore.mechanicSettings[row.setting.id])) continue
+    configStore.setMechanicSetting(row.setting.id, row.setting.default)
+  }
+}
 
 
 // ========== Boss 预设 ==========

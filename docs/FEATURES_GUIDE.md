@@ -186,6 +186,36 @@ node scripts/import-nanoka-bosses.mjs           # 生成 public/static/boss-pres
 
 判据：`freeCompare/__tests__/freeCompareEngine.test.ts`「队友不再继承系列码」（含修前/修后对照断言）。
 
+### 3.1d 局内滑块操作区（2026-11-18）
+
+用户原话：「我修改一条难度曲线他的所有内置局内滑块」。
+
+**操作区在哪**：队伍对比页控制栏（「预设队伍」那一排）的 **「局内滑块（n/m 已改）」按钮** →
+点开弹层，逐行列出本图型**可能进场的角色**声明过的机制滑块（合轴吸收率之外的各角色覆盖率/次数近似，
+例如般岳「地动山摇连段数」、莱卡恩「长按强特占比」）。
+
+**为什么要有它**：这些滑块此前只有「资源利用率」页一个入口。可难度曲线 / 散点 / 选第三人 /
+命座提升率**四张图共用同一份 config 现场**（曲线 worker 走的也是 `configState` 快照），
+去别的页改完再回来重算，等于每次调参都要跨页往返。现在改一次，四张图都吃。
+
+**清单口径 = 模块声明，不是页面手抄名单**：内容 = 当前图型可能进场角色的
+`AgentMechanicModule.settings` 并集（id 去重、先出现者优先，与 `agentMechanicView#teamMechanicSettings` 同源）。
+- 散点 / 难度曲线 / 命座提升率：勾选队伍的全部成员；
+- 选第三人：固定两槽 + **手选候选人**（候选池可能几十人，全铺出来会淹没真正要调的那几个）。
+
+**三个如实性约定**：
+- 偏离声明默认的行标 **「已改」**，按钮上同时报「n/m 已改」——用户才知道自己动过什么；
+- **「恢复默认」** 逐条写回声明默认值（写默认而不是删键，值确实回来了且看得见）；
+- 百分比滑块的 0..1 ↔ 0..100 换算只有一处（`composables/compareMechanicSliders.ts`），
+  页面不各写一份（规则 11）。清空输入框回落**声明值域**的默认，不是 0（曾写成先乘后除，
+  清空一次会把 40% 变成 0.4%）。
+
+修改入口与判据：`composables/compareMechanicSliders.ts`（清单与换算纯函数）、
+`views/TeamComparePage.vue`（弹层）、`views/comparePage/team-compare-page.css`（`.slider-pop` / `.slider-customized`）。
+测试：`composables/__tests__/compareMechanicSliders.test.ts`（清单来源/去重/换算往返/「已改」判定）、
+`composables/__tests__/compareMechanicSlidersEffect.test.ts`（真管线生效 + 改动进 `configState` 快照）。
+
+
 ### 3.1c 每队配置码操作区 + 无专武时选下位（2026-10-26）
 
 用户原话：「难度曲线中，你给自定义队伍加了配置码。我想这里写成操作区，比如我从上面勾选的队伍也能写配置码。

@@ -683,3 +683,21 @@ svg .curve-hit {
   font-weight: 600;
 }
 
+
+/* 局内滑块弹层（2026-11-18）：滑块的说明长，弹层内滚动而不是撑满屏幕 */
+.slider-pop {
+  max-height: 56vh;
+  overflow: auto;
+  padding-right: 4px;
+}
+/* 「已改」标记：如实标出哪些滑块正在偏离开发者声明值（用户才知道自己动过什么） */
+.slider-customized {
+  margin-left: 6px;
+  font-size: 10px;
+  padding: 0 4px;
+  border-radius: 3px;
+  color: var(--app-accent-gold);
+  border: 1px solid var(--app-accent-gold);
+  opacity: 0.85;
+  white-space: nowrap;
+}

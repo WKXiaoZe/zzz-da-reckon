@@ -747,7 +747,7 @@ export const WA_REF_BASELINE = 372  /* ★ 2026-11-17 倍率系数页清理（�
    同轮 check-tokens 的扫描面扩到 src/styles/*.css——否则这次「搬家」会让四条棘轮一起失明。 */
 
 /** var() 引用总数基线（2026-08-31 实测 494→497→502；B4 语义色替换后 524；2026-09-03 实战对比 buff 快捷区 +1；2026-09-04 难度权重弹层 --fg-2 +1；2026-09-04 时间图表 Chart 7 同槽位对比 --c-info/--c-warning/--line-strong 等 +12；2026-09-10 失衡易伤可见化 结果页列/汇总行 + 部署页缺口折叠 = +10；2026-09-10 难度曲线「被挤掉」行 --c-danger +1（全部语义别名，同轮 hardcoded-color/tokens-defined 转绿）；2026-09-12 图表图例筛选交互（队伍对比/时间图表/血量膨胀三页图例可点 + 隐藏态 --fill-hover/--line-strong/--fg-3；血量膨胀页图例收敛到共享 seriesFilter 时把 --wa-750 换成 --fg-2）= +21；2026-09-13 Boss 卡控制技组编辑器（ca-label/ca-idx/ca-fold 全走 --fg-2/--fg-3 语义别名）= +3；2026-09-13 结果页失衡易伤逐人增幅行（--app-tablehead-bg/--app-accent-gold）= +2）。只增不减，防把变量改回字面量 */
-export const VAR_TOTAL_BASELINE = 1296  /* ★ 2026-11-18 六维页重做后新增 16 处语义令牌 var()，无字面色变化（1280→1296）。历史归因如下：
+export const VAR_TOTAL_BASELINE = 1298  /* ★ 2026-11-18 队伍对比页新增「局内滑块」弹层（用户口径「改一条难度曲线要能调它所有内置局内滑块」）：+2 处语义令牌 var()（`.slider-customized` 的 --app-accent-gold 两处：color 与 border-color），--wa-* 直引零变化（仍 372）⇒ 是进步不是回退，按棘轮纪律把基线同步到实测值 1298。历史归因如下：
    ★ 2026-11-16 六维图·价值轴口径修正：1283 → **1284**（+1，可归因）：
     维度注释行新增「覆盖 n/总数」读数（`.notes .cov` 的 `color: var(--fg-3)`），语义别名，非 --wa-* 直引；
     不是把变量改回字面量（hardcoded-color 合计仍 78）。
