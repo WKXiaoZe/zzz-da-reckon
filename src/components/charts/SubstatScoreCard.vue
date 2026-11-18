@@ -170,34 +170,32 @@
       </div>
       <div class="ssc-quick-foot">
         改动直接写进当前的 {{ selectedLabel }}（和队伍配置页是同一份数据，无需跳页）。
-      音擎 / 精炼也在这里改——A/B 快照记的是**整套配装**（盘子 + 音擎），所以能直接比「换武器」「换精炼」。
-        改完点上面的「重算」即可；「存 A / 存 B」记的就是此刻这套。
+      音擎 / 精炼也在这里改——「存当前」记的是**整个主体**（角色 + 影画 + 潜能 + 盘子 + 音擎），所以能直接比「换武器」「换精炼」「换影画」。
+        改完点上面的「重算」即可；下面「存当前」记的就是此刻的整个人（含影画 / 潜能 / 音擎 / 这套盘子）。
       </div>
     </div>
 
-    <!-- ===== 两套盘子 A/B 对比 ===== -->
+    <!-- ===== 对比两个主体（2026-11-18：A/B 不再只是「两套盘子」） ===== -->
     <n-divider style="margin: 12px 0" />
     <div class="ssc-subhead">
-      <span>两套盘子对比 · {{ selectedLabel }}</span>
+      <span>对比两个主体 · 槽{{ slot + 1 }}</span>
       <div class="ssc-controls">
-        <n-button size="tiny" secondary @click="snap('a')">存 A</n-button>
-        <n-button size="tiny" secondary @click="snap('b')">存 B</n-button>
-        <n-button size="tiny" secondary :disabled="!planA" @click="applyPlan('a')">用 A</n-button>
-        <n-button size="tiny" secondary :disabled="!planB" @click="applyPlan('b')">用 B</n-button>
-        <n-button size="tiny" type="primary" :loading="comparing" :disabled="!planA || !planB" @click="runCompare">
+        <n-button size="tiny" secondary :disabled="!subjectA" :title="'把 A 的角色 / 影画 / 潜能 / 整套配装写回这个槽位（会同步到队伍配置页）'" @click="applySubject('a')">用 A</n-button>
+        <n-button size="tiny" secondary :disabled="!subjectB" @click="applySubject('b')">用 B</n-button>
+        <n-button size="tiny" type="primary" :loading="comparing" :disabled="!subjectA || !subjectB" @click="runCompare">
           对比 A / B
         </n-button>
       </div>
     </div>
     <div class="ssc-caption">
-      A / B 各是一份**完整**驱动盘（4件套 + 2件套 + 4/5/6 主词条 + 副词条），分别装到
-      <b>{{ selectedLabel }}</b> 上求值，其它角色一字不动 ⇒ 差异只来自这一槽。
-      存 A = 记住此刻这套；改完再点「存 B」⇒「对比」。记录**按角色分别保存**，切页/刷新都不丢。
+      一个<b>主体</b> = 角色 + 影画 + 潜能 + 音擎（含精炼）+ 整套驱动盘（4件套 + 2件套 + 主词条 + 副词条）。
+      A / B 各自完整装到<b>同一个槽位</b>求值，其它两槽一字不动 ⇒ 差异只来自这两个主体。
+      所以既能比「两套盘子」，也能比「<b>11 丽娜 vs 65 丽娜</b>」、比同一角色换影画 / 换潜能 / 换武器。
+      <br>「存当前」= 记住此刻这个槽位的<b>整个人</b>；改完再存另一边 ⇒ 对比。记录<b>按槽位保存</b>（主体自带角色，换人不会串台），切页/刷新都不丢。
+      <br>⚠ 换角色 / 换影画会改<b>队友拐</b>（如丽娜影画一 = 核心被动 ×1.3、影画六 = 电伤 +15%）——对比时按各自主体的影画重新派生。
     </div>
-    <div class="ssc-snaps">
-      <span>A：{{ planA ? planSummary(planA) : '（未存）' }}</span>
-      <span>B：{{ planB ? planSummary(planB) : '（未存）' }}</span>
-    </div>
+    <CompareSubjectEditor v-model="subjectA" :slot="slot" side="a" title="主体 A" />
+    <CompareSubjectEditor v-model="subjectB" :slot="slot" side="b" title="主体 B" />
     <div v-if="compareResult && !compareResult.reason" class="ssc-compare">
       <div class="ssc-compare-row">
         <span class="ssc-compare-label">全队伤害</span>
@@ -214,11 +212,11 @@
         </span>
       </div>
       <div v-if="compareResult.stunCountDelta !== 0 || compareResult.freeformDeltaTeamPct !== compareResult.deltaTeamPct" class="ssc-caption">
-        口径：两套配装装在<b>同一失衡次数</b>上比（A 的收敛次数 {{ compareResult.stunLock }} 次）
+        口径：两个主体装在<b>同一失衡次数</b>上比（A 的收敛次数 {{ compareResult.stunLock }} 次）
         <template v-if="compareResult.stunCountDelta !== 0">
           ；B 自由收敛会多打 <b>{{ compareResult.stunCountDelta }}</b> 次失衡
           ⇒ 自由口径是 全队 {{ fmt(compareResult.freeformDeltaTeamPct, 2) }}% / 个人 {{ fmt(compareResult.freeformDeltaOwnPct, 2) }}%，
-          那部分差额是「多打一次失衡」的离散跳变，不属于这套配装本身
+          那部分差额是「多打一次失衡」的离散跳变，不属于主体本身
         </template>
       </div>
       <div class="ssc-compare-row">
@@ -226,7 +224,7 @@
         <span>{{ compareResult.stepsA }} → {{ compareResult.stepsB }}</span>
       </div>
 
-      <ChartTable :columns="diffColumns" align="left" dense max-height="240px" empty="两套配装完全一致">
+      <ChartTable :columns="diffColumns" align="left" dense max-height="240px" empty="两个主体完全一致">
         <tr v-for="d in compareResult.diff" :key="d.kind + d.label">
           <td>{{ d.kind }}</td>
           <td>{{ d.label }}</td>
@@ -238,7 +236,7 @@
       <!-- ===== 分数换算（用户 2026-10-27：A 打了 x 分，换成 B 的伤害会打多少） ===== -->
       <div class="ssc-conv">
         <div class="ssc-conv-title">
-          换成另一套配装会打多少分
+          换成另一个主体会打多少分
           <span class="ssc-conv-hint">同一场景、同一套操作 ⇒ 伤害/血量随伤害同比缩放</span>
         </div>
         <div class="ssc-conv-row">
@@ -336,9 +334,10 @@
 /**
  * 副词条评分卡（2026-10-23）。
  *
- * 两个入口（用户口径「该算单人的」+「也有人要比较两套盘子」）：
+ * 两个入口（用户口径「该算单人的」+「也有人要比较两套盘子」；2026-11-18 起第二项扩成「两个主体」）：
  *  ① 单人评分（选角色 → 算）：**全队**（主口径）/ 当前配置下的个人伤害（参考）+ 逐词条 Shapley 贡献；
- *  ② 两套盘子 A/B：把当前存成 A / 存成 B → 对比（差值 + 逐项差异）。
+ *  ② 对比两个主体：A / B 各 = 角色 + 影画 + 潜能 + 音擎 + 整套驱动盘 ⇒ 能比「11 丽娜 vs 65 丽娜」、
+ *    也能比两套盘子（只是角色字段相同）。编辑器 = `CompareSubjectEditor.vue`，求值 = `compareSubjects`。
  *
  * 数据/口径全在 `composables/substatScore.ts`（含为什么用 Shapley、单人为什么是主用法、成本）。
  * 本组件只负责：起批任务（`useBatchOwner`）、跑独立场景（`withAnalysisScenario`）、画表。
@@ -350,15 +349,15 @@
 import { computed, ref, watch } from 'vue'
 import { NButton, NCard, NDivider, NInputNumber, NRadioButton, NRadioGroup, NSelect } from 'naive-ui'
 import ChartTable from '@/components/charts/ChartTable.vue'
+import CompareSubjectEditor from '@/components/charts/CompareSubjectEditor.vue'
 import { useBatchOwner } from '@/composables/batchTask'
 import { withAnalysisScenario } from '@/composables/analysisScenario'
 import {
-  compareDiscPlans,
+  compareSubjects,
   discStatLabel,
-  readDiscPlan,
   scoreSubstats,
+  type CompareSubject,
   type DiscCompareResult,
-  type DiscPlan,
   type SubstatScoreResult,
 } from '@/composables/substatScore'
 import { useConfigStore } from '@/stores/config'
@@ -393,19 +392,30 @@ const compareResult = ref<DiscCompareResult | null>(null)
 const errorMsg = ref('')
 const showQuickEdit = ref(false)
 /**
- * A/B 快照**按角色分别持久化**（用户 2026-10-23：「我去主页改词条后再回来，你的记录都没了」）。
+ * 对比主体 A/B **按槽位持久化**（2026-11-18 由「按角色」改为「按槽位」）。
  *
- * key 带 agentId 而不是槽位号：换队/换槽不该串台；未知角色仍可存（用 agentId 兜底）。
- * 存的是完整 `DriveDiscConfig`（套装 + 主词条 + 副词条）——与「两套盘子」的语义一致。
+ * 为什么改键：主体可以**换人**（11 丽娜 vs 65 丽娜 甚至两个不同角色），旧键 `agentId` 会把
+ * 「这个槽要对比什么」绑在「这个槽现在是谁」上 —— 换个人去对比，旧记录就全丢了。
+ * 槽位是稳定的（三槽固定），而主体自带 agentId，所以键只需要槽位号。
+ *
+ * 旧存档（`zzz-substat-ab`，按 agentId 存的两套盘子）**不迁移**：那是纯配装、没有角色维度，
+ * 迁过来会得到一个「角色 = 现场值」的假主体；`parse` 直接丢弃，用户重新点一次「存当前」即可。
+ * 这也符合本仓「过期数字比空着更误导」的口径。
  */
-interface PlanStore { [agentId: string]: { a?: DiscPlan; b?: DiscPlan } }
-const planStore = persistedRef<PlanStore>('zzz-substat-ab', v => {
+interface SubjectStore { [slot: string]: { a?: CompareSubject; b?: CompareSubject } }
+const subjectStore = persistedRef<SubjectStore>('zzz-substat-subjects', v => {
   if (!v || typeof v !== 'object') return undefined
-  return v as PlanStore
+  return v as SubjectStore
 }, () => ({}))
 const selectedAgentId = computed(() => configStore.team[slot.value]?.agentId ?? '')
-const planA = computed<DiscPlan | null>(() => planStore.value[selectedAgentId.value]?.a ?? null)
-const planB = computed<DiscPlan | null>(() => planStore.value[selectedAgentId.value]?.b ?? null)
+const subjectA = computed<CompareSubject | null>({
+  get: () => subjectStore.value[String(slot.value)]?.a ?? null,
+  set: v => { subjectStore.value = { ...subjectStore.value, [String(slot.value)]: { ...subjectStore.value[String(slot.value)], a: v ?? undefined } } },
+})
+const subjectB = computed<CompareSubject | null>({
+  get: () => subjectStore.value[String(slot.value)]?.b ?? null,
+  set: v => { subjectStore.value = { ...subjectStore.value, [String(slot.value)]: { ...subjectStore.value[String(slot.value)], b: v ?? undefined } } },
+})
 
 const slotOptions = computed(() => [0, 1, 2].map(i => {
   const id = configStore.team[i]?.agentId
@@ -485,15 +495,6 @@ const stunBase = computed(() => {
 const totalPct = computed(() => (result.value?.contributions ?? []).reduce((a, c) => a + c.pct, 0))
 const totalOwnPct = computed(() => (result.value?.contributions ?? []).reduce((a, c) => a + c.ownPct, 0))
 
-function planSummary(plan: DiscPlan): string {
-  const steps = Object.values(plan.subStatAllocation).reduce((a, b) => a + b, 0)
-  const sets = [plan.fourPieceSetId, plan.twoPieceSetId].filter(Boolean).length
-  const engine = plan.wEngineId
-    ? (localized(catalogStore.getWEngine(plan.wEngineId)?.name) || plan.wEngineId) + ' R' + plan.wEngineModLevel
-    : '不戴音擎'
-  return sets + ' 套 · ' + steps + ' 步 · ' + engine
-}
-
 async function run() {
   const task = owner.start()
   computing.value = true
@@ -513,33 +514,60 @@ async function run() {
 
 /** 换角色 ⇒ 清结果（旧结果属于别的角色，留着会误读） */
 watch(slot, () => { result.value = null; errorMsg.value = ''; scoreInput.value = null })
-/** 配装变了（快速改词条 / 用 A / 用 B / 主页改）⇒ 结果与对比都过期 */
-watch(() => JSON.stringify(configStore.team.map(c => c.driveDisc)), () => {
-  result.value = null
-  compareResult.value = null
-})
+/**
+ * 现场变了（快速改词条 / 用 A / 用 B / 主页改）⇒ 结果与对比都过期。
+ *
+ * ⚠ 必须监视**整个主体**（角色 / 影画 / 潜能 / 音擎 / 驱动盘），不只是 `driveDisc`：
+ * 2026-11-18 起「用 A」与「主页换影画」都会改这些字段，只盯驱动盘会让页面留着一份
+ * 属于旧影画的对比结果（数值是 6 命算的、标题写着 1 命）。
+ */
+watch(
+  () => JSON.stringify(configStore.team.map(c => ({
+    a: c.agentId,
+    c: c.cinemaLevel,
+    p: c.potentialLevel,
+    pe: c.potentialEnabled,
+    w: c.wEngineId,
+    wm: c.wEngineModLevel,
+    d: c.driveDisc,
+  }))),
+  () => {
+    result.value = null
+    compareResult.value = null
+  },
+)
+/** 主体本身被编辑（换角色 / 改影画 / 改盘子）⇒ 上一次的对比结果过期 */
+watch([subjectA, subjectB], () => { compareResult.value = null })
 
-function snap(which: 'a' | 'b') {
-  const id = selectedAgentId.value
-  if (!id) return
-  const plan = readDiscPlan(slot.value, configStore.team)
-  planStore.value = { ...planStore.value, [id]: { ...planStore.value[id], [which]: plan } }
-}
-
-/** 把 A/B 装回当前角色（快速切换，不必去队伍配置页手改） */
-function applyPlan(which: 'a' | 'b') {
-  const plan = which === 'a' ? planA.value : planB.value
-  if (!plan) return
+/**
+ * 把 A/B **整个人**写回这个槽位（快速切换，不必去队伍配置页手改）。
+ *
+ * 换人必须走 `setAgent`（它会按新角色重置动作次数 / 潜能 / 自动音擎 / 兜底套装），
+ * 否则会得到「嘴上 65 丽娜、身上还是原来那个人的动作次数」的假配置。
+ * 注意：这里改的是**队伍现场**（用户明确点了「用 A」），与对比求值跑在独立场景上不是一回事。
+ */
+function applySubject(which: 'a' | 'b') {
+  const subject = which === 'a' ? subjectA.value : subjectB.value
+  if (!subject) return
+  if (configStore.team[slot.value]?.agentId !== subject.agentId) {
+    configStore.setAgent(slot.value, subject.agentId, { defer: true })
+  }
+  configStore.setCinemaLevel(slot.value, subject.cinemaLevel)
+  configStore.setPotentialLevel(slot.value, subject.potentialLevel)
+  configStore.setPotentialEnabled(slot.value, subject.potentialEnabled)
   const char = configStore.team[slot.value]
   const disc = char.driveDisc
-  disc.fourPieceSetId = plan.fourPieceSetId
-  disc.twoPieceSetId = plan.twoPieceSetId
-  disc.mainStats = { ...plan.mainStats }
-  disc.subStatAllocation = { ...plan.subStatAllocation }
-  char.wEngineId = plan.wEngineId
-  char.wEngineModLevel = plan.wEngineModLevel
+  disc.fourPieceSetId = subject.fourPieceSetId
+  disc.twoPieceSetId = subject.twoPieceSetId
+  disc.thirdTwoPieceSetId = subject.thirdTwoPieceSetId
+  disc.mainStats = { ...subject.mainStats }
+  disc.subStatAllocation = { ...subject.subStatAllocation }
+  char.wEngineId = subject.wEngineId
+  char.wEngineModLevel = subject.wEngineModLevel
+  configStore.syncTeammateBuffsFromTeam()
   result.value = null
   compareResult.value = null
+  scoreInput.value = null
 }
 
 // ===== 快速改词条（用户 2026-10-23：「这里应该给个快速修改啊，不该翻页」） =====
@@ -667,13 +695,14 @@ const scoreConversion = computed(() => {
 /** 对比结果换了 ⇒ 分数输入保留（同一支队换配装重算时通常想沿用同一个分） */
 
 async function runCompare() {
-  if (!planA.value || !planB.value) return
+  if (!subjectA.value || !subjectB.value) return
   const task = owner.start()
   comparing.value = true
   errorMsg.value = ''
   try {
+    // 两个主体跑在独立场景上：换人 / 换影画都在场景内完成，页面现场不被改
     const res = await withAnalysisScenario(
-      s => compareDiscPlans(s, { slot: slot.value, a: planA.value!, b: planB.value!, control: { signal: task.signal } }),
+      s => compareSubjects(s, { slot: slot.value, a: subjectA.value!, b: subjectB.value!, control: { signal: task.signal } }),
       configStore,
     )
     task.commit(() => { compareResult.value = res })

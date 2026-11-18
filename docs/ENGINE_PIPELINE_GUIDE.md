@@ -1275,7 +1275,7 @@ B 可能比 A 多打一次失衡，而一次失衡是**整窗易伤**，属于�
 「多打一次失衡」自己就占 **+8.3 个人 / +9.6 全队**；而且两边次数一多一少时，
 两个口径可以差出**反号**（实测 lock 3 次：全队 +24.60%，自由 +17.46%）。
 
-**修法**：`substatScore#compareDiscPlans` 改**两遍求值**——① 自由跑一遍拿 A 的收敛次数（对照口径，
+**修法**：`substatScore#compareSubjects`（旧名 `compareDiscPlans`，2026-11-18 升级为主体级）改**两遍求值**——① 自由跑一遍拿 A 的收敛次数（对照口径，
 字段 `freeformDelta*`）；② `stunCountLock = A 的次数` 再跑一遍作为**主口径**。
 跑完必须还原 `stunCountLock`。这与 `scoreSubstats`（锁 0 词条基线的次数）、`cinemaUplift`（逐级锁次数）同源。
 

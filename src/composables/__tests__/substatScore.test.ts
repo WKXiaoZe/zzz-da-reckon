@@ -10,9 +10,12 @@
  *   ③ **成本**：`evals = 2^n − 1`（n = 该槽词条数，实测 2`4 ⇒ 3`15 次）；
  *   ④ **拆解粒度**：同槽每条词条都必须拿到非零贡献（整槽开关缺陷的防复发判据）；
  *   ⑤ **不动现场**：跑完源 store 逐字不变。
- * B. 两套盘子对比：
- *   ⑥ 换套装 / 主词条 / 副词条 ⇒ 差异逐项列出，伤害差值与「只换这一槽」口径一致；
- *   ⑦ 同一份配置 A vs A ⇒ 差值恒 0、diff 为空（反空洞：差值不是恒非零的填充物）。
+ * B. 两个对比主体 A/B（`compareSubjects`；2026-11-18 由「两套盘子」升级而来）：
+ *   ⑥ 换套装 / 主词条 / 副词条 / 音擎 / 精炼 ⇒ 差异逐项列出，伤害差值与「只换这一槽」口径一致；
+ *   ⑦ 同一份主体 A vs A ⇒ 差值恒 0、diff 为空（反空洞：差值不是恒非零的填充物）；
+ *   ⑧ **换人 / 换影画 / 换潜能**（「11 丽娜 vs 65 丽娜」）⇒ 角色 / 影画 / 潜能三栏进差异表，
+ *      且影画必须经 `syncTeammateBuffsFromTeam` 改队友拐（只直写 cinemaLevel 是假 6 命）；
+ *   ⑨ **不动现场**：换人时 `setAgent` 写过的动作次数 / 自动音擎 / 潜能也必须逐字还原。
  *
  * 预算压到单词条 5 步 / 总 6 步（1261+1221+1171 三异常队）：单人评分 n=2 ⇒ 3 次求值 ≈ 0.1s。
  */
@@ -21,17 +24,19 @@ import { setupHarness } from '@/test/harness'
 import { useCatalogStore } from '@/stores/catalog'
 import { withAnalysisScenario } from '@/composables/analysisScenario'
 import { SUBSTAT_CAP_SETTING } from '@/core/substatOptimizer'
+import { localized } from '@/utils/format'
 import {
   binom,
   collectSubstatPlayers,
-  compareDiscPlans,
+  compareSubjects,
+  diffCompareSubjects,
   diffDiscPlans,
   MAX_EXACT_PLAYERS,
-  readDiscPlan,
+  readCompareSubject,
   scoreSubstats,
   shapleyValues,
 } from '@/composables/substatScore'
-import type { DiscPlan } from '@/composables/substatScore'
+import type { CompareSubject } from '@/composables/substatScore'
 
 const flush = async () => { await new Promise<void>(resolve => setTimeout(resolve, 0)) }
 
@@ -250,12 +255,12 @@ describe('击破侧：主评分 = 固定失衡下的静态值，连续失衡贡�
 describe('配装 A/B：换音擎 / 换精炼（用户口径 2026-10-23）', () => {
   it('★ 换精炼档：差值为正、diff 精确报「精炼」一栏', async () => {
     const h = await anomalyHarness()
-    const base = await withAnalysisScenario(async (s) => readDiscPlan(0, s.config.team), h.config)
+    const base = await withAnalysisScenario(async (s) => readCompareSubject(0, s.config.team), h.config)
     // 该队配装推荐带专武 ⇒ 有音擎可比
     expect(base.wEngineId, '夹具前提：推荐配装带音擎').toBeTruthy()
-    const low: DiscPlan = { ...base, wEngineModLevel: 1 }
-    const high: DiscPlan = { ...base, wEngineModLevel: 5 }
-    const cmp = await withAnalysisScenario(s => compareDiscPlans(s, { slot: 0, a: low, b: high }), h.config)
+    const low: CompareSubject = { ...base, wEngineModLevel: 1 }
+    const high: CompareSubject = { ...base, wEngineModLevel: 5 }
+    const cmp = await withAnalysisScenario(s => compareSubjects(s, { slot: 0, a: low, b: high }), h.config)
     expect(cmp.reason).toBe('')
     expect(cmp.deltaTeamPct, '提高精炼 ⇒ 伤害提升').toBeGreaterThan(0)
     const kinds = cmp.diff.map(d => d.kind)
@@ -265,12 +270,12 @@ describe('配装 A/B：换音擎 / 换精炼（用户口径 2026-10-23）', () =
 
   it('★ 换音擎：diff 报「音擎」一栏（换武器 ≠ 换精炼）', async () => {
     const h = await anomalyHarness()
-    const base = await withAnalysisScenario(async (s) => readDiscPlan(0, s.config.team), h.config)
+    const base = await withAnalysisScenario(async (s) => readCompareSubject(0, s.config.team), h.config)
     const catalog = useCatalogStore()
     const other = catalog.displayWEngines.find(w => w.id !== base.wEngineId && w.rarity === 'S')!
     expect(other, '夹具前提：目录里还有别的 S 音擎').toBeTruthy()
-    const otherPlan: DiscPlan = { ...base, wEngineId: other.id, wEngineModLevel: 1 }
-    const cmp = await withAnalysisScenario(s => compareDiscPlans(s, { slot: 0, a: base, b: otherPlan }), h.config)
+    const otherPlan: CompareSubject = { ...base, wEngineId: other.id, wEngineModLevel: 1 }
+    const cmp = await withAnalysisScenario(s => compareSubjects(s, { slot: 0, a: base, b: otherPlan }), h.config)
     expect(cmp.reason).toBe('')
     const kinds = cmp.diff.map(d => d.kind).sort()
     // 换了一把且精炼也动了 ⇒ 两栏都报（这是「换武器」与「换精炼」分开的意义）
@@ -296,13 +301,13 @@ describe('配装 A/B：换音擎 / 换精炼（用户口径 2026-10-23）', () =
     // 诺姆（槽位 1）：⚠ 2026-10-28 夹具武器对重选（残差分摊删除 ⇒ 失衡次数整体上移，
     // 旧对 13005x5→14157x1 的 stunCountDelta 变 0）。新对 = A 精1 首席跟班(13002，低冲击)
     // vs B（2026-11-08 起）精1 14148：实测 delta +1（4→5），锁口径按 A 的 4 次。
-    const base = await withAnalysisScenario(async (s) => readDiscPlan(1, s.config.team), h.config)
-    const a: DiscPlan = { ...base, wEngineId: '13002', wEngineModLevel: 1 }
+    const base = await withAnalysisScenario(async (s) => readCompareSubject(1, s.config.team), h.config)
+    const a: CompareSubject = { ...base, wEngineId: '13002', wEngineModLevel: 1 }
     // ⚠ 2026-11-08：入口门默认开后 13005x5 的失衡次数与 13002x1 **都落到 4**（delta 0 ⇒ 夹具前提失效）。
     //   全槽实扫（`.zc/perf` 探针）取一对仍跨档的：13002x1 = stun 4，14148x1 = stun 5 ⇒ delta +1。
     //   判据（①delta>0 ②锁口径<自由 ③锁口径=同次数比值）一字未改，只换夹具武器对。
-    const b: DiscPlan = { ...base, wEngineId: '14148', wEngineModLevel: 1 }
-    const cmp = await withAnalysisScenario(s => compareDiscPlans(s, { slot: 1, a, b }), h.config)
+    const b: CompareSubject = { ...base, wEngineId: '14148', wEngineModLevel: 1 }
+    const cmp = await withAnalysisScenario(s => compareSubjects(s, { slot: 1, a, b }), h.config)
     expect(cmp.reason).toBe('')
     expect(cmp.complete).toBe(true)
     // ① 这把武器确实改了冲击力 ⇒ 自由收敛多打一次失衡（夹具前提，不是断言结果方向）
@@ -332,8 +337,8 @@ describe('配装 A/B：换音擎 / 换精炼（用户口径 2026-10-23）', () =
     const h = await setupHarness([{ agentId: '1611' }, { agentId: '1571' }, { agentId: '1211' }], { recommendedBuild: true })
     h.config.enemy.stunCountLock = -1
     await flush()
-    const plan = await withAnalysisScenario(async (s) => readDiscPlan(1, s.config.team), h.config)
-    const cmp = await withAnalysisScenario(s => compareDiscPlans(s, { slot: 1, a: plan, b: plan }), h.config)
+    const plan = await withAnalysisScenario(async (s) => readCompareSubject(1, s.config.team), h.config)
+    const cmp = await withAnalysisScenario(s => compareSubjects(s, { slot: 1, a: plan, b: plan }), h.config)
     expect(cmp.deltaTeamPct).toBe(0)
     expect(cmp.deltaOwnPct).toBe(0)
     expect(cmp.freeformDeltaTeamPct).toBe(0)
@@ -345,9 +350,9 @@ describe('配装 A/B：换音擎 / 换精炼（用户口径 2026-10-23）', () =
   it('★ 音擎是临时状态：跑完必须还原（防污染现场）', async () => {
     const h = await anomalyHarness()
     const before = { id: h.config.team[0].wEngineId, mod: h.config.team[0].wEngineModLevel }
-    const base = await withAnalysisScenario(async (s) => readDiscPlan(0, s.config.team), h.config)
-    const mutated: DiscPlan = { ...base, wEngineModLevel: 3 }
-    await withAnalysisScenario(s => compareDiscPlans(s, { slot: 0, a: mutated, b: base }), h.config)
+    const base = await withAnalysisScenario(async (s) => readCompareSubject(0, s.config.team), h.config)
+    const mutated: CompareSubject = { ...base, wEngineModLevel: 3 }
+    await withAnalysisScenario(s => compareSubjects(s, { slot: 0, a: mutated, b: base }), h.config)
     expect(h.config.team[0].wEngineId).toBe(before.id)
     expect(h.config.team[0].wEngineModLevel).toBe(before.mod)
   }, 180000)
@@ -356,13 +361,13 @@ describe('驱动盘 A/B 对比', () => {
   it('★ 只换这一槽：A vs B 差值与逐项 diff 同源；A vs A 恒 0（反空洞）', async () => {
     const h = await anomalyHarness()
     const base = await withAnalysisScenario(async (s) => {
-      const plan = readDiscPlan(0, s.config.team)
+      const plan = readCompareSubject(0, s.config.team)
       // B = 把槽 0 的「精通」砍掉一半步数（其余一模一样）
-      const b: DiscPlan = { ...plan, subStatAllocation: { ...plan.subStatAllocation } }
+      const b: CompareSubject = { ...plan, subStatAllocation: { ...plan.subStatAllocation } }
       const first = Object.keys(b.subStatAllocation)[0]!
       b.subStatAllocation[first] = Math.max(0, (b.subStatAllocation[first] ?? 0) - 2)
-      const same = await compareDiscPlans(s, { slot: 0, a: plan, b: plan })
-      const diff = await compareDiscPlans(s, { slot: 0, a: plan, b })
+      const same = await compareSubjects(s, { slot: 0, a: plan, b: plan })
+      const diff = await compareSubjects(s, { slot: 0, a: plan, b })
       return { plan, b, same, diff, first }
     }, h.config)
     // 反空洞：同一份配置 A vs A ⇒ 差值恒 0、diff 为空
@@ -381,8 +386,8 @@ describe('驱动盘 A/B 对比', () => {
 
   it('diffDiscPlans：套装 / 主词条 / 副词条三类差异都能列出', async () => {
     const h = await anomalyHarness()
-    const base = await withAnalysisScenario(async (s) => readDiscPlan(0, s.config.team), h.config)
-    const b: DiscPlan = {
+    const base = await withAnalysisScenario(async (s) => readCompareSubject(0, s.config.team), h.config)
+    const b: CompareSubject = {
       ...base,
       fourPieceSetId: base.fourPieceSetId ? '' : '34200',
       mainStats: { ...base.mainStats, '4': base.mainStats['4'] === 'critRate' ? 'atkPct' : 'critRate' },
@@ -395,4 +400,121 @@ describe('驱动盘 A/B 对比', () => {
     expect(kinds.has('主词条')).toBe(true)
     expect(kinds.has('副词条')).toBe(true)
   }, 180000)
+})
+
+describe('对比主体（2026-11-18：11 丽娜 vs 65 丽娜）', () => {
+  /**
+   * 用户 2026-11-18：「副词条评分可以拓展为很多内容，比如 11 丽娜对比 65 丽娜之类，
+   * 两个对比主体可以切换很多条件」。
+   *
+   * 本组判据钉四件事（都是"只比盘子"时不存在、换人/换影画才会暴露的）：
+   *  ① **主体 = 人**：A 与 B 可能是不同角色，换人后伤害按 B 的角色算（不是继续算 A 的人）；
+   *  ② **影画真的进面板**：影画改队友拐（丽娜影画一 = 核心被动 ×1.3）必须经
+   *     `syncTeammateBuffsFromTeam` 生效 —— 只直写 `char.cinemaLevel` 时这两个数会相等；
+   *  ③ **差异表有角色栏**：角色 / 影画 / 潜能三栏按需列出（旧 `diffDiscPlans` 只有配装）；
+   *  ④ **不动现场**：跑完队伍现场逐字不变（含换人时 setAgent 写过的动作次数 / 音擎 / 潜能）。
+   */
+  it('★ 11 丽娜 vs 65 丽娜：影画经队友拐进面板 ⇒ B 更高；差异表列影画栏', async () => {
+    const h = await setupHarness([{ agentId: '1211' }, { agentId: '1221' }, { agentId: '1171' }], { recommendedBuild: true })
+    h.config.enemy.stunCountLock = -1
+    await flush()
+    const base = await withAnalysisScenario(async s => readCompareSubject(0, s.config.team), h.config)
+    const a: CompareSubject = { ...base, agentId: '1211', cinemaLevel: 1, potentialLevel: 6, potentialEnabled: true }
+    const b: CompareSubject = { ...base, agentId: '1211', cinemaLevel: 6, potentialLevel: 6, potentialEnabled: true }
+    const cmp = await withAnalysisScenario(s => compareSubjects(s, { slot: 0, a, b }), h.config)
+    expect(cmp.reason).toBe('')
+    expect(cmp.complete).toBe(true)
+    // 6 命丽娜（影画一核心被动 ×1.3 + 影画六电伤 +15%）必须比 1 命高
+    expect(cmp.deltaTeamPct, '65 丽娜应高于 11 丽娜').toBeGreaterThan(0)
+    expect(cmp.deltaOwnPct).toBeGreaterThan(0)
+    // 差异表：只有影画一栏（同一个角色、同一套盘子）
+    expect(cmp.diff.map(d => d.kind)).toEqual(['影画'])
+    expect(cmp.diff[0]).toMatchObject({ a: '1命', b: '6命' })
+    // 两个口径自洽
+    expect(cmp.deltaTeamPct).toBeCloseTo((cmp.bTeam / cmp.aTeam - 1) * 100, 10)
+  }, 180000)
+
+  it('★ 影画必须经队友拐生效（反证：直写 cinemaLevel 会让两值相等的那条通道）', async () => {
+    const h = await setupHarness([{ agentId: '1211' }, { agentId: '1221' }, { agentId: '1171' }], { recommendedBuild: true })
+    h.config.enemy.stunCountLock = -1
+    await flush()
+    const base = await withAnalysisScenario(async s => readCompareSubject(0, s.config.team), h.config)
+    const low: CompareSubject = { ...base, cinemaLevel: 1 }
+    const high: CompareSubject = { ...base, cinemaLevel: 6 }
+    // 场景内直接手写 cinemaLevel（不 sync）⇒ 队友拐停在场景出生态的勾选上
+    const noSync = await withAnalysisScenario(async s => {
+      s.config.team[0].cinemaLevel = low.cinemaLevel
+      s.config.enemy.stunCountLock = -1
+      const d1 = s.calc.teamTotalDamage.value
+      s.config.team[0].cinemaLevel = high.cinemaLevel
+      return { d1, d6: s.calc.teamTotalDamage.value }
+    }, h.config)
+    const withSync = await withAnalysisScenario(s => compareSubjects(s, { slot: 0, a: low, b: high }), h.config)
+    // 判据的**判别性**：compareSubjects 的 B/A 比值必须与「手写不 sync」不同（否则说明没走 sync）
+    const syncRatio = withSync.bTeam / withSync.aTeam
+    expect(syncRatio, 'compareSubjects 必须按主体影画重新派生队友拐').not.toBeCloseTo(noSync.d6 / noSync.d1, 8)
+  }, 180000)
+
+  it('★ 换角色：A / B 可以是两个人，且跑完现场逐字不变（含动作次数 / 音擎 / 潜能）', async () => {
+    const h = await setupHarness([{ agentId: '1211' }, { agentId: '1221' }, { agentId: '1171' }], { recommendedBuild: true })
+    h.config.enemy.stunCountLock = -1
+    await flush()
+    const before = JSON.stringify(h.config.team)
+    const a = await withAnalysisScenario(async s => readCompareSubject(0, s.config.team), h.config)
+    const other = await withAnalysisScenario(async s => readCompareSubject(1, s.config.team), h.config)
+    const b: CompareSubject = { ...other, agentId: '1221' }
+    const cmp = await withAnalysisScenario(s => compareSubjects(s, { slot: 0, a, b }), h.config)
+    expect(cmp.reason).toBe('')
+    expect(cmp.complete).toBe(true)
+    expect(Number.isFinite(cmp.deltaTeamPct)).toBe(true)
+    const kinds = cmp.diff.map(d => d.kind)
+    expect(kinds).toContain('角色')
+    // 名字从 catalog 取（不写死「青衣」这类硬编码：写死会让判据因夹具认知过时而红）
+    const catalog = useCatalogStore()
+    const nameOf = (id: string) => localized(catalog.getAgent(id)?.name) || id
+    expect(cmp.diff.find(d => d.kind === '角色')).toMatchObject({ a: nameOf(a.agentId), b: nameOf(b.agentId) })
+    expect(JSON.stringify(h.config.team), '对比跑在独立场景上 ⇒ 现场逐字不变').toBe(before)
+  }, 180000)
+
+  it('★ 潜能开关是主体的一部分：关掉潜能 ⇒ 伤害下降，差异表列「潜能」栏', async () => {
+    // 用声明了 potentialSwitch 的角色（1391 仪玄系）才有可关的潜能；队里其它两槽固定
+    const h = await setupHarness([{ agentId: '1391' }, { agentId: '1221' }, { agentId: '1171' }], { recommendedBuild: true })
+    h.config.enemy.stunCountLock = -1
+    await flush()
+    const base = await withAnalysisScenario(async s => readCompareSubject(0, s.config.team), h.config)
+    expect(base.agentId).toBe('1391')
+    const on: CompareSubject = { ...base, potentialLevel: 6, potentialEnabled: true }
+    const off: CompareSubject = { ...base, potentialLevel: 6, potentialEnabled: false }
+    const cmp = await withAnalysisScenario(s => compareSubjects(s, { slot: 0, a: off, b: on }), h.config)
+    expect(cmp.reason).toBe('')
+    const kinds = cmp.diff.map(d => d.kind)
+    expect(kinds).toContain('潜能')
+    expect(cmp.diff.find(d => d.kind === '潜能')).toMatchObject({ a: '潜能关（6 档保留）', b: '潜能 6' })
+    // 反空洞：开潜能必须比关掉高（1391 的潜能档有实打实的面板/执行收益）
+    expect(cmp.deltaTeamPct, '开潜能应高于关潜能').toBeGreaterThan(0)
+  }, 180000)
+
+  it('★ A vs A 恒 0（含新角色栏）：反空洞', async () => {
+    const h = await setupHarness([{ agentId: '1211' }, { agentId: '1221' }, { agentId: '1171' }], { recommendedBuild: true })
+    h.config.enemy.stunCountLock = -1
+    await flush()
+    const a = await withAnalysisScenario(async s => readCompareSubject(0, s.config.team), h.config)
+    const cmp = await withAnalysisScenario(s => compareSubjects(s, { slot: 0, a, b: a }), h.config)
+    expect(cmp.deltaTeamPct).toBe(0)
+    expect(cmp.deltaOwnPct).toBe(0)
+    expect(cmp.diff).toEqual([])
+    expect(cmp.stunCountDelta).toBe(0)
+  }, 180000)
+
+  it('diffCompareSubjects：角色 / 影画 / 潜能三栏各按需出现，相等项不列', async () => {
+    const h = await setupHarness([{ agentId: '1211' }, { agentId: '1221' }, { agentId: '1171' }], { recommendedBuild: true })
+    await flush()
+    const a = await withAnalysisScenario(async s => readCompareSubject(0, s.config.team), h.config)
+    expect(diffCompareSubjects(a, a)).toEqual([])
+    const b: CompareSubject = { ...a, cinemaLevel: 6, potentialEnabled: false }
+    const diff = diffCompareSubjects(a, b)
+    expect(diff.map(d => d.kind)).toEqual(['影画', '潜能'])
+    expect(diff[0]).toMatchObject({ a: '0命', b: '6命' })
+  }, 180000)
+
 })

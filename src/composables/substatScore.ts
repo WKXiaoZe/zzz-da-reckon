@@ -8,8 +8,14 @@
  * ① **单人评分**（`scoreSubstats(s, { slot })`）：基线 = **只把该槽位**的副词条清零
  *    （其余槽位保持原样），目标 = 当前。回答「这个角色这套词条一共值多少」。
  *    同时给两个分母：**该角色自身伤害**（养成进度看这个）与**全队伤害**（这个角色值不值看这个）。
- * ② **两套盘子对比**（`compareDiscPlans(s, { slot, a, b })`）：分别装上 A / B 两份
- *    完整驱动盘配置（套装 + 主词条 + 副词条），读两次伤害。回答「哪套更疼、差多少」。
+ * ② **两个对比主体**（`compareSubjects(s, { slot, a, b })`）：A / B 各是一份
+ *    **完整主体** —— 角色 + 影画 + 潜能 + 音擎（id + 精炼）+ 驱动盘（套装 + 主词条 + 副词条），
+ *    分别装到同一槽位求值，读两次伤害。回答「哪套更疼、差多少」（如「11 丽娜 vs 65 丽娜」）。
+ *    旧入口 `compareDiscPlans`（只比配装、角色字段取现场值）已于 2026-11-18 删除：
+ *    "只比配装" = 构造两个角色字段相同的主体，没必要留第二个入口（否则它就是死导出）。
+ *    ⚠ 换角色/影画会改**队友拐**（如丽娜影画一 = 核心被动 ×1.3、影画六 = 电伤 +15%）⇒ 主体装配
+ *    必须走 `setAgent` + `syncTeammateBuffsFromTeam()`，不能只直写字段（否则「65 丽娜」只改了数字、
+ *    拐力没进面板 —— 与 `cinemaUplift` 同一处置）。
  *
  * ## 为什么单人评分是主用法（而不只是"选项"）
  * - **成本差一个数量级**：一个槽位的词条数实测 2`4（`{精通20, 大攻击12}` 这类），
@@ -35,13 +41,15 @@
  * 必须跑在**独立场景**上（`withAnalysisScenario`）：只读 `AnalysisContext`，结束时恢复全部槽位原值。
  * 判据 `composables/__tests__/substatScore.test.ts` + `analysisScenario.test.ts` 的 `MIGRATED_ANALYZERS`。
  */
-import type { AnalysisContext } from '@/composables/analysisScenario'
+import { cloneConfigState, type AnalysisContext } from '@/composables/analysisScenario'
 import { isBatchAborted, type BatchControl } from '@/composables/batchTask'
 import type { SubstatAxisSignature } from '@/composables/substatCurve'
 import { useCatalogStore } from '@/stores/catalog'
 import { localized } from '@/utils/format'
 import type { DriveDiscConfig } from '@/types/catalog'
 import { getAgentSpec } from '@/specs/registry'
+import { cinemaLevelOf } from '@/data/cinemaLevel'
+import { potentialEnabledOf, potentialLevelOf } from '@/data/potentialLevel'
 import { specConversionAmount } from '@/specs/runtime'
 import { computePanelPhases } from '@/composables/resourceCalc/panelPhases'
 import type { AttributeConversionSpec } from '@/specs/types'
@@ -615,8 +623,8 @@ export interface DiscPlan extends DriveDiscConfig {
   wEngineModLevel: number
 }
 
-/** 一处差异：套装 / 主词条 / 副词条 */
-export type DiscPlanDiffKind = '套装4' | '套装2' | '套装2b' | '主词条' | '副词条' | '音擎' | '精炼'
+/** 一处差异：角色 / 影画 / 潜能 / 套装 / 主词条 / 副词条 / 音擎 / 精炼 */
+export type DiscPlanDiffKind = '角色' | '影画' | '潜能' | '套装4' | '套装2' | '套装2b' | '主词条' | '副词条' | '音擎' | '精炼'
 
 export interface DiscPlanDiff {
   kind: DiscPlanDiffKind
@@ -700,17 +708,49 @@ export interface DiscCompareResult {
   reason: string
 }
 
-export interface DiscCompareOptions {
+/**
+ * **一个对比主体**（用户 2026-11-18：「比如 11 丽娜对比 65 丽娜，两个对比主体可以切换很多条件」）。
+ *
+ * 为什么不是「DiscPlan + 额外三个字段」：主体 = **这个槽位上的一整个人**，
+ * 角色 / 影画 / 潜能 / 音擎 / 驱动盘 / 交互次数任何一项不同都会改伤害。拆成两半
+ * （配装一份、角色一份）就会出现「A 的角色配 B 的盘子」这种不可解释的组合。
+ *
+ * 复用 `DiscPlan`（= `DriveDiscConfig` + 音擎两字段）而不是另立同形配装结构（规则 11 / 判据 29）。
+ */
+export interface CompareSubject extends DiscPlan {
+  agentId: string
+  /** 影画 0–6（归一在 `data/cinemaLevel#cinemaLevelOf`） */
+  cinemaLevel: number
+  /** 潜能档位 1–6 */
+  potentialLevel: number
+  /** 潜能开关（2026-11-01）：关 = 潜能整条不生效、档位保留 */
+  potentialEnabled: boolean
+}
+
+export interface CompareSubjectOptions {
   slot: number
-  a: DiscPlan
-  b: DiscPlan
+  a: CompareSubject
+  b: CompareSubject
   control?: BatchControl
+}
+
+
+
+/** 主体来源（`readDiscPlan` / `readCompareSubject` 共同的最小结构：`CharacterConfig` 是它的超集） */
+export interface CompareSubjectSource {
+  agentId?: string
+  cinemaLevel?: number
+  potentialLevel?: number
+  potentialEnabled?: boolean
+  driveDisc: DriveDiscConfig
+  wEngineId?: string
+  wEngineModLevel?: number
 }
 
 /** 读当前槽位的完整驱动盘配置（"把当前这套存成 A" 的入口） */
 export function readDiscPlan(
   slot: number,
-  team: ReadonlyArray<{ driveDisc: DriveDiscConfig; wEngineId?: string; wEngineModLevel?: number }>,
+  team: ReadonlyArray<CompareSubjectSource>,
 ): DiscPlan {
   const char = team[slot]
   const disc = char.driveDisc
@@ -723,6 +763,26 @@ export function readDiscPlan(
     subStatAllocation: { ...disc.subStatAllocation },
     wEngineId: char.wEngineId ?? '',
     wEngineModLevel: char.wEngineModLevel ?? 1,
+  }
+}
+
+/**
+ * 读当前槽位的**完整对比主体**（"把当前这个人存成 A" 的入口）。
+ *
+ * 与 `readDiscPlan` 的关系：那个只读配装（2026-10-23 的「两套盘子」语义），这个再多读
+ * 角色 + 影画 + 潜能 —— 因为用户要比的是「11 丽娜 vs 65 丽娜」，那两个主体连人都可以不同。
+ */
+export function readCompareSubject(
+  slot: number,
+  team: ReadonlyArray<CompareSubjectSource>,
+): CompareSubject {
+  const char = team[slot]
+  return {
+    ...readDiscPlan(slot, team),
+    agentId: char.agentId ?? '',
+    cinemaLevel: cinemaLevelOf(char.cinemaLevel),
+    potentialLevel: potentialLevelOf(char.potentialLevel),
+    potentialEnabled: potentialEnabledOf(char.potentialEnabled),
   }
 }
 
@@ -797,61 +857,86 @@ export function diffDiscPlans(a: DiscPlan, b: DiscPlan): DiscPlanDiff[] {
 }
 
 /**
- * 对比两套驱动盘配置：分别装到 `slot` 上求值，读「全队」与「该角色自身」两个伤害。
+ * 对比两个**完整主体**：角色 + 影画 + 潜能 + 音擎（id + 精炼）+ 驱动盘（套装 + 主词条 + 副词条）。
  *
- * 口径：A、B 各自**完整覆盖**该槽位的套装/主词条/副词条（不是"只换盘子"），
- * 其它槽位完全不动 ⇒ 差异只来自这一槽的配装。
- * `diff` / `stepsA|B` 都是同一次读取的派生量，不另存第二份。
+ * 为什么要到「主体」这一层（用户 2026-11-18：「比如 11 丽娜对比 65 丽娜之类，两个对比主体可以切换很多条件」）：
+ * 只换盘子回答不了「11 丽娜 vs 65 丽娜」——那两个主体**连人都可以不同**，且影画会改队友拐
+ * （丽娜影画一 = 核心被动 ×1.3、影画六 = 电伤 +15%，见 teammate-buffs.json 的 buffModifiers）。
+ * 所以装配必须走 setAgent + syncTeammateBuffsFromTeam()（与 cinemaUplift 同一处置），
+ * 只直写 char.cinemaLevel 会让「65 丽娜」只改了数字、拐力没进面板。
+ *
+ * 口径与只比配装时完全一致（同一把锁）：A、B 各自完整覆盖该槽，其它槽位不动；
+ * 主口径 = 锁在 A 的 (失衡次数, 末窗截短 δ) 上的静态差值，连续失衡单列在 continuous。
  */
-export async function compareDiscPlans(
+export async function compareSubjects(
   scenario: AnalysisContext,
-  opts: DiscCompareOptions,
+  opts: CompareSubjectOptions,
+): Promise<DiscCompareResult> {
+  const { config } = scenario
+  const { slot, a, b } = opts
+  if (!a.agentId || !b.agentId) return failedDiscCompare(slot, '对比主体缺少角色：请先选角色')
+  return runDiscCompare(scenario, {
+    slot,
+    a,
+    b,
+    control: opts.control,
+    apply: subject => applySubjectToSlot(config, slot, subject),
+    diffOf: () => diffCompareSubjects(a, b),
+  })
+}
+
+/** 对比结果的失败态（字段清单只此一份，避免漂移） */
+function failedDiscCompare(slot: number, reason: string): DiscCompareResult {
+  return {
+    slot, aTeam: 0, bTeam: 0, aOwn: 0, bOwn: 0, deltaTeamPct: 0, deltaOwnPct: 0,
+    freeformDeltaTeamPct: 0, freeformDeltaOwnPct: 0, stunLock: -1, aStunCount: -1, bStunCount: -1, stunCountDelta: 0,
+    continuous: ZERO_DISC_CONTINUOUS,
+    diff: [], stepsA: 0, stepsB: 0, complete: false, reason,
+  }
+}
+
+interface DiscCompareRun {
+  slot: number
+  a: CompareSubject
+  b: CompareSubject
+  control?: BatchControl
+  /** 把主体装到槽位上（换人必须含 setAgent + syncTeammateBuffsFromTeam 的处置） */
+  apply: (subject: CompareSubject) => void
+  /** 逐项差异（角色栏 + 配装栏） */
+  diffOf: () => DiscPlanDiff[]
+}
+
+/**
+ * 对比的**唯一实现**：两遍求值（自由收敛拿 A 的锁值 ⇒ 锁失衡在 (K, δ) 上比 ⇒ 单列连续失衡）。
+ * 口径与 2026-10-23 的「两套盘子」逐位一致，只是装配的对象从「一份配装」升成了「一个完整主体」。
+ */
+async function runDiscCompare(
+  scenario: AnalysisContext,
+  run: DiscCompareRun,
 ): Promise<DiscCompareResult> {
   const { config, calc } = scenario
-  const { slot, a, b } = opts
-  const original = config.team.map(c => ({ ...c.driveDisc.subStatAllocation }))
-  const originalDisc = {
-    fourPieceSetId: config.team[slot].driveDisc.fourPieceSetId,
-    twoPieceSetId: config.team[slot].driveDisc.twoPieceSetId,
-    thirdTwoPieceSetId: config.team[slot].driveDisc.thirdTwoPieceSetId,
-    mainStats: { ...config.team[slot].driveDisc.mainStats },
-    // 音擎也是「配装」的一部分：A/B 可以换武器 / 换精炼（用户口径 2026-10-23），必须一起还原
-    wEngineId: config.team[slot].wEngineId,
-    wEngineModLevel: config.team[slot].wEngineModLevel,
-  }
+  const { slot, a, b } = run
+  const apply = (subject: CompareSubject) => run.apply(subject)
+  /**
+   * 主体级现场快照（2026-11-18）：装配可能换人，setAgent 会重置动作次数 / 潜能 / 自动音擎 /
+   * 兜底套装，所以还原必须是整条 CharacterConfig，不能只还原驱动盘 + 音擎。
+   */
+  const originalChar = cloneConfigState(config.team[slot])
   const read = (): DamageReading => {
     const team = calc.teamTotalDamage.value
     let own = 0
     for (const row of calc.damagePoolRows.value) if (row.slot === slot) own += row.totalDamage
     return { team, own }
   }
-  const apply = (plan: DiscPlan) => {
-    const char = config.team[slot]
-    const disc = char.driveDisc
-    disc.fourPieceSetId = plan.fourPieceSetId
-    disc.twoPieceSetId = plan.twoPieceSetId
-    disc.thirdTwoPieceSetId = plan.thirdTwoPieceSetId
-    disc.mainStats = { ...plan.mainStats };
-    disc.subStatAllocation = { ...plan.subStatAllocation }
-    char.wEngineId = plan.wEngineId
-    char.wEngineModLevel = plan.wEngineModLevel
-  }
-  const fail = (reason: string): DiscCompareResult => ({
-    slot, aTeam: 0, bTeam: 0, aOwn: 0, bOwn: 0, deltaTeamPct: 0, deltaOwnPct: 0,
-    freeformDeltaTeamPct: 0, freeformDeltaOwnPct: 0, stunLock: -1, aStunCount: -1, bStunCount: -1, stunCountDelta: 0,
-    continuous: ZERO_DISC_CONTINUOUS,
-    diff: [], stepsA: 0, stepsB: 0, complete: false, reason,
-  })
-  const originalLock = config.enemy.stunCountLock
-  /** 冻结失衡状态用的 δ（场景内临时设，finally 还原；声明在 try 外） */
-  const originalClipLock = config.enemy.stunClipLock
-  /** 轴态读数：次数 + 末窗截短 δ（δ 决定易伤覆盖率，「同次数」不足以冻结失衡状态） */
   const readAxis = (): { stunCount: number; clip: number } => ({
     stunCount: calc.stunPoolResult.value?.stunCount ?? -1,
     clip: calc.resourceResult.value?.convergence.stunContinuityClip ?? 0,
   })
+  const originalLock = config.enemy.stunCountLock
+  /** 冻结失衡状态用的 δ（场景内临时设，finally 还原；声明在 try 外） */
+  const originalClipLock = config.enemy.stunClipLock
   try {
-    // ① 自由收敛：两套配装各跑各的次数（这是"换上去实际会打多少"，保留为对照）
+    // ① 自由收敛：两套主体各跑各的次数（这是"换上去实际会打多少"，保留为对照）
     config.enemy.stunCountLock = -1
     apply(a)
     const raFree = read()
@@ -859,16 +944,16 @@ export async function compareDiscPlans(
     apply(b)
     const rbFree = read()
     const bAxis = readAxis()
-    if (!(raFree.team > 0) || !(rbFree.team > 0)) return fail('至少一套配装的全队总伤为 0：百分比没有分母')
-    // ② 锁失衡次数：以 A 的收敛次数为锚，两套配装在同一失衡量上比（与 scoreSubstats 同一把尺）
+    if (!(raFree.team > 0) || !(rbFree.team > 0)) return failedDiscCompare(slot, '至少一套主体的全队总伤为 0：百分比没有分母')
+    // ② 锁失衡次数：以 A 的收敛次数为锚，两套主体在同一失衡量上比（与 scoreSubstats 同一把尺）
     const stunLock = aAxis.stunCount
     const canLock = stunLock >= 0
     if (canLock) {
       config.enemy.stunCountLock = stunLock
       /**
        * ★ **把 A 的末窗截短 δ 一起钉住**（用户裁决 2026-11-09，与 scoreSubstats 同一把尺）：
-       * 只钉次数时，A / B 的 `cont` 仍可不同 ⇒ δ 不同 ⇒ 覆盖率不同 ⇒ 主口径把「B 把末窗填满」
-       * 那笔连续失衡收益算成配装属性（换音擎改冲击力正是这一型）。冻结后主口径只比配装。
+       * 只钉次数时，A / B 的 cont 仍可不同 ⇒ δ 不同 ⇒ 覆盖率不同 ⇒ 主口径把「B 把末窗填满」
+       * 那笔连续失衡收益算成主体属性（换音擎 / 升影画改冲击力正是这一型）。冻结后主口径只比主体。
        */
       config.enemy.stunClipLock = aAxis.clip
     }
@@ -878,7 +963,7 @@ export async function compareDiscPlans(
     apply(b)
     const rb = canLock ? read() : rbFree
     const bAxisLocked = canLock ? readAxis() : bAxis
-    if (!(ra.team > 0) || !(rb.team > 0)) return fail('锁定失衡次数后至少一套配装的全队总伤为 0：百分比没有分母')
+    if (!(ra.team > 0) || !(rb.team > 0)) return failedDiscCompare(slot, '锁定失衡次数后至少一套主体的全队总伤为 0：百分比没有分母')
     const sum = (m: Record<string, number>) => Object.values(m).reduce((x, y) => x + y, 0)
     const freeformDeltaTeamPct = (rbFree.team / raFree.team - 1) * 100
     const freeformDeltaOwnPct = raFree.own > 0 ? (rbFree.own / raFree.own - 1) * 100 : 0
@@ -911,7 +996,7 @@ export async function compareDiscPlans(
       bStunCount: bAxisLocked.stunCount,
       stunCountDelta: aAxis.stunCount >= 0 && bAxis.stunCount >= 0 ? bAxis.stunCount - aAxis.stunCount : 0,
       continuous,
-      diff: diffDiscPlans(a, b),
+      diff: run.diffOf(),
       stepsA: sum(a.subStatAllocation),
       stepsB: sum(b.subStatAllocation),
       complete: true,
@@ -921,17 +1006,67 @@ export async function compareDiscPlans(
     // 锁定 + 冻结 δ 都是本次求值的临时状态（与 scoreSubstats 同款：只在场景内改，跑完必须还原）
     config.enemy.stunCountLock = originalLock
     config.enemy.stunClipLock = originalClipLock
-    const char = config.team[slot]
-    const disc = char.driveDisc
-    disc.fourPieceSetId = originalDisc.fourPieceSetId
-    disc.twoPieceSetId = originalDisc.twoPieceSetId
-    disc.thirdTwoPieceSetId = originalDisc.thirdTwoPieceSetId
-    disc.mainStats = { ...originalDisc.mainStats };
-    char.wEngineId = originalDisc.wEngineId
-    char.wEngineModLevel = originalDisc.wEngineModLevel;
-    for (let i = 0; i < config.team.length; i++) {
-      const c = config.team[i]
-      if (c) c.driveDisc.subStatAllocation = { ...original[i] }
-    }
+    Object.assign(config.team[slot], cloneConfigState(originalChar))
+    // 换人改过队伍构成 ⇒ 队友拐必须按还原后的队伍重新派生（否则下一次对比读到上一次的残留）
+    config.syncTeammateBuffsFromTeam()
   }
+}
+
+/** 装配一份配装（只动配装字段；角色 / 影画 / 潜能保持现场值） */
+function applyDiscPlanToSlot(config: AnalysisContext['config'], slot: number, plan: DiscPlan): void {
+  const char = config.team[slot]
+  const disc = char.driveDisc
+  disc.fourPieceSetId = plan.fourPieceSetId
+  disc.twoPieceSetId = plan.twoPieceSetId
+  disc.thirdTwoPieceSetId = plan.thirdTwoPieceSetId
+  disc.mainStats = { ...plan.mainStats }
+  disc.subStatAllocation = { ...plan.subStatAllocation }
+  char.wEngineId = plan.wEngineId
+  char.wEngineModLevel = plan.wEngineModLevel
+}
+
+/**
+ * 装配一个**完整主体**。
+ *
+ * 顺序有讲究（2026-11-18）：
+ * ① 换人先走 setAgent(..., { defer: true })——它会按新角色重置动作次数 / 潜能 / 自动音擎 / 兜底套装；
+ *    传 defer 是为了**不跑推荐配装**（那会把主体带来的驱动盘覆盖掉，正是「嘴上 65、身上是推荐」的假结果）；
+ * ② 再写主体的影画 / 潜能 / 音擎 / 驱动盘（setAgent 写的默认值全部被主体覆盖）；
+ * ③ 最后 syncTeammateBuffsFromTeam()：影画门槛（丽娜影画一 / 六）与额外能力门控都在这一步进面板。
+ */
+function applySubjectToSlot(config: AnalysisContext['config'], slot: number, subject: CompareSubject): void {
+  const char = config.team[slot]
+  if (char.agentId !== subject.agentId) config.setAgent(slot, subject.agentId, { defer: true })
+  config.setCinemaLevel(slot, subject.cinemaLevel)
+  config.setPotentialLevel(slot, subject.potentialLevel)
+  config.setPotentialEnabled(slot, subject.potentialEnabled)
+  applyDiscPlanToSlot(config, slot, subject)
+  config.syncTeammateBuffsFromTeam()
+}
+
+/**
+ * 两个主体的逐项差异 = 角色栏（角色 / 影画 / 潜能）+ 配装栏（套装 / 主词条 / 副词条 / 音擎 / 精炼）。
+ *
+ * 角色栏是 2026-11-18 新增：没有它，「11 丽娜 vs 65 丽娜」的差异表只列得出配装，
+ * 用户看不出那 5 级影画到底差在哪（而它们恰恰是这次对比最想回答的事）。
+ */
+export function diffCompareSubjects(a: CompareSubject, b: CompareSubject): DiscPlanDiff[] {
+  const out: DiscPlanDiff[] = []
+  const catalog = useCatalogStore()
+  const agentName = (id: string): string => {
+    if (!id) return '（空）'
+    return localized(catalog.getAgent(id)?.name) || id
+  }
+  if (a.agentId !== b.agentId) {
+    out.push({ kind: '角色', label: '角色', a: agentName(a.agentId), b: agentName(b.agentId) })
+  }
+  if (a.cinemaLevel !== b.cinemaLevel) {
+    out.push({ kind: '影画', label: '影画', a: a.cinemaLevel + '命', b: b.cinemaLevel + '命' })
+  }
+  if (a.potentialLevel !== b.potentialLevel || a.potentialEnabled !== b.potentialEnabled) {
+    const text = (s: CompareSubject): string =>
+      s.potentialEnabled ? '潜能 ' + s.potentialLevel : '潜能关（' + s.potentialLevel + ' 档保留）'
+    out.push({ kind: '潜能', label: '潜能', a: text(a), b: text(b) })
+  }
+  return out.concat(diffDiscPlans(a, b))
 }

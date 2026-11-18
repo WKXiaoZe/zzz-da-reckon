@@ -33,7 +33,7 @@ import {
   type ScoreCurveMode,
 } from '@/data/deadlyAssaultScore'
 
-/** 伤害口径：全队总伤 / 该角色自身伤害（与 `compareDiscPlans` 的两个读数一一对应） */
+/** 伤害口径：全队总伤 / 该角色自身伤害（与 `compareSubjects` 的两个读数一一对应） */
 export type ScoreReadout = 'team' | 'own'
 
 /** 已知分数的是哪一套配置（另一套就是要算的那套） */
