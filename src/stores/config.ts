@@ -1127,15 +1127,16 @@ export function createConfigModel(
    * - `coverage`：sync 只在**建新条目**时写 100（覆盖率是用户手调值、不是派生值，sync 刻意不碰已有条目）
    *   ⇒ 这里在 sync 之后对**有记忆的条**补写一次，否则「恢复出厂后再加载备份」会丢掉覆盖率（实测抓到）。
    *
-   * ⚠ 只重刷**队友 buff 选择表**，不碰队伍/配装/敌人等任何其它配置
+   * 同时重刷全局记忆承载的角色局内滑块；不碰队伍/配装/敌人和未接入记忆的配置。
    * （用户裁决：恢复出厂 = 清记忆，不是重置整个 store）。
    */
   function applyMemoryReset() {
+    const port = memoryPort?.()
+    if (port) applyRememberedMechanicSettings(port)
     teammateBuffSelections.value = {}
     // 手调标记同批清空（恢复出厂 = 清记忆）：否则旧的手调值会继续压住自动折算
     teammateBuffManualCoverages.value = {}
     syncTeammateBuffsFromTeam()
-    const port = memoryPort?.()
     if (!port) return
     const teamKey = teamKeyOf(team.value)
     for (const group of catalogStore.teammateBuffGroups) {
@@ -1255,6 +1256,24 @@ export function createConfigModel(
   /** 写入机制模块声明参数 */
   function setMechanicSetting(id: string, value: number) {
     mechanicSettings.value[id] = Number.isFinite(value) ? value : 0
+  }
+
+  /** 仅滑块 UI 走手调入口；曲线、预设预填等使用只改现场的 setMechanicSetting。 */
+  function setUserMechanicSetting(id: string, value: number) {
+    setMechanicSetting(id, value)
+    const port = memoryPort?.()
+    if (port && getRegisteredMechanicSettings().some(setting => setting.id === id)) {
+      port.recordMechanicSetting(id, value)
+    }
+  }
+
+  function applyRememberedMechanicSettings(port: ConfigMemoryPort) {
+    // 只恢复声明过的值，留住其它会话参数（保底目标、敌人的开关、配装预算等）。
+    for (const { id } of getRegisteredMechanicSettings()) {
+      const saved = port.resolveMechanicSetting(id)
+      if (saved === undefined) delete mechanicSettings.value[id]
+      else mechanicSettings.value[id] = saved
+    }
   }
 
   function getTeamMechanicSetting(key: string, fallback: number): number {
@@ -1426,6 +1445,10 @@ export function createConfigModel(
       if (!target) throw new Error(`createConfigModel: initialState 含未登记的 state 键「${key}」（新增 state ref 须登记进出生态键表）`)
       target.value = value
     }
+  } else {
+    // 新建页面 store 时，在任何计算或默认配装开始前应用记忆；独立场景没有端口。
+    const port = memoryPort?.()
+    if (port) applyRememberedMechanicSettings(port)
   }
 
   /**
@@ -1674,6 +1697,7 @@ export function createConfigModel(
     resetResourceUtilization,
     getMechanicSetting,
     setMechanicSetting,
+    setUserMechanicSetting,
     stunAxes,
     stunAxisPlans,
     useStunAxis,

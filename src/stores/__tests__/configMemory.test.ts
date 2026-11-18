@@ -21,6 +21,8 @@ import { useCatalogStore } from '@/stores/catalog'
 const RINA = '1211'
 const B_CORE = 'rina.core_pen_ratio'
 const B_C6 = 'rina.cinema_6.electric_damage_bonus'
+const LYCAON = '1141'
+const EX_HOLD_RATIO = 'lycaon.exHoldRatio'
 
 /**
  * 假 localStorage：vitest 环境是 `node`（无 DOM），而记忆的持久化面正是本功能的判据之一。
@@ -75,6 +77,92 @@ describe('记忆模式开关语义（关 = 不计入 / 开 = 立刻计入）', (
     const stored = storage.getItem(MEMORY_STORAGE_KEY)
     expect(stored).toBeTruthy()
     expect(JSON.parse(stored!).teams['1211'].teammateBuffs[B_CORE]).toEqual({ enabled: false })
+  })
+})
+
+describe('手调局内滑块记进全局层（不记计算试值）', () => {
+  it('仅记打开模式后的手调值，试算与关闭模式的改动不改文件字节', async () => {
+    const { config } = await setupHarness([{ agentId: LYCAON }, '', ''])
+    const id = EX_HOLD_RATIO
+    const memory = useMemoryStore()
+    const empty = memory.exportText()
+
+    config.setUserMechanicSetting(id, 0.35)
+    expect(config.getMechanicSetting(id, 1)).toBe(0.35)
+    expect(memory.exportText()).toBe(empty)
+
+    memory.recording = true
+    config.setUserMechanicSetting(id, 0.65)
+    await nextTick()
+    const saved = memory.exportText()
+    const file = JSON.parse(saved)
+    expect(file.global.mechanicSettings).toEqual({ [id]: 0.65 })
+    expect(file.teams).toEqual({})
+    expect(storage.getItem(MEMORY_STORAGE_KEY)).toBe(saved)
+
+    config.setMechanicSetting(id, 0.9) // 策略/曲线等仍用原入口试值
+    expect(config.getMechanicSetting(id, 1)).toBe(0.9)
+    await nextTick()
+    expect(memory.exportText()).toBe(saved)
+
+    memory.recording = false
+    config.setUserMechanicSetting(id, 0.8)
+    expect(config.getMechanicSetting(id, 1)).toBe(0.8)
+    await nextTick()
+    expect(memory.exportText()).toBe(saved)
+    expect(storage.getItem(MEMORY_STORAGE_KEY)).toBe(saved)
+  })
+
+  it('预设换队不覆盖滑块，新建页面 store 在记忆模式关闭时也读回存档', async () => {
+    const { config } = await setupHarness([{ agentId: LYCAON }, '', ''], { recommendedBuild: true })
+    const memory = useMemoryStore()
+    memory.recording = true
+    config.setUserMechanicSetting(EX_HOLD_RATIO, 0.65)
+    await nextTick()
+    const saved = memory.exportText()
+
+    config.applyTeamPreset([RINA, '', ''])
+    expect(config.getMechanicSetting(EX_HOLD_RATIO, 1)).toBe(0.65)
+    await nextTick()
+    expect(memory.exportText()).toBe(saved)
+
+    memory.recording = false
+    config.setUserMechanicSetting(EX_HOLD_RATIO, 0.8)
+    await nextTick()
+    const { config: reloaded } = await setupHarness([{ agentId: LYCAON }, '', ''])
+    expect(reloaded).not.toBe(config)
+    expect(useMemoryStore().recording).toBe(false)
+    expect(reloaded.getMechanicSetting(EX_HOLD_RATIO, 1)).toBe(0.65)
+  })
+
+  it('只有滑块的记忆也会自动备份；恢复出厂、加载槽与导入只重刷记忆覆盖的设置', async () => {
+    const { config } = await setupHarness([{ agentId: LYCAON }, '', ''])
+    const memory = useMemoryStore()
+    memory.recording = true
+    config.setUserMechanicSetting(EX_HOLD_RATIO, 0)
+    const saved = memory.exportText()
+    expect(memory.summary.globalEntries).toBe(1)
+    config.setMechanicSetting('optimizer.substatCap', 17)
+
+    const backup = memory.factoryReset()
+    expect(backup).not.toBe('')
+    config.applyMemoryReset()
+    expect(memory.summary.globalEntries).toBe(0)
+    expect(config.getMechanicSetting(EX_HOLD_RATIO, 1)).toBe(1)
+    expect(config.getMechanicSetting('optimizer.substatCap', 20)).toBe(17)
+
+    memory.recording = false
+    expect(memory.loadSlot(backup)).toBe(true)
+    config.applyMemoryReset()
+    expect(config.getMechanicSetting(EX_HOLD_RATIO, 1)).toBe(0)
+    expect(memory.exportText()).toBe(saved)
+
+    config.setUserMechanicSetting(EX_HOLD_RATIO, 1)
+    expect(memory.importText(saved)).toBe(true)
+    config.applyMemoryReset()
+    expect(config.getMechanicSetting(EX_HOLD_RATIO, 1)).toBe(0)
+    expect(config.getMechanicSetting('optimizer.substatCap', 20)).toBe(17)
+    expect(memory.exportText()).toBe(saved)
   })
 })
 
@@ -344,6 +432,32 @@ describe('回归：新建 store 实例不得继承上一实例的记忆（实测
 })
 
 describe('独立分析场景不读记忆（隔离）', () => {
+  it('场景复制当前滑块现场，不读另存的值；场景内手调也不计入记忆', async () => {
+    const { config, catalog } = await setupHarness([{ agentId: LYCAON }, '', ''])
+    const memory = useMemoryStore()
+    memory.recording = true
+    config.setUserMechanicSetting(EX_HOLD_RATIO, 0.65)
+    await nextTick()
+    const saved = memory.exportText()
+    config.setMechanicSetting(EX_HOLD_RATIO, 0.35)
+
+    const { createAnalysisScenario } = await import('@/composables/analysisScenario')
+    const scenario = createAnalysisScenario(config, catalog)
+    try {
+      expect(scenario.config.getMechanicSetting(EX_HOLD_RATIO, 1)).toBe(0.35)
+      scenario.config.applyMemoryReset()
+      expect(scenario.config.getMechanicSetting(EX_HOLD_RATIO, 1)).toBe(0.35)
+      scenario.config.setUserMechanicSetting(EX_HOLD_RATIO, 0.2)
+      expect(scenario.config.getMechanicSetting(EX_HOLD_RATIO, 1)).toBe(0.2)
+      expect(config.getMechanicSetting(EX_HOLD_RATIO, 1)).toBe(0.35)
+      await nextTick()
+      expect(memory.exportText()).toBe(saved)
+      expect(storage.getItem(MEMORY_STORAGE_KEY)).toBe(saved)
+    } finally {
+      scenario.dispose()
+    }
+  })
+
   it('场景内的 config 无记忆端口：派生值说了算，与本次改动前逐位相同', async () => {
     const { config } = await setupHarness([{ agentId: RINA }, '', ''])
     const memory = useMemoryStore()

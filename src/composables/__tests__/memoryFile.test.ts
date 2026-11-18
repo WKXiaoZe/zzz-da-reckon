@@ -25,7 +25,10 @@ import {
 const sample = (): MemoryFile => ({
   schemaVersion: MEMORY_SCHEMA_VERSION,
   savedAt: '2026-10-09T12:00:00.000Z',
-  global: { teammateBuffs: { 'rina.core_pen_ratio': { coverage: 30 } } },
+  global: {
+    teammateBuffs: { 'rina.core_pen_ratio': { coverage: 30 } },
+    mechanicSettings: { 'lycaon.exHoldRatio': 0.65 },
+  },
   teams: {
     '1081+1211': {
       label: '雅 / 丽娜',
@@ -40,6 +43,7 @@ describe('memoryFile · 往返幂等', () => {
     const parsed = parseMemory(first)
     expect(parsed.ok).toBe(true)
     if (!parsed.ok) return
+    expect(parsed.file.global.mechanicSettings).toEqual({ 'lycaon.exHoldRatio': 0.65 })
     expect(serializeMemory(parsed.file)).toBe(first)
     // 第三轮：再导入再导出仍相同（幂等，不是「第一次碰巧」）
     const again = parseMemory(serializeMemory(parsed.file))
@@ -52,7 +56,10 @@ describe('memoryFile · 往返幂等', () => {
     const dirty = {
       schemaVersion: MEMORY_SCHEMA_VERSION,
       savedAt: 'x',
-      global: { teammateBuffs: { a: { coverage: Number.NaN }, b: { coverage: Number.POSITIVE_INFINITY }, c: { enabled: undefined } } },
+      global: {
+        teammateBuffs: { a: { coverage: Number.NaN }, b: { coverage: Number.POSITIVE_INFINITY }, c: { enabled: undefined } },
+        mechanicSettings: { a: Number.NaN, b: Number.POSITIVE_INFINITY, c: null, d: '0.7', 'lycaon.exHoldRatio': 0 },
+      },
       teams: {},
     }
     const parsed = parseMemory(dirty)
@@ -60,6 +67,7 @@ describe('memoryFile · 往返幂等', () => {
     if (!parsed.ok) return
     // NaN / Infinity 的覆盖率被丢弃；enabled: undefined 让该条整条消失（无有效字段）
     expect(parsed.file.global.teammateBuffs).toEqual({})
+    expect(parsed.file.global.mechanicSettings).toEqual({ 'lycaon.exHoldRatio': 0 })
     // 幂等：再走一轮导出→导入，字节不变（NaN/Infinity 没有被「洗」成 null 或 0）
     const second = parseMemory(serializeMemory(parsed.file))
     expect(second.ok).toBe(true)
@@ -102,10 +110,20 @@ describe('memoryFile · 损坏与版本（可见报错）', () => {
     }
   })
 
-  it('旧版本文件能读回（迁移链；当前 v1 为首版 ⇒ 同版直读且 migratedFrom=null）', () => {
-    const r = parseMemory(serializeMemory(sample()))
-    expect(r.ok).toBe(true)
-    if (r.ok) expect(r.migratedFrom).toBeNull()
+  it('v1 能读回：保留队友 buff，新增空滑块记忆，随后导入导出逐字节幂等', () => {
+    const prior = { ...sample(), schemaVersion: 1, global: { teammateBuffs: sample().global.teammateBuffs } }
+    const migrated = parseMemory(JSON.stringify(prior))
+    expect(migrated).toMatchObject({ ok: true, migratedFrom: 1 })
+    if (!migrated.ok) throw new Error(migrated.error)
+    expect(migrated.file.global).toEqual({ ...prior.global, mechanicSettings: {} })
+    expect(migrated.file.teams).toEqual(prior.teams)
+    expect(migrated.file.savedAt).toBe(prior.savedAt)
+
+    const upgraded = serializeMemory(migrated.file)
+    const again = parseMemory(upgraded)
+    expect(again).toMatchObject({ ok: true, migratedFrom: null })
+    if (!again.ok) throw new Error(again.error)
+    expect(serializeMemory(again.file)).toBe(upgraded)
   })
 
   it('出厂记忆 = 全为「不修改」：两层都空', () => {

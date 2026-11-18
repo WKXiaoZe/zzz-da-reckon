@@ -56,6 +56,9 @@ export interface ConfigMemoryPort {
   recordEnabled: (teamKey: string, teamLabel: string, buffId: string, enabled: boolean) => void
   /** 记一条覆盖率（写全局层）；记忆模式关闭时不写 */
   recordCoverage: (buffId: string, coverage: number) => void
+  /** 角色声明的局内滑块只读写全局层，数值用引擎口径。 */
+  resolveMechanicSetting: (id: string) => number | undefined
+  recordMechanicSetting: (id: string, value: number) => void
 }
 
 /** 具名槽存档的净化（损坏/异形一律丢弃整槽，不静默塞半份进去） */
@@ -188,9 +191,19 @@ export const useMemoryStore = defineStore('memory', () => {
     entry.coverage = Math.min(100, Math.max(0, coverage))
   }
 
+  function resolveMechanicSetting(id: string): number | undefined {
+    return file.value.global.mechanicSettings[id]
+  }
+
+  // @fact ui:用户记忆/角色局内滑块分层 决: 手调的局内滑块仅记全局层（跨队通用）；只有显式手调入口会写入，分析试值不记 | 据 用户@2026-10-31（Q4：维持全局层） | 验 src/stores/__tests__/configMemory.test.ts | 锚 src/stores/memory.ts#recordMechanicSetting | 信 确认
+  function recordMechanicSetting(id: string, value: number) {
+    if (!recording.value || !Number.isFinite(value)) return
+    file.value.global.mechanicSettings[id] = value
+  }
+
   /** 供 config model 注入的端口（见文件头注释：场景不注入 ⇒ 无记忆） */
   function port(): ConfigMemoryPort {
-    return { resolveEnabled, resolveCoverage, recordEnabled, recordCoverage }
+    return { resolveEnabled, resolveCoverage, recordEnabled, recordCoverage, resolveMechanicSetting, recordMechanicSetting }
   }
 
   // ---------- 整份记忆的加载 / 导出 / 导入 / 具名槽 / 恢复出厂 ----------

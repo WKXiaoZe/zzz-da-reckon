@@ -374,7 +374,7 @@ function settingDisplayValue(setting: MechanicSetting): number {
 }
 
 function updateMechanicSetting(setting: MechanicSetting, value: number | null): void {
-  configStore.setMechanicSetting(setting.id, mechanicSettingRawValue(setting, value))
+  configStore.setUserMechanicSetting(setting.id, mechanicSettingRawValue(setting, value))
 }
 
 const rowGroups = computed(() => {

@@ -7,7 +7,7 @@
  * 所以这里需要用户修改前决定该修改是否持久。此外保存了记忆后可以恢复默认值或者某个记忆文件。」
  *
  * 落地为**两层**（用户裁决）：
- * - **全局层**（`global`）：跨队伍通用的改动。当前承载 = 队友 buff **覆盖率**（操作手感，换队仍适用）。
+ * - **全局层**（`global`）：跨队伍通用的改动。默认承载队友 buff **覆盖率**；手调的局内机制滑块也只记这一层。
  * - **队伍层**（`teams[teamKey]`）：绑定到某支队伍的低成本局部调整。当前承载 = 队友 buff **开关**
  *   （勾选随队伍组成变；同角色换到别队往往不该沿用）。
  * 解析顺序 = **队伍层优先，其次全局层，都没有 = 临时改动**（回落派生默认值，用户明示可接受）。
@@ -32,9 +32,9 @@
  */
 
 /** 当前 schema 版本。改结构 ⇒ +1 并在 `MIGRATIONS` 加一步（旧文件必须能读回）。 */
-export const MEMORY_SCHEMA_VERSION = 1
+export const MEMORY_SCHEMA_VERSION = 2
 
-/** 当前记忆的 localStorage 键（自动存） */
+/** 当前记忆的 localStorage 键（自动存；键不随文件 schema 迁移而变） */
 export const MEMORY_STORAGE_KEY = 'zzz-config-memory:v1'
 /** 具名记忆槽的 localStorage 键（「加载某个记忆文件」的本地多份） */
 export const MEMORY_SLOTS_KEY = 'zzz-config-memory-slots:v1'
@@ -56,6 +56,8 @@ export interface TeamMemory {
 /** 全局层（跨队伍通用的改动） */
 export interface GlobalMemory {
   teammateBuffs: Record<string, BuffMemory>
+  /** 按声明 id 记引擎口径的滑块值（例如 0.4 = 40%）。 */
+  mechanicSettings: Record<string, number>
 }
 
 /** 记忆文件本体 */
@@ -91,7 +93,7 @@ export function teamLabelOf(team: ReadonlyArray<{ agentId?: string }>, nameOf: (
 
 /** 出厂记忆 = 「全为不修改」：两层都空 ⇒ 一切回落派生默认值 */
 export function createEmptyMemory(savedAt = new Date().toISOString()): MemoryFile {
-  return { schemaVersion: MEMORY_SCHEMA_VERSION, savedAt, global: { teammateBuffs: {} }, teams: {} }
+  return { schemaVersion: MEMORY_SCHEMA_VERSION, savedAt, global: { teammateBuffs: {}, mechanicSettings: {} }, teams: {} }
 }
 
 // ---------------------------------------------------------------- 净化（幂等投影）
@@ -125,10 +127,21 @@ function sanitizeBuffTable(raw: unknown): Record<string, BuffMemory> {
   return out
 }
 
-/** 全局层的净化：入参是 `global` 对象本身（取其 `teammateBuffs` 表），非对象 / 缺键一律空表 */
-function sanitizeGlobalTable(raw: unknown): Record<string, BuffMemory> {
-  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
-  return sanitizeBuffTable('teammateBuffs' in raw ? raw.teammateBuffs : undefined)
+function sanitizeMechanicSettings(raw: unknown): Record<string, number> {
+  const out: Record<string, number> = {}
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out
+  for (const [id, value] of Object.entries(raw as Record<string, unknown>)) {
+    if (id && !Object.hasOwn(Object.prototype, id) && typeof value === 'number' && Number.isFinite(value)) out[id] = value
+  }
+  return out
+}
+
+function sanitizeGlobal(raw: unknown): GlobalMemory {
+  const fields = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}
+  return {
+    teammateBuffs: sanitizeBuffTable('teammateBuffs' in fields ? fields.teammateBuffs : undefined),
+    mechanicSettings: sanitizeMechanicSettings('mechanicSettings' in fields ? fields.mechanicSettings : undefined),
+  }
 }
 
 function sanitizeTeams(raw: unknown): Record<string, TeamMemory> {
@@ -150,11 +163,15 @@ function sanitizeTeams(raw: unknown): Record<string, TeamMemory> {
  * 幂等（`canonical(canonical(x)) === canonical(x)`），往返幂等判据的地基。
  */
 export function canonicalMemory(file: MemoryFile): MemoryFile {
+  return normalizeMemory(file.savedAt, file.global, file.teams)
+}
+
+function normalizeMemory(savedAt: string, global: unknown, teams: unknown): MemoryFile {
   return {
     schemaVersion: MEMORY_SCHEMA_VERSION,
-    savedAt: file.savedAt,
-    global: { teammateBuffs: sanitizeBuffTable(file.global.teammateBuffs) },
-    teams: sanitizeTeams(file.teams),
+    savedAt,
+    global: sanitizeGlobal(global),
+    teams: sanitizeTeams(teams),
   }
 }
 
@@ -170,8 +187,7 @@ export function serializeMemory(file: MemoryFile): string {
  * 加新版 = 往这里加一行 + 抬 `MEMORY_SCHEMA_VERSION`；**旧文件必须仍能读回**（判据覆盖）。
  */
 const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => Record<string, unknown>> = {
-  // v1 是首版，暂无迁移步。示例（将来）：
-  // 1: raw => ({ ...raw, global: { teammateBuffs: {}, characterTweaks: raw.global } }),
+  1: raw => ({ ...raw, global: { ...sanitizeGlobal(raw.global), mechanicSettings: {} } }),
 }
 
 /**
@@ -214,18 +230,13 @@ export function parseMemory(raw: unknown): MemoryParseResult {
     cursor += 1
   }
   const savedAt = typeof working.savedAt === 'string' ? working.savedAt : new Date().toISOString()
-  const file = canonicalMemory({
-    schemaVersion: MEMORY_SCHEMA_VERSION,
-    savedAt,
-    global: { teammateBuffs: sanitizeGlobalTable(working.global) },
-    teams: sanitizeTeams(working.teams),
-  })
+  const file = normalizeMemory(savedAt, working.global, working.teams)
   return { ok: true, file, migratedFrom: version === MEMORY_SCHEMA_VERSION ? null : version }
 }
 
 /** 记忆文件摘要（UI 展示「全局 N 条 / 队伍 M 支」，不复制统计口径到组件里） */
 export function memorySummary(file: MemoryFile): { globalEntries: number; teams: number; teamEntries: number } {
-  const globalEntries = Object.keys(file.global.teammateBuffs).length
+  const globalEntries = Object.keys(file.global.teammateBuffs).length + Object.keys(file.global.mechanicSettings).length
   const teamList = Object.values(file.teams)
   return {
     globalEntries,

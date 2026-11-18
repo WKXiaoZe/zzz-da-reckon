@@ -1336,14 +1336,14 @@ const compareSliderCustomizedCount = computed(() =>
   compareSliderRowsAll.value.filter(r => isMechanicSettingCustomized(r.setting, configStore.mechanicSettings[r.setting.id])).length)
 
 function setCompareSlider(row: CompareSliderRow, value: number | null): void {
-  configStore.setMechanicSetting(row.setting.id, mechanicSettingRawValue(row.setting, value))
+  configStore.setUserMechanicSetting(row.setting.id, mechanicSettingRawValue(row.setting, value))
 }
 
 /** 「恢复默认」= 逐条写回声明默认（写默认而不是删键：值确实回到声明值，且用户看得见） */
 function resetCompareSliders(): void {
   for (const row of compareSliderRowsAll.value) {
     if (!isMechanicSettingCustomized(row.setting, configStore.mechanicSettings[row.setting.id])) continue
-    configStore.setMechanicSetting(row.setting.id, row.setting.default)
+    configStore.setUserMechanicSetting(row.setting.id, row.setting.default)
   }
 }
 
