@@ -66,20 +66,21 @@ describe('判据①：攒满但时间装不下的 K，按「末窗截短」兑�
   }, 300_000)
 })
 
-describe('判据①b：舍入级的缺口也要兑现（0.004 窗 = 0.18s）', () => {
+describe('判据①b：舍入级的缺口也要兑现', () => {
   beforeAll(async () => { await setupHarness(['', '', ''], { productionBasicWeights: true }) })
 
-  it('auto-1371-1481-1451 C3→C4：C4 的 K3 缺口只有 0.004 窗 ⇒ 截短 0.18s 后可行，读数转正', async () => {
+  it('auto-1371-1481-1451 C3→C4：K3 首次微量截短重算后仍缺窗秒，再试后可行', async () => {
     const [c3, c4] = await fronts('auto-1371-1481-1451', 3, 4)
     const p3 = c4.points.find(x => x.k === 3)!
-    // ⚠ 2026-11-17：异常池修正（紊乱/DoT 双计）后本场读数变化 —— 缺口 0.004 窗 → **0.000175 窗**、
-    // clip 归 0、continuous 判 false（截短搜索没落到可行点）。这是**判据在守的行为**，不是基线漂移，
-    // 因此不改期望值；待定位截短搜索为何在更小的缺口上反而不触发（cinemaUpliftFrontier.ts:318-334）。
+    // 3 整窗差约 0.000175 窗，首次重算反而差约 0.002326 有效窗，必须按该帧的剩余缺口再试。
     expect(p3.contiguous).toBeLessThan(3)
     expect(3 - p3.contiguous).toBeLessThan(0.05)
     expect(p3.continuous, '舍入级缺口也应走截短，而不是判死').toBe(true)
+    expect(p3.feasible).toBe(true)
+    expect(p3.clip).toBeGreaterThan(0)
     expect(p3.clip).toBeLessThan(0.5)
-    expect((c4.delivery.dmg / c3.delivery.dmg - 1) * 100, '这一级不许因为 0.004 窗掉整窗').toBeGreaterThan(0)
+    expect(p3.plan).toBeCloseTo(3 - p3.clip / c4.windowDuration, 12)
+    expect((c4.delivery.dmg / c3.delivery.dmg - 1) * 100, '这一级不许因为舍入级缺口掉整窗').toBeGreaterThan(0)
   }, 300_000)
 })
 

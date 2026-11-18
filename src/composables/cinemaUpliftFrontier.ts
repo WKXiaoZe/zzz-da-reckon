@@ -53,10 +53,8 @@ import { nextTick } from 'vue'
 const CONTINUOUS_FLOOR_EPS = 1e-9
 
 /**
- * 连续失衡的**采纳容差**（单位：窗）。截短 δ 之后要求「这一轮真的攒得出 K 窗」，但实测
- * `auto-1371-1481-1451` C4 的 K=3 会落在 **2.9999**（缺口 0.004 窗 → δ 只有 0.156s，
- * 重读一帧后缺口只剩 1e-4 量级）——用机器 ε 判会把这种「就差一个舍入」的格子挡在门外。
- * 0.001 窗 = 15 点失衡值，与「少了整整一窗」差三个数量级，不是放松判据。
+ * 截短候选的**采纳容差**（单位：有效窗）。重算帧的连续失衡量只和该帧的有效窗数 `plan`
+ * 比较；容差处理重算后的微量残差，不能用来判定整数 K 帧自洽。
  */
 const CONTINUOUS_ACCEPT_EPS = 1e-3
 
@@ -291,41 +289,24 @@ export async function scanKFrontier(
       let clip = 0
       if (!selfConsistent && f.fits && contAtK > 0) {
         const W = f.windowDuration
-        /**
-         * 第一步：解析式给一个**初始截短**——`δ = (k/cont − 1)·T`，来自「省下的窗秒全变成攒条」。
-         * **算式单源 = `core/stunPool#continuousStunClip`**（结算侧 `solveTeam` 的 kStar 判据与之同源；
-         * 两处各写一份算式的话，「分析层说可行 / 结算侧判不可行」会静默出现）。返回 `null` = 不适用
-         * （T ≤ 0 或 δ ≥ W）。
-         *
-         * ⚠ 它只是初值：实测「省下 1 秒窗时能多攒多少」远小于这个假设（`auto-1371-1481-1451` C4
-         * 的 cont 对 plan 的实测斜率 0.286 窗/窗，解析式等价斜率 ~0.4），所以下面要用实测斜率再解一次。
-         */
         const d1 = continuousStunClip({ cont: contAtK, k, windowDuration: W, effectiveTime: f.effectiveTime })
         if (d1 !== null && d1 > 0) {
           const plan1 = k - d1 / W
           const f1 = await readFrame(plan1)
-          const cont1 = f1.contiguous
-          /**
-           * **自洽校验**（判据，不是装饰）：截短之后这一轮必须真的攒得出 K 窗（`cont' ≥ k`）——
-           * 那才叫「第 K 窗开了、只是被时钟截短」。攒不出 ⇒ 截短不够或模型不适用 ⇒ 不采纳。
-           */
-          if (f1.fits && cont1 + CONTINUOUS_ACCEPT_EPS >= plan1) {
+          if (f1.fits && f1.contiguous + CONTINUOUS_ACCEPT_EPS >= plan1) {
             plan = plan1
             clip = d1
             f = f1
           } else if (f1.fits) {
-            /** 第二步：**实测斜率**切一刀（secant）。斜率 ≤ 0 说明改计划窗数救不回攒条 ⇒ 放弃 */
-            // cont 随 plan **增加而下降** ⇒ 斜率取正号，要涨攒条必须**减**计划窗数
-            const slope = (cont1 - contAtK) / (plan1 - k)
-            if (slope > 1e-6) {
-              const plan2 = plan1 - (k - cont1) / slope
-              if (plan2 > k - 1 && plan2 < k) {
-                const f2 = await readFrame(plan2)
-                if (f2.fits && f2.contiguous + CONTINUOUS_ACCEPT_EPS >= plan2) {
-                  plan = plan2
-                  clip = (k - plan2) * W
-                  f = f2
-                }
+            // 整窗和截短帧可能落在不同排法上，不能用跨帧割线预测攒条。
+            // 用首次重算实际撑得住的有效窗数再试一次；新帧仍须通过相同判据。
+            const plan2 = f1.contiguous
+            if (plan2 > k - 1 && plan2 < plan1) {
+              const f2 = await readFrame(plan2)
+              if (f2.fits && f2.contiguous + CONTINUOUS_ACCEPT_EPS >= plan2) {
+                plan = plan2
+                clip = (k - plan2) * W
+                f = f2
               }
             }
           }
