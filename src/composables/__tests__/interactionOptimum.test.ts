@@ -5,6 +5,8 @@ import { applyTimeWeightAllocation, INTERACTION_OPTIMUM_STRATEGY_ID, TIME_WEIGHT
 import { interactionFieldsAt } from '@/composables/interactionControls'
 import { ACTION_COUNT_BOUNDS } from '@/stores/config'
 import { capabilityGateMissesOf } from '@/composables/capabilityGateNotice'
+import { allocateBossAttackBudget, nonStunSeconds } from '@/core/bossAttackBudget'
+import { effectiveBattleTime } from '@/core/effectiveTime'
 
 describe('统一交互边际策略', () => {
  it('注册于既有策略表，真实队伍伤害不降且逐槽±1无可行正收益', async () => {
@@ -26,8 +28,24 @@ describe('统一交互边际策略', () => {
     if(next<ACTION_COUNT_BOUNDS[field].min||next>ACTION_COUNT_BOUNDS[field].max)continue
     config.setActionCount(slot,field,next)
     const damage=calc.teamTotalDamage.value
-    const trunc=calc.resourceResult.value!.convergence.timeTruncatedSeconds ?? 0
-    if(trunc<=r.overflowSeconds!+1e-6)expect(damage,slot+':'+field+'='+next).toBeLessThanOrEqual(r.damage+1e-6)
+    const rr=calc.resourceResult.value!
+    const trunc=rr.convergence.timeTruncatedSeconds ?? 0
+    const effTime=effectiveBattleTime(config.enemy)
+    const budget=allocateBossAttackBudget({
+     nonStunSeconds:nonStunSeconds(effTime,Math.max(0,Number(rr.plannedStunCount??0))*calc.windowDuration.value),
+     slots:config.team.map(c=>({parryCount:c.parryCount,dodgeCounterCount:c.dodgeCounterCount})),
+    })
+    const clipped=budget.slots.some(s=>s.reasons.length>0)
+    expect(budget.deliveredTotal).toBeLessThanOrEqual(budget.teamBudget)
+    for(const s of budget.slots) {
+     expect(s.deliveredTotal).toBeLessThanOrEqual(budget.perSlotBudget)
+     for(const f of ['parryCount','dodgeCounterCount'] as const) {
+      expect(s.delivered[f]??0).toBeLessThanOrEqual(s.requested[f]??0)
+     }
+     if(s.reasons.length)expect(s.reasons.every(reason=>reason==='teamPool'||reason==='slotCap')).toBe(true)
+    }
+    if(clipped)expect(budget.slots.some(s=>s.reasons.includes('teamPool')||s.reasons.includes('slotCap'))).toBe(true)
+    if(trunc<=r.overflowSeconds!+1e-6&&!clipped)expect(damage,slot+':'+field+'='+next).toBeLessThanOrEqual(r.damage+1e-6)
    }
    config.setActionCount(slot,field,value)
   }
@@ -68,10 +86,9 @@ describe('自动交互报告「机制入场券」未满足', () => {
    * 「槽0 闪反 81 + 莱卡恩弹刀 0」（81 次闪反 = 63.4s 动作塞进 84s 非失衡），
    * 而未受约束的搜索空间里给莱卡恩补弹刀是 −8.1M ⇒ 门自然解不开。
    *
-   * 现在搜索空间被 `core/bossAttackBudget` 收窄到物理可能（闪反上限 = floor(非失衡/2s)），
-   * 同一夹具的驻点**自然落在「莱卡恩弹刀 1」**上（`huntCount > 0` ⇒ 围猎真的产出冰舞行），
-   * 总伤 84.10M → **86.89M**且门已满足。这不是「为解门改交互」——策略里没有任何门相关的分支，
-   * 是搜索在合法空间里找到的更优点。
+   * 当前预算口径是全队合计 floor(非失衡时间/3s)，单人合计 floor(非失衡时间/4s)；
+   * 闪反与弹刀共用次数池，先限单人再按比例分配全队池。当前驻点不以固定弹刀数定义；
+   * 门是否满足由围猎结果行判断，而不是把某个旧搜索落点当成预算口径。
    *
    * ⇒ 本用例改锁**新不变量**：note 不许把「已满足的门」谎报成未满足。
    * 「门未满足时必须报出来」那条仍由 `lycaonGateAndMirrorBudget.test.ts` 的
@@ -95,9 +112,18 @@ describe('自动交互报告「机制入场券」未满足', () => {
     expect(gateSatisfied, '前置：交付态真的产出了围猎行').toBe(true)
     expect(gateMisses).toHaveLength(0)
     expect(r.note).not.toContain('围猎未启用')
-    // ② 只报告、不改交互：策略里没有任何「为解门而动交互」的分支 ⇒ 交付的仍是伤害驻点
-    //    （莱卡恩弹刀 = 1 是搜索在合法空间里自己选的，不是被门驱动的）
-    expect(Number(config.team[1]!.parryCount)).toBe(1)
+    // ② 交付点的围猎门由实际结果行满足；交互请求同时须符合全队/单人预算且未被夹取。
+    const rr = calc.resourceResult.value!
+    const effTime = effectiveBattleTime(config.enemy)
+    const allocation = allocateBossAttackBudget({
+      nonStunSeconds: nonStunSeconds(effTime, Math.max(0, Number(rr.plannedStunCount ?? 0)) * calc.windowDuration.value),
+      slots: config.team.map(c => ({ parryCount: c.parryCount, dodgeCounterCount: c.dodgeCounterCount })),
+    })
+    expect(allocation.deliveredTotal).toBeLessThanOrEqual(allocation.teamBudget)
+    expect(allocation.slots[1]!.deliveredTotal).toBeLessThanOrEqual(allocation.perSlotBudget)
+    expect(allocation.slots.every(s => s.reasons.length === 0)).toBe(true)
+    expect(allocation.slots.every(s => s.deliveredTotal === s.requestedTotal)).toBe(true)
+    expect(ly.executions.some(e => e.moveId === '1141027')).toBe(true)
     // ③ 既有判据（伤害不降 / 截断不增）逐位保留
     expect(r.damage).toBe(calc.teamTotalDamage.value)
     expect(r.overflowSeconds).toBeLessThanOrEqual(1e-6)

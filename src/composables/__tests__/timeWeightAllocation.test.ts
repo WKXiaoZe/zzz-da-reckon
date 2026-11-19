@@ -21,6 +21,8 @@ import { useResourceCalc } from '@/composables/useResourceCalc'
 import { teamPresets } from '@/data/teamPresets'
 import { applyTeamToStore } from '@/composables/teamCompare'
 import { COMBO_ALIGN_ABSORB_RATIO_SETTING } from '@/data/resourceDefaults'
+import { allocateBossAttackBudget, nonStunSeconds } from '@/core/bossAttackBudget'
+import { effectiveBattleTime } from '@/core/effectiveTime'
 import {
   TIME_WEIGHT_STRATEGIES,
   DEFAULT_TIME_WEIGHT_STRATEGY_ID,
@@ -353,10 +355,20 @@ describe('平A池权重·分配策略', () => {
     config.setActionCount(0, 'parryCount', 99)
     const conv0 = calc.resourceResult.value!.convergence
     const overflow = conv0?.timeTruncatedSeconds ?? 0
-    // 越界信号两种形态都算「硬门已挡」：装配截断 > 0（v2 前的形态），或被编排层降配收进可行域（interactionScale < 1）。
-    // R37-J5 v2（动态合轴，2026-09-19）后本队 99 弹刀被降配到 0.25 档（25 次）装进 180s、截断归零——越界仍被挡住，
-    // 只是挡法从「砍行」变成「降配」；搜索不得在此基础上再增加弹刀。
-    expect(overflow > 0 || (conv0?.interactionScale ?? 1) < 1, '弹刀 99 次应当装不下（装配截断 > 0 或已被降配）——搜索不得在此基础上再增加弹刀').toBe(true)
+    const rr0 = calc.resourceResult.value!
+    const effTime = effectiveBattleTime(config.enemy)
+    const allocation = allocateBossAttackBudget({
+      nonStunSeconds: nonStunSeconds(effTime, Math.max(0, Number(rr0.plannedStunCount ?? 0)) * calc.windowDuration.value),
+      slots: config.team.map(c => ({ parryCount: c.parryCount, dodgeCounterCount: c.dodgeCounterCount })),
+    })
+    // 预算夹取与 interactionScale/时间截断正交；直接锁住全队/单槽上限、逐字段不增和削减原因。
+    expect(allocation.deliveredTotal, '兑现总数不得超过全队 floor(非失衡/3)').toBeLessThanOrEqual(allocation.teamBudget)
+    expect(allocation.slots.some(s => s.reasons.length > 0), '99 弹刀必须报告预算削减原因').toBe(true)
+    for (const slot of allocation.slots) {
+      expect(slot.deliveredTotal, '单槽兑现不得超过 floor(非失衡/4)').toBeLessThanOrEqual(allocation.perSlotBudget)
+      expect(slot.deliveredTotal).toBeLessThanOrEqual(slot.requestedTotal)
+      if (slot.reasons.length) expect(slot.reasons.every(reason => reason === 'teamPool' || reason === 'slotCap')).toBe(true)
+    }
     const before = [0, 1, 2].map(s => config.team[s]!.parryCount)
     applyTimeWeightAllocation({ calc, configStore: config })
     const after = [0, 1, 2].map(s => config.team[s]!.parryCount)
