@@ -93,7 +93,7 @@ function pickDamageRelevantMainC(
       // 但「owner 自己就是主C」时（如 1381 零号·安比扫自己的额外能力），模块通道②
       // 会产出 AA 行 ⇒ 不能用特性一刀切，owner==mainC 时放行。
       if (e.targetSkillType === 'additionalAttack' && a.id !== owner && !['attack', 'anomaly'].includes(a.specialty)) return false
-      if (e.stat === 'disorderBaseMultiplierBonus' && (a.specialty !== 'anomaly' || a.id === '1561')) return false
+      if ((e.stat === 'disorderBaseMultiplierBonus' || e.stat === 'disorderDamageBonus') && (a.specialty !== 'anomaly' || a.id === '1561')) return false
       if (e.stat === 'anomalyReleaseDmgBonus' && a.specialty !== 'anomaly') return false
       if ((e.stat === 'sheerForceFlat' || e.stat === 'sheerDmgBonus') && a.specialty !== 'rupture') return false
       // 锐暴伤害只由锋御（sharpen）伤害消费（core/damage.ts sharpCritMultiplier）⇒ 主C 非锋御时
@@ -138,7 +138,7 @@ function buildTeamForBuff(
     // tier2 = 2 anomaly（主C anomaly + owner）⇒ 但紊乱 buff 还需要第三人 anomaly 触发紊乱
     const m = allAgents.find(a => a.specialty === 'anomaly' && a.id !== owner)
     if (!m) return { team: [], satisfied: false }
-    const isDisorder = buff?.effects?.some(e => e.stat === 'disorderBaseMultiplierBonus') ?? false
+    const isDisorder = buff?.effects?.some(e => (e.stat === 'disorderBaseMultiplierBonus' || e.stat === 'disorderDamageBonus')) ?? false
     if (isDisorder) {
       const third = allAgents.find(a => a.specialty === 'anomaly' && a.id !== owner && a.id !== m.id)
       if (!third) return { team: [], satisfied: false }
@@ -171,7 +171,7 @@ function buildTeamForBuff(
 
   // 紊乱倍率 buff 需要双 anomaly 队（且主C 不能是维琳娜——她的体系不产生紊乱行；
   // 也不能是蕾米埃尔——她的 lumiflux 属性独占异常槽，不参与标准异常替换 ⇒ 紊乱行=0）
-  const isDisorder = buff?.effects?.some(e => e.stat === 'disorderBaseMultiplierBonus') ?? false
+  const isDisorder = buff?.effects?.some(e => (e.stat === 'disorderBaseMultiplierBonus' || e.stat === 'disorderDamageBonus')) ?? false
   if (isDisorder) {
     const mA = allAgents.find(a => a.id === mainC)
     const oA = ownerAgent?.specialty === 'anomaly'
