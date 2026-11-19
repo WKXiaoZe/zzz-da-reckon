@@ -492,19 +492,28 @@ describe('时间压力 = 硬溢出 + 合轴抵扣（用户 2026-09-11：合轴�
     expect(computeDifficulty([{ type: 'parry', count: 10 }], [], 0, w).difficulty).toBe(10)
   })
 
-  it('前线占用拆解：gross / 轴内节省 / 抵扣 / 净占用 / saved 自洽（saved = gross − net）', async () => {
+  it('前线占用拆解：非轴队的招式合轴抵扣计入节省', async () => {
     const { catalog, config } = await setupHarness(['', '', ''], { recommendedBuild: false })
     await catalog.loadBuildRecommendations()
     const calc = useResourceCalc()
-    // 用真实一队的结果核对恒等式（合轴默认全 0 ⇒ 多数队 saved 可能为 0，等式仍须成立）
     const preset = teamPresets.find(p => p.id === 'auto-1521-1481-1311')!
-    applyTeamToStore(config, preset)          // 曲线算完会恢复现场 ⇒ 这里自己套一次队再读引擎结果
+    applyTeamToStore(config, preset)
+    // 关闭动态吸收，只改变槽 1 已施放连携的招式合轴率。
+    config.setMechanicSetting(COMBO_ALIGN_ABSORB_RATIO_SETTING, 0)
+    const before = calc.resourceResult.value!
+    const chain = before.characters.find(c => c.slot === 1)?.executions
+      .find(row => row.category === 'chain' && row.actionTime > 0)
+    expect(chain, '夹具须有可设置合轴率的连携执行行').toBeDefined()
+    expect(frontlineOccupationBreakdown(before).creditApplied).toBe(0)
+
+    config.setComboAlignOverride(1, String(chain!.moveId), 0.8)
     const rr = calc.resourceResult.value!
     const b = frontlineOccupationBreakdown(rr)
-    expect(b.saved).toBeCloseTo(Math.max(0, b.grossFrontline - b.net), 6)
-    expect(b.creditApplied).toBeGreaterThanOrEqual(0)
-    expect(b.axisOverlap).toBeGreaterThanOrEqual(0)
-    expect(b.net).toBeCloseTo(netFrontlineOccupation(rr), 6)  // 拆解函数与净占用单一事实源一致
+    expect(b.creditApplied, '招式合轴必须实际抵扣前台时间').toBeGreaterThan(0)
+    expect(b.axisOverlap).toBe(0)
+    expect(b.saved).toBeCloseTo(b.creditApplied, 6)
+    expect(b.saved).toBeCloseTo(b.grossFrontline - b.net, 6)
+    expect(b.net).toBeCloseTo(netFrontlineOccupation(rr), 6)
   }, 300_000)
 })
 
