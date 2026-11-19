@@ -47,7 +47,7 @@
         :single-line="false"
         :max-height="520"
       />
-      <div class="sub-title">秒均数据（整招合计 ÷ 有效 t，跨招式可比）</div>
+      <div class="sub-title">秒均数据（整招合计 ÷ 有效 t，跨招式可比；t 见上表）</div>
       <n-data-table
         v-if="selectedAgentId"
         size="small"
@@ -63,7 +63,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, h, ref, type VNode } from 'vue'
+import { computed, h, ref } from 'vue'
 import { MULTIPLIER_COEFF_DEFAULT_AGENT_ID } from '@/data/viewAgentDefaults'
 import { NCard, NDataTable, NSelect, NTag } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
@@ -84,10 +84,13 @@ import {
   type StandardRowId,
 } from '@/data/standardMultiplierTable'
 import {
+  RECOVERY_CHANNEL_ROW_ID,
   deriveCoefficientReport,
+  recoveryChannelOf,
   type AgentVerticalRow,
   type MoveCellEval,
   type MoveEval,
+  type RecoveryChannel,
 } from '@/composables/multiplierCoefficients'
 
 const catalogStore = useCatalogStore()
@@ -252,9 +255,11 @@ function detailCell(rowId: StandardRowId) {
 }
 
 /**
- * 明细表里的资源列（无标准式的专属资源行）：**秒均**（整招合计 ÷ t）才是跨招式可比的量——
+ * 秒均表里的资源列（无标准式的行）：**秒均**（整招合计 ÷ t）才是跨招式可比的量——
  * 总数值随招式长短变化（同一招式的长段/短段差一个 t），用户 2026-10-29 口径「专属资源该用秒均数据」。
- * 锐能回复不单列：它是锋御的「回能」位（锋御没有 energy_recovery 行），并进回能列一起看。
+ *
+ * 闪能/锐能**不**在这里：它们是本职业的「回能」位（命破/锋御没有 energy_recovery 行），
+ * 在秒均表的回能列里按通道命名展示（回闪能 / 回锐能），见 `recoveryChannelOf`。
  */
 const RESOURCE_COLUMN_IDS: ResourceRowId[] = ['attack_data_0', 'gash_buildup']
 
@@ -285,11 +290,6 @@ function perSecondOf(rowId: CoefficientRowId) {
   }
 }
 
-/** 资源值展示：有 t 就显示秒均，没有 t（分段噪声行）退回整招合计；只写数字不带单位 */
-function rateText(cell: MoveCellEval): string {
-  return (cell.perSecond ?? cell.actual).toFixed(2)
-}
-
 /**
  * 耗能 / 等效能量（合并列）：两者**互斥**——真耗能（普通能量 / 闪能 / 锐能）与「奖励口径的等效能量」
  * 不会同时挂在一招上（见 MoveEval 的 energy / equivalentEnergy 注释），分两列时必有一半恒为「—」。
@@ -309,25 +309,39 @@ function energyCostText(r: MoveEval): string {
   return '—'
 }
 
-/** 回能格：普通能量比值 + 锋御的锐能回复（锋御的「能」是锐能，没有 energy_recovery 行） */
-function energyRecoveryCell(r: MoveEval): VNode | string {
-  const parts: VNode[] = []
-  const energy = findCell(r, 'energy_recovery')
-  if (energy) parts.push(h('span', { style: ratioStyle(energy.ratio) }, pct(energy.ratio)))
-  const sharpness = findCell(r, 'sharpness_gain')
-  if (sharpness) parts.push(h('span', { class: 'sub-value' }, `锐 ${rateText(sharpness)}`))
-  if (!parts.length) return '—'
-  return parts.length === 1 ? parts[0] : h('div', parts)
+/**
+ * 本角色的回能通道（回能 / 回闪能 / 回锐能）：命破的「能」是闪能、锋御的「能」是锐能，
+ * 三通道在 catalog 里互斥（见 multiplierCoefficients#recoveryChannelOf）。
+ *
+ * 用户 2026-11-19 口径：命破/锋御在**比值表**里没有 `energy_recovery` 行 ⇒ 那一列整列恒空，
+ * 整列去掉；他们的闪能/锐能**秒均**改到秒均表看，那边表头按通道命名。
+ */
+const recoveryChannel = computed<RecoveryChannel>(() => recoveryChannelOf(detailRows.value))
+
+/**
+ * 系数表的「回能」列**只在本角色走普通能量通道时**渲染（判据 = 行存在性，不看职业、也不看格子）：
+ * 命破/锋御的 `energy_recovery` 行根本不存在 ⇒ 整列恒「—」，留着只是噪声。
+ */
+const hasEnergyRatioColumn = computed(() => recoveryChannel.value === 'energy')
+
+/** 回能列表头文案：普通能量 = 回能；命破 = 回闪能；锋御 = 回锐能 */
+const RECOVERY_COLUMN_TITLE: Record<RecoveryChannel, string> = {
+  energy: '回能',
+  flashEnergy: '回闪能',
+  sharpness: '回锐能',
 }
 
-const detailColumns: DataTableColumns<MoveEval> = [
+const detailColumns = computed<DataTableColumns<MoveEval>>(() => [
   { title: '招式', key: 'moveName', minWidth: 220, render: (r) => `${r.moveName} (${r.moveId})` },
   { title: '类型', key: 'type', width: 150, render: (r) => r.moveTypeLabel },
   { title: 't(s)', key: 't', width: 70, render: (r) => (r.t == null ? '—' : String(Number(r.t.toFixed(3)))) },
   { title: '耗能/等效能量', key: 'energy', width: 130, render: energyCostText },
   { title: '伤害', key: 'damage', width: 90, render: detailCell('damage') },
   { title: '失衡', key: 'daze', width: 90, render: detailCell('daze') },
-  { title: '回能', key: 'energyRecovery', width: 110, render: energyRecoveryCell },
+  // 没有普通回能样本 ⇒ 不渲染这一列（命破/锋御，用户 2026-11-19）
+  ...(hasEnergyRatioColumn.value
+    ? [{ title: '回能', key: 'energyRecovery', width: 110, render: detailCell('energy_recovery') }]
+    : []),
   { title: '喧响', key: 'decibel', width: 90, render: detailCell('decibel_recovery') },
   { title: '积蓄', key: 'anomaly', width: 90, render: detailCell('anomaly_buildup') },
   { title: '秽盾', key: 'purify', width: 90, render: detailCell('ether_purify') },
@@ -338,7 +352,7 @@ const detailColumns: DataTableColumns<MoveEval> = [
     render: (r) =>
       r.flags.length ? h(NTag, { size: 'tiny', type: 'warning', bordered: false }, { default: () => r.flags.join('；') }) : '',
   },
-]
+])
 
 // ============ ⑤ 秒均表（自系数表拆出） ============
 
@@ -346,31 +360,42 @@ const detailColumns: DataTableColumns<MoveEval> = [
  * 秒均表与系数表**同源同序**（同一 `detailRows`），只是投影不同：
  * 系数表 = 比值（实际 ÷ 标准表期望）；秒均表 = 绝对速率（整招合计 ÷ 有效 t）。
  * 「秒均伤害」列**不设默认排序**（用户 2026-11-17：进表先按招式原序，需要时点列头再排）。
+ *
+ * 不写招式耗时（用户 2026-11-19「秒均表也不用写招式耗时，因为上面写过了」）——t 列只在系数表。
+ * 回能列按本职业通道取行（回能 / 回闪能 / 回锐能）：命破的闪能、锋御的锐能在这里才看得见，
+ * 它们在系数表里没有普通回能样本（用户 2026-11-19「锐 2.00 放到秒均表，表头把回能改成回锐能」）。
  */
-const perSecondColumns: DataTableColumns<MoveEval> = [
-  { title: '招式', key: 'moveName', minWidth: 220, render: (r) => `${r.moveName} (${r.moveId})` },
-  { title: '类型', key: 'type', width: 150, render: (r) => r.moveTypeLabel },
-  { title: 't', key: 't', width: 70, render: (r) => (r.t == null ? '—' : String(Number(r.t.toFixed(3)))) },
-  {
-    title: '伤害',
-    key: 'damagePerSecond',
-    width: 90,
-    sorter: (a: MoveEval, b: MoveEval) => (damagePerSecond(a) ?? -1) - (damagePerSecond(b) ?? -1),
-    render: damagePerSecondCell,
-  },
-  // 与上方系数表同列同序（用户 2026-11-17：上面算过的下面也算）——只是把「比值」换成「每秒速率」
-  { title: '失衡', key: 'dazePerSecond', width: 90, render: perSecondOf('daze') },
-  { title: '回能', key: 'energyPerSecond', width: 90, render: perSecondOf('energy_recovery') },
-  { title: '喧响', key: 'decibelPerSecond', width: 90, render: perSecondOf('decibel_recovery') },
-  { title: '积蓄', key: 'anomalyPerSecond', width: 90, render: perSecondOf('anomaly_buildup') },
-  { title: '秽盾', key: 'purifyPerSecond', width: 90, render: perSecondOf('ether_purify') },
-  ...RESOURCE_COLUMN_IDS.map((rowId) => ({
-    title: RESOURCE_ROW_LABELS[rowId],
-    key: rowId,
-    width: 96,
-    render: perSecondOf(rowId),
-  })),
-]
+const perSecondColumns = computed<DataTableColumns<MoveEval>>(() => {
+  const channel = recoveryChannel.value
+  return [
+    { title: '招式', key: 'moveName', minWidth: 220, render: (r) => `${r.moveName} (${r.moveId})` },
+    { title: '类型', key: 'type', width: 150, render: (r) => r.moveTypeLabel },
+    {
+      title: '伤害',
+      key: 'damagePerSecond',
+      width: 90,
+      sorter: (a: MoveEval, b: MoveEval) => (damagePerSecond(a) ?? -1) - (damagePerSecond(b) ?? -1),
+      render: damagePerSecondCell,
+    },
+    // 与上方系数表同列同序（用户 2026-11-17：上面算过的下面也算）——只是把「比值」换成「每秒速率」
+    { title: '失衡', key: 'dazePerSecond', width: 90, render: perSecondOf('daze') },
+    {
+      title: RECOVERY_COLUMN_TITLE[channel],
+      key: 'recoveryPerSecond',
+      width: 90,
+      render: perSecondOf(RECOVERY_CHANNEL_ROW_ID[channel]),
+    },
+    { title: '喧响', key: 'decibelPerSecond', width: 90, render: perSecondOf('decibel_recovery') },
+    { title: '积蓄', key: 'anomalyPerSecond', width: 90, render: perSecondOf('anomaly_buildup') },
+    { title: '秽盾', key: 'purifyPerSecond', width: 90, render: perSecondOf('ether_purify') },
+    ...RESOURCE_COLUMN_IDS.map((rowId) => ({
+      title: RESOURCE_ROW_LABELS[rowId],
+      key: rowId,
+      width: 96,
+      render: perSecondOf(rowId),
+    })),
+  ]
+})
 
 </script>
 
@@ -405,12 +430,5 @@ const perSecondColumns: DataTableColumns<MoveEval> = [
   margin: 14px 0 6px;
   font-size: 13px;
   color: var(--wa-680);
-}
-
-/** 回能列里的锐能回复副行（锋御）：与比值同格但层级更低（压暗靠 opacity，不新引 token） */
-.detail-table :deep(.sub-value) {
-  display: block;
-  font-size: 12px;
-  opacity: 0.75;
 }
 </style>

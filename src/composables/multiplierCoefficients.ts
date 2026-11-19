@@ -46,8 +46,9 @@ import { localized } from '@/utils/format'
 const MIN_ACTION_TIME = 0.01
 
 /**
- * 单元格遍历全集 = 标准行 + 资源行（RESOURCE_ROW_IDS：专属资源 / 残痕积累 / 锐能回复）。
+ * 单元格遍历全集 = 标准行 + 资源行（RESOURCE_ROW_IDS：专属资源 / 残痕积累 / 锐能回复 / 闪能回复）。
  * 资源行没有标准式 ⇒ 单元格只有 actual 与秒均两栏，ratio 恒 null（不进纵向聚合与偏差清单）。
+ * 回能三通道（回能 / 回闪能 / 回锐能）互斥，通道由 `recoveryChannelOf` 按行存在性判定（见其注释）。
  */
 const RESOURCE_ROW_ID_SET: ReadonlySet<string> = new Set<string>(RESOURCE_ROW_IDS)
 
@@ -367,6 +368,12 @@ export interface MoveEval {
   equivalentEnergy: number | null
   /** 相对「支援突击基线(=20)」多出来的奖励等效能量（反制本体 +20 / 专属追击按登记值−20；其余 null） */
   rewardEnergy: number | null
+  /**
+   * 本招所在角色的回能通道（本招行集里出现了哪条通道就用哪条；都没有 ⇒ 普通能量）。
+   * ⚠ 判据是**行存在性**（含录成 0 的行），不是「单元格是否生成」——资源行 0 值不建格，
+   * 若按格判定，一个通道全录 0 的角色会冒充成普通能量。
+   */
+  recoveryChannel: RecoveryChannel
   flags: string[]
   cells: MoveCellEval[]
 }
@@ -416,6 +423,12 @@ function evaluateUnit(unit: RawUnit): MoveEval {
       ...(dataGap ? { dataGap: true } : {}),
     })
   }
+  // 回能通道按**行存在性**判定（含录成 0 的行；格只在 actual > 0 时生成，按格判会把全 0 的通道读丢）
+  const recoveryChannel: RecoveryChannel = unit.values.flash_energy_recovery != null
+    ? 'flashEnergy'
+    : unit.values.sharpness_gain != null
+      ? 'sharpness'
+      : 'energy'
   return {
     agentId: unit.agentId,
     agentName: unit.agentName,
@@ -431,6 +444,7 @@ function evaluateUnit(unit: RawUnit): MoveEval {
     rewardEnergy: equivalentEnergy == null || unit.moveType === 'assistFollowUp'
       ? null
       : equivalentEnergy - (EQUIVALENT_ENERGY.assistFollowUp ?? 20),
+    recoveryChannel,
     flags: [...unit.flags],
     cells,
   }
@@ -499,6 +513,37 @@ function buildVertical(moves: MoveEval[]): AgentVerticalRow[] {
     })
   }
   return rows.sort((a, b) => a.agentId.localeCompare(b.agentId))
+}
+
+/**
+ * 回能通道：本角色的「能」是哪一种——普通能量 / 闪能（命破）/ 锐能（锋御）。
+ *
+ * 判据 = **招式行的存在性**，不按职业硬编码（与引擎记账同款口径，见
+ * resourceCalc/helpers.ts#energyRecoveryByMoveId）：catalog 三通道互斥——全库 5 名命破只有
+ * `flash_energy_recovery`、2 名锋御只有 `sharpness_gain`、其余 58 人只有 `energy_recovery`，
+ * 同一 moveId 不会两条并存。
+ *
+ * 用途：明细表的「回能」位只有一列，表头按通道命名（回能 / 回闪能 / 回锐能）；命破与锋御
+ * 没有普通回能样本 ⇒ 他们的**比值表**整列恒空，不渲染（用户 2026-11-19 口径），
+ * 其闪能/锐能秒均改在秒均表里看。
+ */
+export type RecoveryChannel = 'energy' | 'flashEnergy' | 'sharpness'
+
+/** 通道 → 承载该通道的倍率行 id */
+export const RECOVERY_CHANNEL_ROW_ID: Record<RecoveryChannel, CoefficientRowId> = {
+  energy: 'energy_recovery',
+  flashEnergy: 'flash_energy_recovery',
+  sharpness: 'sharpness_gain',
+}
+
+/** 从某个角色的招式单元推断回能通道（三通道互斥 ⇒ 命中任一非普通通道即以其为准） */
+export function recoveryChannelOf(moves: readonly MoveEval[]): RecoveryChannel {
+  let channel: RecoveryChannel = 'energy'
+  for (const move of moves) {
+    if (move.recoveryChannel === 'flashEnergy') return 'flashEnergy'
+    if (move.recoveryChannel === 'sharpness') channel = 'sharpness'
+  }
+  return channel
 }
 
 export interface MoveDeviation {

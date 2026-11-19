@@ -29,11 +29,13 @@ import {
 import { BASIC_PRICED_MOVES, COUNTER_ASSIST_FOLLOW_UP_EQUIVALENT_ENERGY } from '@/data/standardMultiplierTable'
 import { COUNTER_ASSIST_FOLLOW_UP_MOVE_IDS, COUNTER_ASSIST_MOVE_IDS, COUNTER_ASSIST_REGISTRY } from '@/data/counterAssists'
 import {
+  RECOVERY_CHANNEL_ROW_ID,
   buildDirectDamageTimeline,
   classifyMove,
   deriveCoefficientReport,
   isCleanVerticalType,
   parseEnergyCost,
+  recoveryChannelOf,
   type AgentVerticalRow,
   type CoefficientReport,
   type MoveEval,
@@ -347,12 +349,47 @@ describe('角色专属资源行：残痕积累 / 锐能回复（锋御）与秒�
     }
   })
 
-  it('★锋御没有 energy_recovery 行 ⇒ 回能位由锐能承担（页面把「锐 X/s」并进回能列的依据）', () => {
+  it('★锋御没有 energy_recovery 行 ⇒ 回能通道 = 锐能（比值表该列整列去掉，秒均表改名「回锐能」）', () => {
     for (const agentId of ['1601', '1611']) {
       const v = verticalOf(agentId)
       expect(v.coefficients.energy_recovery, `${agentId} 的「回能」列应无样本（锋御的能是锐能）`).toBeUndefined()
+      expect(recoveryChannelOf(report.moves.filter((m) => m.agentId === agentId))).toBe('sharpness')
     }
     expect(moveOf('1611001').cells.some((c) => c.rowId === 'sharpness_gain')).toBe(true)
+  })
+
+  it('★回能三通道（回能/回闪能/回锐能）按行存在性判定——命破的闪能整列此前不可见（用户 2026-11-19）', () => {
+    // 命破的「能」= 闪能：catalog 写 flash_energy_recovery，没有 energy_recovery 行 ⇒ 比值表的回能列整列恒空。
+    // 用户 2026-11-19 口径：那一列去掉；闪能秒均进秒均表，表头改「回闪能」。
+    const ruptureIds = ['1051', '1371', '1441', '1471', '1531']
+    for (const agentId of ruptureIds) {
+      const v = verticalOf(agentId)
+      expect(v.coefficients.energy_recovery, `${agentId} 不该有普通回能样本（命破的能是闪能）`).toBeUndefined()
+      expect(recoveryChannelOf(report.moves.filter((m) => m.agentId === agentId)), `${agentId} 通道`).toBe('flashEnergy')
+    }
+    // 闪能行必须进演算结果（否则秒均表那一列恒「—」）：般岳平A 4.00/s、支援突击 4.00/s
+    expect(cellOf('1471001', 'flash_energy_recovery').perSecond).toBeCloseTo(4.0, 0.02)
+    expect(cellOf('1471029', 'flash_energy_recovery').perSecond).toBeCloseTo(4.0, 0.02)
+    expect(RECOVERY_CHANNEL_ROW_ID.flashEnergy).toBe('flash_energy_recovery')
+    // 普通能量角色不受影响：通道仍是回能，行仍是 energy_recovery
+    expect(recoveryChannelOf(report.moves.filter((m) => m.agentId === '1401'))).toBe('energy')
+    expect(RECOVERY_CHANNEL_ROW_ID.energy).toBe('energy_recovery')
+    expect(RECOVERY_CHANNEL_ROW_ID.sharpness).toBe('sharpness_gain')
+  })
+
+  it('★闪能回复列同理是资源行：ratio=null、不进纵向聚合（与锐能/残痕同一契约）', () => {
+    // 闪能是「这一招发多少资源」的量，不是普通回能比值 ⇒ 没有标准式，也不许冒充能量系数
+    const flashCells = report.moves
+      .flatMap((m) => m.cells.filter((c) => c.rowId === 'flash_energy_recovery').map((c) => ({ move: m, cell: c })))
+    expect(flashCells.length, '全库应有闪能回复格（5 名命破）').toBeGreaterThan(50)
+    for (const { move, cell } of flashCells) {
+      expect(cell.expected, `${move.moveId} 闪能不该有期望值`).toBeNull()
+      expect(cell.ratio, `${move.moveId} 闪能不该有比值`).toBeNull()
+    }
+    expect(report.deviations.some((d) => (d.rowId as string) === 'flash_energy_recovery')).toBe(false)
+    // 只有命破有这条通道（数据驱动：其余角色不凭空长出闪能行）
+    const owners = new Set(flashCells.map(({ move }) => move.agentId))
+    expect([...owners].sort()).toEqual(['1051', '1371', '1441', '1471', '1531'])
   })
 
   it('非锋御角色不凭空长出残痕/锐能列（数据驱动，不按职业硬编码）', () => {
