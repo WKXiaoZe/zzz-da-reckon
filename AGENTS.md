@@ -51,7 +51,7 @@
 ## 1. 硬性规则
 
 1. **基线先绿再动手**：改代码前跑 `npm run check`；改完跑 `npm run check` + `npm run build`。
-   `npm run check` = **核心环**（**实测 164~205s** @2026-11-04，取决于是否有并行会话抢 CPU；含 `vue-tsc -b` 增量类型检查），**不是全量**。
+   `npm run check` = **核心环**（**实测 332~425s** @2026-11-19，同树同判据两次跑出来的区间，差的那 93s 是并行负载；含 `vue-tsc -b` 增量类型检查），**不是全量**。
    要不要升环**看改动性质，不看日历**：动到计算路径/时间账/数值数据/角色模块/护栏脚本 ⇒ 先跑
    `node scripts/test-ring.mjs advise`，它给 `full` 才跑 `npm run check:full`；给 `core` 就是真的不用跑全量。
 2. **数值唯一事实源 = `public/static/catalog.json`**：改数值走 `scripts/` 导入/爬取脚本重跑，不要手改 JSON 本体。
@@ -106,24 +106,25 @@
 
 ## 3. 验收命令
 
-### 3.1 三环：**每个对话跑 core，不是跑全量**
+### 3.1 四环：**每个对话跑 core，不是跑全量**
 
 | 环 | 命令 | 何时跑 | 实测 |
 |---|---|---|---|
-| **core** | `npm run check` | **每个对话收工**（规则 1） | **164s**（空载）/ 205s（并行会话抢 CPU 时）（2026-11-04） |
-| **fast** | `npm run check:fast` | 合并前 / 半天的活收尾 | 未复测（估 250~300s） |
-| **full** | `npm run check:full` / `npm run verify` | **改到危险面时** / 合并前 / CI | **946~1143s**（2026-11-01 全量）+ build 15s |
+| **core** | `npm run check` | **每个对话收工**（规则 1） | **332~425s**（669 文件 / 1598s CPU，其中 5 条不变量 327s；2026-11-19 两次实测） |
+| **fast** | `npm run check:fast` | 合并前 / 半天的活收尾 | 未复测（694 文件 / 2564s CPU） |
+| **full** | `npm run check:full` | **改到危险面时** / 合并前 / CI | **653s**（706 文件 / 3588s CPU + guards/typecheck）（2026-11-19；同日含 2 条**既有**红，见 `docs/mcp-dev-process-speed.md` §13.3） |
+| **curve** | `npm run check:curve` | **改难度曲线 / 梯度管线时** | 12 文件 / 5419s CPU / 最长 `difficultyCurve` 1033s（**别顺手跑，单跑极慢**） |
 
-**三环里都含 `npm run typecheck:inc`（`vue-tsc -b` 增量）**：类型错是编译期就死的那类错，不该等到全量才发现。⚠ 别换成非增量的 `npm run typecheck`（每次 ~17s）。
+**四环里都含 `npm run typecheck:inc`（`vue-tsc -b` 增量）**：类型错是编译期就死的那类错，不该等到全量才发现。⚠ 别换成非增量的 `npm run typecheck`（每次 ~17s）。
 
 ⚠ **表里的秒数是实测值，不是预算**。2026-11-04 的一轮整治（详见 `docs/mcp-dev-process-speed.md` §11–§12）：
 core 曾因**单个测试文件** `interactionSurface` 把同一张面扫 5 遍而达到 **648.9s**（占整环 99.4%）⇒ 改成共扫一次；
 随后把 `CORE_EXCLUDES` 从**手写清单**换成**由实测数据派生**（`scripts/lib/test-durations.json`），
 `CORE_INVARIANTS` 1→5（timeGolden / 时间账三条 / allAgentsGuards 从此在每对话的环里）。
 **环划分的判据仍是「改动性质」，秒数只用于判断这次量到的墙钟是否异常**——异常先查最长文件与并行会话，别先怀疑机器。
-`node scripts/test-ring.mjs measured` 打印三环实测（文件数 / CPU / 最长文件）。
+`node scripts/test-ring.mjs measured` 打印四环实测（文件数 / CPU / 最长文件）。
 
-清单与嵌套关系的单一事实源 = `scripts/test-ring.mjs`（core ⊂ fast ⊂ full 由 `check-guards` **判据 32** 断言，默认环不许改回全量也是它守）。**改了东西先问要不要升环**：
+清单与嵌套关系的单一事实源 = `scripts/test-ring.mjs`（**core ⊂ fast ⊂ full** 与 **full ∪ curve = 全部测试** 由 `check-guards` **判据 32** 断言，默认环不许改回全量也是它守）。**改了东西先问要不要升环**：
 
 ```bash
 node scripts/test-ring.mjs advise   # 按 git status 的路径提示「这次该跑到哪一环」
@@ -135,7 +136,8 @@ node scripts/test-ring.mjs advise   # 按 git status 的路径提示「这次该
 npm run verify        # check-guards + check-tokens + validate:data + validate:specs + verify:recording + vitest + build
 npm run check         # 核心环（改完必跑；不是全量）
 npm run check:fast    # 快环（合并前）
-npm run check:full    # 全量（advise 说动到危险面时 / 合并前）
+npm run check:full    # 全量（曲线族除外；advise 说动到危险面时 / 合并前）
+npm run check:curve   # 难度曲线族 12 个重文件（动曲线/梯度管线时）
 npm run check-guards  # 机器护栏（条数会随加固变化，逐项口径见 scripts/check-guards.mjs 头注释）
 npm run verify:recording  # 录入完成判据
 npm run docs:status   # 重新生成 docs/implementation-status.md（CI 会检查漂移，漏跑即红）
@@ -182,7 +184,7 @@ node scripts/ui-check.mjs --tab 队伍对比 --radio 难度曲线 --main-c --cli
 
 **派活方**：
 1. **brief 四段式**（缺哪段工人就自己猜哪段）：① 先读哪几个文件（**绝对路径**）② 硬约束（哪些文件**不许**碰、哪些语义**必须逐位保留**）③ 验收命令（逐条，含期望输出）④ 报告必须包含什么。
-2. **不许让工人跑全量**（`npm run verify` / `check:full`）：多工人并发会互相拖慢，且三环已分好——工人验收面 = `npm run check`（core）+ 相关 `npx vitest run <文件>`；fast/full 由派活方在合并前统一跑一次。
+2. **不许让工人跑全量**（`npm run verify` / `check:full`）：多工人并发会互相拖慢，且四环已分好——工人验收面 = `npm run check`（core）+ 相关 `npx vitest run <文件>`；fast/full 由派活方在合并前统一跑一次。
 3. **同一文件不派给两个工人**：用 `dependsOn` 串行化，或让两个工人改完全不相交的文件集。
 4. **要求工人 `zc claim` 它要改的文件**，收工时 `zc done`——否则它的声明只活在它的对话里。
 5. **工人说不许做时就停下**：工人报「不能盲搬 / 需要裁决」是**有效结论**，不是失败。验收时重点看它**没做什么**以及理由。

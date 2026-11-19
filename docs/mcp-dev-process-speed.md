@@ -579,3 +579,42 @@ P2 省在 **WALL**（护栏链 28.9→15.7s），不在 vitest 里。LPT 是 1.4
 全部落在 `transform/setup/import` 三项（41/410/139 vs 33/314/103），与测试内容无关。
 
 ⟳复核: core 环墙钟、L1 实测值、`CORE_EXCLUDES` 生成器的输出三者任一变化 >20% 时重测 | 到期 2027-02-04
+## 13. 2026-11-19：四环（curve 独立）+ 派生数据的真生成器 + 墙钟漂移告警
+
+> 症状：`npm run check` 实测 **441s**（AGENTS 表里还写着 164~205s），`npm run check:full` **>30min 被 timeout 杀**。
+> 归因是两条尺子，不是"本来就该这么久"：① `scripts/lib/test-durations.json` 自 2026-11-04 起没再量过
+> （`cinemaUpliftGrid` 记 11s、实为 188s；core 里 23 个 ≥20s 的文件没一个被派生规则挑出去）；
+> ② 难度曲线族 12 个文件独占 **5419s CPU**（全量 CPU 的 60%），在 full 里没有独立出口。
+
+### 13.1 实测（16 核 / 9.4GB，2026-11-19 @`09a45c24`）
+
+| 环 | 文件 | CPU | 墙钟 |
+|---|---|---|---|
+| core | 669 | 1598s（其中 5 条不变量 327s） | **332.59s** / 425.04s（同树两次，差的是并行负载） |
+| fast | 694 | 2564s | 未测 |
+| full | 706 | 3588s（+ guards / typecheck） | **653.05s** |
+| curve | 12 | 5419s | 未测（单文件最长 1033s） |
+
+core **441 → 332s**；full **>1800s（被杀）→ 653s**。
+
+### 13.2 改了什么
+
+1. `scripts/gen-test-ring.mjs`（新）：读 vitest `--reporter=json` 产物 → 生成 `test-durations.json`。
+   **0.1s 精度**（向上取整会让整环 CPU 合计虚高 15%，还会把 19.6s 的文件推到「≥20s 出 core」）；
+   产物里缺失的条目沿用旧值，**不许静默丢条目**。
+2. **第四环 `curve`**：12 个文件从 full 摘出，独立出口 `npm run check:curve`；`verify` 仍跑 `npm test` 全量。
+3. **环嵌套断言**（`check-guards` 判据 32 + `testRing.test.ts` 两处）：
+   `excl(full) ⊆ excl(fast) ⊆ excl(core)` 且 `full ∪ curve = 全部测试`。
+   入选 curve 必须 **≥ `FAST_MAX_SECONDS`**：否则 50s 的 `axisFallbackReportCc457` 会造成「fast 跑得到、full 跑不到」。
+4. `scripts/check-test-drift.mjs`（新）+ `test-durations.baseline.json`：基线 vs 本次实测 ≥3× 就点名并非 0 退出，
+   挂在 `check:full` 末尾、**不进 core**。本次换尺当场点名 14 条，最高 `cinemaUpliftGrid` 17.06×。
+
+### 13.3 两条不好看的读数（不许当噪音）
+
+- **core 是 332s，不是 ≤250s**：剩余成本 = 5 条不变量 327s CPU（`allAgentsGuards` 单条 120s）+ 672 个文件各自的 setup。
+  再往上压只有两条路——动 `CORE_MAX_SECONDS` 或砍不变量，都是降保证强度，不做。
+- **full-only 的测试已经红了 13 天没人发现**：`interactionOptimum`（期望弹刀 1、实得 7）与
+  `timeWeightAllocation`（99 弹刀不再降配）自 `576a6268`（2026-11-06「交互次数上限改全队/3 + 单人/4」）起就红，
+  而两个文件 ≥20s 早已出 core ⇒ `npm run check` 一直绿。另 `mechanicSettingsEffect` / `r65j1DeadBuffProbe`
+  在 full 与隔离跑之间结果不同（疑似全局用户记忆状态污染）。**这是「摘出去 = 永远不跑」的现成实例**，
+  也正是 13.2 第 3 条断言存在的理由。

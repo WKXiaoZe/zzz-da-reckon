@@ -1,9 +1,9 @@
 /**
- * 测试三环的**行为判据**（T186，2026-10-18）。
+ * 测试四环的**行为判据**（T186，2026-10-18）。
  *
  * `check-guards` **判据 32** 守的是"清单与 package.json 的接线"（嵌套、默认环、出口）；
  * 本文件守的是**脚本本身算得对**：
- * ① `excludesFor` 的嵌套（core ⊇ fast ⊇ full=∅）与 `vitestArgsFor` 的形态；
+ * ① `excludesFor` 的嵌套（core ⊇ fast ⊇ full）与 `vitestArgsFor` 的形态；
  * ② `adviseFor` 的升环判定（改数值/角色模块 ⇒ full；改展示层 ⇒ fast；只改 docs ⇒ core）；
  * ③ **排除集非空洞**（core 必须真排除东西，否则 core = 全量，整件事白做）；
  * ④ 每条排除项都得能在仓库里找到对应测试文件（改名后清单腐坏 ⇒ 该环静默变宽）。
@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import {
-  CORE_EXCLUDES, CORE_INVARIANTS, CORE_MAX_SECONDS, FAST_MAX_SECONDS, MEASURED_SECONDS,
+  CORE_EXCLUDES, CORE_INVARIANTS, CORE_MAX_SECONDS, FAST_MAX_SECONDS, CURVE_FILES, MEASURED_SECONDS,
   adviseFor, excludesFor, measureRing, vitestArgsFor,
 } from '../../../scripts/test-ring.mjs'
 
@@ -33,13 +33,15 @@ function testFileNames() {
   return out
 }
 
-describe('测试三环（core / fast / full）', () => {
-  it('① 嵌套：excl(fast) ⊆ excl(core)，full 恒为空（全量一个都不砍）', () => {
+describe('测试四环（core / fast / full / curve）', () => {
+  it('① 嵌套：excl(full) ⊆ excl(fast) ⊆ excl(core)（环集合逐个变大，不许出现「小环跑得到、大环跑不到」）', () => {
     const core = excludesFor('core')
     const fast = excludesFor('fast')
     const full = excludesFor('full')
     expect(fast.filter(f => !core.includes(f)), 'fast 排除集必须是 core 的子集').toEqual([])
-    expect(full, 'full 不得有排除项').toEqual([])
+    expect(full, 'full 只排除 curve 专属集').toEqual(CURVE_FILES)
+    expect(full.filter(f => !fast.includes(f)), 'full 排除集必须是 fast 排除集的子集（否则该文件在 full 里永远不跑）').toEqual([])
+    expect(excludesFor('curve').filter(f => CURVE_FILES.includes(f))).toEqual([])
     // 未知环大声失败（防「分片号写错 ⇒ 静默跑全量两遍」）
     expect(() => excludesFor('nope')).toThrow()
   })
@@ -54,11 +56,20 @@ describe('测试三环（core / fast / full）', () => {
     expect(FAST_MAX_SECONDS).toBeGreaterThanOrEqual(CORE_MAX_SECONDS)
   })
 
-  it('③ vitestArgsFor 产出合法的 --exclude 参数', () => {
+  it('③ full ∪ curve 覆盖全部测试文件，且 curve 是专属集', () => {
+    const all = testFileNames()
+    const fullIncluded = new Set([...all].filter(f => !excludesFor('full').includes(f)))
+    const curveIncluded = new Set([...all].filter(f => !excludesFor('curve').includes(f)))
+    expect(new Set([...fullIncluded, ...curveIncluded])).toEqual(all)
+    expect([...CURVE_FILES].sort()).toEqual([...curveIncluded].sort())
+  })
+
+  it('④ vitestArgsFor 产出合法的 --exclude 参数', () => {
     const args = vitestArgsFor('core')
     expect(args.length).toBe(excludesFor('core').length)
     for (const a of args) expect(a).toMatch(/^--exclude=\*\*\/[\w.-]+\.test\.ts$/)
-    expect(vitestArgsFor('full')).toEqual([])
+    expect(vitestArgsFor('full').length).toBe(CURVE_FILES.length)
+    expect(vitestArgsFor('curve').length).toBeGreaterThan(0)
   })
 
   it('④ 每条排除项都是现存测试文件（改名/删除后清单腐坏即红）', () => {
@@ -128,10 +139,13 @@ describe('测试三环（core / fast / full）', () => {
     }
   })
 
-  it('⑦ adviseFor：改数值/角色模块/护栏 ⇒ full；改展示层 ⇒ fast；只改 docs ⇒ core', () => {
+  it('⑦ adviseFor：曲线面 ⇒ curve；其余危险面 ⇒ full；展示层 ⇒ fast', () => {
     expect(adviseFor(['src/mechanics/agents/remielle.ts']).ring).toBe('full')
     expect(adviseFor(['public/static/catalog.json']).ring).toBe('full')
     expect(adviseFor(['src/core/resource/helpers.ts']).ring).toBe('full')
+    expect(adviseFor(['src/composables/difficultyCurve.ts']).ring).toBe('curve')
+    expect(adviseFor(['src/composables/difficultyLadderBurn.ts']).ring).toBe('curve')
+    expect(adviseFor(['src/mechanics/agents/sunbringer.ts']).ring).toBe('full')
     expect(adviseFor(['scripts/check-guards.mjs']).ring).toBe('full')
     expect(adviseFor(['src/views/TeamComparePage.vue']).ring).toBe('fast')
     expect(adviseFor(['docs/ARCHITECTURE.md']).ring).toBe('core')
@@ -150,7 +164,7 @@ describe('测试三环（core / fast / full）', () => {
     const pkg = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')) as {
       scripts: Record<string, string>
     }
-    for (const ring of ['check', 'check:fast', 'check:full']) {
+    for (const ring of ['check', 'check:fast', 'check:full', 'check:curve']) {
       expect(pkg.scripts[ring], `${ring} 必须含 typecheck:inc（vue-tsc -b 实测 ≈1.7s）`).toContain('typecheck:inc')
       expect(pkg.scripts[ring], `${ring} 不得用非增量的 typecheck（每次全量重检 ~17s）`).not.toMatch(/npm run typecheck\s/)
     }

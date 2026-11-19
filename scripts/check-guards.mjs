@@ -1509,7 +1509,7 @@ export function runAllChecks(root = ROOT) {
     })
   }
 
-  // ---- 判据 32：测试三环的嵌套关系 + 默认环不许退化成全量（T186，2026-10-18）----
+  // ---- 判据 32：测试四环嵌套 + full/curve 并集 + 默认环不退化（T186，2026-10-18）----
   // 动机（用户裁决）：「全量只需要每隔几天做一次就行了，现在属于每个对话都做」。
   // 修前 `npm run check` = 全量 vitest（实测 542s）⇒ 每个对话都付全价；
   // journal 实测 1201 条收工记录里 735 条 verify + 66 条 check，仅 1 条定向 vitest。
@@ -1526,11 +1526,13 @@ export function runAllChecks(root = ROOT) {
     let core = null
     let fast = null
     let full = null
+    let curve = null
     const detail = []
     try {
       core = readRing('core')
       fast = readRing('fast')
       full = readRing('full')
+      curve = readRing('curve')
     } catch (e) {
       detail.push('  ✗ scripts/test-ring.mjs 不可用（三环的单一事实源丢了）：' + String(e?.message ?? e).slice(0, 120))
     }
@@ -1539,7 +1541,16 @@ export function runAllChecks(root = ROOT) {
     } else {
       // ① 嵌套：excl(core) ⊇ excl(fast) ⊇ excl(full) = ∅
       for (const f of fast) if (!core.includes(f)) detail.push('  ✗ ' + f + ' 在 fast 排除集里却不在 core 里（环错位：fast 应只砍 core 的子集）')
-      if (full.length !== 0) detail.push('  ✗ full 不得有排除项（全量 = 一个都不砍），实到 ' + full.length + ' 条')
+      if (full) for (const f of full) if (!fast.includes(f)) detail.push('  ✗ ' + f + ' 在 full 排除集里却不在 fast 里（该文件只在 fast 跑得到 ⇒ 大环反而不覆盖）')
+      if (!curve) detail.push('  ✗ curve 环不可加载')
+      if (curve) {
+        const all = new Set(listTestFilesUnder(join(root, 'src')))
+        const fullIncluded = [...all].filter(f => !full.includes(f))
+        const curveIncluded = [...all].filter(f => !curve.includes(f))
+        const union = new Set([...fullIncluded, ...curveIncluded])
+        for (const f of all) if (!union.has(f)) detail.push('  ✗ full ∪ curve 漏掉测试文件 ' + f)
+        for (const f of full) if (curve.includes(f)) detail.push('  ✗ full 排除项也被 curve 排除，遗漏于两环：' + f)
+      }
       // ② 每条排除项必须带实测秒数 + 真实存在的测试文件（防"清单腐坏"：改名/删除后静默失效）
       const testFiles = new Set(listTestFilesUnder(join(root, 'src')))
       // ② 每条排除项必须**真是现存测试文件**（改名/删除后清单腐坏 ⇒ 该环静默变宽）
@@ -1554,7 +1565,7 @@ export function runAllChecks(root = ROOT) {
       if (String(scripts['check'] ?? '').includes('npm test')) {
         detail.push('  ✗ `check` 不得直接跑 `npm test`（那是全量；全量的出口是 check:full / verify）')
       }
-      if (!String(scripts['check:full'] ?? '').includes('npm test')) {
+      if (!String(scripts['check:full'] ?? '').includes('test-ring.mjs full') || String(scripts['check:full'] ?? '').includes('npm test')) {
         detail.push('  ✗ 缺 `check:full`（= 全量出口；没有它，"每对话 core" 就会把全量挤出常规路径）')
       }
       if (!String(scripts['verify'] ?? '').includes('npm test')) {
@@ -1565,7 +1576,7 @@ export function runAllChecks(root = ROOT) {
       // 实测 `vue-tsc -b`（tsbuildinfo 增量）空跑 1.7~2.1s、改一个文件 2.6s ⇒ 没有任何理由等。
       // 判据取 `typecheck:inc` 而不是 `typecheck`：后者是 `-p tsconfig.app.json --noEmit`（**非增量**，
       // 每次全量重检 ~17s，旧流程里正是它被挪进 build 的原因）。
-      for (const ring of ['check', 'check:fast', 'check:full']) {
+      for (const ring of ['check', 'check:fast', 'check:full', 'check:curve']) {
         const cmd = String(scripts[ring] ?? '')
         if (!cmd.includes('typecheck:inc')) {
           detail.push('  ✗ `' + ring + '` 必须含 `npm run typecheck:inc`（vue-tsc -b 增量 ≈1.7s；'
@@ -1581,8 +1592,8 @@ export function runAllChecks(root = ROOT) {
     }
     const ok = detail.length === 0
     results.push({
-      name: '测试三环 (判据 32: core ⊂ fast ⊂ full，默认环 = core，全量有独立出口 check:full / verify) '
-        + (core ? 'core 排除 ' + core.length + ' / fast 排除 ' + fast.length + ' / full 排除 0' : '三环不可加载'),
+      name: '测试四环 (判据 32: core ⊂ fast ⊂ full + full∪curve=全部，默认环 = core，全量有独立出口) '
+        + (core ? 'core 排除 ' + core.length + ' / fast 排除 ' + fast.length + ' / full 排除 ' + full.length + ' / curve 排除 ' + (curve?.length ?? '?') : '四环不可加载'),
       ok,
       detail,
     })

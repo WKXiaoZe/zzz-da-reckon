@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 测试三环：**每个对话跑哪一圈**的单一事实源。
+ * 测试四环：**每个对话跑哪一圈**的单一事实源。
  *
  * ## 这版和 T186 版的区别（2026-11-04 换尺，读数为证）
  *
@@ -14,15 +14,16 @@
  * 逐文件实测秒数 → `seconds >= CORE_MAX_SECONDS && !invariant` 的自动出 core。
  * 换尺不改代码：重跑全量拿新的 `--reporter=json` 产物 → 更新那个 JSON → 环自动跟着变。
  *
- * ## 三环的**判据**（不是按时长拍脑袋，是按「这圈错了会不会漏」）
+ * ## 四环的**判据**（不是按时长拍脑袋，是按「这圈错了会不会漏」）
  *
  * | 环 | 何时跑 | 判据 |
  * |---|---|---|
  * | **core** | **每个对话收工**（AGENTS §1 规则 1） | 跨切面不变量网 + 一切 <20s 的文件 |
  * | **fast** | 合并前 / 半天的活收尾 | core + 20~60s 那批（多队 × 多档的中等矩阵） |
- * | **full** | **每隔 2~3 天 / 合并前 / CI** | 全部（含 ≥60s 的全库扫描与数值快照） |
+ * | **full** | **每隔 2~3 天 / 合并前 / CI** | curve 之外的全库扫描与数值快照 |
+ * | **curve** | 改难度曲线相关代码时 | 13 个难度曲线族测试的专属环 |
  *
- * ⚠ **core ⊂ fast ⊂ full 是硬约束**（`check-guards` 判据 32 机器断言）。
+ * ⚠ core ⊂ fast ⊂ full，且 full ∪ curve = 全部测试（`check-guards` 判据 32 机器断言）。
  *
  * ## 为什么仍然不是「按改动选测试」（`--changed` 在本仓库实测不可用）
  *
@@ -35,7 +36,8 @@
  * ```bash
  * node scripts/test-ring.mjs core       # 核心环（每对话；npm run check 的 vitest 段）
  * node scripts/test-ring.mjs fast       # 快环（合并前）
- * node scripts/test-ring.mjs full       # 全量（= npm test，不经本脚本改语义）
+ * node scripts/test-ring.mjs full       # 全量（curve 族除外）
+ * node scripts/test-ring.mjs curve      # 难度曲线族专属环
  * node scripts/test-ring.mjs advise     # 按 git diff 提示「这次改动必须升到哪一环」
  * node scripts/test-ring.mjs excludes core   # 打印该环排除集（给 package.json / 棘轮读）
  * node scripts/test-ring.mjs measured   # 打印各环的实测 CPU / 文件数 / 最长文件（换尺后自检用）
@@ -45,7 +47,7 @@
 import { execFileSync } from 'node:child_process'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 
 export const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
@@ -99,11 +101,43 @@ export const CORE_MAX_SECONDS = 20
 /** **fast 的时长门槛**：core 之上继续砍 ≥ 它的那批（20~60s 的中等矩阵留在 fast）。 */
 export const FAST_MAX_SECONDS = 60
 
+/**
+ * 难度曲线族的专属测试面；full 排除它们，curve 只运行它们。
+ *
+ * 入选判据（两条都要满足，别按「名字像曲线」收）：
+ * ① 实测 ≥60s（= 高于 FAST_MAX_SECONDS，于是 fast 环本来就不跑它）；
+ * ② 命中难度曲线/梯度管线。
+ * 为什么卡 ①：环必须嵌套（excl(full) ⊆ excl(fast)），否则会出现「fast 跑得到、full 跑不到」
+ * 的文件——那正是「摘出去 = 永远不跑」的形态。故 `axisFallbackReportCc457`（50s）**留在 full**。
+ */
+export const CURVE_FILES = [
+  'difficultyCurve.test.ts', 'difficultyLadderBurnShard2.test.ts',
+  'difficultyLadderBurnShard3.test.ts', 'difficultyLadderBurnShard0.test.ts',
+  'difficultyLadderBurnShard1.test.ts', 'difficultyLadder.test.ts',
+  'curveWorkerPool.test.ts', 'truncationCountDeduction.test.ts',
+  'guaranteeLadderPosition.test.ts', 'interactionSurface.test.ts',
+  'difficultyLadderBurnWitness.test.ts', 'curvePointPool.test.ts',
+]
+const CURVE_FILE_SET = new Set(CURVE_FILES)
+
 const INVARIANT_FILES = new Set(CORE_INVARIANTS.map(i => i.file))
 
 /** 全部实测文件的文件名（派生的输入面） */
 function measuredFiles() {
   return Object.keys(MEASURED_SECONDS)
+}
+
+function allTestFiles() {
+  const out = []
+  const walk = dir => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name)
+      if (entry.isDirectory()) walk(path)
+      else if (entry.name.endsWith('.test.ts')) out.push(entry.name)
+    }
+  }
+  walk(join(ROOT, 'src'))
+  return out
 }
 
 /**
@@ -128,9 +162,14 @@ export const CORE_EXCLUDES = measuredFiles()
  */
 export const RING_ADVICE = [
   {
+    ring: 'curve',
+    match: /^src[\/]composables[\/](difficultyCurve|difficultyLadder|curveWorkerPool|curvePointPool|truncationCount)/,
+    why: '难度曲线与梯度管线：专属 curve 环覆盖这一族测试',
+  },
+  {
     ring: 'full',
-    match: /^src[\/](core[\/]|composables[\/](resourceCalc|useResourceCalc|convergence|damagePool|timeWeightAllocation|difficultyCurve|difficultyLadder))/,
-    why: '计算路径 / 时间账 / 难度曲线：全库数值快照与全库扫描都在这一面',
+    match: /^src[\/](core[\/]|composables[\/](resourceCalc|useResourceCalc|convergence|damagePool|timeWeightAllocation))/,
+    why: '计算路径 / 时间账：全库数值快照与全库扫描都在这一面',
   },
   {
     ring: 'full',
@@ -159,8 +198,9 @@ export const RING_ADVICE = [
 export function excludesFor(ring) {
   if (ring === 'core') return CORE_EXCLUDES.map(e => e.file)
   if (ring === 'fast') return CORE_EXCLUDES.filter(e => e.seconds >= FAST_MAX_SECONDS).map(e => e.file)
-  if (ring === 'full') return []
-  throw new Error('未知环：' + ring + '（合法：core / fast / full）')
+  if (ring === 'full') return CURVE_FILES.slice()
+  if (ring === 'curve') return allTestFiles().filter(f => !CURVE_FILE_SET.has(f))
+  throw new Error('未知环：' + ring + '（合法：core / fast / full / curve）')
 }
 
 /** 环 → 保住多少文件 / 多少 CPU 秒 / 最长文件（由实测派生，不是手抄） */
@@ -178,6 +218,7 @@ export const RING_MEASURED = {
   core: measureRing('core'),
   fast: measureRing('fast'),
   full: measureRing('full'),
+  curve: measureRing('curve'),
 }
 
 /** vitest 命令行参数 */
@@ -193,7 +234,8 @@ export function adviseFor(changedPaths) {
     for (const rule of RING_ADVICE) {
       if (!rule.match.test(p)) continue
       hits.push({ path: p, ring: rule.ring, why: rule.why })
-      if (rule.ring === 'full' || (rule.ring === 'fast' && need === 'core')) need = rule.ring
+      const rank = { core: 0, curve: 1, fast: 2, full: 3 }
+      if (rank[rule.ring] > rank[need]) need = rule.ring
     }
   }
   return { ring: need, hits }
@@ -206,8 +248,8 @@ function main(argv) {
     return 0
   }
   if (cmd === 'measured') {
-    const fmt = r => r.files + ' 文件 / ' + r.seconds + 's CPU / 最长 ' + r.longest.seconds + 's（' + r.longest.file + '）'
-    for (const ring of ['core', 'fast', 'full']) console.log(ring.padEnd(5) + ' ' + fmt(RING_MEASURED[ring]))
+    const fmt = r => r.files + ' 文件 / ' + Math.round(r.seconds) + 's CPU / 最长 ' + r.longest.seconds + 's（' + r.longest.file + '）'
+    for (const ring of ['core', 'fast', 'full', 'curve']) console.log(ring.padEnd(5) + ' ' + fmt(RING_MEASURED[ring]))
     console.log('（实测 ' + MEASURED_AT + ' @' + MEASURED_HEAD + '；输入 scripts/lib/test-durations.json）')
     return 0
   }
@@ -220,12 +262,12 @@ function main(argv) {
     if (ring === 'core') console.log('  （没有命中升环规则 ⇒ 核心环够用）')
     return 0
   }
-  if (cmd === 'core' || cmd === 'fast' || cmd === 'full') {
-    const args = cmd === 'full' ? ['vitest', 'run'] : ['vitest', 'run', ...vitestArgsFor(cmd)]
+  if (cmd === 'core' || cmd === 'fast' || cmd === 'full' || cmd === 'curve') {
+    const args = ['vitest', 'run', ...vitestArgsFor(cmd)]
     execFileSync('npx', args, { cwd: ROOT, stdio: 'inherit' })
     return 0
   }
-  console.error('用法：node scripts/test-ring.mjs <core|fast|full|advise|measured|excludes <ring>>')
+  console.error('用法：node scripts/test-ring.mjs <core|fast|full|curve|advise|measured|excludes <ring>>')
   return 2
 }
 

@@ -33,7 +33,8 @@
     "probe:panel": "vitest run src/core/__tests__/panelProbe.test.ts",
     "check": "npm run check-guards && npm run typecheck:inc && npm run check-tokens && npm run validate:data && npm run validate:specs && node scripts/test-ring.mjs core",
     "check:fast": "npm run check-guards && npm run typecheck:inc && npm run check-tokens && npm run validate:data && npm run validate:specs && node scripts/test-ring.mjs fast",
-    "check:full": "npm run check-guards && npm run typecheck:inc && npm run check-tokens && npm run validate:data && npm run validate:specs && npm test",
+    "check:full": "npm run check-guards && npm run typecheck:inc && npm run check-tokens && npm run validate:data && npm run validate:specs && node scripts/test-ring.mjs full && node scripts/check-test-drift.mjs",
+    "check:curve": "npm run check-guards && npm run typecheck:inc && npm run check-tokens && npm run validate:data && npm run validate:specs && node scripts/test-ring.mjs curve",
     "verify": "npm run check-guards && npm run check-tokens && npm run validate:data && npm run validate:specs && npm run verify:recording && npm test && npm run build"
   },
   "dependencies": {

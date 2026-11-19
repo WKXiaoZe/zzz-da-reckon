@@ -26,7 +26,8 @@ export declare const FAST_MAX_SECONDS: number
 export declare const CORE_EXCLUDES: { file: string; seconds: number; why: string }[]
 
 /** 路径 → 必须升环（advise 用） */
-export declare const RING_ADVICE: { ring: 'fast' | 'full'; match: RegExp; why: string }[]
+export declare const CURVE_FILES: string[]
+export declare const RING_ADVICE: { ring: 'fast' | 'full' | 'curve'; match: RegExp; why: string }[]
 
 /** 环 → 该环排除的文件名清单 */
 export declare function excludesFor(ring: string): string[]
@@ -37,11 +38,11 @@ export declare function vitestArgsFor(ring: string): string[]
 /** 环 → 保住多少文件 / CPU 秒 / 最长文件（派生值） */
 export declare function measureRing(ring: string): { seconds: number; files: number; longest: { file: string; seconds: number } }
 
-/** 三环实测（派生自 MEASURED_SECONDS；改清单时自动更新） */
+/** 四环实测（派生自 MEASURED_SECONDS；改清单时自动更新） */
 export declare const RING_MEASURED: Record<string, { seconds: number; files: number; longest: { file: string; seconds: number } }>
 
 /** 按改动路径给出「这次该跑到哪一环」（只提示，不阻断） */
 export declare function adviseFor(changedPaths: string[]): {
-  ring: 'core' | 'fast' | 'full'
-  hits: { path: string; ring: 'fast' | 'full'; why: string }[]
+  ring: 'core' | 'fast' | 'full' | 'curve'
+  hits: { path: string; ring: 'fast' | 'full' | 'curve'; why: string }[]
 }
