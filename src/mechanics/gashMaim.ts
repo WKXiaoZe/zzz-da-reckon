@@ -196,19 +196,23 @@ export interface GashPoolClaim {
    * 先满足各家**声明**的消耗，剩下的才由补足者打完（用户口径 2026-10-09「剩余层数一律由葬血强袭打完」）。
    */
   drainsLeftover?: boolean
+  /** 模块自报的毁伤倍率档位；分配器按数值排序，不识别角色身份。 */
+  maimDamageRank?: number
+  /** 两个槽位从同一个全局滑块读出的快照；最终值固定取最小槽位。 */
+  maimPriorityBias?: number
 }
 
 /** 按槽位申报的池输入（`slot → 申报`），跨轮通道的载荷形状 */
 export type GashPoolClaims = Record<number, GashPoolClaim>
 
 /**
- * **团队级分配**：把各槽申报合并成一个池，再按槽位序（主C 在前）逐槽满足需求。
+ * **团队级分配**：把各槽申报合并成一个池，按 rank/槽位序满足滑块优先份额，再分配比例余量。
  *
  * 返回 `null` = **不启用团队池**（申报少于 2 槽 ⇒ 单锋御）。调用方**必须**在此情形回落
  * 各自的单槽 `allocateBossGashPool` 路径 ⇒ 单锋御队**逐位不变**（构造性保证，不是巧合）。
  *
- * ⚠ 优先级 = 槽位号升序。语义依据见本文件头「非轴：主C 在前、其余按槽位序」——
- * 模块层**不猜主C**，由槽位序承担这个业务选择（槽 0 = 主C 是本仓库预设的既有约定）。
+ * 分配先按申报 rank 降序满足滑块优先份额，同 rank 时按槽位升序；剩余份额按旧点数比例和最大余数法分配。
+ * 缺少滑块字段的旧申报按 0% 比例路径处理，避免升级调用方改变既有行为。
  */
 export function resolveTeamGashPool(
   claims: Readonly<GashPoolClaims>,
@@ -218,7 +222,7 @@ export function resolveTeamGashPool(
     .filter(s => Number.isFinite(s))
     .sort((a, b) => a - b)
   if (slots.length < 2) return null
-  // 池总层数 = floor(Σ点数 / 600)。**单一事实源**仍走 allocateBossGashPool（贡献合并口径不在这里重写）。
+  // 池总层数 = floor(Σ点数 / 600)。**单一事实源**仍走 allocateBossGashPool。
   const pool = allocateBossGashPool({
     contributions: slots.map(slot => ({ slot, points: Math.max(0, Number(claims[slot]!.points) || 0) })),
     demand: [],
@@ -227,55 +231,70 @@ export function resolveTeamGashPool(
   const layers = pool.layers
   if (layers <= 0) return { layers: 0, bySlot: {}, unspent: 0 }
   const totalPoints = slots.reduce((s, slot) => s + Math.max(0, Number(claims[slot]!.points) || 0), 0)
-  /**
-   * ## 分配规则：**按贡献点数比例**，以「申报需求」封顶，余量再补
-   *
-   * 为什么不用「槽位序（主C 优先）逐个扣需求」：实测双锋御队（1601+1611）里挽昼申报 48 层、
-   * 池只有 21 层 ⇒ 槽 0 拿走**全部** 21 层，克拉蕾拿 0，她的 27 次毁伤整条归零。
-   * 而挽昼自己只贡献 6163 点（≈10 层），等于把她没攒出来的 11 层也拿走了——
-   * 单锋御时她只有 11 层，双锋御反而 21 层，"共享池"变成了"先到先得多占"。
-   *
-   * 比例分配的语义：**池是公共的，但份额跟着功劳走**。这样
-   * - 无争抢时与「各自计算」接近（1601 独得 ≈10 层、1611 ≈11 层）；
-   * - 有富余时仍按比例拿到超额的零头（480+480 那种合并收益按点数比分）；
-   * - 需求不足的槽只拿自己申报的量，剩下的回流给还需要的人。
-   *
-   * 「接管剩余层」的槽（克拉蕾的自动补足葬血强袭）视作**需求无上限**：她的消耗按定义就是
-   * 「把池里剩下的打完」，所以不设 cap（否则她的 27 次毁伤会被自己的声明滑块饿死）。
-   */
+  // 参与槽位都带同一个全局键；冲突时取最小值，避免结果随遍历顺序漂移。
+  const biasOf = (slot: number): number => Math.min(100, Math.max(0, Math.floor(Number(claims[slot]!.maimPriorityBias) || 0)))
+  // Conflicting per-slot snapshots resolve conservatively: the minimum participating value wins.
+  const priorityBias = Math.min(...slots.map(biasOf))
   const capacityOf = (slot: number): number => {
-    const c = claims[slot]!
-    if (c.drainsLeftover) return Number.POSITIVE_INFINITY
-    return Math.max(0, Math.floor(Number(c.demandLayers) || 0))
-  }
-  const base: Record<number, number> = {}
-  const remainderOf: Record<number, number> = {}
-  let assigned = 0
-  for (const slot of slots) {
-    const p = Math.max(0, Number(claims[slot]!.points) || 0)
-    const exact = totalPoints > 0 ? layers * (p / totalPoints) : layers / slots.length
-    const floorShare = Math.min(Math.floor(exact), capacityOf(slot))
-    base[slot] = floorShare
-    remainderOf[slot] = exact - Math.floor(exact)
-    assigned += floorShare
-  }
-  /** 余量按**小数部分从大到小**补发（同余数按槽位序），每次最多 +1，且不超过各自容量。 */
-  let left = layers - assigned
-  const order = [...slots].sort((a, b) => (remainderOf[b]! - remainderOf[a]!) || (a - b))
-  while (left > 0) {
-    let progressed = false
-    for (const slot of order) {
-      if (left <= 0) break
-      if (base[slot]! >= capacityOf(slot)) continue
-      base[slot] = base[slot]! + 1
-      left -= 1
-      progressed = true
-    }
-    if (!progressed) break
+    const claim = claims[slot]!
+    if (claim.drainsLeftover) return Number.POSITIVE_INFINITY
+    return Math.max(0, Math.floor(Number(claim.demandLayers) || 0))
   }
   const bySlot: Record<number, number> = {}
-  for (const slot of slots) if (base[slot]! > 0) bySlot[slot] = base[slot]!
-  return { layers, bySlot, unspent: left }
+  for (const slot of slots) bySlot[slot] = 0
+  const rankOf = (slot: number): number => {
+    const rank = Number(claims[slot]!.maimDamageRank)
+    return Number.isFinite(rank) ? rank : 0
+  }
+  const priorityOrder = [...slots].sort((a, b) => (rankOf(b) - rankOf(a)) || (a - b))
+  const allocateByPriority = (budget: number): void => {
+    let left = budget
+    for (const slot of priorityOrder) {
+      if (left <= 0) break
+      const capacity = capacityOf(slot)
+      const available = Math.max(0, capacity - bySlot[slot]!)
+      const take = Math.min(left, available)
+      if (take <= 0) continue
+      bySlot[slot] = bySlot[slot]! + take
+      left -= take
+    }
+  }
+  const allocateByRatio = (budget: number): number => {
+    if (budget <= 0) return 0
+    const base: Record<number, number> = {}
+    const remainderOf: Record<number, number> = {}
+    let assigned = 0
+    for (const slot of slots) {
+      const p = Math.max(0, Number(claims[slot]!.points) || 0)
+      const exact = totalPoints > 0 ? budget * (p / totalPoints) : budget / slots.length
+      const floorShare = Math.min(Math.floor(exact), Math.max(0, capacityOf(slot) - bySlot[slot]!))
+      base[slot] = floorShare
+      remainderOf[slot] = exact - Math.floor(exact)
+      assigned += floorShare
+    }
+    let left = budget - assigned
+    const order = [...slots].sort((a, b) => (remainderOf[b]! - remainderOf[a]!) || (a - b))
+    while (left > 0) {
+      let progressed = false
+      for (const slot of order) {
+        if (left <= 0) break
+        if (bySlot[slot]! + base[slot]! >= capacityOf(slot)) continue
+        base[slot] = base[slot]! + 1
+        left -= 1
+        progressed = true
+      }
+      if (!progressed) break
+    }
+    for (const slot of slots) bySlot[slot] = bySlot[slot]! + base[slot]!
+    return left
+  }
+  // 0% 保持旧比例路径；其余档位先按 rank 消费对应比例的层，再把余量交回比例分配。
+  allocateByPriority(Math.floor(layers * priorityBias / 100))
+  const assignedAfterPriority = slots.reduce((sum, slot) => sum + bySlot[slot]!, 0)
+  const unspent = allocateByRatio(Math.max(0, layers - assignedAfterPriority))
+  const result: Record<number, number> = {}
+  for (const slot of slots) if (bySlot[slot]! > 0) result[slot] = bySlot[slot]!
+  return { layers, bySlot: result, unspent }
 }
 
 /**
@@ -294,6 +313,9 @@ export interface SharpenGashClaimLike {
    * 与 `demandLayers` 的区别：含影画6 那种「不消耗残痕」的额外毁伤（它们不耗层但**算毁伤事件**）。
    */
   maimCount?: number
+  /** 模块自报的毁伤倍率档位与全局归属滑块。 */
+  maimDamageRank?: number
+  maimPriorityBias?: number
 }
 
 /** 可能带申报的一槽（两模块字段名不同，任一命中即可）。 */
@@ -309,6 +331,8 @@ export interface SharpenGashClaimCarrier {
     gashPoolDeclaredLayers?: number
     /** 实际触发毁伤次数（含影画6 不耗层的那些）——`collectTeamMaimCount` 读 */
     maimCount?: number
+    maimDamageRank?: number
+    maimPriorityBias?: number
   } | undefined
   /** 挽昼 1601：`buildResourceResult` 暴露的申报 */
   sunbringerGashSource?: SharpenGashClaimLike | undefined
@@ -333,6 +357,8 @@ export function collectSharpenGashClaims(
       claims[ch.slot] = {
         points: Math.max(0, Number(sun.points) || 0),
         demandLayers: Math.max(0, Math.floor(Number(sun.demandLayers) || 0)),
+        maimDamageRank: sun.maimDamageRank,
+        maimPriorityBias: sun.maimPriorityBias,
       }
       continue
     }
@@ -342,6 +368,8 @@ export function collectSharpenGashClaims(
         points: Math.max(0, Number(cl.gashValuePct) || 0),
         // 只认**声明**的消耗（斩金断铁×1 + 葬血强袭×3），与池无关 ⇒ 不会自我引用。
         demandLayers: Math.max(0, Math.floor(Number(cl.gashPoolDeclaredLayers) || 0)),
+        maimDamageRank: cl.maimDamageRank,
+        maimPriorityBias: cl.maimPriorityBias,
         // 声明之外，剩余层由她的「自动补足葬血强袭」打完（用户口径 2026-10-09）。
         drainsLeftover: true,
       }

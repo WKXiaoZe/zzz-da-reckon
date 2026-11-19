@@ -29,6 +29,7 @@ import { additionalAbilityActiveOf } from '@/core/additionalAbilityActive'
 import type { AgentAxisActionExpandInput } from '@/mechanics/typesHooks'
 import type { StackActionCost } from '@/core/stunAxisStack'
 
+const MAIM_PRIORITY_BIAS_SETTING_ID = 'gash.maimPriorityBias'
 const cfgSetting = mechanicSettingReader(() => settings)
 /**
  * 克拉蕾（1611）v12 重录（2026-09-03，raw = nanoka 3.2.12+18601660）：
@@ -59,6 +60,8 @@ const cfgSetting = mechanicSettingReader(() => settings)
  * 影画6：血契共鸣/千锤百炼重击命中不消耗残痕直接触发 1 次单体毁伤（连携+终结次数）。
  */
 const CLARET_AGENT_ID = '1611'
+/** Rank source: maim move 1611013 has a 1625.6% base multiplier. */
+const CLARET_MAIM_DAMAGE_RANK = 1625.6
 /** 毁伤（斩金断铁/葬血强袭/影画6 共用载体的表 id，v12 = 1625.6%） */
 export const MAIM_MOVE_ID = '1611013'
 /** 葬血强袭表 id（v12 = 626.3%，3 段横斩合计） */
@@ -1326,7 +1329,11 @@ function buildClaretResourceSource(cfg: AgentCharConfigInput['cfg'], state: Agen
 
 function buildClaretResourceResult({ cfg, state }: AgentResourceResultInput): Partial<CharacterResourceResult> {
   return {
-    claretSharpResourceSource: buildClaretResourceSource(cfg, state),
+    claretSharpResourceSource: {
+      ...buildClaretResourceSource(cfg, state),
+      maimDamageRank: CLARET_MAIM_DAMAGE_RANK,
+      maimPriorityBias: cfgSetting(cfg, MAIM_PRIORITY_BIAS_SETTING_ID),
+    },
   }
 }
 
@@ -1524,6 +1531,16 @@ function buildClaretResourceSections({ result }: AgentResourceSectionsInput) {
 
 const settings: MechanicSetting[] = [
   {
+    id: MAIM_PRIORITY_BIAS_SETTING_ID,
+    label: '毁伤归属优先度',
+    description: '0% 按残痕积累贡献比例分配；100% 按模块自报的毁伤倍率档位优先分配。',
+    default: 100,
+    min: 0,
+    max: 100,
+    step: 1,
+    suffix: '%',
+  },
+  {
     id: 'claret.cleaveSpecialCount',
     label: '克拉蕾斩金断铁（短按E）次数',
     description: '手法：失衡外离散的短按E 结算残痕（命中残痕敌 → 1 次毁伤）。'
@@ -1612,6 +1629,7 @@ export const claretMechanic: AgentMechanicModule = {
   id: 'agent:claret',
   agentIds: [CLARET_AGENT_ID],
   name: '克拉蕾',
+  maimDamageRank: CLARET_MAIM_DAMAGE_RANK,
   characterCountInputs: [
     {
       field: 'claretBurialInterruptCount',
@@ -1830,6 +1848,9 @@ declare module '@/types/resource/agentResources' {
 export interface ClaretSharpResourceSource {
   /** 残痕值来源（%）：平A（两态秒均×时间）+ **其余全部招式**（实打次数 × `gash_buildup` 表值），已 × 积蓄效率 */
   gashValuePct: number
+  /** Rank and setting snapshot used by the generic team pool allocator. */
+  maimDamageRank?: number
+  maimPriorityBias?: number
   /** 其中平A 贡献（%）——两态基准秒均 × 平A时间 × 积蓄效率 */
   basicGashValuePct?: number
   /** 其中「其余招式」贡献（%）= Σ 实打次数 × 该招 gash_buildup 表值 × 积蓄效率 */

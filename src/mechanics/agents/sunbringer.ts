@@ -52,6 +52,7 @@ import type { MechanicSetting } from '@/types/resource'
  */
 const SUNBRINGER_AGENT_ID = '1601'
 
+const MAIM_PRIORITY_BIAS_SETTING_ID = 'gash.maimPriorityBias'
 const cfgSetting = mechanicSettingReader(() => settings)
 
 /** 每 1% 初始暴击伤害 → 初始暴击率（核心被动 Lv.7） */
@@ -190,6 +191,8 @@ export const PARRY_ASSIST_DAZE_BONUS = 50
  * 「两段耗能 30 的 e 只需考虑一个」）⇒ 只走这一条线，不再另开。
  */
 export const SUNBRINGER_EX_MOVE_ID = '1601106'
+/** Rank source: maim move 1601114 has a 151.6% base multiplier. */
+const SUNBRINGER_MAIM_DAMAGE_RANK = 151.6
 
 /** 招式元数据缓存（buildCharConfig 写，buildExecutions 读；单一来源 = 倍率表） */
 interface SunbringerMoveMeta {
@@ -805,13 +808,17 @@ export function buildSunbringerResourceResult({ cfg, state }: AgentResourceResul
     teamGrantedLayers: cfg.gashPoolGrantedLayers,
     teamPoolLayers: cfg.gashPoolTotalLayers,
   })
+  // Keep the augmentation-compatible public shape while retaining allocator metadata at runtime.
+  const sunbringerGashSource = {
+    points: loops.gash,
+    demandLayers: loops.maimDemand,
+    maimDamageRank: SUNBRINGER_MAIM_DAMAGE_RANK,
+    maimPriorityBias: cfgSetting(cfg, MAIM_PRIORITY_BIAS_SETTING_ID),
+    gashLayers: loops.gashLayers,
+    maimCount: loops.maimCount,
+  }
   return {
-    sunbringerGashSource: {
-      points: loops.gash,
-      demandLayers: loops.maimDemand,
-      gashLayers: loops.gashLayers,
-      maimCount: loops.maimCount,
-    },
+    sunbringerGashSource,
     // 资源卡的孩子：同一份循环解（不重算），展示层只读它
     sunbringerLoopSource: loops,
   }
@@ -1123,6 +1130,16 @@ export const SUNBRINGER_ULT_B_MOVE_ID = '1601011'
 export const SUNBRINGER_ULT_A_MOVE_ID = '1601111'
 const settings: MechanicSetting[] = [
   {
+    id: MAIM_PRIORITY_BIAS_SETTING_ID,
+    label: '毁伤归属优先度',
+    description: '0% 按残痕积累贡献比例分配；100% 按模块自报的毁伤倍率档位优先分配。',
+    default: 100,
+    min: 0,
+    max: 100,
+    step: 1,
+    suffix: '%',
+  },
+  {
     id: 'sunbringer.parryComboAlign',
     label: '挽昼·招架+支突合轴率',
     description: '她的[招架支援]可以自己接自己、不打断已有招式 ⇒ 合轴率作用在**自己身上**：'
@@ -1140,6 +1157,7 @@ export const sunbringerMechanic: AgentMechanicModule = {
   id: 'agent:sunbringer',
   agentIds: [SUNBRINGER_AGENT_ID],
   name: '挽昼',
+  maimDamageRank: SUNBRINGER_MAIM_DAMAGE_RANK,
   description: '3.4.3（3.4.3+20278274）：面板层（初始暴伤→暴击 0.35%/1%、极昼 +40% 暴击 / 无视 20% 防御）'
     + ' + 六条资源循环执行行（锐能→残痕→毁伤→愿火→聚锋→链齿/旗令→愿核→烬痕 60% + 毁伤 35%）+ 招架支援失衡 +50%'
     + ' + 影画 1（残痕效率+10%/120愿火/无视15%火抗）、2（烬痕+20% + 其他招式15%）、4（自身+15%伤害/1000喧响）、6（无视20%防御 + 额外烬灭150%）；C3/C5=技能等级+2。',

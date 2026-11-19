@@ -28,6 +28,7 @@ import type { CalcRoundThreads } from '@/composables/resourceCalc/roundThreads'
 import type { DirectRowInput } from '@/composables/resourceCalc/damagePoolDirect'
 import type { AgentLimitPointDecl, DirectRowAxisSplitInput, DirectRowAxisSplit, DirectRowBonusInput, DirectRowBonus, ExtraDirectRowsInput, ExtraAnomalyRowGroup, ExtraAnomalyRowsInput, TeammateBuffRecipientFilterInput } from './typesRows'
 import type { CrossAgentSupplySpec, AgentStunOverrideInput, AgentStunOverride, AgentAxisOverlayInput, AgentAxisOverlay, AgentAnomalyTransformInput, AnomalyHookSelf, AgentNextRoundFeedbackInput, InteractionTopUp, InteractionTopUpInput, InteractionTopUpGate, ExtraNecessaryAction, AgentAnomalyEventRecordsInput, AxisEditorBlockMark, CharacterCountInputDecl, AgentInteractionContext, AgentDamageResolution, ReleaseModifier, InteractionCounts, AgentAxisActionExpandInput, AgentSelfBurnDecibelInput, AgentFinalAssembleInput, PromoteHugInput, InteractionClimbDecl, CapabilityGateDecl, AxisRageCombos, ReleaseShareSpec, TeammateDropSpec, AxisGashResourceSpec, FinalizePassSpec, DamageFormulaFieldDecl, UniformStunRowInput, AxisSwayFlow, ReleaseModifierInput } from './typesHooks'
+import type { GashPoolClaims } from './gashMaim'
 // CC-451：展示层专用声明类型（CC-444/445/446/448 陆续长在本文件里，把 CC-83 预算顶破）拆出 typesView.ts；本文件原样转出，导入方不用改
 import type { AgentPoolSummaryInput, PoolSummarySection, CrossAgentEnergyLabel, AxisDurationInputDecl, AxisWindowLaneDecl, AgentResourceSectionsInput } from './typesView'
 
@@ -492,7 +493,7 @@ export interface ModuleFeedback {
   teamUltimateExtra?: number
   /** 莱特后场：全队常态能量消耗（converge 相位经通用输入 `teamEnergyConsumed` 递给模块） */
   consumedTeamEnergy?: number
-  /** 团队残痕池各槽申报（双锋御队；单锋御 = undefined）——通道/收敛理由见 `gashMaim.ts` 头「多锋御接线」 */ gashPoolClaims?: Record<number, { points: number; demandLayers: number }>
+  /** 团队残痕池各槽申报（双锋御队；单锋御 = undefined）——通道/收敛理由见 `gashMaim.ts` 头「多锋御接线」 */ gashPoolClaims?: GashPoolClaims
 }
 
 export interface AgentExSpecialTimeInput {
@@ -605,10 +606,9 @@ export interface TeamMechanic {
 export interface AgentMechanicModule {
   /** 模块唯一 id，如 agent:1561 */
   id: string
-  /** catalog 中的稳定 agentId 列表 */
-  agentIds: string[]
-  name?: string
-  description?: string
+  /** catalog 中的稳定 agentId 列表 */ agentIds: string[]
+  name?: string; description?: string
+  /** Module-reported maim damage multiplier tier for generic shared-pool allocation. */ maimDamageRank?: number
   /** 局内面板计算后追加专属属性 */
   applyPanel?(input: AgentPanelInput): void
   /**

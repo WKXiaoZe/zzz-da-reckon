@@ -99,6 +99,53 @@ describe('[1601/1611] 双锋御共用残痕池', () => {
     expect(pool.bySlot[1]! + 3).toBe(pool.layers)
   })
 
+  it('⑥ 100% 按模块自报 rank 分配，不按槽位顺序', () => {
+    const pool = resolveTeamGashPool({
+      0: { points: 6000, demandLayers: 999, maimDamageRank: 151.6, maimPriorityBias: 100 },
+      1: { points: 9000, demandLayers: 999, maimDamageRank: 1625.6, maimPriorityBias: 100 },
+    })!
+    expect(pool.layers).toBe(25)
+    expect(pool.bySlot).toEqual({ 1: 25 })
+    expect(pool.unspent).toBe(0)
+  })
+
+  it('⑦ 中间档先按 rank 分配，再按贡献比例分配余量', () => {
+    const pool = resolveTeamGashPool({
+      0: { points: 6000, demandLayers: 999, maimDamageRank: 151.6, maimPriorityBias: 50 },
+      1: { points: 9000, demandLayers: 999, maimDamageRank: 1625.6, maimPriorityBias: 50 },
+    })!
+    expect(pool.bySlot).toEqual({ 0: 5, 1: 20 })
+    expect(Object.values(pool.bySlot).reduce((sum, layers) => sum + layers, 0)).toBe(pool.layers)
+  })
+
+  it('⑧ rank 优先阶段遵守需求上限，需求不足时回报未分配层', () => {
+    const pool = resolveTeamGashPool({
+      0: { points: 6000, demandLayers: 7, maimDamageRank: 151.6, maimPriorityBias: 100 },
+      1: { points: 9000, demandLayers: 3, maimDamageRank: 1625.6, maimPriorityBias: 100 },
+    })!
+    expect(pool.bySlot).toEqual({ 0: 7, 1: 3 })
+    expect(pool.unspent).toBe(15)
+    expect(Object.values(pool.bySlot).reduce((sum, layers) => sum + layers, 0) + pool.unspent).toBe(pool.layers)
+  })
+
+  it('⑨ 冲突的滑块快照固定读最小槽位', () => {
+    const pool = resolveTeamGashPool({
+      0: { points: 6000, demandLayers: 999, maimDamageRank: 151.6, maimPriorityBias: 0 },
+      1: { points: 9000, demandLayers: 999, maimDamageRank: 1625.6, maimPriorityBias: 100 },
+    })!
+    expect(pool.bySlot).toEqual({ 0: 10, 1: 15 })
+    const reversed = resolveTeamGashPool({
+      0: { points: 6000, demandLayers: 999, maimDamageRank: 151.6, maimPriorityBias: 100 },
+      1: { points: 9000, demandLayers: 999, maimDamageRank: 1625.6, maimPriorityBias: 0 },
+    })!
+    expect(reversed.bySlot).toEqual({ 0: 10, 1: 15 })
+    const mixedLegacy = resolveTeamGashPool({
+      0: { points: 6000, demandLayers: 999 },
+      1: { points: 9000, demandLayers: 999, maimDamageRank: 1625.6, maimPriorityBias: 100 },
+    })!
+    expect(mixedLegacy.bySlot).toEqual({ 0: 10, 1: 15 })
+  })
+
   it('⑤ 总分配恒等于池层数（有接管者时零浪费）', () => {
     for (const [p0, p1] of [[600, 600], [1234, 5678], [10000, 100], [0, 3000]]) {
       const pool = resolveTeamGashPool({

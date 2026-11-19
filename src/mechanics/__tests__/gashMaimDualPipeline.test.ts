@@ -26,6 +26,8 @@ describe('[1601/1611] 双锋御队管线', () => {
     await setupHarness(['', '', ''])
     const c = useConfigStore()
     c.setAgent(0, '1601'); c.setAgent(1, '1611'); c.setAgent(2, '1661')
+    // Legacy shared-pool invariants are the explicit 0% proportional baseline.
+    c.setMechanicSetting('gash.maimPriorityBias', 0)
     const calc = useResourceCalc()
     const rr = calc.resourceResult.value!
     const slots = sharpenSlots(rr)
@@ -44,6 +46,55 @@ describe('[1601/1611] 双锋御队管线', () => {
     // ③ 池确实合并了：合并层数 ≥ 各自 floor 之和
     const sumOfFloors = slots.reduce((a, s) => a + Math.floor(s.points / 600), 0)
     expect(poolLayers).toBeGreaterThanOrEqual(sumOfFloors)
+  }, 120000)
+
+  it('滑块端点贯穿克拉蕾自动强袭、平A时间与队伤，但不改挽昼循环次数', async () => {
+    const run = async (bias?: number) => {
+      await setupHarness(['', '', ''])
+      const c = useConfigStore()
+      c.setAgent(0, '1601'); c.setAgent(1, '1611'); c.setAgent(2, '1661')
+      if (bias !== undefined) c.setMechanicSetting('gash.maimPriorityBias', bias)
+      const calc = useResourceCalc()
+      const rr = calc.resourceResult.value!
+      const cl = rr.characters.find(ch => ch.agentId === '1611')! as any
+      const sun = rr.characters.find(ch => ch.agentId === '1601')! as any
+      const clSource = cl.claretSharpResourceSource
+      const sunSource = sun.sunbringerGashSource
+      const burialRows = cl.executions.filter((e: any) => e.moveId === '1611014') as Array<{count:number;actionTime:number;totalTime:number}>
+      const clMaimRows = cl.executions.filter((e: any) => e.moveId === '1611013') as Array<{count:number}>
+      const sunMaimRows = sun.executions.filter((e: any) => e.moveId === '1601114') as Array<{count:number}>
+      const basicRow = cl.executions.find((e: any) => e.moveId === 'basic_attack') as {totalTime:number} | undefined
+      const damageRows = calc.damagePoolRows.value.filter(r => ['1611013','1611014','1601114'].includes(r.moveId ?? ''))
+      return {clSource,sunSource,burialRows,clMaimRows,sunMaimRows,basicTime:basicRow?.totalTime,rows:damageRows,totalDamage:calc.teamTotalDamage.value,exCount:sun.sunbringerLoopSource.exCount,chainCount:sun.sunbringerLoopSource.chainCount}
+    }
+    const priority = await run()
+    const proportional = await run(0)
+    expect(priority.clSource.maimPriorityBias).toBe(100)
+    expect(priority.sunSource.maimPriorityBias).toBe(100)
+    expect(priority.clSource.maimDamageRank).toBeGreaterThan(priority.sunSource.maimDamageRank)
+    expect(priority.clSource.maimCount).toBe(priority.clSource.gashStacks)
+    expect(priority.sunSource.maimCount).toBe(0)
+    expect(priority.clMaimRows.reduce((sum, row) => sum + row.count, 0)).toBe(31)
+    expect(priority.sunMaimRows).toHaveLength(0)
+    expect(priority.clSource.autoBurialCasts).toBe(11)
+    expect(priority.burialRows.reduce((sum, row) => sum + row.count, 0)).toBe(11)
+    expect(priority.burialRows[0]?.actionTime).toBeCloseTo(2.884, 6)
+    expect(priority.burialRows[0]?.totalTime).toBeCloseTo(31.724, 6)
+    expect(proportional.clSource.maimCount).toBe(14)
+    expect(proportional.sunSource.maimCount).toBe(11)
+    expect(proportional.clMaimRows.reduce((sum, row) => sum + row.count, 0)).toBe(14)
+    expect(proportional.sunMaimRows.reduce((sum, row) => sum + row.count, 0)).toBe(11)
+    expect(proportional.clSource.autoBurialCasts).toBe(5)
+    expect(proportional.burialRows.reduce((sum, row) => sum + row.count, 0)).toBe(5)
+    expect(proportional.burialRows[0]?.totalTime).toBeCloseTo(14.42, 6)
+    expect(priority.basicTime).toBeGreaterThan(proportional.basicTime!)
+    expect(priority.exCount).toBe(proportional.exCount)
+    expect(priority.chainCount).toBe(proportional.chainCount)
+    expect(priority.rows.some(row => row.moveId === '1611014' && row.count === 11)).toBe(true)
+    expect(proportional.rows.some(row => row.moveId === '1601114' && row.count === 11)).toBe(true)
+    expect(priority.totalDamage).toBeCloseTo(17519225.182939842, 5)
+    expect(proportional.totalDamage).toBeCloseTo(15769843.120749922, 5)
+    expect(priority.totalDamage).toBeGreaterThan(proportional.totalDamage)
   }, 120000)
 
   it('单锋御：不启用团队池（granted 缺省，走私有池）', async () => {
