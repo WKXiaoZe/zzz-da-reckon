@@ -2331,9 +2331,11 @@
     },
     {
       "sourceId": "/skill/special/description/2/desc:0",
-      "status": "out_of_scope",
-      "reason": "招式本体倍率/失衡/积蓄/无敌帧由 catalog 倍率表与执行行承载，非机制乘区",
-      "mechanics": []
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "vivian_ex_chain"
+      ]
     },
     {
       "sourceId": "/skill/special/description/2/desc:1",
@@ -2343,15 +2345,19 @@
     },
     {
       "sourceId": "/skill/special/description/2/desc:2",
-      "status": "out_of_scope",
-      "reason": "招式本体倍率/失衡/积蓄/无敌帧由 catalog 倍率表与执行行承载，非机制乘区",
-      "mechanics": []
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "vivian_ex_chain"
+      ]
     },
     {
       "sourceId": "/skill/special/description/2/desc:3",
-      "status": "out_of_scope",
-      "reason": "招式本体倍率/失衡/积蓄/无敌帧由 catalog 倍率表与执行行承载，非机制乘区",
-      "mechanics": []
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "vivian_ex_chain"
+      ]
     },
     {
       "sourceId": "/skill/special/description/2/desc:4",
@@ -2557,9 +2563,11 @@
     },
     {
       "sourceId": "/skill/special/description/3/desc:0",
-      "status": "out_of_scope",
-      "reason": "3.4.4+20539349 重录范围（2026-11-16）：潜能/新增招式逐条处置；其余原文沿用既有处置，本轮未逐条重核",
-      "mechanics": []
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "vivian_ex_chain"
+      ]
     },
     {
       "sourceId": "/skill/special/description/3/desc:1",
@@ -2569,9 +2577,11 @@
     },
     {
       "sourceId": "/skill/special/description/3/desc:2",
-      "status": "out_of_scope",
-      "reason": "3.4.4+20539349 重录范围（2026-11-16）：潜能/新增招式逐条处置；其余原文沿用既有处置，本轮未逐条重核",
-      "mechanics": []
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "vivian_ex_chain"
+      ]
     },
     {
       "sourceId": "/skill/special/description/3/desc:3",
@@ -2947,6 +2957,75 @@
           "test": {
             "file": "src/mechanics/__tests__/potentialSwitch.test.ts",
             "title": "1331 潜能觉醒·星月诗篇：积蓄 50% + 全队增伤 8%×3 + 掌控 10/层 + 异放 35% + 紊乱 25%"
+          }
+        }
+      ]
+    },
+    {
+      "id": "vivian_ex_chain",
+      "dimension": "D4",
+      "certainty": "L2",
+      "trigger": "发动堇花悼亡；够能量且当前档允许时依序续接坠袭→翩旋→坠袭",
+      "target": "薇薇安自身强特执行行、飞羽、落羽生花命中计数及队伍时长",
+      "gate": "续招须已有相邻前置且能量足够；60 档不接续招",
+      "formula": "每轮优先打所选能量档；尾轮不足时只用能打的顺序前缀。每个续段给 1 飞羽，坠袭按整场模型转化护羽",
+      "field": "SkillExecution 的 count/time/energyConsume，积蓄、喧响和倍率按 moveId 回填",
+      "countSource": "能量池与局内滑块 vivian.exChainEnergy",
+      "duration": "招式表时长；起手沿用合轴后台，续段占前台",
+      "cap": "默认 80，可选 60/80/100/120；每轮最多三段续招",
+      "assumptions": [
+        {
+          "premise": "按整场能量折算连段和飞羽转化，续招没有被中途换人或敌人动作打断",
+          "falsifier": "实战衔接窗口耗尽仍有能量，或护羽溢出导致追击比模型少"
+        }
+      ],
+      "decisionEvidence": "当前用户裁定默认 80、四档间隔 20，续招顺序坠袭→翩旋→坠袭；前轮引擎对拍验证能量与前台扣时",
+      "implementation": {
+        "spec": "src/specs/agents/1331.json#/notes/0",
+        "consumer": "src/mechanics/agents/vivian.ts#buildVivianExecutions"
+      },
+      "sources": [
+        "/skill/special/description/2/desc:0",
+        "/skill/special/description/2/desc:2",
+        "/skill/special/description/2/desc:3",
+        "/skill/special/description/3/desc:0",
+        "/skill/special/description/3/desc:2"
+      ],
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "四档滑块与足额预算 120",
+          "expected": "60→起手两次；80→起手加坠袭；100→起手加坠袭与翩旋；120→顺序前缀完整，多一次坠袭",
+          "test": {
+            "file": "src/mechanics/__tests__/vivian.test.ts",
+            "title": "四档默认 80，按能量选择强特链前缀"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "60 档，哪怕有 120 能量",
+          "expected": "不会生成坠袭或翩旋，已删额外爆炸也不生成",
+          "test": {
+            "file": "src/mechanics/__tests__/vivian.test.ts",
+            "title": "四档默认 80，按能量选择强特链前缀"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "120 档只剩 100 能量",
+          "expected": "仅取前 3 招，消耗恰好 100",
+          "test": {
+            "file": "src/mechanics/__tests__/vivian.test.ts",
+            "title": "四档默认 80，按能量选择强特链前缀"
+          }
+        },
+        {
+          "kind": "positive",
+          "input": "同一队伍 60 对比 120",
+          "expected": "续段时间/能量/喧响/积蓄入账，伤害池新增两招",
+          "test": {
+            "file": "src/mechanics/__tests__/vivian.test.ts",
+            "title": "局内滑块改变强特资源和实际伤害"
           }
         }
       ]

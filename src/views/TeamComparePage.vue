@@ -169,7 +169,18 @@
                   {{ row.setting.label }}
                   <span v-if="isMechanicSettingCustomized(row.setting, configStore.mechanicSettings[row.setting.id])" class="slider-customized">已改</span>
                 </span>
-                <n-input-number
+                <div v-if="row.setting.control === 'slider'" style="width: 150px; flex-shrink: 0">
+                  <n-slider
+                    :value="mechanicSettingDisplayValue(row.setting, configStore.getMechanicSetting(row.setting.id, row.setting.default))"
+                    :min="mechanicSettingDisplayMin(row.setting)"
+                    :max="mechanicSettingDisplayMax(row.setting)"
+                    :step="mechanicSettingDisplayStep(row.setting)"
+                    :aria-label="row.setting.label"
+                    @update:value="v => setCompareSlider(row, v)"
+                  />
+                  <span>{{ mechanicSettingDisplayValue(row.setting, configStore.getMechanicSetting(row.setting.id, row.setting.default)) }} {{ row.setting.suffix }}</span>
+                </div>
+                <n-input-number v-else
                   :value="mechanicSettingDisplayValue(row.setting, configStore.getMechanicSetting(row.setting.id, row.setting.default))"
                   size="tiny"
                   :min="mechanicSettingDisplayMin(row.setting)"
@@ -1234,7 +1245,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { NCard, NSelect, NInputNumber, NButton, NCheckbox, NInput, NPopover, NRadioGroup, NRadioButton } from 'naive-ui'
+import { NCard, NSelect, NInputNumber, NButton, NCheckbox, NInput, NPopover, NRadioGroup, NRadioButton, NSlider } from 'naive-ui'
 import DifficultyCurve3DChart from '@/components/charts/DifficultyCurve3DChart.vue'
 import { buildBossHpCurve, buildEnvLanes, deriveVersionAxis, type VersionLane } from '@/composables/difficultyCurve3d'
 import { useConfigStore } from '@/stores/config'

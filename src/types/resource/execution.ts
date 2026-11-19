@@ -380,4 +380,5 @@ export interface MechanicSetting {
   max?: number
   step?: number
   suffix?: string
+  control?: 'slider'
 }

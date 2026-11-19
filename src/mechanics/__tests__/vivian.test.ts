@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { computePanelPhases } from '@/composables/resourceCalc/panelPhases'
 import { useResourceCalc } from '@/composables/useResourceCalc'
+import { buildCharConfig } from '@/composables/resourceCalc/helpers'
+import { resolveExSpecialCount } from '@/core/resource/helpers'
+import type { SkillExecution } from '@/types/resource'
 import {
   VIVIAN_C2_BUILDUP_EFF,
   VIVIAN_C4_ATK_PCT,
@@ -307,13 +310,64 @@ describe('薇薇安核心被动异放（releaseRatio 框架）', () => {
   })
 
 
-describe('3.4.4 强特链换版：旧「额外爆炸 1331024」下线，新两段只入 catalog（默认循环不物化）', () => {
-  it('执行行：不再产出 1331024（包内已删）也不产出 1331021/1331022（链口径待裁决）', () => {
-    const executions: any[] = []
-    vivianMechanic.buildExecutions!({ cfg: { panel: {} } as any, state: { exSpecialCount: 3 } as any, executions } as never)
-    expect(executions.filter(e => e.moveId === '1331024'), '旧白嫖行随 1331024 下线').toHaveLength(0)
-    expect(executions.filter(e => e.moveId === '1331021'), '坠袭：catalog 有、默认循环无').toHaveLength(0)
-    expect(executions.filter(e => e.moveId === '1331022'), '翩旋：catalog 有、默认循环无').toHaveLength(0)
+describe('3.4.4 强特连段能量', () => {
+  it('四档默认 80，按能量选择强特链前缀', async () => {
+    const { config, catalog } = await setup()
+    const setting = vivianMechanic.settings!.find(s => s.id === 'vivian.exChainEnergy')!
+    expect(setting).toMatchObject({ min: 60, max: 120, step: 20, default: 80 })
+    expect(buildCharConfig(0, config, catalog)!.vivianExStages?.map(s => s.moveId)).toEqual(['1331010', '1331021'])
+
+    for (const [dial, energy, expected] of [
+      [60, 120, ['1331010']],
+      [80, 120, ['1331010', '1331021']],
+      [100, 120, ['1331010', '1331021', '1331022']],
+      [120, 100, ['1331010', '1331021', '1331022']],
+      [120, 120, ['1331010', '1331021', '1331022', '1331021']],
+      [120, 59, []],
+    ] as const) {
+      config.setMechanicSetting(setting.id, dial)
+      const cfg = buildCharConfig(0, config, catalog)!
+      const count = resolveExSpecialCount(cfg, energy)
+      if (dial === 60) {
+        expect(cfg.skipGenericExSpecial).not.toBe(true)
+        expect(count).toBe(2)
+      } else {
+        expect(count).toBe(expected.length)
+        expect(cfg.vivianExStages?.slice(0, count).map(s => s.moveId)).toEqual(expected)
+      }
+      const executions: SkillExecution[] = []
+      vivianMechanic.buildExecutions!({ cfg, state: { exSpecialCount: count } as never, executions, teamFrontlineSeconds: 0 })
+      expect(executions.find(e => e.moveId === '1331024')).toBeUndefined()
+      const counts = Object.fromEntries(executions.filter(e => e.category === 'special').map(e => [e.moveId, e.count]))
+      expect(counts).toEqual(dial === 60 ? {} : Object.fromEntries(expected.map(id => [id, expected.filter(x => x === id).length])))
+      const usedEnergy = executions.reduce((sum, e) => sum + e.totalEnergyConsume, 0)
+      expect(usedEnergy).toBe(dial === 60 || expected.length === 0 ? 0 : 60 + (expected.length - 1) * 20)
+    }
+  })
+
+  it('局内滑块改变强特资源和实际伤害', async () => {
+    const { config } = await setup('1561')
+    const calc = useResourceCalc()
+    const read = (energy: number) => {
+      config.setMechanicSetting('vivian.exChainEnergy', energy)
+      const lib = calc.resourceResult.value!.characters.find(c => c.agentId === '1331')!
+      const rows = lib.executions.filter(e => ['1331010', '1331021', '1331022'].includes(e.moveId))
+      return { lib, rows, damage: calc.teamTotalDamage.value, damageRows: calc.damagePoolRows.value }
+    }
+    const base = read(60)
+    const full = read(120)
+    expect(base.rows.map(e => e.moveId)).toEqual(['1331010'])
+    expect(full.rows.map(e => e.moveId)).toEqual(['1331010', '1331021', '1331022'])
+    expect(full.rows.reduce((sum, e) => sum + e.totalEnergyConsume, 0)).toBeLessThanOrEqual(full.lib.derivedEnergy)
+    const followUps = full.rows.slice(1)
+    for (const row of followUps) {
+      expect(row.totalTime).toBeCloseTo(row.count * 1.05)
+      expect(row.timeBucket).toBe('necessary')
+      expect(row.totalDecibelRecovery).toBeGreaterThan(0)
+      expect(row.totalAnomalyBuildUp).toBeGreaterThan(0)
+    }
+    expect(full.damage).not.toBe(base.damage)
+    expect(full.damageRows.length).toBeGreaterThan(base.damageRows.length)
   })
   it('异常事件：不再产出「额外爆炸·异放」', () => {
     const events: any[] = []

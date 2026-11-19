@@ -22,7 +22,18 @@
           <div class="mechanic-copy">
             <div class="field-desc">{{ setting.description }}</div>
           </div>
-          <n-input-number
+          <div v-if="setting.control === 'slider'" style="width: min(200px, 45%); flex-shrink: 0">
+            <n-slider
+              :value="settingDisplayValue(setting)"
+              :min="mechanicSettingDisplayMin(setting)"
+              :max="mechanicSettingDisplayMax(setting)"
+              :step="mechanicSettingDisplayStep(setting)"
+              :aria-label="setting.label"
+              @update:value="v => updateMechanicSetting(setting, v)"
+            />
+            <span>{{ settingDisplayValue(setting) }} {{ setting.suffix }}</span>
+          </div>
+          <n-input-number v-else
             :value="settingDisplayValue(setting)"
             size="small"
             :min="mechanicSettingDisplayMin(setting)"
@@ -215,7 +226,7 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { NButton, NCard, NInputNumber, NSelect } from 'naive-ui'
+import { NButton, NCard, NInputNumber, NSelect, NSlider } from 'naive-ui'
 import { useConfigStore } from '@/stores/config'
 import { useCatalogStore } from '@/stores/catalog'
 import { useResourceCalc } from '@/composables/useResourceCalc'

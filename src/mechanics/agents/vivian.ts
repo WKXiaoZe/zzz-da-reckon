@@ -41,12 +41,51 @@ import { moduleExecRow, RECOVERY_OFF } from '@/mechanics/moduleExecRow'
 import { outOfCombatStat } from '@/mechanics/initialStat'
 import { cinemaLevelOf } from '@/data/cinemaLevel'
 import { additionalAbilityActiveOf } from '@/core/additionalAbilityActive'
+import { parseMoveEnergyCost } from '@/core/resource/moveLookup'
+import { findMoveById } from '@/data/moveTableQueries'
+import { cfgMoveActionTime } from '@/utils/moveActionTimeCfg'
+import type { CharacterOperationConfig } from '@/types/resource'
 
 const setting = mechanicSettingReader(() => vivianMechanic.settings)
 const settingOf = mechanicSettingPanelReader(() => vivianMechanic.settings)
 export const VIVIAN_ID = '1331'
 export const VIVIAN_XUANLUO_MOVE_ID = '1331006'
 export const VIVIAN_LUOYU_MOVE_ID = '1331008'
+
+const VIVIAN_EX_START = '1331010'
+const VIVIAN_EX_CHAIN = ['1331021', '1331022', '1331021'] as const
+const VIVIAN_EX_CHAIN_ENERGY = {
+  id: 'vivian.exChainEnergy',
+  label: '强特连段能量',
+  description: '堇花悼亡消耗 60 能量，之后每 20 能量依次续接裙裾浮游·坠袭 → 淑女礼仪·翩旋 → 裙裾浮游·坠袭。尾轮能量不足时只打够能量的前几段。',
+  default: 80, min: 60, max: 120, step: 20, suffix: '能量', control: 'slider' as const,
+}
+
+type VivianExStage = { moveId: string; cost: number; seconds: number }
+
+/** 整场先分配完整连段，再用剩余能量顺序打一次短连段。 */
+function vivianExCount(cfg: CharacterOperationConfig, energy: number): number | undefined {
+  const stages = cfg.vivianExStages
+  if (!stages) return undefined
+  if (!Number.isFinite(energy) || energy <= 0) return 0
+  const cost = stages.reduce((sum, stage) => sum + stage.cost, 0)
+  const full = Math.floor(energy / cost)
+  let remaining = energy - full * cost
+  let count = full * stages.length
+  for (const stage of stages) {
+    if (remaining < stage.cost) break
+    count++
+    remaining -= stage.cost
+  }
+  return count
+}
+
+/** 由同一份施放次数还原每段次数，供时间、执行行和飞羽计数共用。 */
+function vivianExStageCounts(stages: readonly VivianExStage[], count: number): number[] {
+  const full = Math.floor(whole(count) / stages.length)
+  const tail = whole(count) % stages.length
+  return stages.map((_, i) => full + Number(i < tail))
+}
 export const VIVIAN_C4_ATK_PCT = 12
 export const VIVIAN_C6_ETHER_DMG = 40
 export const VIVIAN_C1_REFUND_PER_GUARD = 4
@@ -119,6 +158,8 @@ export function computeVivianCycle(input: {
   teamExSpecialCount: number
   /** 薇薇安自身强化特殊技次数（悬落衔接源 + 飞羽强特源） */
   selfExSpecialCount: number
+  /** 新强特续段每击回复 1 飞羽，本体计数与悬落衔接独立。 */
+  exFollowUpCount?: number
   /** 源2：队友施加属性异常次数（0.5s 至多一次，受 CD 封顶） */
   teammateAnomalyCount: number
   /** 战斗时长（秒），用于 0.5s CD 封顶 */
@@ -146,6 +187,7 @@ export function computeVivianCycle(input: {
   const flyFeatherTotal = 2
     + Math.max(0, whole(input.danceHitCount))
     + selfEx * (cinemaLevel >= 6 ? 4 : 3)
+    + Math.max(0, whole(input.exFollowUpCount ?? 0))
     + Math.max(0, whole(input.chainCount)) * 2
     + Math.max(0, whole(input.ultimateCount)) * 5
     + Math.max(0, whole(input.assistCount)) * 2
@@ -200,19 +242,38 @@ export function computeVivianCycle(input: {
 /** 队友施加异常触发落羽生花的 0.5s CD（原文：0.5秒内至多触发一次） */
 export const VIVIAN_ANOMALY_TRIGGER_CD = 0.5
 
-function buildVivianCharConfig({ cinemaLevel, cfg }: AgentCharConfigInput): void {
+function buildVivianCharConfig({ cinemaLevel, cfg, skills }: AgentCharConfigInput): void {
   cfg.vivianCinemaLevel = cinemaLevel
+  const settingValue = setting(cfg, VIVIAN_EX_CHAIN_ENERGY.id)
+  const { min, max, step } = VIVIAN_EX_CHAIN_ENERGY
+  const stageCount = Math.round((Math.min(max, Math.max(min, settingValue)) - min) / step)
+  if (stageCount > 0) {
+    const moveIds = [VIVIAN_EX_START, ...VIVIAN_EX_CHAIN.slice(0, stageCount)]
+    const stages = moveIds.map(moveId => {
+      const move = findMoveById(skills, moveId)
+      return { moveId, cost: parseMoveEnergyCost(move?.energyCost).energyConsume, seconds: cfgMoveActionTime(cfg, moveId) }
+    })
+    // 旧倍率表缺续段时继承原强特入口。
+    if (stages.every(stage => stage.cost > 0 && stage.seconds > 0)) {
+      cfg.vivianExStages = stages
+      cfg.skipGenericExSpecial = true
+    }
+  }
   // 落羽生花双源由 useResourceCalc 收敛注入（vivianTeamExTotal / vivianAnomalyTriggerTotal），
   // 首轮缺省时 buildExecutions 内回退到 state.exSpecialCount。
 }
 
 function cycleFromInput({ cfg, state }: Pick<AgentResourceInput, 'cfg' | 'state'>): VivianCycle {
+  const starters = cfg.vivianExStages
+    ? vivianExStageCounts(cfg.vivianExStages, state.exSpecialCount)[0]!
+    : state.exSpecialCount
   return computeVivianCycle({
     cinemaLevel: cinemaLevelOf(cfg.vivianCinemaLevel),
     // 源1：全队强特命中次数（useResourceCalc 收敛注入 vivianTeamExTotal，含薇薇安自己）
     teamExSpecialCount: Number(cfg.vivianTeamExTotal ?? state.exSpecialCount ?? 0),
     // 自身强特次数（飞羽强特源 + 悬落衔接源）
-    selfExSpecialCount: state.exSpecialCount,
+    selfExSpecialCount: starters,
+    exFollowUpCount: state.exSpecialCount - starters,
     // 源2：全队异常触发次数（useResourceCalc 收敛注入 vivianAnomalyTriggerTotal）
     teammateAnomalyCount: Number(cfg.vivianAnomalyTriggerTotal ?? 0),
     // 落羽生花源2 的 0.5s CD 封顶按有效战斗时间（扣 boss 无敌，core/effectiveTime.ts）
@@ -231,9 +292,31 @@ function cycleFromInput({ cfg, state }: Pick<AgentResourceInput, 'cfg' | 'state'
   })
 }
 
-// @fact agent:1331/3.4.4强特链 口径: 3.4.4+20539349 把 v2 的「堇花悼亡长按段」整段换掉——旧 1331024「额外爆炸」（440%、秽盾 0 ⇒ 0s 白嫖）已从包里删除；改为可衔接的两段强化特殊技：1331021「裙裾浮游·坠袭」（1057.5% / 失衡 638.6 / 秽盾 105 ⇒ 1.05s / 20 能量）与 1331022「淑女礼仪·翩旋」（440% / 失衡 213.4 / 秽盾 105 ⇒ 1.05s / 20 能量）。两段都进 catalog，但**默认循环未建模**（链的能量/时间联立会改动她的 EX 预算，需用户裁决「每次强特固定接两段」的口径）⇒ 旧白嫖行随 1331024 一并下线 | 据 data/raw/nanoka_missing/full/1331.json（3.4.4+20539349）skill.special param | 验 src/mechanics/__tests__/vivian.test.ts | 锚 src/mechanics/agents/vivian.ts#buildVivianExecutions | 信 中
-// ⟳复核: 用户裁决强特链口径后，把 1331021/1331022 接进 buildVivianExecutions（含能量与时间），并按 A/B 重新定标 | 到期 2027-03-31
+// @fact agent:1331/3.4.4强特链 口径: 每轮目标 60/80/100/120 能量（默认 80），堇花悼亡后按坠袭→翩旋→坠袭顺序续接，尾轮只打能量足够的前缀。续段单独计前台、喧响、积蓄、强特命中和 1 点飞羽 | 据 用户@2026-11-19 与 data/recordings/1331.json | 验 src/mechanics/__tests__/vivian.test.ts | 锚 src/mechanics/agents/vivian.ts#buildVivianExecutions | 信 确认
+// ⟳复核: 实战若确认 80 档被环境打断或玩家有既定攒能习惯，改默认档与续招上限 | 到期 2027-03-31
 function buildVivianExecutions({ cfg, state, executions }: AgentResourceInput): void {
+  const stages = cfg.vivianExStages
+  if (stages) {
+    const counts = vivianExStageCounts(stages, state.exSpecialCount)
+    for (const [index, stage] of stages.entries()) {
+      const count = counts[index]!
+      if (count <= 0) continue
+      const existing = executions.find(row => row.moveId === stage.moveId)
+      if (existing) {
+        // 两次坠袭按同一 moveId 聚合，资源池和轴内归属共用一行。
+        existing.count += count
+        existing.totalTime += count * stage.seconds
+        existing.totalEnergyConsume += count * stage.cost
+        continue
+      }
+      executions.push(moduleExecRow({
+        moveId: stage.moveId, moveName: '强化特殊技', category: 'special', element: 'ether', skillDamageTarget: 'exSpecial',
+        count, actionTime: stage.seconds, totalTime: count * stage.seconds,
+        energyConsume: stage.cost, totalEnergyConsume: count * stage.cost,
+        timeBucket: index === 0 ? 'backstage' : 'necessary',
+      }))
+    }
+  }
   const cycle = cycleFromInput({ cfg, state })
   if (cycle.followUpCount > 0) {
     executions.push(moduleExecRow({
@@ -258,9 +341,12 @@ function buildVivianExecutions({ cfg, state, executions }: AgentResourceInput): 
   }
 }
 
-/** 强化特殊技全部合轴：后台打完，不占必做前台时间（necessaryTime=0） */
-function vivianEstimateExSpecialTime(): { necessaryTime: number; comboAlignTime: number } {
-  return { necessaryTime: 0, comboAlignTime: 0 }
+/** 起手沿用后台合轴，续段预留前台时间。 */
+function vivianEstimateExSpecialTime({ cfg, exSpecialCount }: { cfg: CharacterOperationConfig; exSpecialCount: number }) {
+  const stages = cfg.vivianExStages
+  const counts = stages ? vivianExStageCounts(stages, exSpecialCount) : []
+  const necessaryTime = stages?.reduce((sum, stage, i) => i > 0 ? sum + counts[i]! * stage.seconds : sum, 0) ?? 0
+  return { necessaryTime, comboAlignTime: 0 }
 }
 
 /**
@@ -282,9 +368,9 @@ function transformVivianExecutions({ anomalyExecs, potentialLevel }: AgentSkillT
 
 function patchVivianExecutions({ cfg, state, executions }: AgentResourceInput): void {
   const cycle = cycleFromInput({ cfg, state })
-  // 强化特殊技全部合轴（后台打完，不占前台）：timeBucket=backstage
+  // 起手沿用后台合轴（包括 60 档的通用强特行）。
   for (const exec of executions) {
-    if (exec.moveId === '1331010') exec.timeBucket = 'backstage'
+    if (exec.moveId === VIVIAN_EX_START) exec.timeBucket = 'backstage'
   }
   if (cycle.cinemaLevel < 4) return
   for (const exec of executions) {
@@ -347,7 +433,7 @@ function buildVivianResourceSections({ result }: AgentResourceSectionsInput) {
     title: '薇薇安·飞羽/护羽与落羽生花',
     summary: `落羽生花 ${cycle.followUpCount} 次 · 飞羽 ${cycle.flyFeatherTotal} · 护羽 ${cycle.guardFeatherAvailable}`,
     rows: [
-      { label: '飞羽获取', value: `${cycle.flyFeatherTotal} 点`, detail: '进场2 + 淑女礼仪命中 + 强特×3 + 连携×2 + 终结×5 + 支援突击×2（C6 强特额外+1）' },
+      { label: '飞羽获取', value: `${cycle.flyFeatherTotal} 点`, detail: '进场2 + 淑女礼仪命中 + 堇花悼亡×3 + 续段×1 + 连携×2 + 终结×5 + 支援突击×2（C6 强特额外+1）' },
       { label: '护羽可用', value: `${cycle.guardFeatherAvailable} 点`, detail: 'C4 进场5 + 悬落消耗全部飞羽转化（1:1）' },
       { label: '悬落次数', value: `${cycle.xuanluoCount} 次`, detail: '后台自动衔接 E/Q/支援突击/连携 后，不占前台' },
       { label: '落羽生花次数', value: `${cycle.followUpCount} 次`, detail: `源1 全队强特命中 + 源2 队友施加异常（0.5s CD），受护羽总量约束` },
@@ -509,6 +595,7 @@ export const vivianMechanic: AgentMechanicModule = {
   name: '薇薇安·命运悲歌',
   description: '落羽生花追击、护羽/飞羽折算、影画4必暴与影画6以太增伤；核心异放/预言DoT已接入（releaseRatio 框架）。',
   settings: [
+    VIVIAN_EX_CHAIN_ENERGY,
     { id: 'vivian.c4AtkCoverage', label: '影画4攻击力覆盖率', description: '悬落/落羽生花命中触发攻击力+12%的整局覆盖率', default: 1, min: 0, max: 1, step: 0.05, suffix: '%' },
     { id: 'vivian.dotCoverage', label: '预言 DoT 异常覆盖占比', description: '预言 DoT 命中异常目标期间的整局占比（异常角色默认满覆盖）', default: 1, min: 0, max: 1, step: 0.05, suffix: '%' },
     { id: 'vivian.releaseCoverage', label: '异放命中异常目标占比', description: '落羽生花/悬落命中处于异常状态目标的整局占比（异常角色默认满覆盖）', default: 1, min: 0, max: 1, step: 0.05, suffix: '%' },
@@ -528,6 +615,7 @@ export const vivianMechanic: AgentMechanicModule = {
   patchExecutions: patchVivianExecutions,
   transformSkillExecutions: transformVivianExecutions,
   estimateExSpecialTime: vivianEstimateExSpecialTime,
+  exSpecialCount: ({ cfg, totalEnergy }) => vivianExCount(cfg, totalEnergy),
   buildResourceResult: buildVivianResourceResult,
   resourceSections: buildVivianResourceSections,
   buildAnomalyEvents: buildVivianAnomalyEvents,
@@ -557,6 +645,8 @@ declare module '@/types/resource/config' {
   interface CharacterOperationConfig {
     /** 薇薇安命座等级（buildCharConfig 写） */
     vivianCinemaLevel?: number
+    /** 已选择的前缀，每段的成本和时长来自倍率表。 */
+    vivianExStages?: readonly VivianExStage[]
     /** 薇薇安：队伍强特总数（nextRound 线程化写回；specs/agents/1331.json 按字段名读） */
     vivianTeamExTotal?: number
     /** 薇薇安：异常触发总数（nextRound 线程化写回；specs/agents/1331.json 按字段名读） */
