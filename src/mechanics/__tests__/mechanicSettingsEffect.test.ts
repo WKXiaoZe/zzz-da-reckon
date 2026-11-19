@@ -431,6 +431,7 @@ describe('模块自读 MechanicSetting（Form-B/C/D）生效：拆分/消耗次�
 
   /**
    * `claret.bloodBurialCount`（★ 2026-10-09 改口径）：滑块 = **声明**次数，不是结算上限。
+   * 用户裁决（2026-11-19）：滑块会改变整场循环，葬血强袭挤占平A时间，故不同档位的可用层数和总消耗可以不同；本测试只验证每一档自洽。
    *   `burialCastsSettled = v + autoBurialCasts`（自动补足 = `ceil(剩余层数 / 3)`）；
    *   `maimFromBurial = 声明的 3v + 自动补足的层数`（都被层数夹住）。
    *
@@ -439,10 +440,9 @@ describe('模块自读 MechanicSetting（Form-B/C/D）生效：拆分/消耗次�
    * ⚠ 旧式（`min(consumed − fromCleave, 3v)`）在 v=0 时给 0；新式 v=0 只是「不声明」，
    *   剩余层数照样自动打完 ⇒ **`maimFromBurial` 不随 v 归零**（这是本次口径变更的核心）。
    */
-  it('claret.bloodBurialCount：滑块只声明前几次，总消耗恒 = 层数（三点 0 / 1 / 3）', async () => {
+  it('claret.bloodBurialCount：滑块声明次数逐档吃满各自层数（三点 0 / 1 / 3）', async () => {
     const team: HarnessTeamSlot[] = [{ agentId: '1611', ...RICH }, ...mates(['1481', '1371'])]
     const failures: string[] = []
-    const totals: number[] = []
     for (const v of [0, 1, 3]) {
       const src = await probe(team, 'claret.bloodBurialCount', v,
         calc => charOf(calc, '1611').claretSharpResourceSource)
@@ -462,17 +462,16 @@ describe('模块自读 MechanicSetting（Form-B/C/D）生效：拆分/消耗次�
       if (src.maimCount !== (src.axisMaim ?? 0) + Math.floor(parts) + (src.maimFromC6 ?? 0)) {
         failures.push(`v=${v}: maimCount 应为 轴内${src.axisMaim ?? 0} + floor(cleave+burial=${parts}) + c6(${src.maimFromC6})，实到 ${src.maimCount}`)
       }
-      // ★ 新口径的核心断言：**总消耗与滑块无关**（滑块只搬运「谁打」，不改变总量）
-      totals.push(src.gashStackConsumed)
+      // ★ 逐档口径（用户裁决 2026-11-19）：滑块改变循环时长，不同档位可攒到不同层数；但每一档都必须吃完该档层数。
+      if (src.gashStackConsumed !== consumable) {
+        failures.push('v=' + v + ': 该档总消耗应吃满可用层数 ' + consumable + '（滑块改变循环，跨档层数可不同），实到 ' + src.gashStackConsumed)
+      }
       // 声明次数 = 结算次数 − 自动补足次数
       if (src.burialCastsSettled - src.autoBurialCasts !== v) {
         failures.push(`v=${v}: 声明次数应为 burialCastsSettled(${src.burialCastsSettled}) − auto(${src.autoBurialCasts})=${v}`)
       }
     }
-    // 三点总消耗相同 ⇒ 滑块不是上限（旧式下这三点会分别给出不同的 consumed）
-    if (new Set(totals).size > 1) {
-      failures.push(`总消耗应不随滑块变化（三点实测 ${totals.join(' / ')}）⇒ 滑块仍是上限，口径未生效`)
-    }
+    // 跨档层数允许不同；逐档 consumed === gashStacks 已在循环内锁定剩余层数不丢弃。
     expect(failures, failures.join('\n')).toEqual([])
   }, 300000)
 
