@@ -57,7 +57,7 @@ const VIVIAN_EX_CHAIN = ['1331021', '1331022', '1331021'] as const
 const VIVIAN_EX_CHAIN_ENERGY = {
   id: 'vivian.exChainEnergy',
   label: '强特连段能量',
-  description: '堇花悼亡消耗 60 能量，之后每 20 能量依次续接裙裾浮游·坠袭 → 淑女礼仪·翩旋 → 裙裾浮游·坠袭。尾轮能量不足时只打够能量的前几段。',
+  description: '堇花悼亡消耗 60 能量，之后每 20 能量依次续接裙裾浮游·坠袭 → 淑女礼仪·翩旋 → 裙裾浮游·坠袭。尾轮能量不足时只打够能量的前几段。⚠ 续段来自潜能激发：潜能关闭时只有 60 能量起手，本滑块不生效。',
   default: 80, min: 60, max: 120, step: 20, suffix: '能量', control: 'slider' as const,
 }
 
@@ -242,10 +242,11 @@ export function computeVivianCycle(input: {
 /** 队友施加异常触发落羽生花的 0.5s CD（原文：0.5秒内至多触发一次） */
 export const VIVIAN_ANOMALY_TRIGGER_CD = 0.5
 
-function buildVivianCharConfig({ cinemaLevel, cfg, skills }: AgentCharConfigInput): void {
+function buildVivianCharConfig({ cinemaLevel, potentialLevel, cfg, skills }: AgentCharConfigInput): void {
   cfg.vivianCinemaLevel = cinemaLevel
-  const settingValue = setting(cfg, VIVIAN_EX_CHAIN_ENERGY.id)
   const { min, max, step } = VIVIAN_EX_CHAIN_ENERGY
+  // 续段是潜能激发（I 档以上）才有的额外招式：潜能关 ⇒ effective level = 1 ⇒ 只打起手 60。
+  const settingValue = Math.min(potentialLevel >= 2 ? max : min, setting(cfg, VIVIAN_EX_CHAIN_ENERGY.id))
   const stageCount = Math.round((Math.min(max, Math.max(min, settingValue)) - min) / step)
   if (stageCount > 0) {
     const moveIds = [VIVIAN_EX_START, ...VIVIAN_EX_CHAIN.slice(0, stageCount)]

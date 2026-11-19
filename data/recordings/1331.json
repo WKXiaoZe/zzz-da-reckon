@@ -2967,12 +2967,12 @@
       "certainty": "L2",
       "trigger": "发动堇花悼亡；够能量且当前档允许时依序续接坠袭→翩旋→坠袭",
       "target": "薇薇安自身强特执行行、飞羽、落羽生花命中计数及队伍时长",
-      "gate": "续招须已有相邻前置且能量足够；60 档不接续招",
+      "gate": "潜能激发开启（effective potentialLevel ≥ 2）才可续接；潜能关闭只有 60 能量起手。续招还须有相邻前置且能量足够，60 档不接续招",
       "formula": "每轮优先打所选能量档；尾轮不足时只用能打的顺序前缀。每个续段给 1 飞羽，坠袭按整场模型转化护羽",
       "field": "SkillExecution 的 count/time/energyConsume，积蓄、喧响和倍率按 moveId 回填",
       "countSource": "能量池与局内滑块 vivian.exChainEnergy",
       "duration": "招式表时长；起手沿用合轴后台，续段占前台",
-      "cap": "默认 80，可选 60/80/100/120；每轮最多三段续招",
+      "cap": "默认 80，可选 60/80/100/120；每轮最多三段续招；潜能关 = 恒 60（滑块不生效）",
       "assumptions": [
         {
           "premise": "按整场能量折算连段和飞羽转化，续招没有被中途换人或敌人动作打断",
@@ -3026,6 +3026,15 @@
           "test": {
             "file": "src/mechanics/__tests__/vivian.test.ts",
             "title": "局内滑块改变强特资源和实际伤害"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "潜能关闭，滑块拨到 120",
+          "expected": "不生成坠袭/翩旋，只按 60 能量打起手",
+          "test": {
+            "file": "src/mechanics/__tests__/vivian.test.ts",
+            "title": "潜能关闭时只有 60 能量起手，滑块拨到 120 也不接续段"
           }
         }
       ]

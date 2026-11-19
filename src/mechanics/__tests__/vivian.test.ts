@@ -15,12 +15,12 @@ import {
 } from '@/mechanics/agents/vivian'
 import { setupHarness } from '@/test/harness'
 
-async function setup(mateId = '1181', cinemaLevel = 0) {
+async function setup(mateId = '1181', cinemaLevel = 0, potentialEnabled = false) {
   const result = await setupHarness([
     // 潜能开关（2026-11-01）关掉：本文件测的是**影画/资源/异放框架**本身，
     // 不把 v2 潜能（异常掌控 +30 / 积蓄 +50 / 异放 ×1.5）混进基线（同 R60 钉 potentialLevel=1 先例）。
     // 潜能本身的行为判据在 src/mechanics/__tests__/potentialSwitch.test.ts。
-    { agentId: '1331', potentialEnabled: false, cinemaLevel, parryCount: 0, dodgeCounterCount: 0 },
+    { agentId: '1331', potentialEnabled, cinemaLevel, parryCount: 0, dodgeCounterCount: 0 },
     { agentId: mateId, cinemaLevel: 0, parryCount: 0, dodgeCounterCount: 0 },
   ])
   for (const buff of result.config.globalBuffs) buff.enabled = false
@@ -312,7 +312,7 @@ describe('薇薇安核心被动异放（releaseRatio 框架）', () => {
 
 describe('3.4.4 强特连段能量', () => {
   it('四档默认 80，按能量选择强特链前缀', async () => {
-    const { config, catalog } = await setup()
+    const { config, catalog } = await setup('1181', 0, true)
     const setting = vivianMechanic.settings!.find(s => s.id === 'vivian.exChainEnergy')!
     expect(setting).toMatchObject({ min: 60, max: 120, step: 20, default: 80 })
     expect(buildCharConfig(0, config, catalog)!.vivianExStages?.map(s => s.moveId)).toEqual(['1331010', '1331021'])
@@ -345,8 +345,25 @@ describe('3.4.4 强特连段能量', () => {
     }
   })
 
+  it('潜能关闭时只有 60 能量起手，滑块拨到 120 也不接续段', async () => {
+    const { config, catalog } = await setup('1181', 0, false)
+    config.setMechanicSetting('vivian.exChainEnergy', 120)
+    const cfg = buildCharConfig(0, config, catalog)!
+    expect(cfg.skipGenericExSpecial).not.toBe(true)
+    expect(cfg.vivianExStages).toBeUndefined()
+    const count = resolveExSpecialCount(cfg, 240)
+    expect(count).toBe(4) // 240 / 60 起手，无续段
+    const executions: SkillExecution[] = []
+    vivianMechanic.buildExecutions!({ cfg, state: { exSpecialCount: count } as never, executions, teamFrontlineSeconds: 0 })
+    for (const id of ['1331021', '1331022']) expect(executions.find(e => e.moveId === id)).toBeUndefined()
+
+    config.setPotentialEnabled(0, true)
+    expect(buildCharConfig(0, config, catalog)!.vivianExStages?.map(s => s.moveId))
+      .toEqual(['1331010', '1331021', '1331022', '1331021'])
+  })
+
   it('局内滑块改变强特资源和实际伤害', async () => {
-    const { config } = await setup('1561')
+    const { config } = await setup('1561', 0, true)
     const calc = useResourceCalc()
     const read = (energy: number) => {
       config.setMechanicSetting('vivian.exChainEnergy', energy)
