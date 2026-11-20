@@ -144,6 +144,8 @@ agentId 棘轮计数——规则 6 的真实漏网面）——现已收口：cor
 
 **字段名即账本名（2026-09-07 改名落地）**：`StunPoolResult.stunCount` 是**答案**（floor(有效总失衡值 ÷ boss失衡值)）；`TeamResourceResult.plannedStunCount` 是**输入**（外层不动点喂进本轮资源环的计划值）。旧名 `stunCount` 且注释写着池子的公式——读错零报错，实测同一部署 1.27 vs 4.00，据此得出的「引擎失衡偏低」结论整条作废。UI 侧 `ResultPage` 原来的 `stunPoolResult?.stunCount ?? resourceResult.stunCount` fallback 已删，池子缺席就明说。
 
+**抽卡规划排序的否决记录**。44 个房间各测 8 队，固定 2 次失衡与精确解的平均 Spearman 为 0.9908，仍有 15 个房间共 16 对队伍逆序。规划沿用精确求值。[实验与复现](archive/PULL_PLANNER_PERFORMANCE_REPORT.md)
+
 三条纪律（①②③ 不是坑表条目——裸编号会被 `zc brief` 的坑表解析器误当「假坑」）：
 ① **超时/难度/轴退化只认 `netFrontlineOccupation`**（单一事实源），**永远不要用 `necessaryTime` 判超时**——它是"打算打多少"，不是"真打了多少"。
 ② **`overflowSeconds` = 被时间线截断掉的秒数**（坑22），不是账本超预算量。历史上它是账本口径，会两头骗：真超 27s 报 0、欠打 18s 报 40.2。

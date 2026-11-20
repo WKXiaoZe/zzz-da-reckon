@@ -48,8 +48,7 @@
       <span class="ctl-label">口径：分数 = 分段线性伤害分（0~60000，非线性——前段血值分多）；操作分是附加分、与强度无关，已剔除。
         限定卡首 UP 窗口唯一可购（复刻不建模）；购买阶梯 = 本体 15000 → 专武 10000 → 满配增量 130000。
         贬值内生（每期 Boss 血量/抗性数据驱动，无折现参数）。
-        ⚠ 性能：默认参数（近起点 + beam 2 + 4 期）≈ 十秒级；调远起点/加大 beam/放开期数上限会进入分钟级——
-        规划是同步计算，期间页面无响应属正常，请勿连点。想要全角色兑现曲线请用「角色兑现」页（基底队方案，秒级）。</span>
+        首次规划可能需要数分钟。调整预算后，同一房间、同一档位的队伍可以复用已算排名。</span>
     </div>
   </div>
 
@@ -73,7 +72,7 @@
         （{{ ppResult!.lns.accepted }}/{{ ppResult!.lns.repairs }} 轮采纳）·
         求值 {{ ppResult!.lns.evaluations }} 次（剪枝 {{ ppResult!.lns.pruned }}）
       </span>
-      <span v-if="ppResult!.stats">引擎求值 {{ ppResult!.stats.evaluations }} 次（缓存命中 {{ ppResult!.stats.cacheHits }}）· 耗时 {{ (ppResult!.stats.durationMs / 1000).toFixed(1) }}s</span>
+      <span v-if="ppResult!.stats">引擎求值 {{ ppResult!.stats.evaluations }} 次（整房命中 {{ ppResult!.stats.cacheHits }}，主位排名命中 {{ ppResult!.stats.rankingHits }}）· 耗时 {{ (ppResult!.stats.durationMs / 1000).toFixed(1) }}s</span>
     </div>
 
     <!-- 泳道图例（点击显隐；泳道各自 y 固定，隐藏后留空位而不重排——避免开关一下整张图跳动） -->
@@ -203,8 +202,8 @@
  */
 import { computed, nextTick, ref } from 'vue'
 import { NButton, NCard, NInputNumber, NProgress, NSelect } from 'naive-ui'
+import { useConfigStore } from '@/stores/config'
 import { useCatalogStore } from '@/stores/catalog'
-import { withAnalysisScenario } from '@/composables/analysisScenario'
 import { useBatchOwner } from '@/composables/batchTask'
 import { useSeriesFilter } from '@/composables/seriesFilter'
 import ChartLegend from '@/components/charts/ChartLegend.vue'
@@ -216,7 +215,7 @@ import {
 } from '@/composables/pullPlannerChart'
 import { cardValuePer10kFilm, type CardValueVcg } from '@/composables/pullPlanner'
 import { PLANNER_FILM_PER_VERSION } from '@/data/filmEconomy'
-import { runPullPlanner, type PlannerRunResult } from '@/composables/pullPlannerEngine'
+import { usePullPlannerRunner, type PlannerRunResult } from '@/composables/pullPlannerEngine'
 import { VERSION_NODES } from '@/data/versionTimeline'
 import { fmt, compact } from '@/utils/format'
 import type { BossPreset } from '@/types/bossPreset'
@@ -260,6 +259,7 @@ const ppProgress = ref<{ pct: number; text: string } | null>(null)
 const ppResult = ref<PlannerRunResult | null>(null)
 /** 批任务归属（S4，CC-343）：重算吊销上一次（上一次的 beam 会停在下一期），离开页面也吊销 */
 const ppOwner = useBatchOwner()
+const calculatePlan = usePullPlannerRunner(useConfigStore(), () => props.bosses)
 
 async function runPlanner() {
   const catalog = catalogStore
@@ -275,9 +275,7 @@ async function runPlanner() {
   await nextTick()
   try {
     // r372：规划在独立场景上求值（跑完 dispose，UI store 一行都不被碰）
-    const res = await withAnalysisScenario(scenario => runPullPlanner({
-      scenario,
-      allBosses: props.bosses,
+    const res = await calculatePlan({
       boss,
       allAgentIds: catalog.displayAgents.map(a => a.id),
       preset: ppPreset.value,
@@ -290,7 +288,7 @@ async function runPlanner() {
       withLns: ppWithLns.value,
       control: { signal: run.signal },
       onProgress: p => run.commit(() => { ppProgress.value = p }),
-    }))
+    })
     run.commit(() => { ppResult.value = res })
   } catch (e) {
     run.commit(() => { ppProgress.value = { pct: 1, text: `规划失败：${e instanceof Error ? e.message : String(e)}` } })

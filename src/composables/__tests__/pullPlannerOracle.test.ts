@@ -1,11 +1,14 @@
 /** Acceptance of the real oracle/cache boundary; deterministic evaluators isolate cache semantics. */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { effectScope, reactive } from 'vue'
 import { setupHarness } from '@/test/harness'
 import { useCatalogStore } from '@/stores/catalog'
 import { useConfigStore } from '@/stores/config'
 import { useResourceCalc } from '@/composables/useResourceCalc'
-import { createEngineOracle, freePoolRepresentatives } from '@/composables/pullPlannerEngine'
+import { pickPeriodAssignment } from '@/composables/pullPlanner'
+import { emptyPanel } from '@/core/panel'
+import { createEngineOracle, freePoolRepresentatives, PLANNER_CANDIDATE_RANKING_CACHE_LIMIT, usePullPlannerRunner } from '@/composables/pullPlannerEngine'
 import { scoreForDamageRatio } from '@/data/deadlyAssaultScore'
 import type { BossPresetFile } from '@/types/bossPreset'
 
@@ -120,6 +123,70 @@ describe('planner oracle cache contracts', () => {
     expect(after.evaluations).toBe(before.evaluations)
     expect(after.cacheSize).toBe(before.cacheSize)
     expect(after.cacheHits).toBe(before.cacheHits + 1)
+  })
+
+  it('保留独立可写的面板与槽位哨兵', () => {
+    const a = emptyPanel(), b = emptyPanel()
+    a.atk = 42
+    a.slot = 2
+    expect(b.atk).toBe(0)
+    expect(b.slot).toBe(-1)
+    expect(emptyPanel()).toEqual(b)
+  })
+
+  it('按主位复用排名，持有集变化后同分队顺序与冷算的三房分配一致', async () => {
+    await boot()
+    const config = useConfigStore()
+    const ids = [...pool, '1151', '1551', '1421', '1091', '1371', '1171', '1261']
+    const first = { '1091': 3, '1371': 2, '1171': 2 }
+    const next = { ...first, '1261': 1 }
+    const make = () => oracle(instrument(() => 1000000 * (1 + config.team[0]!.cinemaLevel)), ids)
+    const warm = make(), cold = make()
+    const period = { id: room.phaseId, label: '', date: '', bosses: [room, { ...room, hp: 2*room.hp }, { ...room, hp: 3*room.hp }] }
+    pickPeriodAssignment(warm.oracle, period, first)
+    const before = warm.stats()
+    for (const b of period.bosses) expect(warm.oracle.candidates(b, next)).toEqual(cold.oracle.candidates(b, next))
+    const assignment = pickPeriodAssignment(warm.oracle, period, next)
+    expect(assignment).toEqual(pickPeriodAssignment(cold.oracle, period, next))
+    expect(new Set(assignment.picks.flatMap(p => p.team)).size).toBe(9)
+    expect(warm.stats().teamScoreCacheHits).toBeGreaterThan(before.teamScoreCacheHits)
+    // 保持同一批队友及顺序，仅免费主位的名义档不同，配装相同。
+    const reordered = { ...next, [pool[0]!]: 1 }
+    warm.oracle.candidates(room, reordered)
+    expect(warm.stats().rankingHits).toBeGreaterThan(0)
+    expect(warm.oracle.candidates(room, { ...next, '1091': 1 })).toEqual(cold.oracle.candidates(room, { ...next, '1091': 1 }))
+  })
+
+  it('页面在预算变化时复用，嵌套场景或 Boss 数据变化时重新求值', async () => {
+    await boot()
+    const data = reactive([{ ...boss, phases: [{ ...phase, hp: 1e9 }] }])
+    const scope = effectScope()
+    try {
+      const run = scope.run(() => usePullPlannerRunner(useConfigStore(), () => data))!
+      const options = { allAgentIds: pool, boss: data[0]!, startDate: phase.begin.slice(0,10),
+        preset: 'established' as const, beamWidth: 1, maxPeriods: 1, onlyAgents: ['n/a'] }
+      const first = await run(options)
+      expect(first.stats.evaluations).toBeGreaterThan(0)
+      const warm = await run({ ...options, initialBank: 1 })
+      expect(warm.plan.steps[0]!.assignment).toEqual(first.plan.steps[0]!.assignment)
+      expect(warm.stats.evaluations).toBe(0)
+      expect(warm.stats.rankingHits).toBeGreaterThan(0)
+      useConfigStore().enemy.stunCountLock = 2
+      expect((await run(options)).stats.evaluations).toBe(first.stats.evaluations)
+      data[0]!.phases[0]!.hp *= 2
+      expect((await run(options)).stats.evaluations).toBe(first.stats.evaluations)
+    } finally { scope.stop() }
+  })
+
+  it('淘汰最久未用的房间后，重新取到逐队相同的排名', async () => {
+    await boot()
+    const engine = oracle()
+    const first = engine.oracle.candidates(room, {})
+    for (let i = 1; i <= PLANNER_CANDIDATE_RANKING_CACHE_LIMIT; i++) engine.oracle.candidates({ ...room, hp: room.hp + i }, {})
+    expect(engine.stats().candidateRankingEntries).toBe(PLANNER_CANDIDATE_RANKING_CACHE_LIMIT)
+    expect(engine.stats().candidateRankingEvictions).toBe(1)
+    expect(engine.oracle.candidates(room, {})).not.toBe(first)
+    expect(engine.oracle.candidates(room, {})).toEqual(first)
   })
 
   it('zero score is valid and identical inputs reuse cached results', async () => {

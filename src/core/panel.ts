@@ -10,8 +10,8 @@ import type { StatRules } from '@/types/catalog'
 import { driveDiscStatMode } from './discStatMode'
 import { effectivePotentialLevelOf } from '@/data/potentialLevel'
 
-/** 创建空面板 */
-export function emptyPanel(): PanelValues {
+// 仅含标量。初值表按原键序生成一次，每个调用者拿到独立的可写副本。
+function buildPanelDefaults(): PanelValues {
   return {
     // 基础属性
     hp: 0, atk: 0, def: 0,
@@ -159,6 +159,11 @@ export function emptyPanel(): PanelValues {
     refringe: 0,
     slot: -1,
   }
+}
+
+let defaults: PanelValues | undefined
+export function emptyPanel(): PanelValues {
+  return { ...(defaults ??= buildPanelDefaults()) }
 }
 
 /**

@@ -6,11 +6,8 @@
  *   score = scoreForDamageRatio(teamDamage / bossHp)（伤害分 0~60000，非线性——前段血值分多）
  * 单房上限 60000；一期 3 房（每期实际 Boss 数由期轴数据决定）。
  *
- * 性能口径（对齐 Chart 1/4 实测）：每次伤害求值 ~30ms 是唯一大头。缓存 key =
- * (有序 team × bossId/phaseId/HP × 逐人持有档)——同槽序同房同档只算一次，
- * beam 的 VCG 重规划大量命中缓存。规划期内 Boss/buff 逐期应用（同 Chart 4）。
+ * 缓存精确队分及主位候选排名，按房间、槽序与配装档区分。页面保留排名供重算使用。
  */
-import type { ConfigModel } from '@/stores/config'
 import { applyTeamToStore } from '@/composables/teamTimelineStore'
 import { applyBossRoom } from '@/composables/bossRoom'
 import { useCatalogStore } from '@/stores/catalog'
@@ -19,7 +16,10 @@ import { isLimitedSWengineId } from '@/composables/limitedGold'
 import { signatureWEngineOf } from '@/composables/signatureWEngine'
 import { STANDARD_S_AGENT_IDS } from '@/data/standardMultiplierTable'
 import type { BossPreset } from '@/types/bossPreset'
-import type { AnalysisContext } from '@/composables/analysisScenario'
+import { watch } from 'vue'
+import type { EvalConfig } from '@/stores/config'
+import { activeRowFusionRulesSnapshot } from '@/logicEditor/fusion'
+import { withAnalysisScenario, type AnalysisContext } from '@/composables/analysisScenario'
 import type { TeamGoldState } from '@/composables/teamTimeline'
 import { batchReporter, type BatchProgress, type BatchTaskOptions } from '@/composables/batchTask'
 import { ladderRung, type PlannerBossRoom, type PlannerPeriod, type TeamOracle } from '@/composables/pullPlanner'
@@ -40,14 +40,39 @@ export interface EngineOracleOptions {
   onProgress?: (p: BatchProgress) => void
 }
 
-interface OracleState {
-  opts: EngineOracleOptions
-  bossById: Map<string, BossPreset>
-  configStore: ConfigModel
-  cache: Map<string, Array<{ team: [string, string, string]; score: number }>>
-  evaluations: number
-  cacheHits: number
+/** 读命中后移到末尾，写超限淘汰最早的一项。null（未收敛）也是有效缓存值。 */
+class BoundedLruMap<V> {
+  private readonly values = new Map<string, V>()
+  evictions = 0
+
+  constructor(private readonly limit: number) {}
+
+  get(key: string): V | undefined {
+    const value = this.values.get(key)
+    if (value === undefined) return undefined
+    this.values.delete(key)
+    this.values.set(key, value)
+    return value
+  }
+
+  set(key: string, value: V): void {
+    this.values.delete(key)
+    this.values.set(key, value)
+    if (this.values.size > this.limit) {
+      const oldest = this.values.keys().next().value
+      if (oldest !== undefined) this.values.delete(oldest)
+      this.evictions++
+    }
+  }
+
+  get size(): number { return this.values.size }
 }
+
+/** 单次规划的容量上界。主位榜每项至多 C(6,2) 支队。 */
+export const PLANNER_CANDIDATE_RANKING_CACHE_LIMIT = 32
+export const PLANNER_TEAM_SCORE_CACHE_LIMIT = 8192
+export const PLANNER_LEAD_RANKING_LIMIT = 512
+type Candidate = { team: [string, string, string]; score: number }
 
 /** 每期危局房间数上限（一期 3 房；早期数据不全的期可能更少）。候选队友数按它定。 */
 const PLANNER_ROOMS_PER_PERIOD = 3
@@ -119,35 +144,29 @@ function usableMembers(pool: string[], holdings: Record<string, number>, catalog
   return pool.filter(id => !!catalog.getAgent(id) && ((holdings[id] ?? 0) > 0 || isFreePlannerMember(id, catalog)))
 }
 
-/**
- * 构造引擎 oracle。**异步预热**：boss/期相位应用属 store 副作用，由调用方在每期结算前
- * 经 applyPeriodContext 切换（beam 每期只切一次）；oracle 本身纯读缓存。
- *
- * 用法（见 pullPlannerEngine 集成）：
- *   const oracle = createEngineOracle(opts)
- *   for 每期: oracle.applyPeriodContext(period) → planPullStrategy 内 oracle.candidates(...)
- */
-export function createEngineOracle(opts: EngineOracleOptions): {
-  oracle: TeamOracle
-  applyPeriodContext: (period: PlannerPeriod) => void
-  stats: () => { evaluations: number; cacheHits: number; cacheSize: number }
-} {
+/** 同一次规划内共享。候选查询、主位排名、单队得分分别计数。 */
+function createRankings() {
+  return {
+    rankings: new BoundedLruMap<Candidate[]>(PLANNER_LEAD_RANKING_LIMIT),
+    scores: new BoundedLruMap<number | null>(PLANNER_TEAM_SCORE_CACHE_LIMIT),
+  }
+}
+
+export function createEngineOracle(opts: EngineOracleOptions) {
+  return oracleForScene(opts, createRankings())
+}
+
+function oracleForScene(opts: EngineOracleOptions, { rankings, scores }: ReturnType<typeof createRankings>) {
   const { config: configStore, calc } = opts.scenario
-  // catalog 是全局只读数据、场景不持有独立副本 ⇒ 分析器内部直接取（见 docs §8 的决定）
   const catalog = useCatalogStore()
   const candidatePool = [...new Set(opts.candidatePool)]
-  const roomKey = (room: PlannerBossRoom) => `${room.bossId}|${room.phaseId}|${room.hp > 0 ? room.hp : 1}`
-  const state: OracleState = {
-    opts,
-    bossById: new Map(opts.bosses.map(b => [b.id, b])),
-    configStore,
-    cache: new Map(),
-    evaluations: 0,
-    cacheHits: 0,
-  }
+  const free = new Set(candidatePool.filter(id => isFreePlannerMember(id, catalog)))
+  const bossById = new Map(opts.bosses.map(b => [b.id, b]))
+  const queries = new BoundedLruMap<Candidate[]>(PLANNER_CANDIDATE_RANKING_CACHE_LIMIT)
+  let evaluations = 0, cacheHits = 0, rankingHits = 0, rankingMisses = 0, teamScoreCacheHits = 0
   /** 逐房间应用 Boss 期相位（一期 3 房 = 3 个不同 Boss；求值前调用） */
   const applyRoomContext = (bossRoom: PlannerBossRoom): boolean => {
-    const boss = state.bossById.get(bossRoom.bossId)
+    const boss = bossById.get(bossRoom.bossId)
     if (!boss) return false
     const phase = boss.phases.find(p => p.phaseId === bossRoom.phaseId)
     if (!phase) return false
@@ -160,93 +179,57 @@ export function createEngineOracle(opts: EngineOracleOptions): {
     if (period.bosses.length > 0) applyRoomContext(period.bosses[0])
   }
 
-  /** 队级分数缓存：键 = (bossId|phaseId|HP|有序队伍成员 tier 签名)。同一支队在「槽序与成员 tier
-   *  不变」的任何持有集下分数相同——beam 大量持有集只改了池外卡的 tier，队级键不变
-   *  → 命中率远高于整持有集键（实测整持有集键 30 hits / 1800 evals，队级键把
-   *  「同队跨持有集」全部吸收）。 */
-  const teamScoreCache = new Map<string, number | null>()
-  const evalTeamOnce = (
-    bossRoom: PlannerBossRoom,
-    team: [string, string, string],
-    holdings: Record<string, number>,
-    configStore: ConfigModel,
-  ): number | null => {
-    const key = `${roomKey(bossRoom)}|${team.map(id => `${id}:${holdings[id] ?? 0}`).join(',')}`
-    const hit = teamScoreCache.get(key)
-    if (hit !== undefined) return hit
-    const hp = bossRoom.hp > 0 ? bossRoom.hp : 1
-    const goldState = holdingStateFor(team, holdings, catalog)
-    applyTeamToStore(configStore, team, goldState) // CC-256：轻量装配唯一实现（原私有 applyTeamLite 逐行同义）
-    state.evaluations++
-    const conv = calc.resourceResult.value?.convergence.outerExit
-    if (conv === 'maxIter') {
-      teamScoreCache.set(key, null) // 未收敛也缓存；命中时仍返回 null，不能泄漏为负分候选
-      return null
-    }
-    const damage = calc.teamTotalDamage.value
-    const score = scoreForDamageRatio(damage / hp)
-    teamScoreCache.set(key, score)
-    return score
-  }
-
   const oracle: TeamOracle = {
-    candidates(bossRoom: PlannerBossRoom, holdings: Record<string, number>) {
-      const cacheKey = `${roomKey(bossRoom)}|${candidatePool.filter(k => holdings[k] > 0).map(k => `${k}:${holdings[k]}`).join(',')}`
-      const cached = state.cache.get(cacheKey)
-      if (cached) {
-        state.cacheHits++
-        return cached
-      }
-      // 该房间的 Boss 期相位（一期 3 房 = 3 个不同 Boss，逐房应用）
-      if (!applyRoomContext(bossRoom)) {
-        state.cache.set(cacheKey, [])
-        return [] // Boss 无该期数据（早期数据不全）：房间不可结算
-      }
-      // 候选队伍 = usableMembers 中任取 3 人（含持有限定 + 免费常驻/A）
+    candidates(room, holdings) {
+      const roomKey = [room.phaseId, room.bossId, room.hp > 0 ? room.hp : 1].join('|')
+      const queryKey = roomKey + '|' + candidatePool.map(id => holdings[id] ?? 0).join(',')
+      const cached = queries.get(queryKey)
+      if (cached) { cacheHits++; return cached }
       const members = usableMembers(candidatePool, holdings, catalog)
-      if (members.length < 3) {
-        state.cache.set(cacheKey, [])
-        return []
-      }
-      // 候选限流（性能主控项）：不跑全量 C(n,3)（池 12 人 = 220 队 × ~70ms = 慢机分钟级，
-      // 这是规划器卡顿的根因）。改为「每个 slot0 主C候选 × 前 MATE_TOP 名双队友」：队数 ≈ n×C(MATE_TOP,2)。
-      // 精确配对的损失由 beam 多状态与 3 房匹配吸收。
-      //
-      // arena-D 第 362 轮修正两处结构缺陷（探针见 docs/mcp-r6-refactor-list.md §8 第 362 行）：
-      // ① MATE_TOP 原为 4：每队占 2 名队友，只有 4 名队友时最多凑出 2 支不重叠的队 ⇒ **第 3 房恒为 0 分**
-      //    （探针 12 期 × 3 房，第 3 房全部空）。3 房不重叠至少要 2 × 3 = 6 名不同队友。
-      // ② 队友序原为候选池序（免费代表在前、限定卡在末尾）⇒ 买到的限定 S **只能当 slot0、永远进不了队友位**
-      //    （探针里买到的卡 100% 在 s0）。改为持有档高者在前（稳定排序，免费成员档位 0 保持原序）。
-      const MATE_TOP = 2 * PLANNER_ROOMS_PER_PERIOD
-      const mateOrder = [...members].sort((a, b) => (holdings[b] ?? 0) - (holdings[a] ?? 0))
-      const results: Array<{ team: [string, string, string]; score: number }> = []
-      for (let i = 0; i < members.length; i++) {
-        const lead = members[i]
-        // 队友候选 = 非本人、且与主C合计不超击破上限（teamStructure.ts，CC-483）
-        const mates = mateOrder
-          .filter(m => m !== lead && teamStunOk([lead, m], catalog))
-          .slice(0, MATE_TOP)
-        for (let a = 0; a < mates.length; a++) {
-          for (let b = a + 1; b < mates.length; b++) {
-            const team = [lead, mates[a], mates[b]] as [string, string, string]
-            if (!teamStunOk(team, catalog)) continue // 双队友击破互斥（主C 已与各队友单独过滤，这里兜整队）
-            const score = evalTeamOnce(bossRoom, team, holdings, configStore)
-            if (score == null) continue // 收敛过滤：未收敛伤害虚高，排除
-            results.push({ team, score })
+      const results: Candidate[] = []
+      if (members.length >= 3 && applyRoomContext(room)) {
+        const order = [...members].sort((a, b) => (holdings[b] ?? 0) - (holdings[a] ?? 0))
+        const sig = (id: string) => id + ':' + (free.has(id) ? 0 : holdings[id] ?? 0)
+        for (const lead of members) {
+          // 基线按当前持有档排序后才取前六个队友。键保留这六人的顺序及配装档，
+          // 其余人的变动可复用整段排名。并列时仍按主位池序、队友枚举序取第一解。
+          const mates = order.filter(id => id !== lead && teamStunOk([lead, id], catalog)).slice(0, 2 * PLANNER_ROOMS_PER_PERIOD)
+          const key = roomKey + '|' + [lead, ...mates].map(sig).join(',')
+          let rows = rankings.get(key)
+          if (rows) { rankingHits++ } else {
+            rankingMisses++
+            rows = []
+            for (let a = 0; a < mates.length; a++) for (let b = a + 1; b < mates.length; b++) {
+              const team: Candidate['team'] = [lead, mates[a], mates[b]]
+              if (!teamStunOk(team, catalog)) continue
+              const teamKey = roomKey + '|' + team.map(sig).join(',')
+              let score = scores.get(teamKey)
+              if (score === undefined) {
+                applyTeamToStore(configStore, team, holdingStateFor(team, holdings, catalog))
+                evaluations++
+                score = calc.resourceResult.value?.convergence.outerExit === 'maxIter' ? null
+                  : scoreForDamageRatio(calc.teamTotalDamage.value / (room.hp > 0 ? room.hp : 1))
+                scores.set(teamKey, score)
+              } else { teamScoreCacheHits++ }
+              if (score !== null) rows.push({ team, score })
+            }
+            rows.sort((a, b) => b.score - a.score)
+            rankings.set(key, rows)
           }
+          results.push(...rows)
         }
+        results.sort((a, b) => b.score - a.score)
       }
-      results.sort((a, b) => b.score - a.score)
-      state.cache.set(cacheKey, results)
+      queries.set(queryKey, results)
       return results
     },
   }
-
-  return {
-    oracle,
-    applyPeriodContext,
-    stats: () => ({ evaluations: state.evaluations, cacheHits: state.cacheHits, cacheSize: state.cache.size + teamScoreCache.size }),
-  }
+  return { oracle, applyPeriodContext, stats: () => ({
+    evaluations, cacheHits, rankingHits, rankingMisses, teamScoreCacheHits,
+    cacheSize: queries.size + rankings.size + scores.size,
+    candidateRankingEntries: queries.size, leadRankingEntries: rankings.size, teamScoreEntries: scores.size,
+    candidateRankingEvictions: queries.evictions, leadRankingEvictions: rankings.evictions, teamScoreEvictions: scores.evictions,
+  }) }
 }
 
 // ========== 期轴构造（boss-presets → PlannerPeriod；只取有预设的房间） ==========
@@ -456,7 +439,7 @@ export interface PlannerRunResult {
   values: CardValueVcg[]
   /** DC-LNS 统计（`withLns` 时；缺省 undefined） */
   lns?: LnsStats
-  stats: { evaluations: number; cacheHits: number; cacheSize: number; durationMs: number }
+  stats: ReturnType<ReturnType<typeof createEngineOracle>['stats']> & { durationMs: number }
 }
 
 /**
@@ -464,7 +447,7 @@ export interface PlannerRunResult {
  * 可选 VCG 归因。VCG 每卡重规划复用同一 oracle 缓存（禁卡只影响持有集键，
  * 大部分 (phaseId × holdings) 键命中缓存，实测增量远小于首次规划）。
  */
-export async function runPullPlanner(opts: PlannerRunOptions): Promise<PlannerRunResult> {
+export async function runPullPlanner(opts: PlannerRunOptions, rankings = createRankings()): Promise<PlannerRunResult> {
   // r372：在调用方给的独立场景（opts.scenario）上求值——改写只落在场景里，跑完无需恢复
   // （原 CC-278 的 snapshotStore / restoreStore 已删）；beam 逐期 yield 期间 UI 也看不到中间态
   // （旧路径下页面会为每个中间态重算）。
@@ -487,11 +470,11 @@ export async function runPullPlanner(opts: PlannerRunOptions): Promise<PlannerRu
   const cards = (only ? allCards.filter(c => only.has(c.agentId)) : allCards).filter(inWindow)
   const free = freePoolRepresentatives(opts.allAgentIds, catalog, opts.freePoolPerSpecialty ?? 1)
   const pool = [...new Set([...free, ...cards.map(c => c.agentId)])]
-  const engine = createEngineOracle({
+  const engine = oracleForScene({
     scenario: opts.scenario,
     bosses: opts.allBosses,
     candidatePool: pool,
-  })
+  }, rankings)
   const plannerOpts: PlannerOptions = {
     cards,
     periods: trimmed,
@@ -539,4 +522,19 @@ export async function runPullPlanner(opts: PlannerRunOptions): Promise<PlannerRu
   }
   const stats = engine.stats()
   return { plan, basePlan, values, lns: lnsStats, stats: { ...stats, durationMs: Date.now() - t0 } }
+}
+
+/** 页面持有一份精确排名。输入变化同步换代，进行中的规划继续用自己的旧表。 */
+export function usePullPlannerRunner(source: EvalConfig, bosses: () => BossPreset[]) {
+  const catalog = useCatalogStore()
+  let generation = createRankings()
+  const invalidate = () => { generation = createRankings() }
+  // 与引擎 memo 一致，目录及融合规则按身份替换。配置和房间数据允许逐字段改写。
+  watch([() => source.$state, bosses], invalidate, { deep: true, flush: 'sync' })
+  watch([() => catalog.catalog, () => catalog.teammateBuffGroups, () => catalog.buildRecommendations,
+    () => catalog.ready, () => catalog.teammateBuffsReady, activeRowFusionRulesSnapshot], invalidate, { flush: 'sync' })
+  return (options: Omit<PlannerRunOptions, 'scenario' | 'allBosses'>) => {
+    const rankings = generation
+    return withAnalysisScenario(scenario => runPullPlanner({ ...options, scenario, allBosses: bosses() }, rankings), source)
+  }
 }
