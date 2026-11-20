@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, mkdtempSync, mkdirSync, writeFileSync, copyF
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { cleanRecordingText, loadPacket, makePacket, draftRecording, validateRecording, mechanismTemplate, repositoryReader, locateArchiveStatus } from '../../../scripts/lib/recording.mjs'
+import { cleanRecordingText, loadPacket, loadBasePacket, makePacket, draftRecording, validateRecording, mechanismTemplate, repositoryReader, locateArchiveStatus } from '../../../scripts/lib/recording.mjs'
 
 const raw = { id: 9999, skill: { basic: { description: [{ name: '示例', desc: '命中时增伤10%。' }] } }, passive: { level: { '9999507': { level: 7, name: ['核心'], desc: ['最多一层。'] } } }, talent: { '1': { name: '影画', desc: '强特后回能。' } } }
 const packet = () => makePacket(raw, {}, [], { raw: 'fixture', nouns: 'fixture' })
@@ -168,6 +168,29 @@ describe('recording evidence packet', () => {
     const original = '1011 1021 1031 1041 1051 1061 1071 1081 1091 1101 1111 1121 1131 1141 1151 1161 1171 1181 1191 1201 1211 1221 1241 1251 1261 1271 1281 1291 1301 1311 1321 1331 1341 1351 1361 1371 1381 1391 1401 1411 1421 1431 1441 1451 1461 1471 1481 1491 1501 1511 1521 1531 1541 1551 1561 1571 1581 1591 1611 1621 1631 1641'.split(' ')
     expect(legacy.every(id => original.includes(id))).toBe(true)
     expect(new Set(legacy).size).toBe(legacy.length)
+  })
+})
+
+describe('base（gachabase）原文包', () => {
+  it('按构建装载：倍率行缓存 + SSR 原文（skill/passive/talent）同源，构建号逐位钉住', () => {
+    const p = loadBasePacket(process.cwd(), '1651', undefined, '3.4.5+20691792')
+    const src = p.source as { build?: string; raw?: string }
+    expect(src.build).toBe('3.4.5+20691792')
+    expect(src.raw).toBe('data/raw/gachabase/1651.json')
+    expect(p.passiveLevel).toBe(7)
+    // 类别名与历史契约同形（不是 gachabase 的数字索引），被动层键是真实 skill id
+    expect(p.units.some(u => u.category === 'basic')).toBe(true)
+    expect(p.units.every(u => u.pointer.startsWith('/skill/basic/') || u.category !== 'basic')).toBe(true)
+    expect(p.units.find(u => u.category === 'passive')!.id).toMatch(/^\/passive\/level\/1651507\//)
+    expect(p.units.some(u => u.category === 'talent')).toBe(true)
+  })
+  it('构建号不匹配直接报错（防止拿旧缓存冒充新构建）', () => {
+    expect(() => loadBasePacket(process.cwd(), '1651', undefined, '3.4.4+20539349')).toThrow('≠ 契约要求的')
+  })
+  it('契约锁定的词表优先于最新词表（新增词表不得改写历史契约哈希）', () => {
+    const locked = loadPacket(process.cwd(), '1011', undefined, 'data/raw/nanoka_missing/noun_3.4.4.json')
+    expect((locked.source as { nouns?: string }).nouns).toBe('data/raw/nanoka_missing/noun_3.4.4.json')
+    expect(() => loadPacket(process.cwd(), '1011', undefined, 'noun_9.9.9.json')).toThrow('词表')
   })
 })
 

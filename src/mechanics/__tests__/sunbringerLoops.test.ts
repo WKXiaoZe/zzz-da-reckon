@@ -164,12 +164,12 @@ describe('影画 1/2（2026-10-25 接线）', () => {
     expect(e1).toBeCloseTo(e, 6)
   })
 
-  it('二命（3.4.4）：积攒量 +30% + 其他招式（除 5 招外）实际伤害 22% 也积攒', () => {
+  it('二命（3.4.5）：积攒量 +30% + 其他招式（除 5 招外）实际伤害 25% 也积攒', () => {
     const loops = { jufengCount: 6, changanCount: 6, ultACount: 2 }
     const c1 = computeEmberScar({ meta: meta as any, loops, ultBCount: 2, cinemaLevel: 1 })
     const other = 17 * 1240.5 + 1 * 1550.3
     const c2 = computeEmberScar({ meta: meta as any, loops, ultBCount: 2, cinemaLevel: 2, otherMultiplierSum: other })
-    // C2 = 两条来源都 ×(1+30%)：核心 60→78%、其他招式 22→28.6%（3.4.4+20539349 文本）
+    // C2 = 两条来源都 ×(1+30%)：核心 60→78%、其他招式 25→32.5%（3.4.5 Rev.20691792 文本）
     expect(c2 - c1).toBeCloseTo(c1 * EMBER_SCAR_C2_BONUS + other * EMBER_SCAR_OTHER_RATE * (1 + EMBER_SCAR_C2_BONUS), 6)
   })
 

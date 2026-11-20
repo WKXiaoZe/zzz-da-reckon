@@ -1,0 +1,2943 @@
+{
+  "version": 1,
+  "packet": {
+    "version": 1,
+    "agentId": "1661",
+    "source": {
+      "raw": "data/raw/gachabase/1661.json",
+      "nouns": "data/raw/nanoka_missing/noun_3.4.5.json",
+      "build": "3.4.5+20691792"
+    },
+    "passiveLevel": 7,
+    "hashes": {
+      "raw": "8e3242b9a544dc27d11bbb753154715bd0b9e1fe051978d5ca98250264735295",
+      "nouns": "6c0d7243dfcea52bc9cf22c2af8b980737a466c809dec42235d3550fa04d580e",
+      "moves": "94bfba788326ab892fafacc5b868f4d0808fd75211f72d1fab0c90df70462d89"
+    },
+    "moves": [
+      {
+        "id": "1661",
+        "agentId": "1661",
+        "name": {
+          "zhCN": "知更鸟",
+          "en": "Robin"
+        },
+        "categories": [
+          {
+            "id": "basic",
+            "name": {
+              "zhCN": "basic",
+              "en": "basic"
+            },
+            "levelRange": {
+              "min": 1,
+              "max": 12,
+              "default": 12
+            },
+            "moves": [
+              {
+                "id": "1661001",
+                "name": {
+                  "zhCN": "普通攻击：轻奏连音",
+                  "en": "Basic Attack: Soft Legato"
+                },
+                "damageElement": "ether",
+                "skillType": "basic",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      76
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ether"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      36
+                    ]
+                  },
+                  {
+                    "id": "energy_recovery",
+                    "kind": "energy",
+                    "values": [
+                      1.05
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      8.03
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      21.7
+                    ],
+                    "damageElement": "ether"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      29.15
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.292
+              },
+              {
+                "id": "1661002",
+                "name": {
+                  "zhCN": "普通攻击：轻奏连音",
+                  "en": "Basic Attack: Soft Legato"
+                },
+                "damageElement": "ether",
+                "skillType": "basic",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      88
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ether"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      51.6
+                    ]
+                  },
+                  {
+                    "id": "energy_recovery",
+                    "kind": "energy",
+                    "values": [
+                      1.346
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      10.285
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      30.84
+                    ],
+                    "damageElement": "ether"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      37.39
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.374
+              },
+              {
+                "id": "1661003",
+                "name": {
+                  "zhCN": "普通攻击：轻奏连音",
+                  "en": "Basic Attack: Soft Legato"
+                },
+                "damageElement": "ether",
+                "skillType": "basic",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      230.7
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ether"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      140.1
+                    ]
+                  },
+                  {
+                    "id": "energy_recovery",
+                    "kind": "energy",
+                    "values": [
+                      3.603
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      27.5275
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      84.29
+                    ],
+                    "damageElement": "ether"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      100.08
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.001
+              }
+            ]
+          },
+          {
+            "id": "dodge",
+            "name": {
+              "zhCN": "dodge",
+              "en": "dodge"
+            },
+            "levelRange": {
+              "min": 1,
+              "max": 12,
+              "default": 12
+            },
+            "moves": [
+              {
+                "id": "1661007",
+                "name": {
+                  "zhCN": "冲刺攻击：飘羽踏音",
+                  "en": "Dash Attack: Featherstep Rhythm"
+                },
+                "damageElement": "ether",
+                "skillType": "dodge",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      252.6
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ether"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      74.9
+                    ]
+                  },
+                  {
+                    "id": "energy_recovery",
+                    "kind": "energy",
+                    "values": [
+                      1.621
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      12.4025
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      45
+                    ],
+                    "damageElement": "ether"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      45.01
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.45
+              },
+              {
+                "id": "1661008",
+                "name": {
+                  "zhCN": "闪避反击：闪烁节拍",
+                  "en": "Dodge Counter: Flashing Rhythm"
+                },
+                "damageElement": "ether",
+                "skillType": "dodge",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      663.4
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ether"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      338.9
+                    ]
+                  },
+                  {
+                    "id": "energy_recovery",
+                    "kind": "energy",
+                    "values": [
+                      3.782
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      28.9025
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      105.03
+                    ],
+                    "damageElement": "ether"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      255.04
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.05
+              }
+            ]
+          },
+          {
+            "id": "special",
+            "name": {
+              "zhCN": "special",
+              "en": "special"
+            },
+            "levelRange": {
+              "min": 1,
+              "max": 12,
+              "default": 12
+            },
+            "moves": [
+              {
+                "id": "1661004",
+                "name": {
+                  "zhCN": "特殊技：万籁与我同歌",
+                  "en": "Special Attack: Off-Field"
+                },
+                "damageElement": "ether",
+                "skillType": "special",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      338.6
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ether"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      200.1
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      33.2475
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      120.83
+                    ],
+                    "damageElement": "ether"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      120.84
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.208
+              },
+              {
+                "id": "1661005",
+                "name": {
+                  "zhCN": "特殊技：弦歌相和",
+                  "en": "Special Attack: Aftershock"
+                },
+                "damageElement": "ether",
+                "skillType": "special",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      280.8
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ether"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      82.5
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      50
+                    ],
+                    "damageElement": "ether"
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0
+              },
+              {
+                "id": "1661006",
+                "name": {
+                  "zhCN": "强化特殊技：震律齐鸣",
+                  "en": "EX Special Attack: Enhanced Aftershock"
+                },
+                "damageElement": "ether",
+                "skillType": "special",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      1036.1
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ether"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      305.8
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      185
+                    ],
+                    "damageElement": "ether"
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0
+              }
+            ]
+          },
+          {
+            "id": "chain",
+            "name": {
+              "zhCN": "chain",
+              "en": "chain"
+            },
+            "levelRange": {
+              "min": 1,
+              "max": 12,
+              "default": 12
+            },
+            "moves": [
+              {
+                "id": "1661009",
+                "name": {
+                  "zhCN": "连携技：强音重拍",
+                  "en": "Chain Attack: Booming Downbeat"
+                },
+                "damageElement": "ether",
+                "skillType": "chain",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      1379
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ether"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      154.4
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      208.56
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      292.83
+                    ],
+                    "damageElement": "ether"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      93.34
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.933
+              },
+              {
+                "id": "1661010",
+                "name": {
+                  "zhCN": "终结技：星辰协奏曲",
+                  "en": "Ultimate: Stellar Concerto"
+                },
+                "damageElement": "ether",
+                "skillType": "chain",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      4564.6
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ether"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      166.2
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      100.03
+                    ],
+                    "damageElement": "ether"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      600.04
+                    ]
+                  }
+                ],
+                "timeType": "ultimate",
+                "actionTime": 1
+              }
+            ]
+          },
+          {
+            "id": "assist",
+            "name": {
+              "zhCN": "assist",
+              "en": "assist"
+            },
+            "levelRange": {
+              "min": 1,
+              "max": 12,
+              "default": 12
+            },
+            "moves": [
+              {
+                "id": "1661011",
+                "name": {
+                  "zhCN": "登场技：星耀时刻",
+                  "en": "Entry Skill: Starshine Moment"
+                },
+                "damageElement": "ether",
+                "skillType": "assist",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      2969
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ether"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      264
+                    ]
+                  },
+                  {
+                    "id": "energy_recovery",
+                    "kind": "energy",
+                    "values": [
+                      5.759
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      44
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      159.96
+                    ],
+                    "damageElement": "ether"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      159.97
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.6
+              },
+              {
+                "id": "1661012",
+                "name": {
+                  "zhCN": "快速支援：临时登场",
+                  "en": "Quick Assist: Temporary Entry"
+                },
+                "damageElement": "ether",
+                "skillType": "assist",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      74.8
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ether"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      44.8
+                    ]
+                  },
+                  {
+                    "id": "energy_recovery",
+                    "kind": "energy",
+                    "values": [
+                      0.961
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      7.3425
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      26.68
+                    ],
+                    "damageElement": "ether"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      26.69
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.267
+              },
+              {
+                "id": "1661013",
+                "name": {
+                  "zhCN": "招架支援：音浪回荡·轻招架失衡倍率",
+                  "en": "Defensive Assist: Roaring Waves Echo"
+                },
+                "damageElement": "ether",
+                "skillType": "assist",
+                "rows": [
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      407.7
+                    ]
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      366.64
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.166
+              },
+              {
+                "id": "1661014",
+                "name": {
+                  "zhCN": "招架支援：音浪回荡·重招架失衡倍率",
+                  "en": "Defensive Assist: Roaring Waves Echo"
+                },
+                "damageElement": "ether",
+                "skillType": "assist",
+                "rows": [
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      514.4
+                    ]
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      416.64
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.666
+              },
+              {
+                "id": "1661015",
+                "name": {
+                  "zhCN": "招架支援：音浪回荡·连续招架失衡倍率",
+                  "en": "Defensive Assist: Roaring Waves Echo"
+                },
+                "damageElement": "ether",
+                "skillType": "assist",
+                "rows": [
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      250.4
+                    ]
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      116.64
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.166
+              },
+              {
+                "id": "1661016",
+                "name": {
+                  "zhCN": "支援突击：闪耀应援",
+                  "en": "Assist Follow-Up: Dazzling Cheer"
+                },
+                "damageElement": "ether",
+                "skillType": "assist",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      919.1
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ether"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      470.6
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      102.135
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      306.42
+                    ],
+                    "damageElement": "ether"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      154.97
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.55
+              },
+              {
+                "id": "1661017",
+                "name": {
+                  "zhCN": "反制支援：不息和鸣",
+                  "en": "Counter Assist: Grapple"
+                },
+                "damageElement": "ether",
+                "skillType": "assist",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      2423.9
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ether"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      1087.4
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      232.485
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      705.23
+                    ],
+                    "damageElement": "ether"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      678.37
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 3.784
+              },
+              {
+                "id": "1661019",
+                "name": {
+                  "zhCN": "支援突击：完美节拍",
+                  "en": "Assist Follow-Up: Grapple Synergy Strike"
+                },
+                "damageElement": "ether",
+                "skillType": "assist",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      318.5
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ether"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      62.6
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "units": [
+      {
+        "id": "/skill/assist/description/0/desc:0",
+        "pointer": "/skill/assist/description/0/desc",
+        "title": "登场技：星耀时刻",
+        "category": "assist",
+        "quote": "拥有大于等于120点[星耀值]时，长按 [普攻键] 或处于接战状态中被换入前场时，消耗120点[星耀值]发动：",
+        "context": "拥有大于等于120点[星耀值]时，长按 [普攻键] 或处于接战状态中被换入前场时，消耗120点[星耀值]发动：\n对前方敌人发动能量轰击，造成大量以太伤害；\n招式发动时视为发动[快速支援]；\n招式发动时退出[幕后协奏]状态，并为全队角色提供相当于自身最大初始生命值4%的[和鸣护盾]，持续15秒；\n招式发动后触发下一个角色的[快速支援]；\n招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动释放[特殊技：万籁与我同歌]，释放期间拥有无敌效果；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/0/desc:1",
+        "pointer": "/skill/assist/description/0/desc",
+        "title": "登场技：星耀时刻",
+        "category": "assist",
+        "quote": "对前方敌人发动能量轰击，造成大量以太伤害；",
+        "context": "拥有大于等于120点[星耀值]时，长按 [普攻键] 或处于接战状态中被换入前场时，消耗120点[星耀值]发动：\n对前方敌人发动能量轰击，造成大量以太伤害；\n招式发动时视为发动[快速支援]；\n招式发动时退出[幕后协奏]状态，并为全队角色提供相当于自身最大初始生命值4%的[和鸣护盾]，持续15秒；\n招式发动后触发下一个角色的[快速支援]；\n招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动释放[特殊技：万籁与我同歌]，释放期间拥有无敌效果；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/0/desc:2",
+        "pointer": "/skill/assist/description/0/desc",
+        "title": "登场技：星耀时刻",
+        "category": "assist",
+        "quote": "招式发动时视为发动[快速支援]；",
+        "context": "拥有大于等于120点[星耀值]时，长按 [普攻键] 或处于接战状态中被换入前场时，消耗120点[星耀值]发动：\n对前方敌人发动能量轰击，造成大量以太伤害；\n招式发动时视为发动[快速支援]；\n招式发动时退出[幕后协奏]状态，并为全队角色提供相当于自身最大初始生命值4%的[和鸣护盾]，持续15秒；\n招式发动后触发下一个角色的[快速支援]；\n招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动释放[特殊技：万籁与我同歌]，释放期间拥有无敌效果；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/0/desc:3",
+        "pointer": "/skill/assist/description/0/desc",
+        "title": "登场技：星耀时刻",
+        "category": "assist",
+        "quote": "招式发动时退出[幕后协奏]状态，并为全队角色提供相当于自身最大初始生命值4%的[和鸣护盾]，持续15秒；",
+        "context": "拥有大于等于120点[星耀值]时，长按 [普攻键] 或处于接战状态中被换入前场时，消耗120点[星耀值]发动：\n对前方敌人发动能量轰击，造成大量以太伤害；\n招式发动时视为发动[快速支援]；\n招式发动时退出[幕后协奏]状态，并为全队角色提供相当于自身最大初始生命值4%的[和鸣护盾]，持续15秒；\n招式发动后触发下一个角色的[快速支援]；\n招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动释放[特殊技：万籁与我同歌]，释放期间拥有无敌效果；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/0/desc:4",
+        "pointer": "/skill/assist/description/0/desc",
+        "title": "登场技：星耀时刻",
+        "category": "assist",
+        "quote": "招式发动后触发下一个角色的[快速支援]；",
+        "context": "拥有大于等于120点[星耀值]时，长按 [普攻键] 或处于接战状态中被换入前场时，消耗120点[星耀值]发动：\n对前方敌人发动能量轰击，造成大量以太伤害；\n招式发动时视为发动[快速支援]；\n招式发动时退出[幕后协奏]状态，并为全队角色提供相当于自身最大初始生命值4%的[和鸣护盾]，持续15秒；\n招式发动后触发下一个角色的[快速支援]；\n招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动释放[特殊技：万籁与我同歌]，释放期间拥有无敌效果；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/0/desc:5",
+        "pointer": "/skill/assist/description/0/desc",
+        "title": "登场技：星耀时刻",
+        "category": "assist",
+        "quote": "招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动释放[特殊技：万籁与我同歌]，释放期间拥有无敌效果；",
+        "context": "拥有大于等于120点[星耀值]时，长按 [普攻键] 或处于接战状态中被换入前场时，消耗120点[星耀值]发动：\n对前方敌人发动能量轰击，造成大量以太伤害；\n招式发动时视为发动[快速支援]；\n招式发动时退出[幕后协奏]状态，并为全队角色提供相当于自身最大初始生命值4%的[和鸣护盾]，持续15秒；\n招式发动后触发下一个角色的[快速支援]；\n招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动释放[特殊技：万籁与我同歌]，释放期间拥有无敌效果；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/0/desc:6",
+        "pointer": "/skill/assist/description/0/desc",
+        "title": "登场技：星耀时刻",
+        "category": "assist",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "拥有大于等于120点[星耀值]时，长按 [普攻键] 或处于接战状态中被换入前场时，消耗120点[星耀值]发动：\n对前方敌人发动能量轰击，造成大量以太伤害；\n招式发动时视为发动[快速支援]；\n招式发动时退出[幕后协奏]状态，并为全队角色提供相当于自身最大初始生命值4%的[和鸣护盾]，持续15秒；\n招式发动后触发下一个角色的[快速支援]；\n招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动释放[特殊技：万籁与我同歌]，释放期间拥有无敌效果；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/1/desc:0",
+        "pointer": "/skill/assist/description/1/desc",
+        "title": "快速支援：临时登场",
+        "category": "assist",
+        "quote": "当前操作中的角色被击飞时，点按 [Icon_Switch] 发动：",
+        "context": "当前操作中的角色被击飞时，点按 [Icon_Switch] 发动：\n向前方敌人发动攻击，造成以太伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/1/desc:1",
+        "pointer": "/skill/assist/description/1/desc",
+        "title": "快速支援：临时登场",
+        "category": "assist",
+        "quote": "向前方敌人发动攻击，造成以太伤害；",
+        "context": "当前操作中的角色被击飞时，点按 [Icon_Switch] 发动：\n向前方敌人发动攻击，造成以太伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/1/desc:2",
+        "pointer": "/skill/assist/description/1/desc",
+        "title": "快速支援：临时登场",
+        "category": "assist",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "当前操作中的角色被击飞时，点按 [Icon_Switch] 发动：\n向前方敌人发动攻击，造成以太伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/2/desc:0",
+        "pointer": "/skill/assist/description/2/desc",
+        "title": "招架支援：音浪回荡",
+        "category": "assist",
+        "quote": "前场角色即将被攻击时，点按 [Icon_Switch] 发动：",
+        "context": "前场角色即将被攻击时，点按 [Icon_Switch] 发动：\n招架敌人的攻击，累积大量失衡值；\n具有较为优秀的招架性能，承受高强度攻击时[支援点数]的消耗量降低；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/2/desc:1",
+        "pointer": "/skill/assist/description/2/desc",
+        "title": "招架支援：音浪回荡",
+        "category": "assist",
+        "quote": "招架敌人的攻击，累积大量失衡值；",
+        "context": "前场角色即将被攻击时，点按 [Icon_Switch] 发动：\n招架敌人的攻击，累积大量失衡值；\n具有较为优秀的招架性能，承受高强度攻击时[支援点数]的消耗量降低；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/2/desc:2",
+        "pointer": "/skill/assist/description/2/desc",
+        "title": "招架支援：音浪回荡",
+        "category": "assist",
+        "quote": "具有较为优秀的招架性能，承受高强度攻击时[支援点数]的消耗量降低；",
+        "context": "前场角色即将被攻击时，点按 [Icon_Switch] 发动：\n招架敌人的攻击，累积大量失衡值；\n具有较为优秀的招架性能，承受高强度攻击时[支援点数]的消耗量降低；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/2/desc:3",
+        "pointer": "/skill/assist/description/2/desc",
+        "title": "招架支援：音浪回荡",
+        "category": "assist",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "前场角色即将被攻击时，点按 [Icon_Switch] 发动：\n招架敌人的攻击，累积大量失衡值；\n具有较为优秀的招架性能，承受高强度攻击时[支援点数]的消耗量降低；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/3/desc:0",
+        "pointer": "/skill/assist/description/3/desc",
+        "title": "支援突击：闪耀应援",
+        "category": "assist",
+        "quote": "发动[招架支援]后，点按 [普攻键] 发动：",
+        "context": "发动[招架支援]后，点按 [普攻键] 发动：\n向前方敌人发动攻击，造成以太伤害；\n招式发动后触发下一个角色的[快速支援]；\n招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动释放[特殊技：万籁与我同歌]，释放期间拥有无敌效果；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/3/desc:1",
+        "pointer": "/skill/assist/description/3/desc",
+        "title": "支援突击：闪耀应援",
+        "category": "assist",
+        "quote": "向前方敌人发动攻击，造成以太伤害；",
+        "context": "发动[招架支援]后，点按 [普攻键] 发动：\n向前方敌人发动攻击，造成以太伤害；\n招式发动后触发下一个角色的[快速支援]；\n招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动释放[特殊技：万籁与我同歌]，释放期间拥有无敌效果；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/3/desc:2",
+        "pointer": "/skill/assist/description/3/desc",
+        "title": "支援突击：闪耀应援",
+        "category": "assist",
+        "quote": "招式发动后触发下一个角色的[快速支援]；",
+        "context": "发动[招架支援]后，点按 [普攻键] 发动：\n向前方敌人发动攻击，造成以太伤害；\n招式发动后触发下一个角色的[快速支援]；\n招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动释放[特殊技：万籁与我同歌]，释放期间拥有无敌效果；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/3/desc:3",
+        "pointer": "/skill/assist/description/3/desc",
+        "title": "支援突击：闪耀应援",
+        "category": "assist",
+        "quote": "招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动释放[特殊技：万籁与我同歌]，释放期间拥有无敌效果；",
+        "context": "发动[招架支援]后，点按 [普攻键] 发动：\n向前方敌人发动攻击，造成以太伤害；\n招式发动后触发下一个角色的[快速支援]；\n招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动释放[特殊技：万籁与我同歌]，释放期间拥有无敌效果；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/3/desc:4",
+        "pointer": "/skill/assist/description/3/desc",
+        "title": "支援突击：闪耀应援",
+        "category": "assist",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "发动[招架支援]后，点按 [普攻键] 发动：\n向前方敌人发动攻击，造成以太伤害；\n招式发动后触发下一个角色的[快速支援]；\n招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动释放[特殊技：万籁与我同歌]，释放期间拥有无敌效果；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/4/desc:0",
+        "pointer": "/skill/assist/description/4/desc",
+        "title": "反制支援：不息和鸣",
+        "category": "assist",
+        "quote": "自身或前场角色即将被部分敌人的控制技攻击时，点按 [Icon_Switch] 发动：",
+        "context": "自身或前场角色即将被部分敌人的控制技攻击时，点按 [Icon_Switch] 发动：\n与怪物进行角力，角力成功后，化解敌人的控制技并造成以太伤害；\n点按 [Icon_Switch] 换入下一人时，知更鸟触发[反制支援]的优先级降低；\n招式发动时，获得1点[重音节拍]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/4/desc:1",
+        "pointer": "/skill/assist/description/4/desc",
+        "title": "反制支援：不息和鸣",
+        "category": "assist",
+        "quote": "与怪物进行角力，角力成功后，化解敌人的控制技并造成以太伤害；",
+        "context": "自身或前场角色即将被部分敌人的控制技攻击时，点按 [Icon_Switch] 发动：\n与怪物进行角力，角力成功后，化解敌人的控制技并造成以太伤害；\n点按 [Icon_Switch] 换入下一人时，知更鸟触发[反制支援]的优先级降低；\n招式发动时，获得1点[重音节拍]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/4/desc:2",
+        "pointer": "/skill/assist/description/4/desc",
+        "title": "反制支援：不息和鸣",
+        "category": "assist",
+        "quote": "点按 [Icon_Switch] 换入下一人时，知更鸟触发[反制支援]的优先级降低；",
+        "context": "自身或前场角色即将被部分敌人的控制技攻击时，点按 [Icon_Switch] 发动：\n与怪物进行角力，角力成功后，化解敌人的控制技并造成以太伤害；\n点按 [Icon_Switch] 换入下一人时，知更鸟触发[反制支援]的优先级降低；\n招式发动时，获得1点[重音节拍]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/4/desc:3",
+        "pointer": "/skill/assist/description/4/desc",
+        "title": "反制支援：不息和鸣",
+        "category": "assist",
+        "quote": "招式发动时，获得1点[重音节拍]；",
+        "context": "自身或前场角色即将被部分敌人的控制技攻击时，点按 [Icon_Switch] 发动：\n与怪物进行角力，角力成功后，化解敌人的控制技并造成以太伤害；\n点按 [Icon_Switch] 换入下一人时，知更鸟触发[反制支援]的优先级降低；\n招式发动时，获得1点[重音节拍]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/4/desc:4",
+        "pointer": "/skill/assist/description/4/desc",
+        "title": "反制支援：不息和鸣",
+        "category": "assist",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "自身或前场角色即将被部分敌人的控制技攻击时，点按 [Icon_Switch] 发动：\n与怪物进行角力，角力成功后，化解敌人的控制技并造成以太伤害；\n点按 [Icon_Switch] 换入下一人时，知更鸟触发[反制支援]的优先级降低；\n招式发动时，获得1点[重音节拍]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/5/desc:0",
+        "pointer": "/skill/assist/description/5/desc",
+        "title": "支援突击：完美节拍",
+        "category": "assist",
+        "quote": "队伍中其他角色发动[反制支援]并成功化解敌人的控制技时发动：",
+        "context": "队伍中其他角色发动[反制支援]并成功化解敌人的控制技时发动：\n向前方发射强力音浪，造成以太伤害；\n招式发动期间拥有无敌效果；\n[支援突击：完美节拍]为追加攻击。"
+      },
+      {
+        "id": "/skill/assist/description/5/desc:1",
+        "pointer": "/skill/assist/description/5/desc",
+        "title": "支援突击：完美节拍",
+        "category": "assist",
+        "quote": "向前方发射强力音浪，造成以太伤害；",
+        "context": "队伍中其他角色发动[反制支援]并成功化解敌人的控制技时发动：\n向前方发射强力音浪，造成以太伤害；\n招式发动期间拥有无敌效果；\n[支援突击：完美节拍]为追加攻击。"
+      },
+      {
+        "id": "/skill/assist/description/5/desc:2",
+        "pointer": "/skill/assist/description/5/desc",
+        "title": "支援突击：完美节拍",
+        "category": "assist",
+        "quote": "招式发动期间拥有无敌效果；",
+        "context": "队伍中其他角色发动[反制支援]并成功化解敌人的控制技时发动：\n向前方发射强力音浪，造成以太伤害；\n招式发动期间拥有无敌效果；\n[支援突击：完美节拍]为追加攻击。"
+      },
+      {
+        "id": "/skill/assist/description/5/desc:3",
+        "pointer": "/skill/assist/description/5/desc",
+        "title": "支援突击：完美节拍",
+        "category": "assist",
+        "quote": "[支援突击：完美节拍]为追加攻击。",
+        "context": "队伍中其他角色发动[反制支援]并成功化解敌人的控制技时发动：\n向前方发射强力音浪，造成以太伤害；\n招式发动期间拥有无敌效果；\n[支援突击：完美节拍]为追加攻击。"
+      },
+      {
+        "id": "/skill/basic/description/0/desc:0",
+        "pointer": "/skill/basic/description/0/desc",
+        "title": "普通攻击：轻奏连音",
+        "category": "basic",
+        "quote": "点按 [普攻键] 发动：",
+        "context": "点按 [普攻键] 发动：\n向前方进行至多三段的攻击，造成以太伤害。"
+      },
+      {
+        "id": "/skill/basic/description/0/desc:1",
+        "pointer": "/skill/basic/description/0/desc",
+        "title": "普通攻击：轻奏连音",
+        "category": "basic",
+        "quote": "向前方进行至多三段的攻击，造成以太伤害。",
+        "context": "点按 [普攻键] 发动：\n向前方进行至多三段的攻击，造成以太伤害。"
+      },
+      {
+        "id": "/skill/chain/description/0/desc:0",
+        "pointer": "/skill/chain/description/0/desc",
+        "title": "连携技：强音重拍",
+        "category": "chain",
+        "quote": "触发[连携技]时，选择对应角色发动：",
+        "context": "触发[连携技]时，选择对应角色发动：\n向前方发射强力音浪，造成大量以太伤害；\n招式发动后触发下一个角色的[快速支援]；\n招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动释放[特殊技：万籁与我同歌]，释放期间拥有无敌效果；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/chain/description/0/desc:1",
+        "pointer": "/skill/chain/description/0/desc",
+        "title": "连携技：强音重拍",
+        "category": "chain",
+        "quote": "向前方发射强力音浪，造成大量以太伤害；",
+        "context": "触发[连携技]时，选择对应角色发动：\n向前方发射强力音浪，造成大量以太伤害；\n招式发动后触发下一个角色的[快速支援]；\n招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动释放[特殊技：万籁与我同歌]，释放期间拥有无敌效果；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/chain/description/0/desc:2",
+        "pointer": "/skill/chain/description/0/desc",
+        "title": "连携技：强音重拍",
+        "category": "chain",
+        "quote": "招式发动后触发下一个角色的[快速支援]；",
+        "context": "触发[连携技]时，选择对应角色发动：\n向前方发射强力音浪，造成大量以太伤害；\n招式发动后触发下一个角色的[快速支援]；\n招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动释放[特殊技：万籁与我同歌]，释放期间拥有无敌效果；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/chain/description/0/desc:3",
+        "pointer": "/skill/chain/description/0/desc",
+        "title": "连携技：强音重拍",
+        "category": "chain",
+        "quote": "招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动释放[特殊技：万籁与我同歌]，释放期间拥有无敌效果；",
+        "context": "触发[连携技]时，选择对应角色发动：\n向前方发射强力音浪，造成大量以太伤害；\n招式发动后触发下一个角色的[快速支援]；\n招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动释放[特殊技：万籁与我同歌]，释放期间拥有无敌效果；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/chain/description/0/desc:4",
+        "pointer": "/skill/chain/description/0/desc",
+        "title": "连携技：强音重拍",
+        "category": "chain",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "触发[连携技]时，选择对应角色发动：\n向前方发射强力音浪，造成大量以太伤害；\n招式发动后触发下一个角色的[快速支援]；\n招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动释放[特殊技：万籁与我同歌]，释放期间拥有无敌效果；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/chain/description/1/desc:0",
+        "pointer": "/skill/chain/description/1/desc",
+        "title": "终结技：星辰协奏曲",
+        "category": "chain",
+        "quote": "喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：",
+        "context": "喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：\n发动强力能量轰击，造成大量以太伤害；\n发动时获得1点[重音节拍]，且全队[锋御]角色固定回复20点锐能；\n招式发动后触发下一个角色的[快速支援]；\n招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动释放[特殊技：万籁与我同歌]，释放期间拥有无敌效果；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/chain/description/1/desc:1",
+        "pointer": "/skill/chain/description/1/desc",
+        "title": "终结技：星辰协奏曲",
+        "category": "chain",
+        "quote": "发动强力能量轰击，造成大量以太伤害；",
+        "context": "喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：\n发动强力能量轰击，造成大量以太伤害；\n发动时获得1点[重音节拍]，且全队[锋御]角色固定回复20点锐能；\n招式发动后触发下一个角色的[快速支援]；\n招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动释放[特殊技：万籁与我同歌]，释放期间拥有无敌效果；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/chain/description/1/desc:2",
+        "pointer": "/skill/chain/description/1/desc",
+        "title": "终结技：星辰协奏曲",
+        "category": "chain",
+        "quote": "发动时获得1点[重音节拍]，且全队[锋御]角色固定回复20点锐能；",
+        "context": "喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：\n发动强力能量轰击，造成大量以太伤害；\n发动时获得1点[重音节拍]，且全队[锋御]角色固定回复20点锐能；\n招式发动后触发下一个角色的[快速支援]；\n招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动释放[特殊技：万籁与我同歌]，释放期间拥有无敌效果；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/chain/description/1/desc:3",
+        "pointer": "/skill/chain/description/1/desc",
+        "title": "终结技：星辰协奏曲",
+        "category": "chain",
+        "quote": "招式发动后触发下一个角色的[快速支援]；",
+        "context": "喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：\n发动强力能量轰击，造成大量以太伤害；\n发动时获得1点[重音节拍]，且全队[锋御]角色固定回复20点锐能；\n招式发动后触发下一个角色的[快速支援]；\n招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动释放[特殊技：万籁与我同歌]，释放期间拥有无敌效果；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/chain/description/1/desc:4",
+        "pointer": "/skill/chain/description/1/desc",
+        "title": "终结技：星辰协奏曲",
+        "category": "chain",
+        "quote": "招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动释放[特殊技：万籁与我同歌]，释放期间拥有无敌效果；",
+        "context": "喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：\n发动强力能量轰击，造成大量以太伤害；\n发动时获得1点[重音节拍]，且全队[锋御]角色固定回复20点锐能；\n招式发动后触发下一个角色的[快速支援]；\n招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动释放[特殊技：万籁与我同歌]，释放期间拥有无敌效果；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/chain/description/1/desc:5",
+        "pointer": "/skill/chain/description/1/desc",
+        "title": "终结技：星辰协奏曲",
+        "category": "chain",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：\n发动强力能量轰击，造成大量以太伤害；\n发动时获得1点[重音节拍]，且全队[锋御]角色固定回复20点锐能；\n招式发动后触发下一个角色的[快速支援]；\n招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动释放[特殊技：万籁与我同歌]，释放期间拥有无敌效果；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/dodge/description/0/desc:0",
+        "pointer": "/skill/dodge/description/0/desc",
+        "title": "闪避：摇曳轻舞",
+        "category": "dodge",
+        "quote": "点按 [Icon_Evade] 发动：",
+        "context": "点按 [Icon_Evade] 发动：\n快速的冲刺闪避；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/dodge/description/0/desc:1",
+        "pointer": "/skill/dodge/description/0/desc",
+        "title": "闪避：摇曳轻舞",
+        "category": "dodge",
+        "quote": "快速的冲刺闪避；",
+        "context": "点按 [Icon_Evade] 发动：\n快速的冲刺闪避；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/dodge/description/0/desc:2",
+        "pointer": "/skill/dodge/description/0/desc",
+        "title": "闪避：摇曳轻舞",
+        "category": "dodge",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "点按 [Icon_Evade] 发动：\n快速的冲刺闪避；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/dodge/description/1/desc:0",
+        "pointer": "/skill/dodge/description/1/desc",
+        "title": "冲刺攻击：飘羽踏音",
+        "category": "dodge",
+        "quote": "闪避时，点按 [普攻键] 发动：",
+        "context": "闪避时，点按 [普攻键] 发动：\n向前方进行攻击，造成以太伤害。"
+      },
+      {
+        "id": "/skill/dodge/description/1/desc:1",
+        "pointer": "/skill/dodge/description/1/desc",
+        "title": "冲刺攻击：飘羽踏音",
+        "category": "dodge",
+        "quote": "向前方进行攻击，造成以太伤害。",
+        "context": "闪避时，点按 [普攻键] 发动：\n向前方进行攻击，造成以太伤害。"
+      },
+      {
+        "id": "/skill/dodge/description/2/desc:0",
+        "pointer": "/skill/dodge/description/2/desc",
+        "title": "闪避反击：闪烁节拍",
+        "category": "dodge",
+        "quote": "触发[极限闪避]时，点按 [普攻键] 发动：",
+        "context": "触发[极限闪避]时，点按 [普攻键] 发动：\n向前方敌人发动攻击，造成以太伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/dodge/description/2/desc:1",
+        "pointer": "/skill/dodge/description/2/desc",
+        "title": "闪避反击：闪烁节拍",
+        "category": "dodge",
+        "quote": "向前方敌人发动攻击，造成以太伤害；",
+        "context": "触发[极限闪避]时，点按 [普攻键] 发动：\n向前方敌人发动攻击，造成以太伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/dodge/description/2/desc:2",
+        "pointer": "/skill/dodge/description/2/desc",
+        "title": "闪避反击：闪烁节拍",
+        "category": "dodge",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "触发[极限闪避]时，点按 [普攻键] 发动：\n向前方敌人发动攻击，造成以太伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/0/desc:0",
+        "pointer": "/skill/special/description/0/desc",
+        "title": "特殊技：万籁与我同歌",
+        "category": "special",
+        "quote": "点按 [特技键] 时发动或当知更鸟发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[连携技：强音重拍]、[支援突击：闪耀应援]后将知更鸟切换为非当前操作角色时留场自动发动：",
+        "context": "点按 [特技键] 时发动或当知更鸟发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[连携技：强音重拍]、[支援突击：闪耀应援]后将知更鸟切换为非当前操作角色时留场自动发动：\n高高跃起后向周身发动能量冲击，造成以太伤害；\n招式主动发动后触发下一个角色的[快速支援]；\n招式发动后若将知更鸟切换为非当前操作角色，或招式自动发动时，知更鸟进入[幕后协奏]状态，持续80秒，重复触发刷新持续时间，同时为全队角色提供相当于自身最大初始生命值2%的[和鸣护盾]，持续15秒；\n当知更鸟处于[幕后协奏]状态时，无法通过[登场技：星耀时刻]、[连携技：强音重拍]、[反制支援：不息和鸣]和[连携招架]之外的方式主动换入，被换入时退出[幕后协奏]状态；\n[幕后协奏]状态期间全队角色获得[守护咏叹]效果，期间防御力提升，知更鸟初始最大生命值大于16000时，每多拥有1000点生命值获得{CAL:44+AvatarSkillLevel(1)*3,1,3}点防御，最高不超过{CAL:440+AvatarSkillLevel(1)*30,1,2}点，该效果在知更鸟结束[幕后协奏]状态后仍保留15秒，当知更鸟的初始最大生命值达到26000点时，上述防御力提升效果达到最大值；\n招式主动发动期间抗打断等级提升，受到的伤害降低40%；\n招式自动发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/0/desc:1",
+        "pointer": "/skill/special/description/0/desc",
+        "title": "特殊技：万籁与我同歌",
+        "category": "special",
+        "quote": "高高跃起后向周身发动能量冲击，造成以太伤害；",
+        "context": "点按 [特技键] 时发动或当知更鸟发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[连携技：强音重拍]、[支援突击：闪耀应援]后将知更鸟切换为非当前操作角色时留场自动发动：\n高高跃起后向周身发动能量冲击，造成以太伤害；\n招式主动发动后触发下一个角色的[快速支援]；\n招式发动后若将知更鸟切换为非当前操作角色，或招式自动发动时，知更鸟进入[幕后协奏]状态，持续80秒，重复触发刷新持续时间，同时为全队角色提供相当于自身最大初始生命值2%的[和鸣护盾]，持续15秒；\n当知更鸟处于[幕后协奏]状态时，无法通过[登场技：星耀时刻]、[连携技：强音重拍]、[反制支援：不息和鸣]和[连携招架]之外的方式主动换入，被换入时退出[幕后协奏]状态；\n[幕后协奏]状态期间全队角色获得[守护咏叹]效果，期间防御力提升，知更鸟初始最大生命值大于16000时，每多拥有1000点生命值获得{CAL:44+AvatarSkillLevel(1)*3,1,3}点防御，最高不超过{CAL:440+AvatarSkillLevel(1)*30,1,2}点，该效果在知更鸟结束[幕后协奏]状态后仍保留15秒，当知更鸟的初始最大生命值达到26000点时，上述防御力提升效果达到最大值；\n招式主动发动期间抗打断等级提升，受到的伤害降低40%；\n招式自动发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/0/desc:2",
+        "pointer": "/skill/special/description/0/desc",
+        "title": "特殊技：万籁与我同歌",
+        "category": "special",
+        "quote": "招式主动发动后触发下一个角色的[快速支援]；",
+        "context": "点按 [特技键] 时发动或当知更鸟发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[连携技：强音重拍]、[支援突击：闪耀应援]后将知更鸟切换为非当前操作角色时留场自动发动：\n高高跃起后向周身发动能量冲击，造成以太伤害；\n招式主动发动后触发下一个角色的[快速支援]；\n招式发动后若将知更鸟切换为非当前操作角色，或招式自动发动时，知更鸟进入[幕后协奏]状态，持续80秒，重复触发刷新持续时间，同时为全队角色提供相当于自身最大初始生命值2%的[和鸣护盾]，持续15秒；\n当知更鸟处于[幕后协奏]状态时，无法通过[登场技：星耀时刻]、[连携技：强音重拍]、[反制支援：不息和鸣]和[连携招架]之外的方式主动换入，被换入时退出[幕后协奏]状态；\n[幕后协奏]状态期间全队角色获得[守护咏叹]效果，期间防御力提升，知更鸟初始最大生命值大于16000时，每多拥有1000点生命值获得{CAL:44+AvatarSkillLevel(1)*3,1,3}点防御，最高不超过{CAL:440+AvatarSkillLevel(1)*30,1,2}点，该效果在知更鸟结束[幕后协奏]状态后仍保留15秒，当知更鸟的初始最大生命值达到26000点时，上述防御力提升效果达到最大值；\n招式主动发动期间抗打断等级提升，受到的伤害降低40%；\n招式自动发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/0/desc:3",
+        "pointer": "/skill/special/description/0/desc",
+        "title": "特殊技：万籁与我同歌",
+        "category": "special",
+        "quote": "招式发动后若将知更鸟切换为非当前操作角色，或招式自动发动时，知更鸟进入[幕后协奏]状态，持续80秒，重复触发刷新持续时间，同时为全队角色提供相当于自身最大初始生命值2%的[和鸣护盾]，持续15秒；",
+        "context": "点按 [特技键] 时发动或当知更鸟发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[连携技：强音重拍]、[支援突击：闪耀应援]后将知更鸟切换为非当前操作角色时留场自动发动：\n高高跃起后向周身发动能量冲击，造成以太伤害；\n招式主动发动后触发下一个角色的[快速支援]；\n招式发动后若将知更鸟切换为非当前操作角色，或招式自动发动时，知更鸟进入[幕后协奏]状态，持续80秒，重复触发刷新持续时间，同时为全队角色提供相当于自身最大初始生命值2%的[和鸣护盾]，持续15秒；\n当知更鸟处于[幕后协奏]状态时，无法通过[登场技：星耀时刻]、[连携技：强音重拍]、[反制支援：不息和鸣]和[连携招架]之外的方式主动换入，被换入时退出[幕后协奏]状态；\n[幕后协奏]状态期间全队角色获得[守护咏叹]效果，期间防御力提升，知更鸟初始最大生命值大于16000时，每多拥有1000点生命值获得{CAL:44+AvatarSkillLevel(1)*3,1,3}点防御，最高不超过{CAL:440+AvatarSkillLevel(1)*30,1,2}点，该效果在知更鸟结束[幕后协奏]状态后仍保留15秒，当知更鸟的初始最大生命值达到26000点时，上述防御力提升效果达到最大值；\n招式主动发动期间抗打断等级提升，受到的伤害降低40%；\n招式自动发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/0/desc:4",
+        "pointer": "/skill/special/description/0/desc",
+        "title": "特殊技：万籁与我同歌",
+        "category": "special",
+        "quote": "当知更鸟处于[幕后协奏]状态时，无法通过[登场技：星耀时刻]、[连携技：强音重拍]、[反制支援：不息和鸣]和[连携招架]之外的方式主动换入，被换入时退出[幕后协奏]状态；",
+        "context": "点按 [特技键] 时发动或当知更鸟发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[连携技：强音重拍]、[支援突击：闪耀应援]后将知更鸟切换为非当前操作角色时留场自动发动：\n高高跃起后向周身发动能量冲击，造成以太伤害；\n招式主动发动后触发下一个角色的[快速支援]；\n招式发动后若将知更鸟切换为非当前操作角色，或招式自动发动时，知更鸟进入[幕后协奏]状态，持续80秒，重复触发刷新持续时间，同时为全队角色提供相当于自身最大初始生命值2%的[和鸣护盾]，持续15秒；\n当知更鸟处于[幕后协奏]状态时，无法通过[登场技：星耀时刻]、[连携技：强音重拍]、[反制支援：不息和鸣]和[连携招架]之外的方式主动换入，被换入时退出[幕后协奏]状态；\n[幕后协奏]状态期间全队角色获得[守护咏叹]效果，期间防御力提升，知更鸟初始最大生命值大于16000时，每多拥有1000点生命值获得{CAL:44+AvatarSkillLevel(1)*3,1,3}点防御，最高不超过{CAL:440+AvatarSkillLevel(1)*30,1,2}点，该效果在知更鸟结束[幕后协奏]状态后仍保留15秒，当知更鸟的初始最大生命值达到26000点时，上述防御力提升效果达到最大值；\n招式主动发动期间抗打断等级提升，受到的伤害降低40%；\n招式自动发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/0/desc:5",
+        "pointer": "/skill/special/description/0/desc",
+        "title": "特殊技：万籁与我同歌",
+        "category": "special",
+        "quote": "[幕后协奏]状态期间全队角色获得[守护咏叹]效果，期间防御力提升，知更鸟初始最大生命值大于16000时，每多拥有1000点生命值获得{CAL:44+AvatarSkillLevel(1)*3,1,3}点防御，最高不超过{CAL:440+AvatarSkillLevel(1)*30,1,2}点，该效果在知更鸟结束[幕后协奏]状态后仍保留15秒，当知更鸟的初始最大生命值达到26000点时，上述防御力提升效果达到最大值；",
+        "context": "点按 [特技键] 时发动或当知更鸟发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[连携技：强音重拍]、[支援突击：闪耀应援]后将知更鸟切换为非当前操作角色时留场自动发动：\n高高跃起后向周身发动能量冲击，造成以太伤害；\n招式主动发动后触发下一个角色的[快速支援]；\n招式发动后若将知更鸟切换为非当前操作角色，或招式自动发动时，知更鸟进入[幕后协奏]状态，持续80秒，重复触发刷新持续时间，同时为全队角色提供相当于自身最大初始生命值2%的[和鸣护盾]，持续15秒；\n当知更鸟处于[幕后协奏]状态时，无法通过[登场技：星耀时刻]、[连携技：强音重拍]、[反制支援：不息和鸣]和[连携招架]之外的方式主动换入，被换入时退出[幕后协奏]状态；\n[幕后协奏]状态期间全队角色获得[守护咏叹]效果，期间防御力提升，知更鸟初始最大生命值大于16000时，每多拥有1000点生命值获得{CAL:44+AvatarSkillLevel(1)*3,1,3}点防御，最高不超过{CAL:440+AvatarSkillLevel(1)*30,1,2}点，该效果在知更鸟结束[幕后协奏]状态后仍保留15秒，当知更鸟的初始最大生命值达到26000点时，上述防御力提升效果达到最大值；\n招式主动发动期间抗打断等级提升，受到的伤害降低40%；\n招式自动发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/0/desc:6",
+        "pointer": "/skill/special/description/0/desc",
+        "title": "特殊技：万籁与我同歌",
+        "category": "special",
+        "quote": "招式主动发动期间抗打断等级提升，受到的伤害降低40%；",
+        "context": "点按 [特技键] 时发动或当知更鸟发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[连携技：强音重拍]、[支援突击：闪耀应援]后将知更鸟切换为非当前操作角色时留场自动发动：\n高高跃起后向周身发动能量冲击，造成以太伤害；\n招式主动发动后触发下一个角色的[快速支援]；\n招式发动后若将知更鸟切换为非当前操作角色，或招式自动发动时，知更鸟进入[幕后协奏]状态，持续80秒，重复触发刷新持续时间，同时为全队角色提供相当于自身最大初始生命值2%的[和鸣护盾]，持续15秒；\n当知更鸟处于[幕后协奏]状态时，无法通过[登场技：星耀时刻]、[连携技：强音重拍]、[反制支援：不息和鸣]和[连携招架]之外的方式主动换入，被换入时退出[幕后协奏]状态；\n[幕后协奏]状态期间全队角色获得[守护咏叹]效果，期间防御力提升，知更鸟初始最大生命值大于16000时，每多拥有1000点生命值获得{CAL:44+AvatarSkillLevel(1)*3,1,3}点防御，最高不超过{CAL:440+AvatarSkillLevel(1)*30,1,2}点，该效果在知更鸟结束[幕后协奏]状态后仍保留15秒，当知更鸟的初始最大生命值达到26000点时，上述防御力提升效果达到最大值；\n招式主动发动期间抗打断等级提升，受到的伤害降低40%；\n招式自动发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/0/desc:7",
+        "pointer": "/skill/special/description/0/desc",
+        "title": "特殊技：万籁与我同歌",
+        "category": "special",
+        "quote": "招式自动发动期间拥有无敌效果。",
+        "context": "点按 [特技键] 时发动或当知更鸟发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[连携技：强音重拍]、[支援突击：闪耀应援]后将知更鸟切换为非当前操作角色时留场自动发动：\n高高跃起后向周身发动能量冲击，造成以太伤害；\n招式主动发动后触发下一个角色的[快速支援]；\n招式发动后若将知更鸟切换为非当前操作角色，或招式自动发动时，知更鸟进入[幕后协奏]状态，持续80秒，重复触发刷新持续时间，同时为全队角色提供相当于自身最大初始生命值2%的[和鸣护盾]，持续15秒；\n当知更鸟处于[幕后协奏]状态时，无法通过[登场技：星耀时刻]、[连携技：强音重拍]、[反制支援：不息和鸣]和[连携招架]之外的方式主动换入，被换入时退出[幕后协奏]状态；\n[幕后协奏]状态期间全队角色获得[守护咏叹]效果，期间防御力提升，知更鸟初始最大生命值大于16000时，每多拥有1000点生命值获得{CAL:44+AvatarSkillLevel(1)*3,1,3}点防御，最高不超过{CAL:440+AvatarSkillLevel(1)*30,1,2}点，该效果在知更鸟结束[幕后协奏]状态后仍保留15秒，当知更鸟的初始最大生命值达到26000点时，上述防御力提升效果达到最大值；\n招式主动发动期间抗打断等级提升，受到的伤害降低40%；\n招式自动发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/1/desc:0",
+        "pointer": "/skill/special/description/1/desc",
+        "title": "特殊技：弦歌相和",
+        "category": "special",
+        "quote": "知更鸟处于[幕后协奏]状态时，队伍中其他当前操作角色攻击命中敌人时发动：",
+        "context": "知更鸟处于[幕后协奏]状态时，队伍中其他当前操作角色攻击命中敌人时发动：\n向前方发动攻击，造成以太伤害；\n发动时获得20点[星耀值]，并为全队角色提供相当于自身最大初始生命值4%的[和鸣护盾]，持续15秒；\n[特殊技：弦歌相和]为追加攻击，每10秒最多可以发动一次；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/1/desc:1",
+        "pointer": "/skill/special/description/1/desc",
+        "title": "特殊技：弦歌相和",
+        "category": "special",
+        "quote": "向前方发动攻击，造成以太伤害；",
+        "context": "知更鸟处于[幕后协奏]状态时，队伍中其他当前操作角色攻击命中敌人时发动：\n向前方发动攻击，造成以太伤害；\n发动时获得20点[星耀值]，并为全队角色提供相当于自身最大初始生命值4%的[和鸣护盾]，持续15秒；\n[特殊技：弦歌相和]为追加攻击，每10秒最多可以发动一次；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/1/desc:2",
+        "pointer": "/skill/special/description/1/desc",
+        "title": "特殊技：弦歌相和",
+        "category": "special",
+        "quote": "发动时获得20点[星耀值]，并为全队角色提供相当于自身最大初始生命值4%的[和鸣护盾]，持续15秒；",
+        "context": "知更鸟处于[幕后协奏]状态时，队伍中其他当前操作角色攻击命中敌人时发动：\n向前方发动攻击，造成以太伤害；\n发动时获得20点[星耀值]，并为全队角色提供相当于自身最大初始生命值4%的[和鸣护盾]，持续15秒；\n[特殊技：弦歌相和]为追加攻击，每10秒最多可以发动一次；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/1/desc:3",
+        "pointer": "/skill/special/description/1/desc",
+        "title": "特殊技：弦歌相和",
+        "category": "special",
+        "quote": "[特殊技：弦歌相和]为追加攻击，每10秒最多可以发动一次；",
+        "context": "知更鸟处于[幕后协奏]状态时，队伍中其他当前操作角色攻击命中敌人时发动：\n向前方发动攻击，造成以太伤害；\n发动时获得20点[星耀值]，并为全队角色提供相当于自身最大初始生命值4%的[和鸣护盾]，持续15秒；\n[特殊技：弦歌相和]为追加攻击，每10秒最多可以发动一次；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/1/desc:4",
+        "pointer": "/skill/special/description/1/desc",
+        "title": "特殊技：弦歌相和",
+        "category": "special",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "知更鸟处于[幕后协奏]状态时，队伍中其他当前操作角色攻击命中敌人时发动：\n向前方发动攻击，造成以太伤害；\n发动时获得20点[星耀值]，并为全队角色提供相当于自身最大初始生命值4%的[和鸣护盾]，持续15秒；\n[特殊技：弦歌相和]为追加攻击，每10秒最多可以发动一次；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/2/desc:0",
+        "pointer": "/skill/special/description/2/desc",
+        "title": "强化特殊技：震律齐鸣",
+        "category": "special",
+        "quote": "发动[特殊技：弦歌相和]时，若能量大于等于40点则触发招式升级，将其升级为[强化特殊技：震律齐鸣]：",
+        "context": "发动[特殊技：弦歌相和]时，若能量大于等于40点则触发招式升级，将其升级为[强化特殊技：震律齐鸣]：\n持续消耗总计40点能量向前方发射强力音浪，造成大量以太伤害；\n知更鸟会根据最大生命值的{CAL:0.44+AvatarSkillLevel(1)*0.08,100,2}%额外提升重击的伤害；\n发动时获得20点[星耀值]，并为全队角色提供相当于自身最大初始生命值8%的[和鸣护盾]，持续15秒；\n[强化特殊技：震律齐鸣]为追加攻击；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/2/desc:1",
+        "pointer": "/skill/special/description/2/desc",
+        "title": "强化特殊技：震律齐鸣",
+        "category": "special",
+        "quote": "持续消耗总计40点能量向前方发射强力音浪，造成大量以太伤害；",
+        "context": "发动[特殊技：弦歌相和]时，若能量大于等于40点则触发招式升级，将其升级为[强化特殊技：震律齐鸣]：\n持续消耗总计40点能量向前方发射强力音浪，造成大量以太伤害；\n知更鸟会根据最大生命值的{CAL:0.44+AvatarSkillLevel(1)*0.08,100,2}%额外提升重击的伤害；\n发动时获得20点[星耀值]，并为全队角色提供相当于自身最大初始生命值8%的[和鸣护盾]，持续15秒；\n[强化特殊技：震律齐鸣]为追加攻击；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/2/desc:2",
+        "pointer": "/skill/special/description/2/desc",
+        "title": "强化特殊技：震律齐鸣",
+        "category": "special",
+        "quote": "知更鸟会根据最大生命值的{CAL:0.44+AvatarSkillLevel(1)*0.08,100,2}%额外提升重击的伤害；",
+        "context": "发动[特殊技：弦歌相和]时，若能量大于等于40点则触发招式升级，将其升级为[强化特殊技：震律齐鸣]：\n持续消耗总计40点能量向前方发射强力音浪，造成大量以太伤害；\n知更鸟会根据最大生命值的{CAL:0.44+AvatarSkillLevel(1)*0.08,100,2}%额外提升重击的伤害；\n发动时获得20点[星耀值]，并为全队角色提供相当于自身最大初始生命值8%的[和鸣护盾]，持续15秒；\n[强化特殊技：震律齐鸣]为追加攻击；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/2/desc:3",
+        "pointer": "/skill/special/description/2/desc",
+        "title": "强化特殊技：震律齐鸣",
+        "category": "special",
+        "quote": "发动时获得20点[星耀值]，并为全队角色提供相当于自身最大初始生命值8%的[和鸣护盾]，持续15秒；",
+        "context": "发动[特殊技：弦歌相和]时，若能量大于等于40点则触发招式升级，将其升级为[强化特殊技：震律齐鸣]：\n持续消耗总计40点能量向前方发射强力音浪，造成大量以太伤害；\n知更鸟会根据最大生命值的{CAL:0.44+AvatarSkillLevel(1)*0.08,100,2}%额外提升重击的伤害；\n发动时获得20点[星耀值]，并为全队角色提供相当于自身最大初始生命值8%的[和鸣护盾]，持续15秒；\n[强化特殊技：震律齐鸣]为追加攻击；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/2/desc:4",
+        "pointer": "/skill/special/description/2/desc",
+        "title": "强化特殊技：震律齐鸣",
+        "category": "special",
+        "quote": "[强化特殊技：震律齐鸣]为追加攻击；",
+        "context": "发动[特殊技：弦歌相和]时，若能量大于等于40点则触发招式升级，将其升级为[强化特殊技：震律齐鸣]：\n持续消耗总计40点能量向前方发射强力音浪，造成大量以太伤害；\n知更鸟会根据最大生命值的{CAL:0.44+AvatarSkillLevel(1)*0.08,100,2}%额外提升重击的伤害；\n发动时获得20点[星耀值]，并为全队角色提供相当于自身最大初始生命值8%的[和鸣护盾]，持续15秒；\n[强化特殊技：震律齐鸣]为追加攻击；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/2/desc:5",
+        "pointer": "/skill/special/description/2/desc",
+        "title": "强化特殊技：震律齐鸣",
+        "category": "special",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "发动[特殊技：弦歌相和]时，若能量大于等于40点则触发招式升级，将其升级为[强化特殊技：震律齐鸣]：\n持续消耗总计40点能量向前方发射强力音浪，造成大量以太伤害；\n知更鸟会根据最大生命值的{CAL:0.44+AvatarSkillLevel(1)*0.08,100,2}%额外提升重击的伤害；\n发动时获得20点[星耀值]，并为全队角色提供相当于自身最大初始生命值8%的[和鸣护盾]，持续15秒；\n[强化特殊技：震律齐鸣]为追加攻击；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/passive/level/1661507/desc/0:0",
+        "pointer": "/passive/level/1661507/desc/0",
+        "title": "核心被动：复调共鸣",
+        "category": "passive",
+        "quote": "知更鸟发动部分招式时，会为全队角色提供基于知更鸟初始最大生命值不同数额的护盾[和鸣护盾]，持续15秒，角色重复获得[和鸣护盾]时可以累积盾量并延长[和鸣护盾]的持续时间，持续时间最多可延长至60秒，持有盾量最多不超过知更鸟初始最大生命值的12%，每名角色的[和鸣护盾]盾量和持续时间独立计算；",
+        "context": "知更鸟发动部分招式时，会为全队角色提供基于知更鸟初始最大生命值不同数额的护盾[和鸣护盾]，持续15秒，角色重复获得[和鸣护盾]时可以累积盾量并延长[和鸣护盾]的持续时间，持续时间最多可延长至60秒，持有盾量最多不超过知更鸟初始最大生命值的12%，每名角色的[和鸣护盾]盾量和持续时间独立计算；\n全队角色每次获得[和鸣护盾]时进入[激昂咏叹]状态，造成的伤害提升20%，持续20秒，重复触发刷新持续时间；\n发动[特殊技：万籁与我同歌]后会触发快速支援，若在招式期间将其他角色换入前场，知更鸟将进入[幕后协奏]状态，期间知更鸟无法通过普通换入的方式主动换入，持续80秒，并使全队角色获得[守护咏叹]效果；\n[幕后协奏]状态下，队伍中其他当前操作角色攻击命中敌人时，知更鸟将发动[追加攻击]并获得[星耀值]，[星耀值]最多可以拥有160点；\n当[星耀值]大于等于120点时，解锁普通换入，此时，若处于接战状态，知更鸟可以通过普通换入的方式发动[登场技：星耀时刻]，发动时消耗120点[星耀值]，并退出[幕后协奏]状态；\n发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[反制支援：不息和鸣]和[连携招架]时获得1点[重音节拍]，[重音节拍]最多持有1点；\n进入[幕后协奏]状态时，若拥有[重音节拍]，则消耗1点[重音节拍]使[守护咏叹]状态下提供的防御力提升效果及其上限额外提升25%；\n发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[连携技：强音重拍]、[支援突击：闪耀应援]后触发快速支援，招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动留场释放[特殊技：万籁与我同歌]；\n成功[连携招架]时发动[支援突击]后，若知更鸟不为当前操作角色则自动释放[特殊技：万籁与我同歌]；\n自身或前场角色即将被部分敌人的控制技攻击时，点按 [Icon_Switch] 换入下一人时，知更鸟触发[反制支援]的优先级降低，当队伍中其他角色发动[反制支援]并成功化解敌人的控制技时知更鸟将在后台发动[支援突击：完美节拍]；\n全队角色每触发一次毁伤，知更鸟固定回复15点能量。"
+      },
+      {
+        "id": "/passive/level/1661507/desc/0:1",
+        "pointer": "/passive/level/1661507/desc/0",
+        "title": "核心被动：复调共鸣",
+        "category": "passive",
+        "quote": "全队角色每次获得[和鸣护盾]时进入[激昂咏叹]状态，造成的伤害提升20%，持续20秒，重复触发刷新持续时间；",
+        "context": "知更鸟发动部分招式时，会为全队角色提供基于知更鸟初始最大生命值不同数额的护盾[和鸣护盾]，持续15秒，角色重复获得[和鸣护盾]时可以累积盾量并延长[和鸣护盾]的持续时间，持续时间最多可延长至60秒，持有盾量最多不超过知更鸟初始最大生命值的12%，每名角色的[和鸣护盾]盾量和持续时间独立计算；\n全队角色每次获得[和鸣护盾]时进入[激昂咏叹]状态，造成的伤害提升20%，持续20秒，重复触发刷新持续时间；\n发动[特殊技：万籁与我同歌]后会触发快速支援，若在招式期间将其他角色换入前场，知更鸟将进入[幕后协奏]状态，期间知更鸟无法通过普通换入的方式主动换入，持续80秒，并使全队角色获得[守护咏叹]效果；\n[幕后协奏]状态下，队伍中其他当前操作角色攻击命中敌人时，知更鸟将发动[追加攻击]并获得[星耀值]，[星耀值]最多可以拥有160点；\n当[星耀值]大于等于120点时，解锁普通换入，此时，若处于接战状态，知更鸟可以通过普通换入的方式发动[登场技：星耀时刻]，发动时消耗120点[星耀值]，并退出[幕后协奏]状态；\n发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[反制支援：不息和鸣]和[连携招架]时获得1点[重音节拍]，[重音节拍]最多持有1点；\n进入[幕后协奏]状态时，若拥有[重音节拍]，则消耗1点[重音节拍]使[守护咏叹]状态下提供的防御力提升效果及其上限额外提升25%；\n发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[连携技：强音重拍]、[支援突击：闪耀应援]后触发快速支援，招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动留场释放[特殊技：万籁与我同歌]；\n成功[连携招架]时发动[支援突击]后，若知更鸟不为当前操作角色则自动释放[特殊技：万籁与我同歌]；\n自身或前场角色即将被部分敌人的控制技攻击时，点按 [Icon_Switch] 换入下一人时，知更鸟触发[反制支援]的优先级降低，当队伍中其他角色发动[反制支援]并成功化解敌人的控制技时知更鸟将在后台发动[支援突击：完美节拍]；\n全队角色每触发一次毁伤，知更鸟固定回复15点能量。"
+      },
+      {
+        "id": "/passive/level/1661507/desc/0:2",
+        "pointer": "/passive/level/1661507/desc/0",
+        "title": "核心被动：复调共鸣",
+        "category": "passive",
+        "quote": "发动[特殊技：万籁与我同歌]后会触发快速支援，若在招式期间将其他角色换入前场，知更鸟将进入[幕后协奏]状态，期间知更鸟无法通过普通换入的方式主动换入，持续80秒，并使全队角色获得[守护咏叹]效果；",
+        "context": "知更鸟发动部分招式时，会为全队角色提供基于知更鸟初始最大生命值不同数额的护盾[和鸣护盾]，持续15秒，角色重复获得[和鸣护盾]时可以累积盾量并延长[和鸣护盾]的持续时间，持续时间最多可延长至60秒，持有盾量最多不超过知更鸟初始最大生命值的12%，每名角色的[和鸣护盾]盾量和持续时间独立计算；\n全队角色每次获得[和鸣护盾]时进入[激昂咏叹]状态，造成的伤害提升20%，持续20秒，重复触发刷新持续时间；\n发动[特殊技：万籁与我同歌]后会触发快速支援，若在招式期间将其他角色换入前场，知更鸟将进入[幕后协奏]状态，期间知更鸟无法通过普通换入的方式主动换入，持续80秒，并使全队角色获得[守护咏叹]效果；\n[幕后协奏]状态下，队伍中其他当前操作角色攻击命中敌人时，知更鸟将发动[追加攻击]并获得[星耀值]，[星耀值]最多可以拥有160点；\n当[星耀值]大于等于120点时，解锁普通换入，此时，若处于接战状态，知更鸟可以通过普通换入的方式发动[登场技：星耀时刻]，发动时消耗120点[星耀值]，并退出[幕后协奏]状态；\n发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[反制支援：不息和鸣]和[连携招架]时获得1点[重音节拍]，[重音节拍]最多持有1点；\n进入[幕后协奏]状态时，若拥有[重音节拍]，则消耗1点[重音节拍]使[守护咏叹]状态下提供的防御力提升效果及其上限额外提升25%；\n发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[连携技：强音重拍]、[支援突击：闪耀应援]后触发快速支援，招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动留场释放[特殊技：万籁与我同歌]；\n成功[连携招架]时发动[支援突击]后，若知更鸟不为当前操作角色则自动释放[特殊技：万籁与我同歌]；\n自身或前场角色即将被部分敌人的控制技攻击时，点按 [Icon_Switch] 换入下一人时，知更鸟触发[反制支援]的优先级降低，当队伍中其他角色发动[反制支援]并成功化解敌人的控制技时知更鸟将在后台发动[支援突击：完美节拍]；\n全队角色每触发一次毁伤，知更鸟固定回复15点能量。"
+      },
+      {
+        "id": "/passive/level/1661507/desc/0:3",
+        "pointer": "/passive/level/1661507/desc/0",
+        "title": "核心被动：复调共鸣",
+        "category": "passive",
+        "quote": "[幕后协奏]状态下，队伍中其他当前操作角色攻击命中敌人时，知更鸟将发动[追加攻击]并获得[星耀值]，[星耀值]最多可以拥有160点；",
+        "context": "知更鸟发动部分招式时，会为全队角色提供基于知更鸟初始最大生命值不同数额的护盾[和鸣护盾]，持续15秒，角色重复获得[和鸣护盾]时可以累积盾量并延长[和鸣护盾]的持续时间，持续时间最多可延长至60秒，持有盾量最多不超过知更鸟初始最大生命值的12%，每名角色的[和鸣护盾]盾量和持续时间独立计算；\n全队角色每次获得[和鸣护盾]时进入[激昂咏叹]状态，造成的伤害提升20%，持续20秒，重复触发刷新持续时间；\n发动[特殊技：万籁与我同歌]后会触发快速支援，若在招式期间将其他角色换入前场，知更鸟将进入[幕后协奏]状态，期间知更鸟无法通过普通换入的方式主动换入，持续80秒，并使全队角色获得[守护咏叹]效果；\n[幕后协奏]状态下，队伍中其他当前操作角色攻击命中敌人时，知更鸟将发动[追加攻击]并获得[星耀值]，[星耀值]最多可以拥有160点；\n当[星耀值]大于等于120点时，解锁普通换入，此时，若处于接战状态，知更鸟可以通过普通换入的方式发动[登场技：星耀时刻]，发动时消耗120点[星耀值]，并退出[幕后协奏]状态；\n发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[反制支援：不息和鸣]和[连携招架]时获得1点[重音节拍]，[重音节拍]最多持有1点；\n进入[幕后协奏]状态时，若拥有[重音节拍]，则消耗1点[重音节拍]使[守护咏叹]状态下提供的防御力提升效果及其上限额外提升25%；\n发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[连携技：强音重拍]、[支援突击：闪耀应援]后触发快速支援，招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动留场释放[特殊技：万籁与我同歌]；\n成功[连携招架]时发动[支援突击]后，若知更鸟不为当前操作角色则自动释放[特殊技：万籁与我同歌]；\n自身或前场角色即将被部分敌人的控制技攻击时，点按 [Icon_Switch] 换入下一人时，知更鸟触发[反制支援]的优先级降低，当队伍中其他角色发动[反制支援]并成功化解敌人的控制技时知更鸟将在后台发动[支援突击：完美节拍]；\n全队角色每触发一次毁伤，知更鸟固定回复15点能量。"
+      },
+      {
+        "id": "/passive/level/1661507/desc/0:4",
+        "pointer": "/passive/level/1661507/desc/0",
+        "title": "核心被动：复调共鸣",
+        "category": "passive",
+        "quote": "当[星耀值]大于等于120点时，解锁普通换入，此时，若处于接战状态，知更鸟可以通过普通换入的方式发动[登场技：星耀时刻]，发动时消耗120点[星耀值]，并退出[幕后协奏]状态；",
+        "context": "知更鸟发动部分招式时，会为全队角色提供基于知更鸟初始最大生命值不同数额的护盾[和鸣护盾]，持续15秒，角色重复获得[和鸣护盾]时可以累积盾量并延长[和鸣护盾]的持续时间，持续时间最多可延长至60秒，持有盾量最多不超过知更鸟初始最大生命值的12%，每名角色的[和鸣护盾]盾量和持续时间独立计算；\n全队角色每次获得[和鸣护盾]时进入[激昂咏叹]状态，造成的伤害提升20%，持续20秒，重复触发刷新持续时间；\n发动[特殊技：万籁与我同歌]后会触发快速支援，若在招式期间将其他角色换入前场，知更鸟将进入[幕后协奏]状态，期间知更鸟无法通过普通换入的方式主动换入，持续80秒，并使全队角色获得[守护咏叹]效果；\n[幕后协奏]状态下，队伍中其他当前操作角色攻击命中敌人时，知更鸟将发动[追加攻击]并获得[星耀值]，[星耀值]最多可以拥有160点；\n当[星耀值]大于等于120点时，解锁普通换入，此时，若处于接战状态，知更鸟可以通过普通换入的方式发动[登场技：星耀时刻]，发动时消耗120点[星耀值]，并退出[幕后协奏]状态；\n发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[反制支援：不息和鸣]和[连携招架]时获得1点[重音节拍]，[重音节拍]最多持有1点；\n进入[幕后协奏]状态时，若拥有[重音节拍]，则消耗1点[重音节拍]使[守护咏叹]状态下提供的防御力提升效果及其上限额外提升25%；\n发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[连携技：强音重拍]、[支援突击：闪耀应援]后触发快速支援，招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动留场释放[特殊技：万籁与我同歌]；\n成功[连携招架]时发动[支援突击]后，若知更鸟不为当前操作角色则自动释放[特殊技：万籁与我同歌]；\n自身或前场角色即将被部分敌人的控制技攻击时，点按 [Icon_Switch] 换入下一人时，知更鸟触发[反制支援]的优先级降低，当队伍中其他角色发动[反制支援]并成功化解敌人的控制技时知更鸟将在后台发动[支援突击：完美节拍]；\n全队角色每触发一次毁伤，知更鸟固定回复15点能量。"
+      },
+      {
+        "id": "/passive/level/1661507/desc/0:5",
+        "pointer": "/passive/level/1661507/desc/0",
+        "title": "核心被动：复调共鸣",
+        "category": "passive",
+        "quote": "发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[反制支援：不息和鸣]和[连携招架]时获得1点[重音节拍]，[重音节拍]最多持有1点；",
+        "context": "知更鸟发动部分招式时，会为全队角色提供基于知更鸟初始最大生命值不同数额的护盾[和鸣护盾]，持续15秒，角色重复获得[和鸣护盾]时可以累积盾量并延长[和鸣护盾]的持续时间，持续时间最多可延长至60秒，持有盾量最多不超过知更鸟初始最大生命值的12%，每名角色的[和鸣护盾]盾量和持续时间独立计算；\n全队角色每次获得[和鸣护盾]时进入[激昂咏叹]状态，造成的伤害提升20%，持续20秒，重复触发刷新持续时间；\n发动[特殊技：万籁与我同歌]后会触发快速支援，若在招式期间将其他角色换入前场，知更鸟将进入[幕后协奏]状态，期间知更鸟无法通过普通换入的方式主动换入，持续80秒，并使全队角色获得[守护咏叹]效果；\n[幕后协奏]状态下，队伍中其他当前操作角色攻击命中敌人时，知更鸟将发动[追加攻击]并获得[星耀值]，[星耀值]最多可以拥有160点；\n当[星耀值]大于等于120点时，解锁普通换入，此时，若处于接战状态，知更鸟可以通过普通换入的方式发动[登场技：星耀时刻]，发动时消耗120点[星耀值]，并退出[幕后协奏]状态；\n发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[反制支援：不息和鸣]和[连携招架]时获得1点[重音节拍]，[重音节拍]最多持有1点；\n进入[幕后协奏]状态时，若拥有[重音节拍]，则消耗1点[重音节拍]使[守护咏叹]状态下提供的防御力提升效果及其上限额外提升25%；\n发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[连携技：强音重拍]、[支援突击：闪耀应援]后触发快速支援，招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动留场释放[特殊技：万籁与我同歌]；\n成功[连携招架]时发动[支援突击]后，若知更鸟不为当前操作角色则自动释放[特殊技：万籁与我同歌]；\n自身或前场角色即将被部分敌人的控制技攻击时，点按 [Icon_Switch] 换入下一人时，知更鸟触发[反制支援]的优先级降低，当队伍中其他角色发动[反制支援]并成功化解敌人的控制技时知更鸟将在后台发动[支援突击：完美节拍]；\n全队角色每触发一次毁伤，知更鸟固定回复15点能量。"
+      },
+      {
+        "id": "/passive/level/1661507/desc/0:6",
+        "pointer": "/passive/level/1661507/desc/0",
+        "title": "核心被动：复调共鸣",
+        "category": "passive",
+        "quote": "进入[幕后协奏]状态时，若拥有[重音节拍]，则消耗1点[重音节拍]使[守护咏叹]状态下提供的防御力提升效果及其上限额外提升25%；",
+        "context": "知更鸟发动部分招式时，会为全队角色提供基于知更鸟初始最大生命值不同数额的护盾[和鸣护盾]，持续15秒，角色重复获得[和鸣护盾]时可以累积盾量并延长[和鸣护盾]的持续时间，持续时间最多可延长至60秒，持有盾量最多不超过知更鸟初始最大生命值的12%，每名角色的[和鸣护盾]盾量和持续时间独立计算；\n全队角色每次获得[和鸣护盾]时进入[激昂咏叹]状态，造成的伤害提升20%，持续20秒，重复触发刷新持续时间；\n发动[特殊技：万籁与我同歌]后会触发快速支援，若在招式期间将其他角色换入前场，知更鸟将进入[幕后协奏]状态，期间知更鸟无法通过普通换入的方式主动换入，持续80秒，并使全队角色获得[守护咏叹]效果；\n[幕后协奏]状态下，队伍中其他当前操作角色攻击命中敌人时，知更鸟将发动[追加攻击]并获得[星耀值]，[星耀值]最多可以拥有160点；\n当[星耀值]大于等于120点时，解锁普通换入，此时，若处于接战状态，知更鸟可以通过普通换入的方式发动[登场技：星耀时刻]，发动时消耗120点[星耀值]，并退出[幕后协奏]状态；\n发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[反制支援：不息和鸣]和[连携招架]时获得1点[重音节拍]，[重音节拍]最多持有1点；\n进入[幕后协奏]状态时，若拥有[重音节拍]，则消耗1点[重音节拍]使[守护咏叹]状态下提供的防御力提升效果及其上限额外提升25%；\n发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[连携技：强音重拍]、[支援突击：闪耀应援]后触发快速支援，招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动留场释放[特殊技：万籁与我同歌]；\n成功[连携招架]时发动[支援突击]后，若知更鸟不为当前操作角色则自动释放[特殊技：万籁与我同歌]；\n自身或前场角色即将被部分敌人的控制技攻击时，点按 [Icon_Switch] 换入下一人时，知更鸟触发[反制支援]的优先级降低，当队伍中其他角色发动[反制支援]并成功化解敌人的控制技时知更鸟将在后台发动[支援突击：完美节拍]；\n全队角色每触发一次毁伤，知更鸟固定回复15点能量。"
+      },
+      {
+        "id": "/passive/level/1661507/desc/0:7",
+        "pointer": "/passive/level/1661507/desc/0",
+        "title": "核心被动：复调共鸣",
+        "category": "passive",
+        "quote": "发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[连携技：强音重拍]、[支援突击：闪耀应援]后触发快速支援，招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动留场释放[特殊技：万籁与我同歌]；",
+        "context": "知更鸟发动部分招式时，会为全队角色提供基于知更鸟初始最大生命值不同数额的护盾[和鸣护盾]，持续15秒，角色重复获得[和鸣护盾]时可以累积盾量并延长[和鸣护盾]的持续时间，持续时间最多可延长至60秒，持有盾量最多不超过知更鸟初始最大生命值的12%，每名角色的[和鸣护盾]盾量和持续时间独立计算；\n全队角色每次获得[和鸣护盾]时进入[激昂咏叹]状态，造成的伤害提升20%，持续20秒，重复触发刷新持续时间；\n发动[特殊技：万籁与我同歌]后会触发快速支援，若在招式期间将其他角色换入前场，知更鸟将进入[幕后协奏]状态，期间知更鸟无法通过普通换入的方式主动换入，持续80秒，并使全队角色获得[守护咏叹]效果；\n[幕后协奏]状态下，队伍中其他当前操作角色攻击命中敌人时，知更鸟将发动[追加攻击]并获得[星耀值]，[星耀值]最多可以拥有160点；\n当[星耀值]大于等于120点时，解锁普通换入，此时，若处于接战状态，知更鸟可以通过普通换入的方式发动[登场技：星耀时刻]，发动时消耗120点[星耀值]，并退出[幕后协奏]状态；\n发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[反制支援：不息和鸣]和[连携招架]时获得1点[重音节拍]，[重音节拍]最多持有1点；\n进入[幕后协奏]状态时，若拥有[重音节拍]，则消耗1点[重音节拍]使[守护咏叹]状态下提供的防御力提升效果及其上限额外提升25%；\n发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[连携技：强音重拍]、[支援突击：闪耀应援]后触发快速支援，招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动留场释放[特殊技：万籁与我同歌]；\n成功[连携招架]时发动[支援突击]后，若知更鸟不为当前操作角色则自动释放[特殊技：万籁与我同歌]；\n自身或前场角色即将被部分敌人的控制技攻击时，点按 [Icon_Switch] 换入下一人时，知更鸟触发[反制支援]的优先级降低，当队伍中其他角色发动[反制支援]并成功化解敌人的控制技时知更鸟将在后台发动[支援突击：完美节拍]；\n全队角色每触发一次毁伤，知更鸟固定回复15点能量。"
+      },
+      {
+        "id": "/passive/level/1661507/desc/0:8",
+        "pointer": "/passive/level/1661507/desc/0",
+        "title": "核心被动：复调共鸣",
+        "category": "passive",
+        "quote": "成功[连携招架]时发动[支援突击]后，若知更鸟不为当前操作角色则自动释放[特殊技：万籁与我同歌]；",
+        "context": "知更鸟发动部分招式时，会为全队角色提供基于知更鸟初始最大生命值不同数额的护盾[和鸣护盾]，持续15秒，角色重复获得[和鸣护盾]时可以累积盾量并延长[和鸣护盾]的持续时间，持续时间最多可延长至60秒，持有盾量最多不超过知更鸟初始最大生命值的12%，每名角色的[和鸣护盾]盾量和持续时间独立计算；\n全队角色每次获得[和鸣护盾]时进入[激昂咏叹]状态，造成的伤害提升20%，持续20秒，重复触发刷新持续时间；\n发动[特殊技：万籁与我同歌]后会触发快速支援，若在招式期间将其他角色换入前场，知更鸟将进入[幕后协奏]状态，期间知更鸟无法通过普通换入的方式主动换入，持续80秒，并使全队角色获得[守护咏叹]效果；\n[幕后协奏]状态下，队伍中其他当前操作角色攻击命中敌人时，知更鸟将发动[追加攻击]并获得[星耀值]，[星耀值]最多可以拥有160点；\n当[星耀值]大于等于120点时，解锁普通换入，此时，若处于接战状态，知更鸟可以通过普通换入的方式发动[登场技：星耀时刻]，发动时消耗120点[星耀值]，并退出[幕后协奏]状态；\n发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[反制支援：不息和鸣]和[连携招架]时获得1点[重音节拍]，[重音节拍]最多持有1点；\n进入[幕后协奏]状态时，若拥有[重音节拍]，则消耗1点[重音节拍]使[守护咏叹]状态下提供的防御力提升效果及其上限额外提升25%；\n发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[连携技：强音重拍]、[支援突击：闪耀应援]后触发快速支援，招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动留场释放[特殊技：万籁与我同歌]；\n成功[连携招架]时发动[支援突击]后，若知更鸟不为当前操作角色则自动释放[特殊技：万籁与我同歌]；\n自身或前场角色即将被部分敌人的控制技攻击时，点按 [Icon_Switch] 换入下一人时，知更鸟触发[反制支援]的优先级降低，当队伍中其他角色发动[反制支援]并成功化解敌人的控制技时知更鸟将在后台发动[支援突击：完美节拍]；\n全队角色每触发一次毁伤，知更鸟固定回复15点能量。"
+      },
+      {
+        "id": "/passive/level/1661507/desc/0:9",
+        "pointer": "/passive/level/1661507/desc/0",
+        "title": "核心被动：复调共鸣",
+        "category": "passive",
+        "quote": "自身或前场角色即将被部分敌人的控制技攻击时，点按 [Icon_Switch] 换入下一人时，知更鸟触发[反制支援]的优先级降低，当队伍中其他角色发动[反制支援]并成功化解敌人的控制技时知更鸟将在后台发动[支援突击：完美节拍]；",
+        "context": "知更鸟发动部分招式时，会为全队角色提供基于知更鸟初始最大生命值不同数额的护盾[和鸣护盾]，持续15秒，角色重复获得[和鸣护盾]时可以累积盾量并延长[和鸣护盾]的持续时间，持续时间最多可延长至60秒，持有盾量最多不超过知更鸟初始最大生命值的12%，每名角色的[和鸣护盾]盾量和持续时间独立计算；\n全队角色每次获得[和鸣护盾]时进入[激昂咏叹]状态，造成的伤害提升20%，持续20秒，重复触发刷新持续时间；\n发动[特殊技：万籁与我同歌]后会触发快速支援，若在招式期间将其他角色换入前场，知更鸟将进入[幕后协奏]状态，期间知更鸟无法通过普通换入的方式主动换入，持续80秒，并使全队角色获得[守护咏叹]效果；\n[幕后协奏]状态下，队伍中其他当前操作角色攻击命中敌人时，知更鸟将发动[追加攻击]并获得[星耀值]，[星耀值]最多可以拥有160点；\n当[星耀值]大于等于120点时，解锁普通换入，此时，若处于接战状态，知更鸟可以通过普通换入的方式发动[登场技：星耀时刻]，发动时消耗120点[星耀值]，并退出[幕后协奏]状态；\n发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[反制支援：不息和鸣]和[连携招架]时获得1点[重音节拍]，[重音节拍]最多持有1点；\n进入[幕后协奏]状态时，若拥有[重音节拍]，则消耗1点[重音节拍]使[守护咏叹]状态下提供的防御力提升效果及其上限额外提升25%；\n发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[连携技：强音重拍]、[支援突击：闪耀应援]后触发快速支援，招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动留场释放[特殊技：万籁与我同歌]；\n成功[连携招架]时发动[支援突击]后，若知更鸟不为当前操作角色则自动释放[特殊技：万籁与我同歌]；\n自身或前场角色即将被部分敌人的控制技攻击时，点按 [Icon_Switch] 换入下一人时，知更鸟触发[反制支援]的优先级降低，当队伍中其他角色发动[反制支援]并成功化解敌人的控制技时知更鸟将在后台发动[支援突击：完美节拍]；\n全队角色每触发一次毁伤，知更鸟固定回复15点能量。"
+      },
+      {
+        "id": "/passive/level/1661507/desc/0:10",
+        "pointer": "/passive/level/1661507/desc/0",
+        "title": "核心被动：复调共鸣",
+        "category": "passive",
+        "quote": "全队角色每触发一次毁伤，知更鸟固定回复15点能量。",
+        "context": "知更鸟发动部分招式时，会为全队角色提供基于知更鸟初始最大生命值不同数额的护盾[和鸣护盾]，持续15秒，角色重复获得[和鸣护盾]时可以累积盾量并延长[和鸣护盾]的持续时间，持续时间最多可延长至60秒，持有盾量最多不超过知更鸟初始最大生命值的12%，每名角色的[和鸣护盾]盾量和持续时间独立计算；\n全队角色每次获得[和鸣护盾]时进入[激昂咏叹]状态，造成的伤害提升20%，持续20秒，重复触发刷新持续时间；\n发动[特殊技：万籁与我同歌]后会触发快速支援，若在招式期间将其他角色换入前场，知更鸟将进入[幕后协奏]状态，期间知更鸟无法通过普通换入的方式主动换入，持续80秒，并使全队角色获得[守护咏叹]效果；\n[幕后协奏]状态下，队伍中其他当前操作角色攻击命中敌人时，知更鸟将发动[追加攻击]并获得[星耀值]，[星耀值]最多可以拥有160点；\n当[星耀值]大于等于120点时，解锁普通换入，此时，若处于接战状态，知更鸟可以通过普通换入的方式发动[登场技：星耀时刻]，发动时消耗120点[星耀值]，并退出[幕后协奏]状态；\n发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[反制支援：不息和鸣]和[连携招架]时获得1点[重音节拍]，[重音节拍]最多持有1点；\n进入[幕后协奏]状态时，若拥有[重音节拍]，则消耗1点[重音节拍]使[守护咏叹]状态下提供的防御力提升效果及其上限额外提升25%；\n发动[登场技：星耀时刻]、[终结技：星辰协奏曲]、[连携技：强音重拍]、[支援突击：闪耀应援]后触发快速支援，招式发动后，若将知更鸟切换为非当前操作角色，知更鸟自动留场释放[特殊技：万籁与我同歌]；\n成功[连携招架]时发动[支援突击]后，若知更鸟不为当前操作角色则自动释放[特殊技：万籁与我同歌]；\n自身或前场角色即将被部分敌人的控制技攻击时，点按 [Icon_Switch] 换入下一人时，知更鸟触发[反制支援]的优先级降低，当队伍中其他角色发动[反制支援]并成功化解敌人的控制技时知更鸟将在后台发动[支援突击：完美节拍]；\n全队角色每触发一次毁伤，知更鸟固定回复15点能量。"
+      },
+      {
+        "id": "/passive/level/1661507/desc/1:0",
+        "pointer": "/passive/level/1661507/desc/1",
+        "title": "额外能力：重音共振",
+        "category": "passive",
+        "quote": "队伍中存在[锋御]或[击破]角色时触发：",
+        "context": "队伍中存在[锋御]或[击破]角色时触发：\n进入战场时，获得3000点喧响值，在勘域模式中此效果600秒内最多触发一次；\n全队[击破]角色攻击力提升80点，该效果随知更鸟等级提升，每级增加12点，最多提升800点。"
+      },
+      {
+        "id": "/passive/level/1661507/desc/1:1",
+        "pointer": "/passive/level/1661507/desc/1",
+        "title": "额外能力：重音共振",
+        "category": "passive",
+        "quote": "进入战场时，获得3000点喧响值，在勘域模式中此效果600秒内最多触发一次；",
+        "context": "队伍中存在[锋御]或[击破]角色时触发：\n进入战场时，获得3000点喧响值，在勘域模式中此效果600秒内最多触发一次；\n全队[击破]角色攻击力提升80点，该效果随知更鸟等级提升，每级增加12点，最多提升800点。"
+      },
+      {
+        "id": "/passive/level/1661507/desc/1:2",
+        "pointer": "/passive/level/1661507/desc/1",
+        "title": "额外能力：重音共振",
+        "category": "passive",
+        "quote": "全队[击破]角色攻击力提升80点，该效果随知更鸟等级提升，每级增加12点，最多提升800点。",
+        "context": "队伍中存在[锋御]或[击破]角色时触发：\n进入战场时，获得3000点喧响值，在勘域模式中此效果600秒内最多触发一次；\n全队[击破]角色攻击力提升80点，该效果随知更鸟等级提升，每级增加12点，最多提升800点。"
+      },
+      {
+        "id": "/talent/1/desc:0",
+        "pointer": "/talent/1/desc",
+        "title": "生活宛如一支歌",
+        "category": "talent",
+        "quote": "知更鸟发动[登场技：星耀时刻]时获得2层[协律庇佑]，[协律庇佑]最多持有2层；",
+        "context": "知更鸟发动[登场技：星耀时刻]时获得2层[协律庇佑]，[协律庇佑]最多持有2层；提供[和鸣护盾]时，若拥有[协律庇佑]，则消耗1层[协律庇佑]为全队角色提供一个特殊[和鸣护盾]；特殊[和鸣护盾]会抵挡一次超出当前护盾值的伤害，随后移除特殊[和鸣护盾]；进入战场时，获得2层[协律庇佑]，该效果在勘域模式下每180秒最多触发一次；每次消耗[重音节拍]时，全队角色造成的伤害无视目标20%防御力，持续80秒，重复触发刷新持续时间。"
+      },
+      {
+        "id": "/talent/1/desc:1",
+        "pointer": "/talent/1/desc",
+        "title": "生活宛如一支歌",
+        "category": "talent",
+        "quote": "提供[和鸣护盾]时，若拥有[协律庇佑]，则消耗1层[协律庇佑]为全队角色提供一个特殊[和鸣护盾]；",
+        "context": "知更鸟发动[登场技：星耀时刻]时获得2层[协律庇佑]，[协律庇佑]最多持有2层；提供[和鸣护盾]时，若拥有[协律庇佑]，则消耗1层[协律庇佑]为全队角色提供一个特殊[和鸣护盾]；特殊[和鸣护盾]会抵挡一次超出当前护盾值的伤害，随后移除特殊[和鸣护盾]；进入战场时，获得2层[协律庇佑]，该效果在勘域模式下每180秒最多触发一次；每次消耗[重音节拍]时，全队角色造成的伤害无视目标20%防御力，持续80秒，重复触发刷新持续时间。"
+      },
+      {
+        "id": "/talent/1/desc:2",
+        "pointer": "/talent/1/desc",
+        "title": "生活宛如一支歌",
+        "category": "talent",
+        "quote": "特殊[和鸣护盾]会抵挡一次超出当前护盾值的伤害，随后移除特殊[和鸣护盾]；",
+        "context": "知更鸟发动[登场技：星耀时刻]时获得2层[协律庇佑]，[协律庇佑]最多持有2层；提供[和鸣护盾]时，若拥有[协律庇佑]，则消耗1层[协律庇佑]为全队角色提供一个特殊[和鸣护盾]；特殊[和鸣护盾]会抵挡一次超出当前护盾值的伤害，随后移除特殊[和鸣护盾]；进入战场时，获得2层[协律庇佑]，该效果在勘域模式下每180秒最多触发一次；每次消耗[重音节拍]时，全队角色造成的伤害无视目标20%防御力，持续80秒，重复触发刷新持续时间。"
+      },
+      {
+        "id": "/talent/1/desc:3",
+        "pointer": "/talent/1/desc",
+        "title": "生活宛如一支歌",
+        "category": "talent",
+        "quote": "进入战场时，获得2层[协律庇佑]，该效果在勘域模式下每180秒最多触发一次；",
+        "context": "知更鸟发动[登场技：星耀时刻]时获得2层[协律庇佑]，[协律庇佑]最多持有2层；提供[和鸣护盾]时，若拥有[协律庇佑]，则消耗1层[协律庇佑]为全队角色提供一个特殊[和鸣护盾]；特殊[和鸣护盾]会抵挡一次超出当前护盾值的伤害，随后移除特殊[和鸣护盾]；进入战场时，获得2层[协律庇佑]，该效果在勘域模式下每180秒最多触发一次；每次消耗[重音节拍]时，全队角色造成的伤害无视目标20%防御力，持续80秒，重复触发刷新持续时间。"
+      },
+      {
+        "id": "/talent/1/desc:4",
+        "pointer": "/talent/1/desc",
+        "title": "生活宛如一支歌",
+        "category": "talent",
+        "quote": "每次消耗[重音节拍]时，全队角色造成的伤害无视目标20%防御力，持续80秒，重复触发刷新持续时间。",
+        "context": "知更鸟发动[登场技：星耀时刻]时获得2层[协律庇佑]，[协律庇佑]最多持有2层；提供[和鸣护盾]时，若拥有[协律庇佑]，则消耗1层[协律庇佑]为全队角色提供一个特殊[和鸣护盾]；特殊[和鸣护盾]会抵挡一次超出当前护盾值的伤害，随后移除特殊[和鸣护盾]；进入战场时，获得2层[协律庇佑]，该效果在勘域模式下每180秒最多触发一次；每次消耗[重音节拍]时，全队角色造成的伤害无视目标20%防御力，持续80秒，重复触发刷新持续时间。"
+      },
+      {
+        "id": "/talent/2/desc:0",
+        "pointer": "/talent/2/desc",
+        "title": "天赋与努力",
+        "category": "talent",
+        "quote": "知更鸟发动[追加攻击]时，全队角色造成的伤害无视敌人15%全属性伤害抗性，持续20秒，重复触发刷新持续时间。",
+        "context": "知更鸟发动[追加攻击]时，全队角色造成的伤害无视敌人15%全属性伤害抗性，持续20秒，重复触发刷新持续时间。"
+      },
+      {
+        "id": "/talent/3/desc:0",
+        "pointer": "/talent/3/desc",
+        "title": "我们为何而高唱",
+        "category": "talent",
+        "quote": "[普通攻击]、[闪避]、[支援技]、[特殊技]、[连携技] 技能等级+2",
+        "context": "[普通攻击]、[闪避]、[支援技]、[特殊技]、[连携技] 技能等级+2"
+      },
+      {
+        "id": "/talent/4/desc:0",
+        "pointer": "/talent/4/desc",
+        "title": "台前与幕后",
+        "category": "talent",
+        "quote": "知更鸟自身造成的伤害提升10%；",
+        "context": "知更鸟自身造成的伤害提升10%；发动[特殊技：弦歌相和]时，若未触发招式升级，则将其升级为不消耗能量的[强化特殊技：震律齐鸣]，该效果60秒内最多触发一次。"
+      },
+      {
+        "id": "/talent/4/desc:1",
+        "pointer": "/talent/4/desc",
+        "title": "台前与幕后",
+        "category": "talent",
+        "quote": "发动[特殊技：弦歌相和]时，若未触发招式升级，则将其升级为不消耗能量的[强化特殊技：震律齐鸣]，该效果60秒内最多触发一次。",
+        "context": "知更鸟自身造成的伤害提升10%；发动[特殊技：弦歌相和]时，若未触发招式升级，则将其升级为不消耗能量的[强化特殊技：震律齐鸣]，该效果60秒内最多触发一次。"
+      },
+      {
+        "id": "/talent/5/desc:0",
+        "pointer": "/talent/5/desc",
+        "title": "曲终人未散",
+        "category": "talent",
+        "quote": "[普通攻击]、[闪避]、[支援技]、[特殊技]、[连携技] 技能等级+2",
+        "context": "[普通攻击]、[闪避]、[支援技]、[特殊技]、[连携技] 技能等级+2"
+      },
+      {
+        "id": "/talent/6/desc:0",
+        "pointer": "/talent/6/desc",
+        "title": "天空是鸟儿的归宿",
+        "category": "talent",
+        "quote": "[强化特殊技：震律齐鸣]必定触发暴击；",
+        "context": "[强化特殊技：震律齐鸣]必定触发暴击；[强化特殊技：震律齐鸣]根据最大生命值额外提升重击伤害的效果提升为原本的200%；全队拥有[守护咏叹]效果的角色造成的锐化伤害提升15%。"
+      },
+      {
+        "id": "/talent/6/desc:1",
+        "pointer": "/talent/6/desc",
+        "title": "天空是鸟儿的归宿",
+        "category": "talent",
+        "quote": "[强化特殊技：震律齐鸣]根据最大生命值额外提升重击伤害的效果提升为原本的200%；",
+        "context": "[强化特殊技：震律齐鸣]必定触发暴击；[强化特殊技：震律齐鸣]根据最大生命值额外提升重击伤害的效果提升为原本的200%；全队拥有[守护咏叹]效果的角色造成的锐化伤害提升15%。"
+      },
+      {
+        "id": "/talent/6/desc:2",
+        "pointer": "/talent/6/desc",
+        "title": "天空是鸟儿的归宿",
+        "category": "talent",
+        "quote": "全队拥有[守护咏叹]效果的角色造成的锐化伤害提升15%。",
+        "context": "[强化特殊技：震律齐鸣]必定触发暴击；[强化特殊技：震律齐鸣]根据最大生命值额外提升重击伤害的效果提升为原本的200%；全队拥有[守护咏叹]效果的角色造成的锐化伤害提升15%。"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "sourceId": "/skill/assist/description/0/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/0/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/0/desc:2",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/0/desc:3",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/0/desc:4",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/0/desc:5",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/0/desc:6",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/1/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/1/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/1/desc:2",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/2/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/2/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/2/desc:2",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/2/desc:3",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/3/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/3/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/3/desc:2",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/3/desc:3",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/3/desc:4",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/4/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/4/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/4/desc:2",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/4/desc:3",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/4/desc:4",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/5/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/5/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/5/desc:2",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/5/desc:3",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/basic/description/0/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/basic/description/0/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/chain/description/0/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/chain/description/0/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/chain/description/0/desc:2",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/chain/description/0/desc:3",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/chain/description/0/desc:4",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/chain/description/1/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/chain/description/1/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/chain/description/1/desc:2",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/chain/description/1/desc:3",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/chain/description/1/desc:4",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/chain/description/1/desc:5",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/0/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/0/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/0/desc:2",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/1/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/1/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/2/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/2/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/2/desc:2",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/0/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/0/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/0/desc:2",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/0/desc:3",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/0/desc:4",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/0/desc:5",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/0/desc:6",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/0/desc:7",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/1/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/1/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/1/desc:2",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/1/desc:3",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/1/desc:4",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/2/desc:0",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/2/desc:1",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/2/desc:2",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/2/desc:3",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/2/desc:4",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/2/desc:5",
+      "status": "out_of_scope",
+      "reason": "招式描述层语句：本体倍率/动作时间归 catalog 倍率表（3.4.5 base 经 scripts/sync-gachabase-agent-rows.mjs 刷新，本角色 3.4.5 零变化）；本条不产生独立数值通道，仅为原文覆盖完整而登记。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/passive/level/1661507/desc/0:0",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "robin_guard_def"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1661507/desc/0:1",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "robin_execitation"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1661507/desc/0:2",
+      "status": "out_of_scope",
+      "reason": "生存/操作/文案层语句：不改变计算输入（护盾量、抗打断、无敌、换人操作、未给数值的判定），登记以保原文覆盖完整。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/passive/level/1661507/desc/0:3",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "robin_entry_loop"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1661507/desc/0:4",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "robin_entry_loop"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1661507/desc/0:5",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "robin_buff_point"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1661507/desc/0:6",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "robin_guard_def"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1661507/desc/0:7",
+      "status": "out_of_scope",
+      "reason": "生存/操作/文案层语句：不改变计算输入（护盾量、抗打断、无敌、换人操作、未给数值的判定），登记以保原文覆盖完整。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/passive/level/1661507/desc/0:8",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "robin_chain_parry"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1661507/desc/0:9",
+      "status": "out_of_scope",
+      "reason": "生存/操作/文案层语句：不改变计算输入（护盾量、抗打断、无敌、换人操作、未给数值的判定），登记以保原文覆盖完整。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/passive/level/1661507/desc/0:10",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "robin_maim_energy"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1661507/desc/1:0",
+      "status": "out_of_scope",
+      "reason": "生存/操作/文案层语句：不改变计算输入（护盾量、抗打断、无敌、换人操作、未给数值的判定），登记以保原文覆盖完整。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/passive/level/1661507/desc/1:1",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "robin_additional"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1661507/desc/1:2",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "robin_additional"
+      ]
+    },
+    {
+      "sourceId": "/talent/1/desc:0",
+      "status": "out_of_scope",
+      "reason": "生存/操作/文案层语句：不改变计算输入（护盾量、抗打断、无敌、换人操作、未给数值的判定），登记以保原文覆盖完整。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/talent/1/desc:1",
+      "status": "out_of_scope",
+      "reason": "生存/操作/文案层语句：不改变计算输入（护盾量、抗打断、无敌、换人操作、未给数值的判定），登记以保原文覆盖完整。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/talent/1/desc:2",
+      "status": "out_of_scope",
+      "reason": "生存/操作/文案层语句：不改变计算输入（护盾量、抗打断、无敌、换人操作、未给数值的判定），登记以保原文覆盖完整。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/talent/1/desc:3",
+      "status": "out_of_scope",
+      "reason": "生存/操作/文案层语句：不改变计算输入（护盾量、抗打断、无敌、换人操作、未给数值的判定），登记以保原文覆盖完整。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/talent/1/desc:4",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "robin_c1"
+      ]
+    },
+    {
+      "sourceId": "/talent/2/desc:0",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "robin_c2"
+      ]
+    },
+    {
+      "sourceId": "/talent/3/desc:0",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "robin_skill_level"
+      ]
+    },
+    {
+      "sourceId": "/talent/4/desc:0",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "robin_c4"
+      ]
+    },
+    {
+      "sourceId": "/talent/4/desc:1",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "robin_c4"
+      ]
+    },
+    {
+      "sourceId": "/talent/5/desc:0",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "robin_skill_level"
+      ]
+    },
+    {
+      "sourceId": "/talent/6/desc:0",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "robin_c6"
+      ]
+    },
+    {
+      "sourceId": "/talent/6/desc:1",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "robin_c6"
+      ]
+    },
+    {
+      "sourceId": "/talent/6/desc:2",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "robin_c6"
+      ]
+    }
+  ],
+  "mechanics": [
+    {
+      "id": "robin_guard_def",
+      "name": "幕后协奏·全队固定防御",
+      "dimension": "D2",
+      "certainty": "L1",
+      "trigger": "幕后协奏期间（含结束后 15s）",
+      "target": "全队 inCombatDefFlat",
+      "gate": "无（重音节拍再 ×1.25）",
+      "formula": "floor((初始生命−16000)/1000) × (44+3×Lv)，上限 440+30×Lv；Lv12 = 80/档、上限 800",
+      "field": "panel.inCombatDefFlat",
+      "countSource": "知更鸟自身局外生命",
+      "duration": "80s + 15s",
+      "cap": "800",
+      "sources": [
+        "/passive/level/1661507/desc/0:0",
+        "/passive/level/1661507/desc/0:6"
+      ],
+      "assumptions": [],
+      "decisionEvidence": "",
+      "implementation": {
+        "spec": "src/specs/agents/1661.json#/notes/0",
+        "consumer": "src/mechanics/agents/robin.ts#robinGuardDefBonus"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "HP 18000",
+          "expected": "每档 80 × 2 档 = 160",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "② 每满 1000 一档（Lv12 = 每档 80，余数不足一档不计）"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "HP 16000",
+          "expected": "0",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "① HP < 16000 ⇒ 0（含恰好 16000）"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "HP 30000 + 重音节拍",
+          "expected": "上限 800 × 1.25",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "④ 重音节拍 ×1.25（作用在已封顶的量上）"
+          }
+        }
+      ]
+    },
+    {
+      "id": "robin_execitation",
+      "name": "激昂咏叹（全队增伤 20%）",
+      "dimension": "D1",
+      "certainty": "L1",
+      "trigger": "每次获得和鸣护盾",
+      "target": "全队 dmgBonus",
+      "gate": "无",
+      "formula": "dmgBonus +20，20s 刷新，满覆盖近似",
+      "field": "panel.dmgBonus",
+      "countSource": "供盾间隔 ≤10s",
+      "duration": "20s",
+      "cap": "无",
+      "sources": [
+        "/passive/level/1661507/desc/0:1"
+      ],
+      "assumptions": [],
+      "decisionEvidence": "",
+      "implementation": {
+        "spec": "src/specs/agents/1661.json#/teamBuffs/0",
+        "consumer": "src/mechanics/agents/robin.ts#robinMechanic"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "正常轮转",
+          "expected": "全队 +20 增伤",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "只给[击破]槽位写 atkFlat，防护/锋御目标不加"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "无供盾",
+          "expected": "不生效",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "只给[击破]槽位写 atkFlat，防护/锋御目标不加"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "持续 20s 刷新",
+          "expected": "满覆盖",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "只给[击破]槽位写 atkFlat，防护/锋御目标不加"
+          }
+        }
+      ]
+    },
+    {
+      "id": "robin_entry_loop",
+      "name": "星耀值 → 登场技循环",
+      "dimension": "D4",
+      "certainty": "L1",
+      "trigger": "幕后协奏期间队友命中 → 追加攻击",
+      "target": "登场技 1661011 次数",
+      "gate": "有队友",
+      "formula": "追击 = floor(t/10) → 每次 +20 星耀值（同时上限 160）→ 每 120 触发 1 次登场技",
+      "field": "cfg 资源解",
+      "countSource": "有效战斗时间",
+      "duration": "全程",
+      "cap": "160 同时持有",
+      "sources": [
+        "/passive/level/1661507/desc/0:3",
+        "/passive/level/1661507/desc/0:4"
+      ],
+      "assumptions": [],
+      "decisionEvidence": "",
+      "implementation": {
+        "spec": "src/specs/agents/1661.json#/notes/0",
+        "consumer": "src/mechanics/agents/robin.ts#solveRobinEntry"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "队友在、t=180",
+          "expected": "追击 18 次、登场技 floor(360/120)=3",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "追击次数 = floor(有效战斗时间 / CD)；每 6 次追击触发 1 次登场技"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "无队友",
+          "expected": "追击 0、登场技 0",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "无队友（Σ 队友前台 = 0）⇒ 追击 0 次、登场技 0 次（原文「队伍中其他操作中的角色」）"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "长局",
+          "expected": "按线性累加，不按 160 封整局",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "140 是「同时持有」上限、不是整局总量：长局仍按 6 次追击 1 次登场技线性累加"
+          }
+        }
+      ]
+    },
+    {
+      "id": "robin_buff_point",
+      "name": "重音节拍",
+      "dimension": "D4",
+      "certainty": "L1",
+      "trigger": "登场技/终结技/反制支援/连携招架",
+      "target": "防御增益 ×1.25",
+      "gate": "上限 1 点",
+      "formula": "进幕后协奏消耗 1 点 ⇒ 防御效果与上限 ×1.25",
+      "field": "ROBIN_BUFF_POINT_DEF_MULT",
+      "countSource": "事件次数",
+      "duration": "稳态常驻",
+      "cap": "1",
+      "sources": [
+        "/passive/level/1661507/desc/0:5"
+      ],
+      "assumptions": [],
+      "decisionEvidence": "",
+      "implementation": {
+        "spec": "src/specs/agents/1661.json#/notes/0",
+        "consumer": "src/mechanics/agents/robin.ts#ROBIN_BUFF_POINT_DEF_MULT"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "有重音节拍",
+          "expected": "防御 ×1.25",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "④ 重音节拍 ×1.25（作用在已封顶的量上）"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "buffPointActive=0",
+          "expected": "白板（判据负控）",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "④ 重音节拍 ×1.25（作用在已封顶的量上）"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "连续获取",
+          "expected": "上限 1 点不叠",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "④ 重音节拍 ×1.25（作用在已封顶的量上）"
+          }
+        }
+      ]
+    },
+    {
+      "id": "robin_maim_energy",
+      "name": "每毁伤固定回 15 能量",
+      "dimension": "D7",
+      "certainty": "L1",
+      "trigger": "全队每次触发毁伤",
+      "target": "自身 bonusEnergy",
+      "gate": "无",
+      "formula": "15 × 全队毁伤次数（固定值，不进回能乘区）",
+      "field": "ROBIN_MAIM_ENERGY_PER_TRIGGER",
+      "countSource": "gashMaim#collectTeamMaimCount",
+      "duration": "全程",
+      "cap": "无",
+      "sources": [
+        "/passive/level/1661507/desc/0:10"
+      ],
+      "assumptions": [],
+      "decisionEvidence": "",
+      "implementation": {
+        "spec": "src/specs/agents/1661.json#/notes/0",
+        "consumer": "src/mechanics/agents/robin.ts#ROBIN_MAIM_ENERGY_PER_TRIGGER"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "单锋御队 26 次毁伤",
+          "expected": "回能 390",
+          "test": {
+            "file": "src/mechanics/__tests__/robinMaimEnergy.test.ts",
+            "title": "④ 真管线：单锋御队 ⇒ 回能 = 15 × 全队毁伤次数"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "无锋御队",
+          "expected": "0",
+          "test": {
+            "file": "src/mechanics/__tests__/robinMaimEnergy.test.ts",
+            "title": "③ 无锋御队 ⇒ 回能 0（不凭空回能）"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "双锋御队",
+          "expected": "两槽求和",
+          "test": {
+            "file": "src/mechanics/__tests__/robinMaimEnergy.test.ts",
+            "title": "④-b 双锋御队：次数是两槽之和（不是取其一）"
+          }
+        }
+      ]
+    },
+    {
+      "id": "robin_additional",
+      "name": "额外能力（进战喧响 / 击破攻击）",
+      "dimension": "D2",
+      "certainty": "L1",
+      "trigger": "队伍有锋御或击破",
+      "target": "终结技次数 / 全队击破 atkFlat",
+      "gate": "specialty 门控",
+      "formula": "进战 +3000 喧响（600s 一次）；[击破] atkFlat +80+12×Lv（满级 800）",
+      "field": "cfg.initialDecibelGift / panel.atkFlat",
+      "countSource": "进战一次",
+      "duration": "全程",
+      "cap": "800",
+      "sources": [
+        "/passive/level/1661507/desc/1:1",
+        "/passive/level/1661507/desc/1:2"
+      ],
+      "assumptions": [],
+      "decisionEvidence": "",
+      "implementation": {
+        "spec": "src/specs/agents/1661.json#/additionalAbility",
+        "consumer": "src/mechanics/agents/robin.ts#robinStunAtkBonus"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "队伍有击破",
+          "expected": "击破槽 +800",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "只给[击破]槽位写 atkFlat，防护/锋御目标不加"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "无击破队友",
+          "expected": "不写",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "只给[击破]槽位写 atkFlat，防护/锋御目标不加"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "进战 1 次",
+          "expected": "+3000 喧响只加一次",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "队伍有队友时：能量升级是核心被动（C0 就有）；影画6 才带行级 critRateBonus；未升级部分仍在 1661005"
+          }
+        }
+      ]
+    },
+    {
+      "id": "robin_chain_parry",
+      "name": "连携招架后自动释放万籁与我同歌",
+      "dimension": "D7",
+      "certainty": "L1",
+      "trigger": "Boss x 弹（连携招架）",
+      "target": "后台行 1661004",
+      "gate": "非当前操作角色",
+      "formula": "次数 = cfg.bossXParryTotal，actionTime 0（后台）",
+      "field": "cfg.bossXParryTotal",
+      "countSource": "Boss 预设 xParryTotal",
+      "duration": "瞬发",
+      "cap": "无",
+      "sources": [
+        "/passive/level/1661507/desc/0:8"
+      ],
+      "assumptions": [],
+      "decisionEvidence": "",
+      "implementation": {
+        "spec": "src/specs/agents/1661.json#/notes/0",
+        "consumer": "src/mechanics/agents/robin.ts#buildRobinExecutions"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "Boss 40006（xParryTotal 1）",
+          "expected": "1661004 count=1、t=0",
+          "test": {
+            "file": "src/mechanics/__tests__/robinChainParry.test.ts",
+            "title": "② Boss 有 x 弹 ⇒ 1661004 count = xParryTotal，走后台（不占前台）"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "Boss 无 x 弹",
+          "expected": "不产行",
+          "test": {
+            "file": "src/mechanics/__tests__/robinChainParry.test.ts",
+            "title": "③ 负控：Boss 没有 x 弹 ⇒ 不产行；队友普通弹刀再多也不算 x 弹"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "队友普通弹刀",
+          "expected": "不计入",
+          "test": {
+            "file": "src/mechanics/__tests__/robinChainParry.test.ts",
+            "title": "③ 负控：Boss 没有 x 弹 ⇒ 不产行；队友普通弹刀再多也不算 x 弹"
+          }
+        }
+      ]
+    },
+    {
+      "id": "robin_c1",
+      "name": "影画1（无视 20% 防御 80s）",
+      "dimension": "D1",
+      "certainty": "L1",
+      "trigger": "每次消耗重音节拍",
+      "target": "敌方 enemyDefIgnoreDirect",
+      "gate": "cinemaLevel ≥ 1",
+      "formula": "20% 无视防御，80s 刷新，满覆盖近似",
+      "field": "panel.enemyDefReduction",
+      "countSource": "轮转常驻",
+      "duration": "80s",
+      "cap": "20",
+      "sources": [
+        "/talent/1/desc:4"
+      ],
+      "assumptions": [],
+      "decisionEvidence": "",
+      "implementation": {
+        "spec": "src/specs/agents/1661.json#/teamBuffs/1",
+        "consumer": "src/mechanics/agents/robin.ts#robinMechanic"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "影画 1",
+          "expected": "无视 20% 防御",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "堆生命到 16000 以上时，全队每槽的 def 都涨；没堆时不动"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "影画 0",
+          "expected": "不生效",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "堆生命到 16000 以上时，全队每槽的 def 都涨；没堆时不动"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "80s 刷新",
+          "expected": "满覆盖",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "堆生命到 16000 以上时，全队每槽的 def 都涨；没堆时不动"
+          }
+        }
+      ]
+    },
+    {
+      "id": "robin_c2",
+      "name": "影画2（无视 15% 全属性抗性）",
+      "dimension": "D1",
+      "certainty": "L1",
+      "trigger": "发动追加攻击",
+      "target": "敌方 enemyResIgnoreDirect",
+      "gate": "cinemaLevel ≥ 2",
+      "formula": "15% 抗性无视，20s 刷新（3.4.5 措辞改为「全属性伤害抗性」，同一通道）",
+      "field": "panel.enemyResIgnoreDirect",
+      "countSource": "追加攻击 10s CD",
+      "duration": "20s",
+      "cap": "15",
+      "sources": [
+        "/talent/2/desc:0"
+      ],
+      "assumptions": [],
+      "decisionEvidence": "",
+      "implementation": {
+        "spec": "src/specs/agents/1661.json#/teamBuffs/2",
+        "consumer": "src/mechanics/agents/robin.ts#robinMechanic"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "影画 2",
+          "expected": "无视 15% 抗性",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "直接派发 teamPanelEffects：源面板局外生命决定数值、缺省面板不加"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "影画 1",
+          "expected": "不生效",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "直接派发 teamPanelEffects：源面板局外生命决定数值、缺省面板不加"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "20s 刷新",
+          "expected": "满覆盖",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "直接派发 teamPanelEffects：源面板局外生命决定数值、缺省面板不加"
+          }
+        }
+      ]
+    },
+    {
+      "id": "robin_c4",
+      "name": "影画4（自身增伤 + 60s 保底升级）",
+      "dimension": "D2",
+      "certainty": "L1",
+      "trigger": "常驻 / 追加攻击未升级",
+      "target": "自身 dmgBonus + 震律齐鸣次数",
+      "gate": "cinemaLevel ≥ 4",
+      "formula": "dmgBonus +10；每 60s 一次免费升级",
+      "field": "panel.dmgBonus / cfg.robinC4Guaranteed",
+      "countSource": "t/60",
+      "duration": "全程",
+      "cap": "无",
+      "sources": [
+        "/talent/4/desc:0",
+        "/talent/4/desc:1"
+      ],
+      "assumptions": [],
+      "decisionEvidence": "",
+      "implementation": {
+        "spec": "src/specs/agents/1661.json#/notes/0",
+        "consumer": "src/mechanics/agents/robin.ts#solveRobinEntry"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "影画 4",
+          "expected": "+10 伤害 且 60s 保底升级",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "队伍有队友时：能量升级是核心被动（C0 就有）；影画6 才带行级 critRateBonus；未升级部分仍在 1661005"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "影画 3",
+          "expected": "不生效",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "队伍有队友时：能量升级是核心被动（C0 就有）；影画6 才带行级 critRateBonus；未升级部分仍在 1661005"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "t=180s",
+          "expected": "保底升级 3 次",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "队伍有队友时：能量升级是核心被动（C0 就有）；影画6 才带行级 critRateBonus；未升级部分仍在 1661005"
+          }
+        }
+      ]
+    },
+    {
+      "id": "robin_c6",
+      "name": "影画6（必定暴击 / HP 附加 200% / 锐伤 +15%）",
+      "dimension": "D2",
+      "certainty": "L1",
+      "trigger": "震律齐鸣",
+      "target": "行级 critRateBonus / 等价倍率 / 全队锐伤",
+      "gate": "cinemaLevel ≥ 6",
+      "formula": "必定暴击；HP 附加×2；全队守护咏叹角色锐化伤害 +15%",
+      "field": "exec.critRateBonus / panel.sharpDmgBonus",
+      "countSource": "震律齐鸣次数",
+      "duration": "全程",
+      "cap": "无",
+      "sources": [
+        "/talent/6/desc:0",
+        "/talent/6/desc:1",
+        "/talent/6/desc:2"
+      ],
+      "assumptions": [],
+      "decisionEvidence": "",
+      "implementation": {
+        "spec": "src/specs/agents/1661.json#/notes/0",
+        "consumer": "src/mechanics/agents/robin.ts#robinMechanic"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "影画 6",
+          "expected": "行 critRateBonus 抬到 100%、HP 附加 ×2",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "队伍有队友时：能量升级是核心被动（C0 就有）；影画6 才带行级 critRateBonus；未升级部分仍在 1661005"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "影画 5",
+          "expected": "不带行级暴击加成",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "队伍有队友时：能量升级是核心被动（C0 就有）；影画6 才带行级 critRateBonus；未升级部分仍在 1661005"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "无锋御队友",
+          "expected": "锐伤 +15% 无人受益",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "队伍有队友时：能量升级是核心被动（C0 就有）；影画6 才带行级 critRateBonus；未升级部分仍在 1661005"
+          }
+        }
+      ]
+    },
+    {
+      "id": "robin_skill_level",
+      "name": "技能等级 +2（影画3/5）",
+      "dimension": "D1",
+      "certainty": "L1",
+      "trigger": "影画 3/5",
+      "target": "技能等级",
+      "gate": "cinemaLevel ≥ 3/5",
+      "formula": "+2 级",
+      "field": "getSkillLevelCoef",
+      "countSource": "命座等级",
+      "duration": "永久",
+      "cap": "无",
+      "sources": [
+        "/talent/3/desc:0",
+        "/talent/5/desc:0"
+      ],
+      "assumptions": [],
+      "decisionEvidence": "",
+      "implementation": {
+        "spec": "src/specs/agents/1661.json#/notes/0",
+        "consumer": "src/core/skillLevel.ts#getSkillLevelCoef"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "影画 3",
+          "expected": "等级 14",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "① HP < 16000 ⇒ 0（含恰好 16000）"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "影画 2",
+          "expected": "12",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "① HP < 16000 ⇒ 0（含恰好 16000）"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "影画 5",
+          "expected": "16",
+          "test": {
+            "file": "src/mechanics/__tests__/robinGuard.test.ts",
+            "title": "① HP < 16000 ⇒ 0（含恰好 16000）"
+          }
+        }
+      ]
+    }
+  ]
+}

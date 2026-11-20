@@ -1,91 +1,748 @@
 {
   "source": "https://zzz.gachabase.net/agents/1601/sunbringer/beta?lang=chs",
-  "fetchedAt": "2026-11-16T04:39:13.351Z",
+  "fetchedAt": "2026-11-20T15:42:26.491Z",
+  "build": {
+    "version": "3.4.5",
+    "designRevision": 20691792
+  },
+  "dto": {
+    "id": 1601,
+    "name": {
+      "text": "挽昼",
+      "key": "Avatar_Female_Size03_Sunbringer"
+    },
+    "internal_name": "Sunbringer",
+    "core_skills": [
+      {
+        "id": 1601501,
+        "level": 1,
+        "skills": [
+          {
+            "id": null,
+            "name": {
+              "text": "核心被动：梦现=源质重构",
+              "key": "Sunbringer_UniqueSkill_Title"
+            },
+            "description": {
+              "text": "挽昼发动招式造成的伤害均为锐化伤害，使用防御力作为招式伤害倍率，部分锐化伤害会积累残痕值，残痕值满时，敌人会进入<Term:3000038></Term>，<color=#FFFFFF>[残痕]</color>最多叠加3层，挽昼发动部分招式重击命中处于<color=#FFFFFF>[残痕]</color>状态下的敌人，且挽昼为操作中的代理人、<Term:1000057></Term>未达上限时，会消耗目标持有的所有<color=#FFFFFF>[残痕]</color>；持有<color=#FFFFFF>[残痕]</color>的敌人被击败时，也会消耗其持有的所有<color=#FFFFFF>[残痕]</color>；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n触发暴击时，锐化伤害不受暴击伤害加成，转而计算<Term:3000015></Term>加成；若暴击率超过100%且已经触发暴击，还将基于超过部分的暴击率再进行一次锐暴判定，触发锐暴则额外计算一次锐暴伤害加成；挽昼每拥有1%的初始暴击伤害，初始暴击率提升0.35%；\n挽昼进入战场时即可回复60点锐能，在勘域模式中此效果180秒内最多触发一次；\n进入接战状态时，挽昼获得<Term:1000063></Term>效果，暴击率提升<color=#2BAD00>22%</color>，造成伤害无视目标<color=#2BAD00>11%</color>的防御力，<color=#FFFFFF>[极昼]</color>状态持续20秒，队伍中其他角色或德蕾琪娜为操作中的代理人时，持续时间不再减少，挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>时重新获得<color=#FFFFFF>[极昼]</color>效果；\n德蕾琪娜发动<color=#FFFFFF>[招架支援]</color>造成的失衡值提升50%，成功招架敌人的攻击时，可为敌人积累少量[残痕]；艾尔妲与林德薇恩发动的<color=#FFFFFF>[支援突击]</color>残痕积蓄效率提升15%，造成的伤害提升20%；\n全队代理人触发<color=#FFFFFF>[毁伤]</color>时，每消除一层<color=#FFFFFF>[残痕]</color>，挽昼获得40点<color=#FFFFFF>[愿火]</color>，<color=#FFFFFF>[愿火]</color>最多获得160点；当<color=#FFFFFF>[愿火]</color>不少于120点，且未持有<Term:1000058></Term>、<Term:1000059></Term>、<Term:1000060></Term>时，可消耗120点<color=#FFFFFF>[愿火]</color>发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>；\n队友触发<color=#FFFFFF>[毁伤]</color>时，若挽昼位于后场、<color=#FFFFFF>[愿火]</color>足够，且未持有<color=#FFFFFF>[链齿]</color>、<color=#FFFFFF>[旗令]</color>、<color=#FFFFFF>[愿核]</color>，将触发<color=#FFFFFF>[快速支援]</color>；挽昼通过此次<color=#FFFFFF>[快速支援]</color>换入前场时，将消耗120点<color=#FFFFFF>[愿火]</color>直接发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>，此效果3秒内最多触发一次；\n挽昼发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[强化特殊技：焚夜·长暗终焉]</color>、<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>命中敌人造成伤害时，均可使目标积攒<Term:1000061></Term>，<color=#FFFFFF>[烬痕]</color>量等同于招式造成的实际伤害的60%；全队代理人造成的<color=#FFFFFF>[毁伤]</color>也可使目标积攒等同于该次实际伤害40%的<color=#FFFFFF>[烬痕]</color>；艾尔妲发动<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>的终结一击命中敌人时可消除所有<color=#FFFFFF>[烬痕]</color>造成一次<Term:1000062></Term>效果，直接扣除等量血量；\n挽昼发动攻击命中普通和精英敌人，或发动<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[连携技]</color>重击命中首领级敌人时，若目标持有的<color=#FFFFFF>[烬痕]</color>已覆盖其全部剩余生命值，则直接击溃目标。",
+              "key": "Sunbringer_UniqueSkill_01_Desc"
+            }
+          },
+          {
+            "id": null,
+            "name": {
+              "text": "额外能力：领袖之证",
+              "key": "Sunbringer_MathSkill_Title"
+            },
+            "description": {
+              "text": "队伍中存在<color=#FFFFFF>[击破]</color>角色、<color=#FFFFFF>[防护]</color>角色或其他<color=#FFFFFF>[锋御]</color>角色时触发：\n进入战斗时，或挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[连携技]</color>、<color=#FFFFFF>[冲刺攻击：巡征·影域穿袭]</color>时，全队<color=#FFFFFF>[锋御]</color>代理人进入<Term:1000064></Term>状态，<color=#FFFFFF>[众愿一心]</color>状态下，<Term:3000015></Term>提升<color=#FFFFFF>25%</color>，持续45秒；重复进入<color=#FFFFFF>[众愿一心]</color>状态时刷新持续时间。",
+              "key": "Sunbringer_MathSkill_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "id": 1601502,
+        "level": 2,
+        "skills": [
+          {
+            "id": null,
+            "name": {
+              "text": "核心被动：梦现=源质重构",
+              "key": "Sunbringer_UniqueSkill_Title"
+            },
+            "description": {
+              "text": "挽昼发动招式造成的伤害均为锐化伤害，使用防御力作为招式伤害倍率，部分锐化伤害会积累残痕值，残痕值满时，敌人会进入<Term:3000038></Term>，<color=#FFFFFF>[残痕]</color>最多叠加3层，挽昼发动部分招式重击命中处于<color=#FFFFFF>[残痕]</color>状态下的敌人，且挽昼为操作中的代理人、<Term:1000057></Term>未达上限时，会消耗目标持有的所有<color=#FFFFFF>[残痕]</color>；持有<color=#FFFFFF>[残痕]</color>的敌人被击败时，也会消耗其持有的所有<color=#FFFFFF>[残痕]</color>；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n触发暴击时，锐化伤害不受暴击伤害加成，转而计算<Term:3000015></Term>加成；若暴击率超过100%且已经触发暴击，还将基于超过部分的暴击率再进行一次锐暴判定，触发锐暴则额外计算一次锐暴伤害加成；挽昼每拥有1%的初始暴击伤害，初始暴击率提升0.35%；\n挽昼进入战场时即可回复60点锐能，在勘域模式中此效果180秒内最多触发一次；\n进入接战状态时，挽昼获得<Term:1000063></Term>效果，暴击率提升<color=#2BAD00>25%</color>，造成伤害无视目标<color=#2BAD00>12.5%</color>的防御力，<color=#FFFFFF>[极昼]</color>状态持续20秒，队伍中其他角色或德蕾琪娜为操作中的代理人时，持续时间不再减少，挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>时重新获得<color=#FFFFFF>[极昼]</color>效果；\n德蕾琪娜发动<color=#FFFFFF>[招架支援]</color>造成的失衡值提升50%，成功招架敌人的攻击时，可为敌人积累少量[残痕]；艾尔妲与林德薇恩发动的<color=#FFFFFF>[支援突击]</color>残痕积蓄效率提升15%，造成的伤害提升20%；\n全队代理人触发<color=#FFFFFF>[毁伤]</color>时，每消除一层<color=#FFFFFF>[残痕]</color>，挽昼获得40点<color=#FFFFFF>[愿火]</color>，<color=#FFFFFF>[愿火]</color>最多获得160点；当<color=#FFFFFF>[愿火]</color>不少于120点，且未持有<Term:1000058></Term>、<Term:1000059></Term>、<Term:1000060></Term>时，可消耗120点<color=#FFFFFF>[愿火]</color>发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>；\n队友触发<color=#FFFFFF>[毁伤]</color>时，若挽昼位于后场、<color=#FFFFFF>[愿火]</color>足够，且未持有<color=#FFFFFF>[链齿]</color>、<color=#FFFFFF>[旗令]</color>、<color=#FFFFFF>[愿核]</color>，将触发<color=#FFFFFF>[快速支援]</color>；挽昼通过此次<color=#FFFFFF>[快速支援]</color>换入前场时，将消耗120点<color=#FFFFFF>[愿火]</color>直接发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>，此效果3秒内最多触发一次；\n挽昼发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[强化特殊技：焚夜·长暗终焉]</color>、<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>命中敌人造成伤害时，均可使目标积攒<Term:1000061></Term>，<color=#FFFFFF>[烬痕]</color>量等同于招式造成的实际伤害的60%；全队代理人造成的<color=#FFFFFF>[毁伤]</color>也可使目标积攒等同于该次实际伤害40%的<color=#FFFFFF>[烬痕]</color>；艾尔妲发动<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>的终结一击命中敌人时可消除所有<color=#FFFFFF>[烬痕]</color>造成一次<Term:1000062></Term>效果，直接扣除等量血量；\n挽昼发动攻击命中普通和精英敌人，或发动<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[连携技]</color>重击命中首领级敌人时，若目标持有的<color=#FFFFFF>[烬痕]</color>已覆盖其全部剩余生命值，则直接击溃目标。",
+              "key": "Sunbringer_UniqueSkill_02_Desc"
+            }
+          },
+          {
+            "id": null,
+            "name": {
+              "text": "额外能力：领袖之证",
+              "key": "Sunbringer_MathSkill_Title"
+            },
+            "description": {
+              "text": "队伍中存在<color=#FFFFFF>[击破]</color>角色、<color=#FFFFFF>[防护]</color>角色或其他<color=#FFFFFF>[锋御]</color>角色时触发：\n进入战斗时，或挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[连携技]</color>、<color=#FFFFFF>[冲刺攻击：巡征·影域穿袭]</color>时，全队<color=#FFFFFF>[锋御]</color>代理人进入<Term:1000064></Term>状态，<color=#FFFFFF>[众愿一心]</color>状态下，<Term:3000015></Term>提升<color=#FFFFFF>25%</color>，持续45秒；重复进入<color=#FFFFFF>[众愿一心]</color>状态时刷新持续时间。",
+              "key": "Sunbringer_MathSkill_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "id": 1601503,
+        "level": 3,
+        "skills": [
+          {
+            "id": null,
+            "name": {
+              "text": "核心被动：梦现=源质重构",
+              "key": "Sunbringer_UniqueSkill_Title"
+            },
+            "description": {
+              "text": "挽昼发动招式造成的伤害均为锐化伤害，使用防御力作为招式伤害倍率，部分锐化伤害会积累残痕值，残痕值满时，敌人会进入<Term:3000038></Term>，<color=#FFFFFF>[残痕]</color>最多叠加3层，挽昼发动部分招式重击命中处于<color=#FFFFFF>[残痕]</color>状态下的敌人，且挽昼为操作中的代理人、<Term:1000057></Term>未达上限时，会消耗目标持有的所有<color=#FFFFFF>[残痕]</color>；持有<color=#FFFFFF>[残痕]</color>的敌人被击败时，也会消耗其持有的所有<color=#FFFFFF>[残痕]</color>；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n触发暴击时，锐化伤害不受暴击伤害加成，转而计算<Term:3000015></Term>加成；若暴击率超过100%且已经触发暴击，还将基于超过部分的暴击率再进行一次锐暴判定，触发锐暴则额外计算一次锐暴伤害加成；挽昼每拥有1%的初始暴击伤害，初始暴击率提升0.35%；\n挽昼进入战场时即可回复60点锐能，在勘域模式中此效果180秒内最多触发一次；\n进入接战状态时，挽昼获得<Term:1000063></Term>效果，暴击率提升<color=#2BAD00>28%</color>，造成伤害无视目标<color=#2BAD00>14%</color>的防御力，<color=#FFFFFF>[极昼]</color>状态持续20秒，队伍中其他角色或德蕾琪娜为操作中的代理人时，持续时间不再减少，挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>时重新获得<color=#FFFFFF>[极昼]</color>效果；\n德蕾琪娜发动<color=#FFFFFF>[招架支援]</color>造成的失衡值提升50%，成功招架敌人的攻击时，可为敌人积累少量[残痕]；艾尔妲与林德薇恩发动的<color=#FFFFFF>[支援突击]</color>残痕积蓄效率提升15%，造成的伤害提升20%；\n全队代理人触发<color=#FFFFFF>[毁伤]</color>时，每消除一层<color=#FFFFFF>[残痕]</color>，挽昼获得40点<color=#FFFFFF>[愿火]</color>，<color=#FFFFFF>[愿火]</color>最多获得160点；当<color=#FFFFFF>[愿火]</color>不少于120点，且未持有<Term:1000058></Term>、<Term:1000059></Term>、<Term:1000060></Term>时，可消耗120点<color=#FFFFFF>[愿火]</color>发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>；\n队友触发<color=#FFFFFF>[毁伤]</color>时，若挽昼位于后场、<color=#FFFFFF>[愿火]</color>足够，且未持有<color=#FFFFFF>[链齿]</color>、<color=#FFFFFF>[旗令]</color>、<color=#FFFFFF>[愿核]</color>，将触发<color=#FFFFFF>[快速支援]</color>；挽昼通过此次<color=#FFFFFF>[快速支援]</color>换入前场时，将消耗120点<color=#FFFFFF>[愿火]</color>直接发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>，此效果3秒内最多触发一次；\n挽昼发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[强化特殊技：焚夜·长暗终焉]</color>、<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>命中敌人造成伤害时，均可使目标积攒<Term:1000061></Term>，<color=#FFFFFF>[烬痕]</color>量等同于招式造成的实际伤害的60%；全队代理人造成的<color=#FFFFFF>[毁伤]</color>也可使目标积攒等同于该次实际伤害40%的<color=#FFFFFF>[烬痕]</color>；艾尔妲发动<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>的终结一击命中敌人时可消除所有<color=#FFFFFF>[烬痕]</color>造成一次<Term:1000062></Term>效果，直接扣除等量血量；\n挽昼发动攻击命中普通和精英敌人，或发动<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[连携技]</color>重击命中首领级敌人时，若目标持有的<color=#FFFFFF>[烬痕]</color>已覆盖其全部剩余生命值，则直接击溃目标。",
+              "key": "Sunbringer_UniqueSkill_03_Desc"
+            }
+          },
+          {
+            "id": null,
+            "name": {
+              "text": "额外能力：领袖之证",
+              "key": "Sunbringer_MathSkill_Title"
+            },
+            "description": {
+              "text": "队伍中存在<color=#FFFFFF>[击破]</color>角色、<color=#FFFFFF>[防护]</color>角色或其他<color=#FFFFFF>[锋御]</color>角色时触发：\n进入战斗时，或挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[连携技]</color>、<color=#FFFFFF>[冲刺攻击：巡征·影域穿袭]</color>时，全队<color=#FFFFFF>[锋御]</color>代理人进入<Term:1000064></Term>状态，<color=#FFFFFF>[众愿一心]</color>状态下，<Term:3000015></Term>提升<color=#FFFFFF>25%</color>，持续45秒；重复进入<color=#FFFFFF>[众愿一心]</color>状态时刷新持续时间。",
+              "key": "Sunbringer_MathSkill_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "id": 1601504,
+        "level": 4,
+        "skills": [
+          {
+            "id": null,
+            "name": {
+              "text": "核心被动：梦现=源质重构",
+              "key": "Sunbringer_UniqueSkill_Title"
+            },
+            "description": {
+              "text": "挽昼发动招式造成的伤害均为锐化伤害，使用防御力作为招式伤害倍率，部分锐化伤害会积累残痕值，残痕值满时，敌人会进入<Term:3000038></Term>，<color=#FFFFFF>[残痕]</color>最多叠加3层，挽昼发动部分招式重击命中处于<color=#FFFFFF>[残痕]</color>状态下的敌人，且挽昼为操作中的代理人、<Term:1000057></Term>未达上限时，会消耗目标持有的所有<color=#FFFFFF>[残痕]</color>；持有<color=#FFFFFF>[残痕]</color>的敌人被击败时，也会消耗其持有的所有<color=#FFFFFF>[残痕]</color>；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n触发暴击时，锐化伤害不受暴击伤害加成，转而计算<Term:3000015></Term>加成；若暴击率超过100%且已经触发暴击，还将基于超过部分的暴击率再进行一次锐暴判定，触发锐暴则额外计算一次锐暴伤害加成；挽昼每拥有1%的初始暴击伤害，初始暴击率提升0.35%；\n挽昼进入战场时即可回复60点锐能，在勘域模式中此效果180秒内最多触发一次；\n进入接战状态时，挽昼获得<Term:1000063></Term>效果，暴击率提升<color=#2BAD00>31%</color>，造成伤害无视目标<color=#2BAD00>15.5%</color>的防御力，<color=#FFFFFF>[极昼]</color>状态持续20秒，队伍中其他角色或德蕾琪娜为操作中的代理人时，持续时间不再减少，挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>时重新获得<color=#FFFFFF>[极昼]</color>效果；\n德蕾琪娜发动<color=#FFFFFF>[招架支援]</color>造成的失衡值提升50%，成功招架敌人的攻击时，可为敌人积累少量[残痕]；艾尔妲与林德薇恩发动的<color=#FFFFFF>[支援突击]</color>残痕积蓄效率提升15%，造成的伤害提升20%；\n全队代理人触发<color=#FFFFFF>[毁伤]</color>时，每消除一层<color=#FFFFFF>[残痕]</color>，挽昼获得40点<color=#FFFFFF>[愿火]</color>，<color=#FFFFFF>[愿火]</color>最多获得160点；当<color=#FFFFFF>[愿火]</color>不少于120点，且未持有<Term:1000058></Term>、<Term:1000059></Term>、<Term:1000060></Term>时，可消耗120点<color=#FFFFFF>[愿火]</color>发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>；\n队友触发<color=#FFFFFF>[毁伤]</color>时，若挽昼位于后场、<color=#FFFFFF>[愿火]</color>足够，且未持有<color=#FFFFFF>[链齿]</color>、<color=#FFFFFF>[旗令]</color>、<color=#FFFFFF>[愿核]</color>，将触发<color=#FFFFFF>[快速支援]</color>；挽昼通过此次<color=#FFFFFF>[快速支援]</color>换入前场时，将消耗120点<color=#FFFFFF>[愿火]</color>直接发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>，此效果3秒内最多触发一次；\n挽昼发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[强化特殊技：焚夜·长暗终焉]</color>、<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>命中敌人造成伤害时，均可使目标积攒<Term:1000061></Term>，<color=#FFFFFF>[烬痕]</color>量等同于招式造成的实际伤害的60%；全队代理人造成的<color=#FFFFFF>[毁伤]</color>也可使目标积攒等同于该次实际伤害40%的<color=#FFFFFF>[烬痕]</color>；艾尔妲发动<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>的终结一击命中敌人时可消除所有<color=#FFFFFF>[烬痕]</color>造成一次<Term:1000062></Term>效果，直接扣除等量血量；\n挽昼发动攻击命中普通和精英敌人，或发动<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[连携技]</color>重击命中首领级敌人时，若目标持有的<color=#FFFFFF>[烬痕]</color>已覆盖其全部剩余生命值，则直接击溃目标。",
+              "key": "Sunbringer_UniqueSkill_04_Desc"
+            }
+          },
+          {
+            "id": null,
+            "name": {
+              "text": "额外能力：领袖之证",
+              "key": "Sunbringer_MathSkill_Title"
+            },
+            "description": {
+              "text": "队伍中存在<color=#FFFFFF>[击破]</color>角色、<color=#FFFFFF>[防护]</color>角色或其他<color=#FFFFFF>[锋御]</color>角色时触发：\n进入战斗时，或挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[连携技]</color>、<color=#FFFFFF>[冲刺攻击：巡征·影域穿袭]</color>时，全队<color=#FFFFFF>[锋御]</color>代理人进入<Term:1000064></Term>状态，<color=#FFFFFF>[众愿一心]</color>状态下，<Term:3000015></Term>提升<color=#FFFFFF>25%</color>，持续45秒；重复进入<color=#FFFFFF>[众愿一心]</color>状态时刷新持续时间。",
+              "key": "Sunbringer_MathSkill_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "id": 1601505,
+        "level": 5,
+        "skills": [
+          {
+            "id": null,
+            "name": {
+              "text": "核心被动：梦现=源质重构",
+              "key": "Sunbringer_UniqueSkill_Title"
+            },
+            "description": {
+              "text": "挽昼发动招式造成的伤害均为锐化伤害，使用防御力作为招式伤害倍率，部分锐化伤害会积累残痕值，残痕值满时，敌人会进入<Term:3000038></Term>，<color=#FFFFFF>[残痕]</color>最多叠加3层，挽昼发动部分招式重击命中处于<color=#FFFFFF>[残痕]</color>状态下的敌人，且挽昼为操作中的代理人、<Term:1000057></Term>未达上限时，会消耗目标持有的所有<color=#FFFFFF>[残痕]</color>；持有<color=#FFFFFF>[残痕]</color>的敌人被击败时，也会消耗其持有的所有<color=#FFFFFF>[残痕]</color>；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n触发暴击时，锐化伤害不受暴击伤害加成，转而计算<Term:3000015></Term>加成；若暴击率超过100%且已经触发暴击，还将基于超过部分的暴击率再进行一次锐暴判定，触发锐暴则额外计算一次锐暴伤害加成；挽昼每拥有1%的初始暴击伤害，初始暴击率提升0.35%；\n挽昼进入战场时即可回复60点锐能，在勘域模式中此效果180秒内最多触发一次；\n进入接战状态时，挽昼获得<Term:1000063></Term>效果，暴击率提升<color=#2BAD00>34%</color>，造成伤害无视目标<color=#2BAD00>17%</color>的防御力，<color=#FFFFFF>[极昼]</color>状态持续20秒，队伍中其他角色或德蕾琪娜为操作中的代理人时，持续时间不再减少，挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>时重新获得<color=#FFFFFF>[极昼]</color>效果；\n德蕾琪娜发动<color=#FFFFFF>[招架支援]</color>造成的失衡值提升50%，成功招架敌人的攻击时，可为敌人积累少量[残痕]；艾尔妲与林德薇恩发动的<color=#FFFFFF>[支援突击]</color>残痕积蓄效率提升15%，造成的伤害提升20%；\n全队代理人触发<color=#FFFFFF>[毁伤]</color>时，每消除一层<color=#FFFFFF>[残痕]</color>，挽昼获得40点<color=#FFFFFF>[愿火]</color>，<color=#FFFFFF>[愿火]</color>最多获得160点；当<color=#FFFFFF>[愿火]</color>不少于120点，且未持有<Term:1000058></Term>、<Term:1000059></Term>、<Term:1000060></Term>时，可消耗120点<color=#FFFFFF>[愿火]</color>发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>；\n队友触发<color=#FFFFFF>[毁伤]</color>时，若挽昼位于后场、<color=#FFFFFF>[愿火]</color>足够，且未持有<color=#FFFFFF>[链齿]</color>、<color=#FFFFFF>[旗令]</color>、<color=#FFFFFF>[愿核]</color>，将触发<color=#FFFFFF>[快速支援]</color>；挽昼通过此次<color=#FFFFFF>[快速支援]</color>换入前场时，将消耗120点<color=#FFFFFF>[愿火]</color>直接发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>，此效果3秒内最多触发一次；\n挽昼发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[强化特殊技：焚夜·长暗终焉]</color>、<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>命中敌人造成伤害时，均可使目标积攒<Term:1000061></Term>，<color=#FFFFFF>[烬痕]</color>量等同于招式造成的实际伤害的60%；全队代理人造成的<color=#FFFFFF>[毁伤]</color>也可使目标积攒等同于该次实际伤害40%的<color=#FFFFFF>[烬痕]</color>；艾尔妲发动<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>的终结一击命中敌人时可消除所有<color=#FFFFFF>[烬痕]</color>造成一次<Term:1000062></Term>效果，直接扣除等量血量；\n挽昼发动攻击命中普通和精英敌人，或发动<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[连携技]</color>重击命中首领级敌人时，若目标持有的<color=#FFFFFF>[烬痕]</color>已覆盖其全部剩余生命值，则直接击溃目标。",
+              "key": "Sunbringer_UniqueSkill_05_Desc"
+            }
+          },
+          {
+            "id": null,
+            "name": {
+              "text": "额外能力：领袖之证",
+              "key": "Sunbringer_MathSkill_Title"
+            },
+            "description": {
+              "text": "队伍中存在<color=#FFFFFF>[击破]</color>角色、<color=#FFFFFF>[防护]</color>角色或其他<color=#FFFFFF>[锋御]</color>角色时触发：\n进入战斗时，或挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[连携技]</color>、<color=#FFFFFF>[冲刺攻击：巡征·影域穿袭]</color>时，全队<color=#FFFFFF>[锋御]</color>代理人进入<Term:1000064></Term>状态，<color=#FFFFFF>[众愿一心]</color>状态下，<Term:3000015></Term>提升<color=#FFFFFF>25%</color>，持续45秒；重复进入<color=#FFFFFF>[众愿一心]</color>状态时刷新持续时间。",
+              "key": "Sunbringer_MathSkill_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "id": 1601506,
+        "level": 6,
+        "skills": [
+          {
+            "id": null,
+            "name": {
+              "text": "核心被动：梦现=源质重构",
+              "key": "Sunbringer_UniqueSkill_Title"
+            },
+            "description": {
+              "text": "挽昼发动招式造成的伤害均为锐化伤害，使用防御力作为招式伤害倍率，部分锐化伤害会积累残痕值，残痕值满时，敌人会进入<Term:3000038></Term>，<color=#FFFFFF>[残痕]</color>最多叠加3层，挽昼发动部分招式重击命中处于<color=#FFFFFF>[残痕]</color>状态下的敌人，且挽昼为操作中的代理人、<Term:1000057></Term>未达上限时，会消耗目标持有的所有<color=#FFFFFF>[残痕]</color>；持有<color=#FFFFFF>[残痕]</color>的敌人被击败时，也会消耗其持有的所有<color=#FFFFFF>[残痕]</color>；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n触发暴击时，锐化伤害不受暴击伤害加成，转而计算<Term:3000015></Term>加成；若暴击率超过100%且已经触发暴击，还将基于超过部分的暴击率再进行一次锐暴判定，触发锐暴则额外计算一次锐暴伤害加成；挽昼每拥有1%的初始暴击伤害，初始暴击率提升0.35%；\n挽昼进入战场时即可回复60点锐能，在勘域模式中此效果180秒内最多触发一次；\n进入接战状态时，挽昼获得<Term:1000063></Term>效果，暴击率提升<color=#2BAD00>37%</color>，造成伤害无视目标<color=#2BAD00>18.5%</color>的防御力，<color=#FFFFFF>[极昼]</color>状态持续20秒，队伍中其他角色或德蕾琪娜为操作中的代理人时，持续时间不再减少，挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>时重新获得<color=#FFFFFF>[极昼]</color>效果；\n德蕾琪娜发动<color=#FFFFFF>[招架支援]</color>造成的失衡值提升50%，成功招架敌人的攻击时，可为敌人积累少量[残痕]；艾尔妲与林德薇恩发动的<color=#FFFFFF>[支援突击]</color>残痕积蓄效率提升15%，造成的伤害提升20%；\n全队代理人触发<color=#FFFFFF>[毁伤]</color>时，每消除一层<color=#FFFFFF>[残痕]</color>，挽昼获得40点<color=#FFFFFF>[愿火]</color>，<color=#FFFFFF>[愿火]</color>最多获得160点；当<color=#FFFFFF>[愿火]</color>不少于120点，且未持有<Term:1000058></Term>、<Term:1000059></Term>、<Term:1000060></Term>时，可消耗120点<color=#FFFFFF>[愿火]</color>发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>；\n队友触发<color=#FFFFFF>[毁伤]</color>时，若挽昼位于后场、<color=#FFFFFF>[愿火]</color>足够，且未持有<color=#FFFFFF>[链齿]</color>、<color=#FFFFFF>[旗令]</color>、<color=#FFFFFF>[愿核]</color>，将触发<color=#FFFFFF>[快速支援]</color>；挽昼通过此次<color=#FFFFFF>[快速支援]</color>换入前场时，将消耗120点<color=#FFFFFF>[愿火]</color>直接发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>，此效果3秒内最多触发一次；\n挽昼发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[强化特殊技：焚夜·长暗终焉]</color>、<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>命中敌人造成伤害时，均可使目标积攒<Term:1000061></Term>，<color=#FFFFFF>[烬痕]</color>量等同于招式造成的实际伤害的60%；全队代理人造成的<color=#FFFFFF>[毁伤]</color>也可使目标积攒等同于该次实际伤害40%的<color=#FFFFFF>[烬痕]</color>；艾尔妲发动<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>的终结一击命中敌人时可消除所有<color=#FFFFFF>[烬痕]</color>造成一次<Term:1000062></Term>效果，直接扣除等量血量；\n挽昼发动攻击命中普通和精英敌人，或发动<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[连携技]</color>重击命中首领级敌人时，若目标持有的<color=#FFFFFF>[烬痕]</color>已覆盖其全部剩余生命值，则直接击溃目标。",
+              "key": "Sunbringer_UniqueSkill_06_Desc"
+            }
+          },
+          {
+            "id": null,
+            "name": {
+              "text": "额外能力：领袖之证",
+              "key": "Sunbringer_MathSkill_Title"
+            },
+            "description": {
+              "text": "队伍中存在<color=#FFFFFF>[击破]</color>角色、<color=#FFFFFF>[防护]</color>角色或其他<color=#FFFFFF>[锋御]</color>角色时触发：\n进入战斗时，或挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[连携技]</color>、<color=#FFFFFF>[冲刺攻击：巡征·影域穿袭]</color>时，全队<color=#FFFFFF>[锋御]</color>代理人进入<Term:1000064></Term>状态，<color=#FFFFFF>[众愿一心]</color>状态下，<Term:3000015></Term>提升<color=#FFFFFF>25%</color>，持续45秒；重复进入<color=#FFFFFF>[众愿一心]</color>状态时刷新持续时间。",
+              "key": "Sunbringer_MathSkill_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "id": 1601507,
+        "level": 7,
+        "skills": [
+          {
+            "id": null,
+            "name": {
+              "text": "核心被动：梦现=源质重构",
+              "key": "Sunbringer_UniqueSkill_Title"
+            },
+            "description": {
+              "text": "挽昼发动招式造成的伤害均为锐化伤害，使用防御力作为招式伤害倍率，部分锐化伤害会积累残痕值，残痕值满时，敌人会进入<Term:3000038></Term>，<color=#FFFFFF>[残痕]</color>最多叠加3层，挽昼发动部分招式重击命中处于<color=#FFFFFF>[残痕]</color>状态下的敌人，且挽昼为操作中的代理人、<Term:1000057></Term>未达上限时，会消耗目标持有的所有<color=#FFFFFF>[残痕]</color>；持有<color=#FFFFFF>[残痕]</color>的敌人被击败时，也会消耗其持有的所有<color=#FFFFFF>[残痕]</color>；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n触发暴击时，锐化伤害不受暴击伤害加成，转而计算<Term:3000015></Term>加成；若暴击率超过100%且已经触发暴击，还将基于超过部分的暴击率再进行一次锐暴判定，触发锐暴则额外计算一次锐暴伤害加成；挽昼每拥有1%的初始暴击伤害，初始暴击率提升0.35%；\n挽昼进入战场时即可回复60点锐能，在勘域模式中此效果180秒内最多触发一次；\n进入接战状态时，挽昼获得<Term:1000063></Term>效果，暴击率提升<color=#2BAD00>40%</color>，造成伤害无视目标<color=#2BAD00>20%</color>的防御力，<color=#FFFFFF>[极昼]</color>状态持续20秒，队伍中其他角色或德蕾琪娜为操作中的代理人时，持续时间不再减少，挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>时重新获得<color=#FFFFFF>[极昼]</color>效果；\n德蕾琪娜发动<color=#FFFFFF>[招架支援]</color>造成的失衡值提升50%，成功招架敌人的攻击时，可为敌人积累少量[残痕]；艾尔妲与林德薇恩发动的<color=#FFFFFF>[支援突击]</color>残痕积蓄效率提升15%，造成的伤害提升20%；\n全队代理人触发<color=#FFFFFF>[毁伤]</color>时，每消除一层<color=#FFFFFF>[残痕]</color>，挽昼获得40点<color=#FFFFFF>[愿火]</color>，<color=#FFFFFF>[愿火]</color>最多获得160点；当<color=#FFFFFF>[愿火]</color>不少于120点，且未持有<Term:1000058></Term>、<Term:1000059></Term>、<Term:1000060></Term>时，可消耗120点<color=#FFFFFF>[愿火]</color>发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>；\n队友触发<color=#FFFFFF>[毁伤]</color>时，若挽昼位于后场、<color=#FFFFFF>[愿火]</color>足够，且未持有<color=#FFFFFF>[链齿]</color>、<color=#FFFFFF>[旗令]</color>、<color=#FFFFFF>[愿核]</color>，将触发<color=#FFFFFF>[快速支援]</color>；挽昼通过此次<color=#FFFFFF>[快速支援]</color>换入前场时，将消耗120点<color=#FFFFFF>[愿火]</color>直接发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>，此效果3秒内最多触发一次；\n挽昼发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[强化特殊技：焚夜·长暗终焉]</color>、<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>命中敌人造成伤害时，均可使目标积攒<Term:1000061></Term>，<color=#FFFFFF>[烬痕]</color>量等同于招式造成的实际伤害的60%；全队代理人造成的<color=#FFFFFF>[毁伤]</color>也可使目标积攒等同于该次实际伤害40%的<color=#FFFFFF>[烬痕]</color>；艾尔妲发动<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>的终结一击命中敌人时可消除所有<color=#FFFFFF>[烬痕]</color>造成一次<Term:1000062></Term>效果，直接扣除等量血量；\n挽昼发动攻击命中普通和精英敌人，或发动<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[连携技]</color>重击命中首领级敌人时，若目标持有的<color=#FFFFFF>[烬痕]</color>已覆盖其全部剩余生命值，则直接击溃目标。",
+              "key": "Sunbringer_UniqueSkill_07_Desc"
+            }
+          },
+          {
+            "id": null,
+            "name": {
+              "text": "额外能力：领袖之证",
+              "key": "Sunbringer_MathSkill_Title"
+            },
+            "description": {
+              "text": "队伍中存在<color=#FFFFFF>[击破]</color>角色、<color=#FFFFFF>[防护]</color>角色或其他<color=#FFFFFF>[锋御]</color>角色时触发：\n进入战斗时，或挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[连携技]</color>、<color=#FFFFFF>[冲刺攻击：巡征·影域穿袭]</color>时，全队<color=#FFFFFF>[锋御]</color>代理人进入<Term:1000064></Term>状态，<color=#FFFFFF>[众愿一心]</color>状态下，<Term:3000015></Term>提升<color=#FFFFFF>25%</color>，持续45秒；重复进入<color=#FFFFFF>[众愿一心]</color>状态时刷新持续时间。",
+              "key": "Sunbringer_MathSkill_Desc"
+            }
+          }
+        ]
+      }
+    ],
+    "skills": [
+      {
+        "agent_skill_type_id": 0,
+        "descriptions": [
+          {
+            "id": 160100001,
+            "name": {
+              "text": "普通攻击：斩棘",
+              "key": "Lindverne_Skill_Normal_Title"
+            },
+            "description": {
+              "text": "点按 <IconMap:Icon_Normal> 发动：\n林德薇恩向前方进行至多四段的攻击，造成<color=#FF5521>燎源属性伤害</color>；\n第四段攻击期间若连点，可以持续斩击敌人；\n第四段攻击结尾重击命中持有<Term:3000038></Term>的敌人时，若<Term:1000057></Term>未达上限且挽昼仍为当前操作角色，将消耗目标持有的所有<color=#FFFFFF>[残痕]</color>，最多消耗3层；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n第四段攻击期间拥有无敌效果；\n第三、四段攻击期间抗打断等级提升，受到的伤害降低40%。",
+              "key": "Lindverne_Skill_Normal_Desc"
+            }
+          },
+          {
+            "id": 160100002,
+            "name": {
+              "text": "普通攻击：执旌",
+              "key": "Eldreda_Skill_Normal_Title"
+            },
+            "description": {
+              "text": "点按 <IconMap:Icon_Normal> 发动：\n艾尔妲向前方进行至多四段的攻击，造成<color=#FF5521>燎源属性伤害</color>；\n第四段攻击结尾重击命中持有<Term:3000038></Term>的敌人时，若<Term:1000057></Term>未达上限且挽昼仍为当前操作角色，将消耗目标持有的所有<color=#FFFFFF>[残痕]</color>，最多消耗3层；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n第三、四段攻击期间抗打断等级提升，受到的伤害降低40%。",
+              "key": "Eldreda_Skill_Normal_Desc"
+            }
+          },
+          {
+            "id": 160100003,
+            "name": {
+              "text": "普通攻击：执旌·聚锋",
+              "key": "Eldreda_Skill_Normal_Enhance_Title"
+            },
+            "description": {
+              "text": "<Term:1000057></Term>足够，且未持有<Term:1000058></Term>、<Term:1000059></Term>、<Term:1000060></Term>时，长按 <IconMap:Icon_Normal> 发动：\n切换艾尔妲上场并发动攻击，造成<color=#FF5521>燎源属性伤害</color>；\n招式发动期间拥有无敌效果；\n招式发动后获得<color=#FFFFFF>[链齿]</color>和<color=#FFFFFF>[旗令]</color>。",
+              "key": "Eldreda_Skill_Normal_Enhance_Desc"
+            }
+          },
+          {
+            "id": 160100004,
+            "name": {
+              "text": "普通攻击：掷光",
+              "key": "Dracaene_Skill_Normal_Title"
+            },
+            "description": {
+              "text": "点按 <IconMap:Icon_Normal> 发动：\n德蕾琪娜向前方掷出盾牌攻击，造成<color=#FF5521>燎源属性伤害</color>；\n招式发动后短时间内，若受到敌人攻击，则可自动格挡并迅掷出盾牌。",
+              "key": "Dracaene_Skill_Normal_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "agent_skill_type_id": 1,
+        "descriptions": [
+          {
+            "id": 160100005,
+            "name": {
+              "text": "特殊技：焚夜",
+              "key": "Lindverne_Skill_Special_01_Title"
+            },
+            "description": {
+              "text": "点按 <IconMap:Icon_Special> 发动：\n切换林德薇恩上场并发动攻击，造成<color=#FF5521>燎源属性伤害</color>。",
+              "key": "Lindverne_Skill_Special_01_Desc"
+            }
+          },
+          {
+            "id": 160100006,
+            "name": {
+              "text": "强化特殊技：焚夜·曦生",
+              "key": "Lindverne_Skill_ExSpecial_01_Title"
+            },
+            "description": {
+              "text": "锐能足够时，点按 <IconMap:Icon_SpecialReady_Ep> 发动：\n切换林德薇恩上场并发动与艾尔妲的协同攻击，造成<color=#FF5521>燎源属性伤害</color>；\n重击命中持有<Term:3000038></Term>的敌人，且挽昼为操作中的代理人、<Term:1000057></Term>未达上限时，消耗目标持有的所有<color=#FFFFFF>[残痕]</color>，最多消耗3层；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n招式发动期间拥有无敌效果。",
+              "key": "Lindverne_Skill_ExSpecial_01_Desc"
+            }
+          },
+          {
+            "id": 160100007,
+            "name": {
+              "text": "强化特殊技：焚夜·曦生（改）",
+              "key": "Lindverne_Skill_ExSpecial_03_Title"
+            },
+            "description": {
+              "text": "锐能足够时，在<color=#FFFFFF>[普通攻击：执旌]</color>的最后一段攻击、<color=#FFFFFF>[闪避反击：冷焰凝锋]</color>、<color=#FFFFFF>[支援突击：虔志如初]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>、<color=#FFFFFF>[强化特殊技：燃灯·晦尽（改）]</color>发动后点按 <IconMap:Icon_SpecialReady_Ep> 发动：\n切换林德薇恩上场，并发动三位挽昼的全体协同攻击，造成<color=#FF5521>燎源属性伤害</color>；\n重击命中持有<Term:3000038></Term>的敌人，若<Term:1000057></Term>未达上限且挽昼仍为当前操作角色，消耗目标持有的所有<color=#FFFFFF>[残痕]</color>，最多消耗3层；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n招式发动期间拥有无敌效果。",
+              "key": "Lindverne_Skill_ExSpecial_03_Desc"
+            }
+          },
+          {
+            "id": 160100008,
+            "name": {
+              "text": "强化特殊技：焚夜·长暗终焉",
+              "key": "Lindverne_Skill_ExSpecial_02_Title"
+            },
+            "description": {
+              "text": "拥有<Term:1000058></Term>时，点按 <IconMap:Icon_Special> 发动：\n消耗<color=#FFFFFF>[链齿]</color>，切换林德薇恩上场，并发动三位挽昼的强力全体协同攻击，造成大量<color=#FF5521>燎源属性伤害</color>；\n发动该招式后，点按 <IconMap:Icon_Normal> 可快速衔接<color=#FFFFFF>[普通攻击：斩棘]</color>第四段；\n招式发动期间拥有无敌效果。",
+              "key": "Lindverne_Skill_ExSpecial_02_Desc"
+            }
+          },
+          {
+            "id": 160100009,
+            "name": {
+              "text": "特殊技：燃灯",
+              "key": "Eldreda_Skill_Special_01_Title"
+            },
+            "description": {
+              "text": "点按 <IconMap:Icon_Special> 发动：\n切换艾尔妲上场并发动攻击，造成<color=#FF5521>燎源属性伤害</color>。",
+              "key": "Eldreda_Skill_Special_01_Desc"
+            }
+          },
+          {
+            "id": 160100010,
+            "name": {
+              "text": "强化特殊技：燃灯·晦尽",
+              "key": "Eldreda_Skill_ExSpecial_01_Title"
+            },
+            "description": {
+              "text": "锐能足够时，点按 <IconMap:Icon_SpecialReady_Ep> 发动：\n切换艾尔妲上场并发动与林德薇恩的协同攻击，造成<color=#FF5521>燎源属性伤害</color>；\n重击命中持有<Term:3000038></Term>的敌人，且挽昼为操作中的代理人、<Term:1000057></Term>未达上限时，消耗目标持有的所有<color=#FFFFFF>[残痕]</color>，最多消耗3层；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n招式发动期间拥有无敌效果。",
+              "key": "Eldreda_Skill_ExSpecial_01_Desc"
+            }
+          },
+          {
+            "id": 160100011,
+            "name": {
+              "text": "强化特殊技：燃灯·晦尽（改）",
+              "key": "Eldreda_Skill_ExSpecial_03_Title"
+            },
+            "description": {
+              "text": "锐能足够时，在<color=#FFFFFF>[普通攻击：斩棘]</color>的最后一段攻击、<color=#FFFFFF>[闪避反击：潜火渐炽]</color>、<color=#FFFFFF>[支援突击：不灭热忱]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>、<color=#FFFFFF>[强化特殊技：焚夜·曦生（改）]</color>发动后点按 <IconMap:Icon_SpecialReady_Ep> 发动：\n切换艾尔妲上场，并发动三位挽昼的全体协同攻击，造成<color=#FF5521>燎源属性伤害</color>；\n重击命中持有<Term:3000038></Term>的敌人，若<Term:1000057></Term>未达上限且挽昼仍为当前操作角色，消耗目标持有的所有<color=#FFFFFF>[残痕]</color>，最多消耗3层；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n招式发动期间拥有无敌效果。",
+              "key": "Eldreda_Skill_ExSpecial_03_Desc"
+            }
+          },
+          {
+            "id": 160100012,
+            "name": {
+              "text": "强化特殊技：燃灯·永昼之炬",
+              "key": "Eldreda_Skill_ExSpecial_02_Title"
+            },
+            "description": {
+              "text": "拥有<Term:1000059></Term>时，点按 <IconMap:Icon_Special> 发动：\n消耗<color=#FFFFFF>[旗令]</color>，切换艾尔妲上场，并发动三位挽昼的强力全体协同攻击，造成大量<color=#FF5521>燎源属性伤害</color>，并消除敌人所有<Term:1000061></Term>造成一次<Term:1000062></Term>效果；\n发动该招式后，点按 <IconMap:Icon_Normal> 可衔接<color=#FFFFFF>[普通攻击：执旌]</color>第四段；\n招式发动期间拥有无敌效果。",
+              "key": "Eldreda_Skill_ExSpecial_02_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "agent_skill_type_id": 2,
+        "descriptions": [
+          {
+            "id": 160100013,
+            "name": {
+              "text": "闪避：相位折叠",
+              "key": "Lindverne_Skill_Evade_Title"
+            },
+            "description": {
+              "text": "点按 <IconMap:Icon_Evade> 发动：\n林德薇恩快速的冲刺闪避；\n招式发动期间拥有无敌效果。",
+              "key": "Lindverne_Skill_Evade_Desc"
+            }
+          },
+          {
+            "id": 160100014,
+            "name": {
+              "text": "冲刺攻击：虚空斩进",
+              "key": "Lindverne_Skill_Rush_Title"
+            },
+            "description": {
+              "text": "闪避时，点按 <IconMap:Icon_Normal> 发动：\n林德薇恩向前方进行斩击，造成<color=#FF5521>燎源属性伤害</color>。",
+              "key": "Lindverne_Skill_Rush_Desc"
+            }
+          },
+          {
+            "id": 160100015,
+            "name": {
+              "text": "闪避反击：潜火渐炽",
+              "key": "Lindverne_Skill_Counter_Title"
+            },
+            "description": {
+              "text": "触发<color=#FFFFFF>[极限闪避]</color>时，点按 <IconMap:Icon_Normal> 发动：\n林德薇恩向前方发动连续攻击，造成<color=#FF5521>燎源属性伤害</color>；\n发动该招式后，点按 <IconMap:Icon_Normal> 可快速衔接<color=#FFFFFF>[普通攻击：斩棘]</color>第三段；\n招式发动期间拥有无敌效果。",
+              "key": "Lindverne_Skill_Counter_Desc"
+            }
+          },
+          {
+            "id": 160100016,
+            "name": {
+              "text": "闪避：空间重构",
+              "key": "Eldreda_Skill_Evade_Title"
+            },
+            "description": {
+              "text": "点按 <IconMap:Icon_Evade> 发动：\n艾尔妲发动快速的冲刺闪避；\n招式发动期间拥有无敌效果。",
+              "key": "Eldreda_Skill_Evade_Desc"
+            }
+          },
+          {
+            "id": 160100017,
+            "name": {
+              "text": "冲刺攻击：虚实逆转",
+              "key": "Eldreda_Skill_Rush_Title"
+            },
+            "description": {
+              "text": "闪避时，点按 <IconMap:Icon_Normal> 发动：\n艾尔妲向前方进行突刺，造成<color=#FF5521>燎源属性伤害</color>。",
+              "key": "Eldreda_Skill_Rush_Desc"
+            }
+          },
+          {
+            "id": 160100018,
+            "name": {
+              "text": "闪避：巡征",
+              "key": "Eldreda_Skill_Dash_Title"
+            },
+            "description": {
+              "text": "拖曳{LAYOUT_CONSOLECONTROLLER#操作杆}{LAYOUT_FALLBACK#摇杆}并长按 <IconMap:Icon_Evade> 发动：\n切换艾尔妲上场，并进入可高速移动的<color=#FFFFFF>[掠夜]</color>状态；\n在<color=#FFFFFF>[掠夜]</color>状态下使用{LAYOUT_CONSOLECONTROLLER#操作杆}{LAYOUT_FALLBACK#摇杆}控制方向，松开{LAYOUT_CONSOLECONTROLLER#操作杆}{LAYOUT_FALLBACK#摇杆}则会停下；\n发动招式瞬间拥有无敌效果。",
+              "key": "Eldreda_Skill_Dash_Desc"
+            }
+          },
+          {
+            "id": 160100019,
+            "name": {
+              "text": "冲刺攻击：巡征·影域穿袭",
+              "key": "Eldreda_Skill_Dash_Attack_Title"
+            },
+            "description": {
+              "text": "<color=#FFFFFF>[掠夜]</color>状态下点按 <IconMap:Icon_Normal> 发动：\n艾尔妲发动快速的横扫攻击，造成<color=#FF5521>燎源属性伤害</color>。",
+              "key": "Eldreda_Skill_Dash_Attack_Desc"
+            }
+          },
+          {
+            "id": 160100020,
+            "name": {
+              "text": "闪避反击：冷焰凝锋",
+              "key": "Eldreda_Skill_Counter_Title"
+            },
+            "description": {
+              "text": "触发<color=#FFFFFF>[极限闪避]</color>时，点按 <IconMap:Icon_Normal> 发动：\n艾尔妲向前方发动连续攻击，造成<color=#FF5521>燎源属性伤害</color>；\n发动该招式后，点按 <IconMap:Icon_Normal> 可衔接<color=#FFFFFF>[普通攻击：执旌]</color>第四段；\n招式发动期间拥有无敌效果。",
+              "key": "Eldreda_Skill_Counter_Desc"
+            }
+          },
+          {
+            "id": 160100021,
+            "name": {
+              "text": "切换主控：一体同心",
+              "key": "Dracaene_Skill_Transform_Title"
+            },
+            "description": {
+              "text": "长按 <IconMap:Icon_Evade> 发动：\n主控艾尔妲时，切换林德薇恩上场；\n主控林德薇恩时，切换德蕾琪娜上场；\n主控德蕾琪娜时，切换艾尔妲上场；\n主控德蕾琪娜期间，受到的伤害降低40%；期间受到攻击或发动<color=#FFFFFF>[特殊技]</color>、<color=#FFFFFF>[终结技]</color>时，将切换回林德薇恩。",
+              "key": "Dracaene_Skill_Transform_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "agent_skill_type_id": 3,
+        "descriptions": [
+          {
+            "id": 160100022,
+            "name": {
+              "text": "连携技：「筑万众之梦」",
+              "key": "Lindverne_Skill_QTE_Title"
+            },
+            "description": {
+              "text": "触发<color=#FFFFFF>[连携技]</color>时，选择对应角色发动：\n林德薇恩发动攻击，艾尔妲协同作战，最终保留林德薇恩在场，造成<color=#FF5521>燎源属性伤害</color>；\n重击命中持有<Term:3000038></Term>的敌人，且挽昼为操作中的代理人、<Term:1000057></Term>未达上限时，消耗目标持有的所有<color=#FFFFFF>[残痕]</color>，最多消耗3层；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n招式发动期间拥有无敌效果；\n林德薇恩触发失衡连携窗口时，可直接选择林德薇恩并发动该招式。",
+              "key": "Lindverne_Skill_QTE_Desc"
+            }
+          },
+          {
+            "id": 160100023,
+            "name": {
+              "text": "终结技：「此行，共赴前路」",
+              "key": "Lindverne_Skill_ExQTE_01_Title"
+            },
+            "description": {
+              "text": "喧响等级达到<color=#FFFFFF>[极]</color>时，点按 <IconMap:Icon_UltimateReady> 发动：\n林德薇恩与艾尔妲、德蕾琪娜协同攻击，并保留林德薇恩在场，造成大量<color=#FF5521>燎源属性伤害</color>；\n拥有<Term:1000059></Term>时，消耗<color=#FFFFFF>[旗令]</color>转化为<Term:1000060></Term>；\n招式发动期间拥有无敌效果。",
+              "key": "Lindverne_Skill_ExQTE_01_Desc"
+            }
+          },
+          {
+            "id": 160100024,
+            "name": {
+              "text": "连携技：「以挽昼之名」",
+              "key": "Eldreda_Skill_QTE_Title"
+            },
+            "description": {
+              "text": "触发<color=#FFFFFF>[连携技]</color>时，选择对应角色发动：\n艾尔妲发动攻击，林德薇恩协同作战，最终保留艾尔妲在场，造成<color=#FF5521>燎源属性伤害</color>；\n发动该招式后，点按 <IconMap:Icon_Normal> 可衔接<color=#FFFFFF>[普通攻击：执旌]</color>第四段；\n重击命中持有<Term:3000038></Term>的敌人，且挽昼为操作中的代理人、<Term:1000057></Term>未达上限时，消耗目标持有的所有<color=#FFFFFF>[残痕]</color>，最多消耗3层；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n招式发动期间拥有无敌效果；\n艾尔妲触发失衡连携窗口时，可直接选择艾尔妲并发动该招式。",
+              "key": "Eldreda_Skill_QTE_Desc"
+            }
+          },
+          {
+            "id": 160100025,
+            "name": {
+              "text": "终结技：「此愿，重塑万象」",
+              "key": "Eldreda_Skill_ExQTE_01_Title"
+            },
+            "description": {
+              "text": "拥有<Term:1000060></Term>时，点按 <IconMap:Icon_UltimateReady> 发动：\n艾尔妲利用空间扭曲展开攻击，随后发动终结一击，造成<color=#FF5521>燎源属性伤害</color>，并消除敌人所有<Term:1000061></Term>造成一次<Term:1000062></Term>效果；\n招式发动时，使所有处于失衡状态的敌人失衡持续时间提升1秒；\n<color=#FFFFFF>[愿核]</color>与[喧响值]同时足够时，优先释放该招式；\n招式视为非重击；\n招式发动期间拥有无敌效果。",
+              "key": "Eldreda_Skill_ExQTE_01_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "agent_skill_type_id": 6,
+        "descriptions": [
+          {
+            "id": 160100027,
+            "name": {
+              "text": "快速支援：无畏驰援",
+              "key": "Lindverne_Skill_BeHitAid_Title"
+            },
+            "description": {
+              "text": "当前操作中的角色被击飞时，点按 <IconMap:Icon_Switch> 发动：\n林德薇恩向前方发动连续攻击，造成<color=#FF5521>燎源属性伤害</color>；\n发动该招式后，点按 <IconMap:Icon_Normal> 可快速衔接<color=#FFFFFF>[普通攻击：斩棘]</color>第三段；\n招式发动期间拥有无敌效果。",
+              "key": "Lindverne_Skill_BeHitAid_Desc"
+            }
+          },
+          {
+            "id": 160100028,
+            "name": {
+              "text": "支援突击：不灭热忱",
+              "key": "Lindverne_Skill_AssaultAid_Title"
+            },
+            "description": {
+              "text": "德蕾琪娜发动<color=#FFFFFF>[招架支援]</color>后，点按 <IconMap:Icon_Normal> 发动：\n林德薇恩向前方快速斩击，随后引发爆炸，造成<color=#FF5521>燎源属性伤害</color>；\n发动该招式后，点按 <IconMap:Icon_Normal> 可快速衔接<color=#FFFFFF>[普通攻击：斩棘]</color>第四段；\n招式发动期间若连点，可以持续斩击敌人；\n招式发动期间拥有无敌效果。",
+              "key": "Lindverne_Skill_AssaultAid_Desc"
+            }
+          },
+          {
+            "id": 160100029,
+            "name": {
+              "text": "快速支援：锋芒所向",
+              "key": "Eldreda_Skill_BeHitAid_Title"
+            },
+            "description": {
+              "text": "当前操作中的角色被击飞时，点按 <IconMap:Icon_Switch> 发动：\n艾尔妲向前方发动连续攻击，造成<color=#FF5521>燎源属性伤害</color>；\n发动该招式后，点按 <IconMap:Icon_Normal> 可衔接<color=#FFFFFF>[普通攻击：执旌]</color>第四段；\n招式发动期间拥有无敌效果。",
+              "key": "Eldreda_Skill_BeHitAid_Desc"
+            }
+          },
+          {
+            "id": 160100030,
+            "name": {
+              "text": "支援突击：虔志如初",
+              "key": "Eldreda_Skill_AssaultAid_Title"
+            },
+            "description": {
+              "text": "德蕾琪娜发动<color=#FFFFFF>[招架支援]</color>后，点按 <IconMap:Icon_Normal> 发动：\n艾尔妲向前方快速斩击，随后引发爆炸，造成<color=#FF5521>燎源属性伤害</color>；\n发动该招式后，点按 <IconMap:Icon_Normal> 可衔接<color=#FFFFFF>[普通攻击：执旌]</color>第四段；\n招式发动期间拥有无敌效果。",
+              "key": "Eldreda_Skill_AssaultAid_Desc"
+            }
+          },
+          {
+            "id": 160100031,
+            "name": {
+              "text": "招架支援：坚守之誓",
+              "key": "Dracaene_Skill_ParryAid_Title"
+            },
+            "description": {
+              "text": "前场角色即将被攻击时，点按 <IconMap:Icon_Switch> 发动：\n德蕾琪娜招架敌人的攻击，累积大量失衡值；\n林德薇恩与艾尔妲在前场时，也可通过换入下一人发动该招式；\n挽昼在队伍中时，队伍中角色触发<color=#FFFFFF>[招架支援]</color>的优先级提升，若前场角色即将被攻击，点按 <IconMap:Icon_Switch> 换入下一人时，德蕾琪娜触发<color=#FFFFFF>[招架支援]</color>的优先级额外提升；\n具有较为优秀的招架性能，承受高强度攻击时<color=#FFFFFF>[支援点数]</color>的消耗量降低；\n招式发动期间拥有无敌效果。",
+              "key": "Dracaene_Skill_ParryAid_Desc"
+            }
+          },
+          {
+            "id": 160100032,
+            "name": {
+              "text": "反制支援：希望堡垒",
+              "key": "Dracaene_Skill_WrestleAid_Title"
+            },
+            "description": {
+              "text": "自身或前场角色即将被部分敌人的控制技攻击时，点按 <IconMap:Icon_Switch> 发动：\n德蕾琪娜与怪物进行角力，角力成功后，化解敌人的控制技并造成<color=#FF5521>燎源属性伤害</color>；\n招式发动期间拥有无敌效果。",
+              "key": "Dracaene_Skill_WrestleAid_Desc"
+            }
+          },
+          {
+            "id": 160100033,
+            "name": {
+              "text": "支援突击：灯塔，立于苍穹",
+              "key": "Dracaene_Skill_AssaultAid_Title"
+            },
+            "description": {
+              "text": "发动<color=#FFFFFF>[反制支援]</color>后，点按 <IconMap:Icon_Normal> 发动：\n德蕾琪娜造成大量<color=#FF5521>燎源属性伤害</color>，重击命中敌人时，直接为目标添加1层<Term:3000038></Term>；\n招式发动期间拥有无敌效果。",
+              "key": "Dracaene_Skill_AssaultAid_Desc"
+            }
+          }
+        ]
+      }
+    ],
+    "mindscapes": [
+      {
+        "level": 1,
+        "name": {
+          "text": "隐世的虚狩",
+          "key": "Sunbringer_Talent_01_Title"
+        },
+        "description": {
+          "text": "挽昼进入战场时立即获得120点<Term:1000057></Term>，在勘域模式中此效果180秒内最多触发一次；敌人被击败时，挽昼回复80点<color=#FFFFFF>[愿火]</color>，该回复效果每60秒最多触发一次；\n挽昼的残痕积蓄效率提升10%，发动招式造成的伤害无视敌人15%的<color=#FF5521>火属性伤害抗性</color>。",
+          "key": "Sunbringer_Talent_01_Desc_01"
+        }
+      },
+      {
+        "level": 2,
+        "name": {
+          "text": "继承者的叛旗",
+          "key": "Sunbringer_Talent_02_Title"
+        },
+        "description": {
+          "text": "全队触发<Term:3000039></Term>和挽昼使敌人积攒的<Term:1000061></Term>量提升30%；挽昼发动其他招式命中敌人造成锐化伤害时，也可使目标积攒<color=#FFFFFF>[烬痕]</color>，积攒量等同于该次实际伤害的25%；\n挽昼发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>后，额外回复200点喧响值；挽昼的喧响值上限提升1000点。",
+          "key": "Sunbringer_Talent_02_Desc_01"
+        }
+      },
+      {
+        "level": 3,
+        "name": {
+          "text": "三分的期许",
+          "key": "Sunbringer_Talent_03_Title"
+        },
+        "description": {
+          "text": "<color=#FFFFFF>[普通攻击]</color>、<color=#FFFFFF>[闪避]</color>、<color=#FFFFFF>[支援技]</color>、<color=#FFFFFF>[特殊技]</color>、<color=#FFFFFF>[连携技]</color> 技能等级+2",
+          "key": "Common_Talent_Desc"
+        }
+      },
+      {
+        "level": 4,
+        "name": {
+          "text": "奉献者的虚像",
+          "key": "Sunbringer_Talent_04_Title"
+        },
+        "description": {
+          "text": "进入战场时，挽昼立即获得1000点喧响值，在勘域模式中此效果180秒内最多触发一次；\n挽昼造成的伤害提升15%；德蕾琪娜发动<color=#FFFFFF>[支援突击：灯塔，立于苍穹]</color>后，点按 <IconMap:Icon_Normal> 或 <IconMap:Icon_Special> 可直接衔接发动<color=#FFFFFF>[强化特殊技：焚夜·长暗终焉]</color>，且无需消耗<Term:1000058></Term>，该效果每60秒最多触发一次。",
+          "key": "Sunbringer_Talent_04_Desc_01"
+        }
+      },
+      {
+        "level": 5,
+        "name": {
+          "text": "彼此的归处",
+          "key": "Sunbringer_Talent_05_Title"
+        },
+        "description": {
+          "text": "<color=#FFFFFF>[普通攻击]</color>、<color=#FFFFFF>[闪避]</color>、<color=#FFFFFF>[支援技]</color>、<color=#FFFFFF>[特殊技]</color>、<color=#FFFFFF>[连携技]</color> 技能等级+2",
+          "key": "Common_Talent_Desc"
+        }
+      },
+      {
+        "level": 6,
+        "name": {
+          "text": "破晓的希冀",
+          "key": "Sunbringer_Talent_06_Title"
+        },
+        "description": {
+          "text": "挽昼发动<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>触发<Term:1000062></Term>后，将快速衔接发动一次特殊的<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>，无需消耗<Term:1000059></Term>；\n该次<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>不造成实际伤害，但会使目标额外积攒<Term:1000061></Term>，积攒量等同于前一次<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>为目标积攒的<color=#FFFFFF>[烬痕]</color>量的80%，随后消除目标所有<color=#FFFFFF>[烬痕]</color>，触发一次<color=#FFFFFF>[烬灭]</color>；\n挽昼发动招式造成的伤害无视目标15%的防御力。",
+          "key": "Sunbringer_Talent_06_Desc_01"
+        }
+      }
+    ]
+  },
   "skill_data": [
     {
       "id": 1601001,
-      "damage_multiplier_base": 3570,
-      "damage_multiplier_step": 330,
-      "daze_multiplier_base": 2150,
-      "daze_multiplier_step": 100,
+      "damage_multiplier_base": 5350,
+      "damage_multiplier_step": 490,
+      "daze_multiplier_base": 3630,
+      "daze_multiplier_step": 170,
       "energy_gain_base": 0,
       "energy_gain_step": 0,
-      "anomaly_buildup": 3152,
+      "anomaly_buildup": 4503,
       "sp_consume": 0,
-      "individual_decibel_gain_base": 110550,
+      "individual_decibel_gain_base": 130075,
       "individual_decibel_gain_step": 0,
-      "gash_buildup": 3063,
-      "sharpness_gain_base": 6310,
+      "gash_buildup": 3828,
+      "sharpness_gain_base": 9010,
       "sharpness_gain_step": 0,
-      "ether_purify": 3153,
+      "ether_purify": 4504,
       "adrenaline_base": 0,
       "adrenaline_step": 0,
       "attack_data": []
     },
     {
       "id": 1601002,
-      "damage_multiplier_base": 7840,
-      "damage_multiplier_step": 720,
-      "daze_multiplier_base": 5280,
-      "daze_multiplier_step": 240,
+      "damage_multiplier_base": 9700,
+      "damage_multiplier_step": 890,
+      "daze_multiplier_base": 6580,
+      "daze_multiplier_step": 300,
       "energy_gain_base": 0,
       "energy_gain_step": 0,
-      "anomaly_buildup": 6986,
+      "anomaly_buildup": 8169,
       "sp_consume": 0,
-      "individual_decibel_gain_base": 218900,
+      "individual_decibel_gain_base": 235950,
       "individual_decibel_gain_step": 0,
-      "gash_buildup": 6310,
-      "sharpness_gain_base": 13980,
+      "gash_buildup": 6945,
+      "sharpness_gain_base": 16340,
       "sharpness_gain_step": 0,
-      "ether_purify": 6987,
+      "ether_purify": 8170,
       "adrenaline_base": 0,
       "adrenaline_step": 0,
       "attack_data": []
     },
     {
       "id": 1601003,
-      "damage_multiplier_base": 11960,
-      "damage_multiplier_step": 1090,
-      "daze_multiplier_base": 8700,
-      "daze_multiplier_step": 400,
+      "damage_multiplier_base": 12470,
+      "damage_multiplier_step": 1140,
+      "daze_multiplier_base": 8460,
+      "daze_multiplier_step": 390,
       "energy_gain_base": 0,
       "energy_gain_step": 0,
-      "anomaly_buildup": 10717,
+      "anomaly_buildup": 10500,
       "sp_consume": 0,
-      "individual_decibel_gain_base": 306350,
+      "individual_decibel_gain_base": 303325,
       "individual_decibel_gain_step": 0,
-      "gash_buildup": 9144,
-      "sharpness_gain_base": 21440,
+      "gash_buildup": 8926,
+      "sharpness_gain_base": 21010,
       "sharpness_gain_step": 0,
-      "ether_purify": 10718,
+      "ether_purify": 10501,
       "adrenaline_base": 0,
       "adrenaline_step": 0,
       "attack_data": []
     },
     {
       "id": 1601004,
-      "damage_multiplier_base": 17760,
-      "damage_multiplier_step": 1620,
-      "daze_multiplier_base": 13560,
-      "daze_multiplier_step": 620,
+      "damage_multiplier_base": 16230,
+      "damage_multiplier_step": 1480,
+      "daze_multiplier_base": 11010,
+      "daze_multiplier_step": 510,
       "energy_gain_base": 0,
       "energy_gain_step": 0,
-      "anomaly_buildup": 15984,
+      "anomaly_buildup": 13666,
       "sp_consume": 0,
-      "individual_decibel_gain_base": 428175,
+      "individual_decibel_gain_base": 394625,
       "individual_decibel_gain_step": 0,
-      "gash_buildup": 12799,
-      "sharpness_gain_base": 31970,
+      "gash_buildup": 11617,
+      "sharpness_gain_base": 27340,
       "sharpness_gain_step": 0,
-      "ether_purify": 15985,
+      "ether_purify": 13667,
       "adrenaline_base": 0,
       "adrenaline_step": 0,
       "attack_data": []
     },
     {
       "id": 1601005,
-      "damage_multiplier_base": 5230,
-      "damage_multiplier_step": 480,
+      "damage_multiplier_base": 5560,
+      "damage_multiplier_step": 510,
       "daze_multiplier_base": 5320,
       "daze_multiplier_step": 250,
       "energy_gain_base": 0,
@@ -104,8 +761,8 @@
     },
     {
       "id": 1601006,
-      "damage_multiplier_base": 51060,
-      "damage_multiplier_step": 4650,
+      "damage_multiplier_base": 69110,
+      "damage_multiplier_step": 6290,
       "daze_multiplier_base": 40260,
       "daze_multiplier_step": 1830,
       "energy_gain_base": 0,
@@ -124,8 +781,8 @@
     },
     {
       "id": 1601007,
-      "damage_multiplier_base": 108290,
-      "damage_multiplier_step": 9850,
+      "damage_multiplier_base": 84150,
+      "damage_multiplier_step": 7650,
       "daze_multiplier_base": 61790,
       "daze_multiplier_step": 2810,
       "energy_gain_base": 0,
@@ -144,8 +801,8 @@
     },
     {
       "id": 1601008,
-      "damage_multiplier_base": 3430,
-      "damage_multiplier_step": 320,
+      "damage_multiplier_base": 3650,
+      "damage_multiplier_step": 340,
       "daze_multiplier_base": 3490,
       "daze_multiplier_step": 160,
       "energy_gain_base": 0,
@@ -164,8 +821,8 @@
     },
     {
       "id": 1601009,
-      "damage_multiplier_base": 31890,
-      "damage_multiplier_step": 2900,
+      "damage_multiplier_base": 33930,
+      "damage_multiplier_step": 3090,
       "daze_multiplier_base": 27500,
       "daze_multiplier_step": 1250,
       "energy_gain_base": 0,
@@ -184,8 +841,8 @@
     },
     {
       "id": 1601010,
-      "damage_multiplier_base": 69800,
-      "damage_multiplier_step": 6350,
+      "damage_multiplier_base": 89550,
+      "damage_multiplier_step": 8150,
       "daze_multiplier_base": 27130,
       "daze_multiplier_step": 1240,
       "energy_gain_base": 0,
@@ -204,8 +861,8 @@
     },
     {
       "id": 1601011,
-      "damage_multiplier_base": 144840,
-      "damage_multiplier_step": 13170,
+      "damage_multiplier_base": 115370,
+      "damage_multiplier_step": 10490,
       "daze_multiplier_base": 66370,
       "daze_multiplier_step": 3020,
       "energy_gain_base": 0,
@@ -224,8 +881,8 @@
     },
     {
       "id": 1601012,
-      "damage_multiplier_base": 8110,
-      "damage_multiplier_step": 740,
+      "damage_multiplier_base": 8630,
+      "damage_multiplier_step": 790,
       "daze_multiplier_base": 8250,
       "daze_multiplier_step": 380,
       "energy_gain_base": 0,
@@ -244,8 +901,8 @@
     },
     {
       "id": 1601013,
-      "damage_multiplier_base": 45310,
-      "damage_multiplier_step": 4120,
+      "damage_multiplier_base": 48200,
+      "damage_multiplier_step": 4390,
       "daze_multiplier_base": 40630,
       "daze_multiplier_step": 1850,
       "energy_gain_base": 0,
@@ -264,28 +921,28 @@
     },
     {
       "id": 1601014,
-      "damage_multiplier_base": 10270,
-      "damage_multiplier_step": 940,
-      "daze_multiplier_base": 10450,
-      "daze_multiplier_step": 480,
+      "damage_multiplier_base": 13030,
+      "damage_multiplier_step": 1190,
+      "daze_multiplier_base": 12470,
+      "daze_multiplier_step": 570,
       "energy_gain_base": 0,
       "energy_gain_step": 0,
-      "anomaly_buildup": 9496,
+      "anomaly_buildup": 11330,
       "sp_consume": 0,
-      "individual_decibel_gain_base": 274450,
+      "individual_decibel_gain_base": 327250,
       "individual_decibel_gain_step": 0,
-      "gash_buildup": 8073,
-      "sharpness_gain_base": 19000,
+      "gash_buildup": 9631,
+      "sharpness_gain_base": 22670,
       "sharpness_gain_step": 0,
-      "ether_purify": 9497,
+      "ether_purify": 11331,
       "adrenaline_base": 0,
       "adrenaline_step": 0,
       "attack_data": []
     },
     {
       "id": 1601015,
-      "damage_multiplier_base": 51640,
-      "damage_multiplier_step": 4700,
+      "damage_multiplier_base": 98060,
+      "damage_multiplier_step": 8920,
       "daze_multiplier_base": 38140,
       "daze_multiplier_step": 1740,
       "energy_gain_base": 0,
@@ -304,10 +961,10 @@
     },
     {
       "id": 1601016,
-      "damage_multiplier_base": 54780,
-      "damage_multiplier_step": 4980,
-      "daze_multiplier_base": 42980,
-      "daze_multiplier_step": 1960,
+      "damage_multiplier_base": 71160,
+      "damage_multiplier_step": 6470,
+      "daze_multiplier_base": 41020,
+      "daze_multiplier_step": 1870,
       "energy_gain_base": 0,
       "energy_gain_step": 0,
       "anomaly_buildup": 42933,
@@ -324,88 +981,88 @@
     },
     {
       "id": 1601101,
-      "damage_multiplier_base": 5550,
-      "damage_multiplier_step": 510,
-      "daze_multiplier_base": 3330,
-      "daze_multiplier_step": 160,
+      "damage_multiplier_base": 8310,
+      "damage_multiplier_step": 760,
+      "daze_multiplier_base": 5640,
+      "daze_multiplier_step": 260,
       "energy_gain_base": 0,
       "energy_gain_step": 0,
-      "anomaly_buildup": 4900,
+      "anomaly_buildup": 7000,
       "sp_consume": 0,
-      "individual_decibel_gain_base": 171875,
+      "individual_decibel_gain_base": 202400,
       "individual_decibel_gain_step": 0,
-      "gash_buildup": 4761,
-      "sharpness_gain_base": 9810,
+      "gash_buildup": 5951,
+      "sharpness_gain_base": 14010,
       "sharpness_gain_step": 0,
-      "ether_purify": 4901,
+      "ether_purify": 7001,
       "adrenaline_base": 0,
       "adrenaline_step": 0,
       "attack_data": []
     },
     {
       "id": 1601102,
-      "damage_multiplier_base": 7960,
-      "damage_multiplier_step": 730,
-      "daze_multiplier_base": 5460,
-      "daze_multiplier_step": 250,
+      "damage_multiplier_base": 9500,
+      "damage_multiplier_step": 870,
+      "daze_multiplier_base": 6450,
+      "daze_multiplier_step": 300,
       "energy_gain_base": 0,
       "energy_gain_step": 0,
-      "anomaly_buildup": 7099,
+      "anomaly_buildup": 7999,
       "sp_consume": 0,
-      "individual_decibel_gain_base": 218075,
+      "individual_decibel_gain_base": 231000,
       "individual_decibel_gain_step": 0,
-      "gash_buildup": 6333,
-      "sharpness_gain_base": 14200,
+      "gash_buildup": 6800,
+      "sharpness_gain_base": 16000,
       "sharpness_gain_step": 0,
-      "ether_purify": 7100,
+      "ether_purify": 8000,
       "adrenaline_base": 0,
       "adrenaline_step": 0,
       "attack_data": []
     },
     {
       "id": 1601103,
-      "damage_multiplier_base": 16070,
-      "damage_multiplier_step": 1470,
-      "daze_multiplier_base": 11620,
+      "damage_multiplier_base": 17020,
+      "damage_multiplier_step": 1550,
+      "daze_multiplier_base": 11550,
       "daze_multiplier_step": 530,
       "energy_gain_base": 0,
       "energy_gain_step": 0,
-      "anomaly_buildup": 14403,
+      "anomaly_buildup": 14336,
       "sp_consume": 0,
-      "individual_decibel_gain_base": 414975,
+      "individual_decibel_gain_base": 414150,
       "individual_decibel_gain_step": 0,
-      "gash_buildup": 12348,
-      "sharpness_gain_base": 28810,
+      "gash_buildup": 12187,
+      "sharpness_gain_base": 28680,
       "sharpness_gain_step": 0,
-      "ether_purify": 14404,
+      "ether_purify": 14337,
       "adrenaline_base": 0,
       "adrenaline_step": 0,
       "attack_data": []
     },
     {
       "id": 1601104,
-      "damage_multiplier_base": 32370,
-      "damage_multiplier_step": 2950,
-      "daze_multiplier_base": 24300,
-      "daze_multiplier_step": 1110,
+      "damage_multiplier_base": 31060,
+      "damage_multiplier_step": 2830,
+      "daze_multiplier_base": 21080,
+      "daze_multiplier_step": 960,
       "energy_gain_base": 0,
       "energy_gain_step": 0,
-      "anomaly_buildup": 29097,
+      "anomaly_buildup": 26163,
       "sp_consume": 0,
-      "individual_decibel_gain_base": 798050,
+      "individual_decibel_gain_base": 755700,
       "individual_decibel_gain_step": 0,
-      "gash_buildup": 23736,
-      "sharpness_gain_base": 58200,
+      "gash_buildup": 22239,
+      "sharpness_gain_base": 52330,
       "sharpness_gain_step": 0,
-      "ether_purify": 29098,
+      "ether_purify": 26164,
       "adrenaline_base": 0,
       "adrenaline_step": 0,
       "attack_data": []
     },
     {
       "id": 1601105,
-      "damage_multiplier_base": 5140,
-      "damage_multiplier_step": 470,
+      "damage_multiplier_base": 5470,
+      "damage_multiplier_step": 500,
       "daze_multiplier_base": 5230,
       "daze_multiplier_step": 240,
       "energy_gain_base": 0,
@@ -424,8 +1081,8 @@
     },
     {
       "id": 1601106,
-      "damage_multiplier_base": 52080,
-      "damage_multiplier_step": 4740,
+      "damage_multiplier_base": 70190,
+      "damage_multiplier_step": 6390,
       "daze_multiplier_base": 45930,
       "daze_multiplier_step": 2090,
       "energy_gain_base": 0,
@@ -444,8 +1101,8 @@
     },
     {
       "id": 1601107,
-      "damage_multiplier_base": 119570,
-      "damage_multiplier_step": 10870,
+      "damage_multiplier_base": 96150,
+      "damage_multiplier_step": 8750,
       "daze_multiplier_base": 63810,
       "daze_multiplier_step": 2910,
       "energy_gain_base": 0,
@@ -464,8 +1121,8 @@
     },
     {
       "id": 1601108,
-      "damage_multiplier_base": 3250,
-      "damage_multiplier_step": 300,
+      "damage_multiplier_base": 3450,
+      "damage_multiplier_step": 320,
       "daze_multiplier_base": 3300,
       "daze_multiplier_step": 150,
       "energy_gain_base": 0,
@@ -484,8 +1141,8 @@
     },
     {
       "id": 1601109,
-      "damage_multiplier_base": 34940,
-      "damage_multiplier_step": 3180,
+      "damage_multiplier_base": 37170,
+      "damage_multiplier_step": 3380,
       "daze_multiplier_base": 29890,
       "daze_multiplier_step": 1360,
       "energy_gain_base": 0,
@@ -504,8 +1161,8 @@
     },
     {
       "id": 1601110,
-      "damage_multiplier_base": 69800,
-      "damage_multiplier_step": 6350,
+      "damage_multiplier_base": 89550,
+      "damage_multiplier_step": 8150,
       "daze_multiplier_base": 27130,
       "daze_multiplier_step": 1240,
       "energy_gain_base": 0,
@@ -524,8 +1181,8 @@
     },
     {
       "id": 1601111,
-      "damage_multiplier_base": 150650,
-      "damage_multiplier_step": 13700,
+      "damage_multiplier_base": 141740,
+      "damage_multiplier_step": 12890,
       "daze_multiplier_base": 31720,
       "daze_multiplier_step": 1450,
       "energy_gain_base": 0,
@@ -544,8 +1201,8 @@
     },
     {
       "id": 1601112,
-      "damage_multiplier_base": 9290,
-      "damage_multiplier_step": 850,
+      "damage_multiplier_base": 9880,
+      "damage_multiplier_step": 900,
       "daze_multiplier_base": 9450,
       "daze_multiplier_step": 430,
       "energy_gain_base": 0,
@@ -564,8 +1221,8 @@
     },
     {
       "id": 1601113,
-      "damage_multiplier_base": 49590,
-      "damage_multiplier_step": 4510,
+      "damage_multiplier_base": 52760,
+      "damage_multiplier_step": 4800,
       "daze_multiplier_base": 44680,
       "daze_multiplier_step": 2040,
       "energy_gain_base": 0,
@@ -584,8 +1241,8 @@
     },
     {
       "id": 1601114,
-      "damage_multiplier_base": 7570,
-      "damage_multiplier_step": 690,
+      "damage_multiplier_base": 8050,
+      "damage_multiplier_step": 740,
       "daze_multiplier_base": 0,
       "daze_multiplier_step": 0,
       "energy_gain_base": 0,
@@ -604,10 +1261,10 @@
     },
     {
       "id": 1601115,
-      "damage_multiplier_base": 59780,
-      "damage_multiplier_step": 5440,
-      "daze_multiplier_base": 47700,
-      "daze_multiplier_step": 2170,
+      "damage_multiplier_base": 76230,
+      "damage_multiplier_step": 6930,
+      "daze_multiplier_base": 45530,
+      "daze_multiplier_step": 2070,
       "energy_gain_base": 0,
       "energy_gain_step": 0,
       "anomaly_buildup": 46983,
@@ -684,8 +1341,8 @@
     },
     {
       "id": 1601204,
-      "damage_multiplier_base": 79160,
-      "damage_multiplier_step": 7200,
+      "damage_multiplier_base": 84210,
+      "damage_multiplier_step": 7660,
       "daze_multiplier_base": 61240,
       "daze_multiplier_step": 2790,
       "energy_gain_base": 0,
@@ -724,20 +1381,20 @@
     },
     {
       "id": 1601209,
-      "damage_multiplier_base": 7960,
-      "damage_multiplier_step": 730,
-      "daze_multiplier_base": 7610,
-      "daze_multiplier_step": 350,
+      "damage_multiplier_base": 8250,
+      "damage_multiplier_step": 750,
+      "daze_multiplier_base": 7890,
+      "daze_multiplier_step": 360,
       "energy_gain_base": 0,
       "energy_gain_step": 0,
-      "anomaly_buildup": 6915,
+      "anomaly_buildup": 7166,
       "sp_consume": 0,
-      "individual_decibel_gain_base": 199925,
+      "individual_decibel_gain_base": 207075,
       "individual_decibel_gain_step": 0,
-      "gash_buildup": 5878,
-      "sharpness_gain_base": 13830,
+      "gash_buildup": 6092,
+      "sharpness_gain_base": 14340,
       "sharpness_gain_step": 0,
-      "ether_purify": 6915,
+      "ether_purify": 7167,
       "adrenaline_base": 0,
       "adrenaline_step": 0,
       "attack_data": []
@@ -754,7 +1411,7 @@
       "sp_consume": 0,
       "individual_decibel_gain_base": 0,
       "individual_decibel_gain_step": 0,
-      "gash_buildup": 5664,
+      "gash_buildup": 2832,
       "sharpness_gain_base": 0,
       "sharpness_gain_step": 0,
       "ether_purify": 0,
@@ -774,7 +1431,7 @@
       "sp_consume": 0,
       "individual_decibel_gain_base": 0,
       "individual_decibel_gain_step": 0,
-      "gash_buildup": 9914,
+      "gash_buildup": 4957,
       "sharpness_gain_base": 0,
       "sharpness_gain_step": 0,
       "ether_purify": 0,

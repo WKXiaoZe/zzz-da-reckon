@@ -139,12 +139,27 @@ export function makePacket(raw, nouns, moves, source, level) {
     hashes: { raw: fingerprint(raw), nouns: fingerprint(nouns), moves: fingerprint(moves) }, moves, units }
 }
 
-export function loadPacket(root, agentId, level) {
+/**
+ * 选词表文件：`preferred` 命中就用它——**历史契约钉住自己那份词表**，
+ * 否则新增词表（如 3.4.5 补的术语）会改写旧契约的哈希，让全部历史契约假漂移。
+ */
+function pickNounFile(root, preferred) {
+  const dir = resolve(root, 'data/raw/nanoka_missing')
+  const files = readdirSync(dir).filter(f => /^noun_[\d.]+\.json$/.test(f))
+    .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+  if (!files.length) throw new Error('缺少 noun 词表')
+  if (preferred) {
+    const hit = files.find(f => f === preferred || `data/raw/nanoka_missing/${f}` === preferred)
+    if (!hit) throw new Error(`词表 ${preferred} 不存在（契约锁定的词表已被删除）`)
+    return hit
+  }
+  return files.at(-1)
+}
+
+export function loadPacket(root, agentId, level, preferredNouns) {
   if (!/^\d{4}$/.test(agentId)) throw new Error('请先 resolve 查证角色，再传四位 agentId')
   const dir = 'data/raw/nanoka_missing'
-  const nounFile = readdirSync(resolve(root, dir)).filter(f => /^noun_[\d.]+\.json$/.test(f))
-    .sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).at(-1)
-  if (!nounFile) throw new Error('缺少 noun 词表')
+  const nounFile = pickNounFile(root, preferredNouns)
   const json = p => JSON.parse(readFileSync(resolve(root, p), 'utf8'))
   const rawFile = `${dir}/full/${agentId}.json`
   const raw = json(rawFile)
@@ -154,6 +169,70 @@ export function loadPacket(root, agentId, level) {
   const moves = catalog.agentSkills.filter(a => String(a.agentId) === agentId)
   if (!moves.length) throw new Error('catalog 缺少角色招式表')
   return makePacket(raw, json(`${dir}/${nounFile}`), moves, { raw: rawFile, nouns: `${dir}/${nounFile}` }, level)
+}
+
+/**
+ * **base（gachabase）原文包**：把 `data/raw/gachabase/<id>.json` 的 SSR DTO 规格化成 makePacket
+ * 认识的 raw 形状（skill / passive / talent）。
+ *
+ * 为什么需要它（2026-11-20 录 3.4.5）：测试服批次只存在于 base，nanoka live 停在上一版。
+ * 若仍拿 nanoka raw 当证据，契约会「引用 3.4.4 原文、实现 3.4.5 行为」——来源对不上却在哈希上通过。
+ * 同一构建的倍率缓存带 `build`（version + designRevision）⇒ 契约能钉到「这份原文来自哪个构建」。
+ *
+ * ⚠ gachabase **没有潜能（potential）文本** ⇒ base 包的 units 不含 potential 类；调用方必须在
+ *   契约里显式写明这一点，不得把「没抓到」当成「原文没有」。
+ */
+export function baseRawOf(gachabase) {
+  const dto = gachabase?.dto
+  if (!dto) throw new Error('base 缓存缺少 dto 原文（需用 fetch-gachabase-agent.mjs 重抓）')
+  const talent = {}
+  ;(dto.mindscapes ?? []).forEach((m, i) => { talent[String(i + 1)] = { name: m.name?.text, desc: m.description?.text } })
+  // 核心被动条目 id 在 DTO 的**嵌套结构**里（顶层 core_skills 的 id 常为 undefined），
+  // 而 pointer 里的等级键必须是真实 skill id（如 1651507）——否则 base 包与 nanoka 包不可比。
+  // 取**最高等级**的那一条（如 1651507 = Lv.7），与 nanoka 全量包的「满级核心」口径一致；
+  // 取第一项会拿到 Lv.1（实测 1651501：精通 42 / 失衡易伤 20%），与实现用的满级值差一档。
+  const coreEntry = [...(dto.core_skills ?? [])].filter(c => c.id).sort((x, y) => (y.level ?? 0) - (x.level ?? 0))[0]
+  const passiveTexts = coreEntry?.skills ?? []
+  const passiveKey = String(coreEntry?.id ?? '7')
+  return {
+    id: dto.id,
+    skill: SKILL_TYPE_BY_ID(dto.skills ?? []),
+    passive: { level: { [passiveKey]: { level: coreEntry?.level ?? 7, name: passiveTexts.map(t => t.name?.text), desc: passiveTexts.map(t => t.description?.text) } } },
+    talent,
+  }
+}
+
+/** gachabase 的 `agent_skill_type_id` → nanoka 的类别名（pointer 用后者才与历史契约可比） */
+const SKILL_TYPE_NAMES = { 0: 'basic', 1: 'special', 2: 'dodge', 3: 'chain', 6: 'assist' }
+function SKILL_TYPE_BY_ID(groups) {
+  const out = {}
+  for (const g of groups) {
+    const name = SKILL_TYPE_NAMES[g.agent_skill_type_id] ?? String(g.agent_skill_type_id)
+    out[name] = { description: (g.descriptions ?? []).map(d => ({ name: d.name?.text, desc: d.description?.text })) }
+  }
+  return out
+}
+
+/**
+ * 按 **base 构建** 装载原文包。`build` 显式给出时要求缓存构建逐位匹配
+ * （防止拿旧缓存冒充新构建）；缺省 = 用缓存当前构建。
+ */
+export function loadBasePacket(root, agentId, level, build, preferredNouns) {
+  if (!/^\d{4}$/.test(agentId)) throw new Error('请先 resolve 查证角色，再传四位 agentId')
+  const dir = 'data/raw/nanoka_missing'
+  const nounFile = pickNounFile(root, preferredNouns)
+  const json = p => JSON.parse(readFileSync(resolve(root, p), 'utf8'))
+  const cacheFile = `data/raw/gachabase/${agentId}.json`
+  const cache = json(cacheFile)
+  const have = cache.build ? `${cache.build.version}+${cache.build.designRevision}` : null
+  if (!have) throw new Error(`base 缓存缺少构建号：${cacheFile}（重跑 fetch-gachabase-agent.mjs）`)
+  if (build && build !== have) throw new Error(`base 缓存构建 ${have} ≠ 契约要求的 ${build}：先按该构建重抓`)
+  const catalog = json('public/static/catalog.json')
+  if (!catalog.agents.some(a => String(a.id) === agentId)) throw new Error('角色未收录 catalog')
+  const moves = catalog.agentSkills.filter(a => String(a.agentId) === agentId)
+  if (!moves.length) throw new Error('catalog 缺少角色招式表')
+  return makePacket(baseRawOf(cache), json(`${dir}/${nounFile}`), moves,
+    { raw: cacheFile, nouns: `${dir}/${nounFile}`, build: have }, level)
 }
 
 export function draftRecording(packet) {

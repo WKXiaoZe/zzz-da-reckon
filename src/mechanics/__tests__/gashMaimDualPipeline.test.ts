@@ -48,6 +48,8 @@ describe('[1601/1611] 双锋御队管线', () => {
     expect(poolLayers).toBeGreaterThanOrEqual(sumOfFloors)
   }, 120000)
 
+  // ⚠ 3.4.5 Rev.20691792：招架支援残痕减半（1601206/7/8 5664/9914/9914 → 2832/4957/9914）
+  //   ⇒ 挽昼贡献的残痕层减少，比例档下克拉蕾毁伤 14→13、总伤害随之下降；本文件期望按实测重锚。
   it('滑块端点贯穿克拉蕾自动强袭、平A时间与队伤，但不改挽昼循环次数', async () => {
     const run = async (bias?: number) => {
       await setupHarness(['', '', ''])
@@ -80,9 +82,9 @@ describe('[1601/1611] 双锋御队管线', () => {
     expect(priority.burialRows.reduce((sum, row) => sum + row.count, 0)).toBe(11)
     expect(priority.burialRows[0]?.actionTime).toBeCloseTo(2.884, 6)
     expect(priority.burialRows[0]?.totalTime).toBeCloseTo(31.724, 6)
-    expect(proportional.clSource.maimCount).toBe(14)
+    expect(proportional.clSource.maimCount).toBe(13)
     expect(proportional.sunSource.maimCount).toBe(11)
-    expect(proportional.clMaimRows.reduce((sum, row) => sum + row.count, 0)).toBe(14)
+    expect(proportional.clMaimRows.reduce((sum, row) => sum + row.count, 0)).toBe(13)
     expect(proportional.sunMaimRows.reduce((sum, row) => sum + row.count, 0)).toBe(11)
     expect(proportional.clSource.autoBurialCasts).toBe(5)
     expect(proportional.burialRows.reduce((sum, row) => sum + row.count, 0)).toBe(5)
@@ -92,8 +94,8 @@ describe('[1601/1611] 双锋御队管线', () => {
     expect(priority.chainCount).toBe(proportional.chainCount)
     expect(priority.rows.some(row => row.moveId === '1611014' && row.count === 11)).toBe(true)
     expect(proportional.rows.some(row => row.moveId === '1601114' && row.count === 11)).toBe(true)
-    expect(priority.totalDamage).toBeCloseTo(17519225.182939842, 5)
-    expect(proportional.totalDamage).toBeCloseTo(15769843.120749922, 5)
+    expect(priority.totalDamage).toBeCloseTo(17860765.29693092, 5)
+    expect(proportional.totalDamage).toBeCloseTo(16317345.673376767, 5)
     expect(priority.totalDamage).toBeGreaterThan(proportional.totalDamage)
   }, 120000)
 

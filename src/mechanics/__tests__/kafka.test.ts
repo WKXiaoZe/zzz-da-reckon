@@ -2,8 +2,8 @@
  * 卡芙卡（1651）首录判据（2026-11-16，nanoka 3.4.4+20539349）。
  *
  * 覆盖已建模部分：① 核心被动异常精通 +84；② 初始回能 >1.2 每 0.12 → 异常掌控 +10（上限 140）；
- * ③ 即兴宣奏（强特 +15、上限 120）→ 失序回响次数与执行行；④ 影画2 狩猎序曲 精通 +40 / 伤害 +25%；
- * ⑤ 影画6 失序回响后攻击 +200。
+ * ③ 即兴宣奏（强特 +15、上限 120）→ 失序回响次数与执行行；④ 影画2 狩猎序曲 精通 +35 / 伤害 +25%（3.4.5 由 40 降）；
+ * ⑤ 影画6 宣叙及其掣电固定无视 12% 防御 + 宣叙积蓄效率 +40%（3.4.5 改口径；原「攻击 +200」已删）；⑥ 影画1 终结技回 10 能量（3.4.5 新增）。
  * 未建模项（掣电本体 / 紊乱暴击 / 紊乱特殊失衡易伤 / 影画4·6 剩余）见 spec 1651.json 与 kafka.ts 头注释。
  */
 import { describe, expect, it } from 'vitest'
@@ -15,7 +15,6 @@ import {
   buildKafkaExecutions,
   KAFKA_C2_AP,
   KAFKA_C2_DMG,
-  KAFKA_C6_ATK,
   KAFKA_CHAOS_ECHO_MOVE_ID,
   KAFKA_CORE_AP,
   KAFKA_MASTERY_CAP,
@@ -90,7 +89,7 @@ describe('1651 卡芙卡 · 核心被动面板', () => {
     expect(bonus(3.0)).toBe(KAFKA_MASTERY_CAP)
   })
 
-  it('影画2：异常精通 +40、伤害 +25%；影画0 不触发（负控）', () => {
+  it('影画2（3.4.5）：异常精通 +35、伤害 +25%；影画0 不触发（负控）', () => {
     const c0 = panelOf(1.2)
     applyKafkaPanel({ panel: c0, cinemaLevel: 0 } as AgentPanelInput)
     const c2 = panelOf(1.2)
@@ -99,12 +98,12 @@ describe('1651 卡芙卡 · 核心被动面板', () => {
     expect(c2.dmgBonus - c0.dmgBonus).toBe(KAFKA_C2_DMG)
   })
 
-  it('影画6：攻击 +200（只有 6 命给）', () => {
+  it('影画6（3.4.5）：不再给「攻击 +200」，面板与 5 命逐位相同（负控）', () => {
     const c5 = panelOf(1.2)
     applyKafkaPanel({ panel: c5, cinemaLevel: 5 } as AgentPanelInput)
     const c6 = panelOf(1.2)
     applyKafkaPanel({ panel: c6, cinemaLevel: 6 } as AgentPanelInput)
-    expect(c6.atk - c5.atk).toBe(KAFKA_C6_ATK)
+    expect(c6.atk - c5.atk).toBe(0)
   })
 })
 
@@ -195,32 +194,39 @@ describe('1651 卡芙卡 · 影画1/4 对掣电的接线', () => {
       { element: 'ether', applierSlot: 1, events: 5, perEventDamage: 2000 },
     ] } }
     const own = buildKafkaExtraAnomalyRows(mk({ cinemaLevel: 4, stunCount: 1, anomalyPool: pool }))[0]!.rows
-    expect(own.find(r => r.id === 'kafka-thunderclap-c4')!.perDamage, '800 × 50%').toBeCloseTo(400, 6)
+    expect(own.find(r => r.id === 'kafka-thunderclap-c4')!.perDamage, '800 × 60%（3.4.5）').toBeCloseTo(480, 6)
     const noElectric = { disorderDamage: { avgDamage: 1000, details: [
       { element: 'ether', applierSlot: 0, events: 1, perEventDamage: 2000 },
     ] } }
     const fallback = buildKafkaExtraAnomalyRows(mk({ cinemaLevel: 4, stunCount: 1, anomalyPool: noElectric }))[0]!.rows
-    expect(fallback.find(r => r.id === 'kafka-thunderclap-c4')!.perDamage, '回落到池均伤 1000 × 50%').toBeCloseTo(500, 6)
+    expect(fallback.find(r => r.id === 'kafka-thunderclap-c4')!.perDamage, '回落到池均伤 1000 × 60%（3.4.5）').toBeCloseTo(600, 6)
   })
 
-  it('影画4：每次失衡一次掣电 = 50% × 紊乱均伤；4 命前不出', () => {
+  it('影画4：每次失衡一次掣电 = 60% × 紊乱均伤；4 命前不出', () => {
     const pool = { disorderDamage: { avgDamage: 1000 } }
     expect(buildKafkaExtraAnomalyRows(mk({ cinemaLevel: 3, stunCount: 3, anomalyPool: pool }))[0]!.rows
       .some(r => r.id === 'kafka-thunderclap-c4')).toBe(false)
     const groups = buildKafkaExtraAnomalyRows(mk({ cinemaLevel: 4, stunCount: 3, anomalyPool: pool }))
     const c4 = groups[0]!.rows.find(r => r.id === 'kafka-thunderclap-c4')!
     expect(c4.count).toBe(3)
-    expect(c4.perDamage).toBeCloseTo(500, 6)
+    expect(c4.perDamage).toBeCloseTo(600, 6)
   })
 })
 
 describe('1651 卡芙卡 · 影画6（平均顶替时序 + 耗能减半按回能入账）', () => {
-  it('防御无视：6 命按「6 连 E」阶梯拆行（0/15/30/45/60/60），池守恒', () => {
+  it('防御无视（3.4.5）：6 命每发固定 12%、不再叠层 ⇒ 单行不拆；积蓄效率 +40% 同行', () => {
     const executions: any[] = [{ moveId: '1651008', count: 6, actionTime: 1, totalTime: 6, totalComboAlignTime: 0, totalEnergyConsume: 120, totalDecibelRecovery: 60 }]
     patchKafkaExecutions({ cfg: { kafkaCinemaLevel: 6 } as never, state: { ultimateCount: 0, exSpecialCount: 6 } as never, executions } as AgentResourceInput)
     const rows = executions.filter((e: any) => e.moveId === '1651008')
-    expect(rows.map((r: any) => r.defIgnore), '第 6 发与第 5 发同为 60% ⇒ 合并成一桶').toEqual([0, 15, 30, 45, 60])
-    expect(rows.map((r: any) => r.count)).toEqual([1, 1, 1, 1, 2])
+    expect(rows.map((r: any) => r.defIgnore), '各发同值 ⇒ 合并为单行').toEqual([12])
+    // 积蓄效率走异常执行行（AnomalySkillExecution.buildUpEfficiencyBonusPct），不是普通执行行
+    const anomalyExecs: any[] = [{ moveId: '1651008', baseBuildUp: 97.13 }]
+    kafkaMechanic.transformSkillExecutions!({ anomalyExecs, cinemaLevel: 6 } as never)
+    expect(anomalyExecs[0].buildUpEfficiencyBonusPct, '宣叙异常积蓄效率 +40%').toBe(40)
+    const c5Execs: any[] = [{ moveId: '1651008', baseBuildUp: 97.13 }]
+    kafkaMechanic.transformSkillExecutions!({ anomalyExecs: c5Execs, cinemaLevel: 5 } as never)
+    expect(c5Execs[0].buildUpEfficiencyBonusPct, '5 命不给').toBeUndefined()
+    expect(rows[0].count).toBe(6)
     expect(rows.reduce((s: number, r: any) => s + r.totalTime, 0)).toBeCloseTo(6, 6)
     expect(rows.reduce((s: number, r: any) => s + r.totalEnergyConsume, 0)).toBeCloseTo(120, 6)
     expect(rows.reduce((s: number, r: any) => s + r.totalDecibelRecovery, 0)).toBeCloseTo(60, 6)
@@ -232,11 +238,11 @@ describe('1651 卡芙卡 · 影画6（平均顶替时序 + 耗能减半按回能
     expect(executions.every((e: any) => e.defIgnore === undefined)).toBe(true)
   })
 
-  it('阶梯函数：一轮 6 发均值 35%，非整轮低于 35%（22 发 → 32.7%）', () => {
-    expect([0, 1, 2, 3, 4, 5, 6].map(kafkaC6DefIgnoreForCast)).toEqual([0, 15, 30, 45, 60, 60, 0])
-    expect(kafkaC6DefIgnoreAvg(6)).toBe(35)
-    expect(kafkaC6DefIgnoreAvg(22)).toBeCloseTo(720 / 22, 6)
-    expect(kafkaC6CastBuckets(4).map((b) => b.count)).toEqual([1, 1, 1, 1])
+  it('防御无视函数（3.4.5）：任何发数都是 12%（旧阶梯 0/15/30/45/60/60 已作废）', () => {
+    expect([0, 1, 2, 3, 4, 5, 6].map(kafkaC6DefIgnoreForCast)).toEqual([12, 12, 12, 12, 12, 12, 12])
+    expect(kafkaC6DefIgnoreAvg(6)).toBe(12)
+    expect(kafkaC6DefIgnoreAvg(22)).toBe(12)
+    expect(kafkaC6CastBuckets(4).map((b) => b.count), '同值合并成一桶').toEqual([4])
   })
 
   it('耗能减半：每次终结技最多 6 发、每发退 10 点；无终结技 ⇒ 0', () => {
@@ -250,6 +256,17 @@ describe('1651 卡芙卡 · 影画6（平均顶替时序 + 耗能减半按回能
     expect(refundOf(2, 20)).toBe(120)
     expect(refundOf(2, 8)).toBe(80)
     expect(refundOf(2, 20, 5), '0/5 命不给').toBe(0)
+  })
+
+  it('影画1（3.4.5 新增）：每次终结技固定回 10 能量；0 命不给', () => {
+    const giftOf = (ult: number, cinemaLevel: number) => {
+      const cfg: any = { kafkaCinemaLevel: cinemaLevel }
+      patchKafkaExecutions({ cfg, state: { ultimateCount: ult, exSpecialCount: 0 } as never, executions: [] } as AgentResourceInput)
+      return kafkaBonusEnergy({ cfg }).find(r => r.key === 'kafkaC1UltEnergy')?.value ?? 0
+    }
+    expect(giftOf(3, 1)).toBe(30)
+    expect(giftOf(3, 0), '0 命不给').toBe(0)
+    expect(giftOf(0, 1)).toBe(0)
   })
 
   it('bonusEnergy 把退还能量报成一行「影画6·强特耗能减半」', () => {

@@ -5,8 +5,8 @@
  * ① 核心被动异常精通 +42~84（取满级 84）→ panel.anomalyProficiency；
  * ② 初始能量自动回复 >1.2：每 0.12 → 异常掌控 +10（上限 140）→ panel.anomalyMastery；
  * ③ 即兴宣奏：强化特殊技每发 +15（上限 120），每 90 点换一发失序回响（1651005）执行行；
- * ④ 影画2（狩猎序曲）：异常精通 +40 / 自身伤害 +25%（满覆盖近似）；
- * ⑤ 影画6：失序回响后攻击 +200（满覆盖近似）。
+ * ④ 影画2（狩猎序曲）：异常精通 +35 / 自身伤害 +25%（满覆盖近似；3.4.5 由 40 降至 35）；
+ * ⑤ 影画6：宣叙及其掣电固定无视 12% 防御（3.4.5 取消叠层；原「攻击 +200」条目已删除）。
  *
  * **第三刀（同日）**：紊乱暴击与紊乱失衡易伤已落成**引擎独立乘区**（disorderCritDmg / disorderStunVuln，
  * 只作用于 damageKind=disorder 的结算，展示为独立分解行「紊乱暴击」）；掣电按**局内次数输入**
@@ -17,8 +17,8 @@
  * - 额外能力「感电延长」：不影响本角色的直伤/掣电，只改 DoT 覆盖率与紊乱次数（走异常池）。
  * - 普通攻击第四段 / 失序回响的**极性紊乱附伤**：依赖平A时序与敌人是否处于极性紊乱。
  *
- * **近似项（C′，有值但是假设）**：影画2 狩猎序曲 +40 精通/+25% 伤害按满覆盖；影画6 攻击 +200 按满覆盖、
- * 防御无视按一轮 6 发平均 35%；影画4 掣电次数 = 失衡次数（假设每次连携重击都命中「异常+失衡」）。
+ * **近似项（C′，有值但是假设）**：影画2 狩猎序曲 +35 精通/+25% 伤害按满覆盖；影画6 防御无视每发 12%（3.4.5 起无叠层）；
+ * 影画4 掣电次数 = 失衡次数（假设每次连携重击都命中「异常+失衡」）。
  * 影画1 掣电无视 10% 抗性、影画6 强特耗能减半（按退还能量入账）已建模。
  */
 import type {
@@ -31,9 +31,10 @@ import type {
   ExtraAnomalyRowsInput,
 } from '../types'
 import type { SkillExecution } from '@/types/resource'
-import type { CharacterResourceResult, CharacterOperationConfig } from '@/types/resource'
+import type { CharacterResourceResult, CharacterOperationConfig, BonusEnergyEntry } from '@/types/resource'
 import type { DamagePoolRow } from '@/composables/resourceCalc/helpers'
 import { EXTRA_ANOMALY_ROW_ORDER } from '../types'
+import type { AnomalySkillExecution } from '@/core/anomalyPool/helpers'
 import { calcAnomalyDamage } from '@/core/damage'
 import { cinemaLevelOf } from '@/data/cinemaLevel'
 import { moduleExecRow, RECOVERY_OFF } from '@/mechanics/moduleExecRow'
@@ -49,11 +50,9 @@ export const KAFKA_IMPROV_CAP = 120
 export const KAFKA_IMPROV_COST = 90
 /** 普通攻击：失序回响（1651005，2147%） */
 export const KAFKA_CHAOS_ECHO_MOVE_ID = '1651005'
-/** 影画2（狩猎序曲）：异常精通 +40 / 自身伤害 +25% */
-export const KAFKA_C2_AP = 40
+/** 影画2（狩猎序曲）：异常精通 +35 / 自身伤害 +25%（3.4.5 Rev.20691792：40→35） */
+export const KAFKA_C2_AP = 35
 export const KAFKA_C2_DMG = 25
-/** 影画6：失序回响后攻击力 +200（持续 30s，满覆盖近似） */
-export const KAFKA_C6_ATK = 200
 /** 初始能量自动回复门槛与转模步长（核心被动 Lv.7） */
 export const KAFKA_ENERGY_REGEN_THRESHOLD = 1.2
 export const KAFKA_MASTERY_STEP = 0.12
@@ -91,7 +90,6 @@ export function applyKafkaPanel({ panel, cinemaLevel }: AgentPanelInput): void {
     panel.anomalyProficiency += KAFKA_C2_AP
     panel.dmgBonus += KAFKA_C2_DMG
   }
-  if (cinema >= 6) panel.atk += KAFKA_C6_ATK
 }
 
 function buildKafkaCharConfig({ cfg, cinemaLevel, char }: AgentCharConfigInput): void {
@@ -117,19 +115,21 @@ export function buildKafkaExecutions({ cfg, state, executions }: AgentResourceIn
 }
 
 /**
- * 影画6 的两条（用户 2026-11-16 口径）：
- * ① 防御无视：每发强特叠 15%（最多 60%）作用在**后续宣叙及其掣电**上——时序精确到「第几发」需要逐发序列，
- *    暂按一轮 6 发平均 **35%** 落到宣叙行（defIgnore）与掣电行（enemyDefReduction）。
- * ② 耗能减半：终结技后 6 发强特退 10 点/发 ⇒ 写 cfg.kafkaExEnergyRefund，bonusEnergy 读。
+ * 影画6（3.4.5 Rev.20691792）：
+ * ① 防御无视：宣叙及其触发的掣电**每发固定 12%**（原文取消「每发 +15%、最多 60%」叠层）。
+ * ② 耗能减半：终结技后 6 发强特退 10 点/发 ⇒ 写 cfg.kafkaExEnergyRefund，bonusEnergy 读；
+ *    宣叙的异常积蓄效率额外 +40% 落在行上（KAFKA_C6_SINCERE_BUILDUP_BONUS）。
  */
 export function patchKafkaExecutions({ cfg, state, executions }: AgentResourceInput): void {
   splitKafkaExForms(cfg, executions)
   const cinema = Number(cinemaLevelOf(cfg.kafkaCinemaLevel))
+  // 影画1（3.4.5）：「发动终结技时，回复10点能量」⇒ 每次终结技固定 +10，走 bonusEnergy 独立行
+  cfg.kafkaC1UltEnergyGift = cinema >= 1 ? 10 * Math.max(0, Math.floor(Number(state.ultimateCount))) : 0
   if (cinema < 6) {
     cfg.kafkaExEnergyRefund = 0
     return
   }
-  // 6 命：宣叙行按「6 连 E」阶梯拆成 ≤5 行（0/15/30/45/60/60），而不是每发盖同一个均值
+  // 6 命：宣叙（及末轮变体 1651019）逐发加 12% 防御无视 + 异常积蓄效率 +40%
   const sincere = executions.find(e => e.moveId === KAFKA_EX_SINCERE_MOVE_ID || e.moveId === '1651019')
   if (sincere) applyKafkaC6Staircase(executions, sincere)
   const ultCount = Math.max(0, Math.floor(Number(state.ultimateCount)))
@@ -216,7 +216,10 @@ function applyKafkaC6Staircase(executions: SkillExecution[], sincere: SkillExecu
   const total = Math.max(0, Math.floor(Number(sincere.count) || 0))
   const buckets = kafkaC6CastBuckets(total)
   if (buckets.length <= 1) {
-    if (total > 0) sincere.defIgnore = (sincere.defIgnore ?? 0) + kafkaC6DefIgnoreForCast(0)
+    if (total > 0) {
+      sincere.defIgnore = (sincere.defIgnore ?? 0) + kafkaC6DefIgnoreForCast(0)
+      // 3.4.5：宣叙的异常积蓄效率额外 +40% 也要落在这个「无需拆行」的分支上
+    }
     return
   }
   const idx = executions.indexOf(sincere)
@@ -234,6 +237,19 @@ function applyKafkaC6Staircase(executions: SkillExecution[], sincere: SkillExecu
   executions.splice(idx, 1, ...rows)
 }
 
+/**
+ * 影画6：宣叙的**异常积蓄效率** +40%（3.4.5）。通道 = `AnomalySkillExecution.buildUpEfficiencyBonusPct`
+ * （`core/anomalyPool.ts:55` 消费；同款先例 = 格莉丝 1171 / 薇薇安 1331）——
+ * 它是**异常执行行**上的字段，普通 `SkillExecution` 没有该字段，写在普通行上不会生效（实测 TS2339）。
+ */
+function transformKafkaExecutions({ anomalyExecs, cinemaLevel }: { anomalyExecs: AnomalySkillExecution[]; cinemaLevel?: number }): void {
+  if (Number(cinemaLevelOf(cinemaLevel)) < 6) return
+  for (const exec of anomalyExecs) {
+    if (exec.moveId !== KAFKA_EX_SINCERE_MOVE_ID && exec.moveId !== '1651019') continue
+    exec.buildUpEfficiencyBonusPct = (exec.buildUpEfficiencyBonusPct ?? 0) + KAFKA_C6_SINCERE_BUILDUP_BONUS
+  }
+}
+
 export const kafkaMechanic: AgentMechanicModule = {
   id: KAFKA_AGENT_ID,
   agentIds: [KAFKA_AGENT_ID],
@@ -244,6 +260,7 @@ export const kafkaMechanic: AgentMechanicModule = {
   buildResourceResult: buildKafkaResourceResult,
   patchExecutions: patchKafkaExecutions,
   bonusEnergy: kafkaBonusEnergy,
+  transformSkillExecutions: transformKafkaExecutions,
   extraAnomalyRows: buildKafkaExtraAnomalyRows,
   /**
    * 额外能力：感电 +3s —— 走**丽娜同款模块能力**（`getTeamAnomalyDurationBonus` 派发，CC-35c），
@@ -277,6 +294,8 @@ declare module '@/types/resource/config' {
     kafkaCinemaLevel?: number
     /** 影画6：本局强特耗能减半的退还能量总额（patchExecutions 写，bonusEnergy 读） */
     kafkaExEnergyRefund?: number
+    /** 影画1（3.4.5）：本局终结技次数 ×10 的固定回能 */
+    kafkaC1UltEnergyGift?: number
     /** 咏叹（积蓄形态）在全部强特中的占比 %（滑块，0~100，缺省 0 = 全宣叙） */
     kafkaAriaSharePercent?: number
     /** 本轮宣叙次数（splitKafkaExForms 写，extraAnomalyRows 读） */
@@ -294,8 +313,8 @@ export const KAFKA_THUNDER_AP_PCT = 460
 export const KAFKA_THUNDER_DISORDER_SHARE = 0.03
 /** 影画1：掣电造成的伤害无视目标 10% 全属性抗性（只作用于掣电行） */
 export const KAFKA_C1_THUNDER_RES_IGNORE = 10
-/** 影画4：连携技重击命中「属性异常 + 失衡」的敌人 ⇒ 一次掣电 = 原本紊乱效果的 50%，同一失衡一次 */
-export const KAFKA_C4_THUNDER_DISORDER_RATIO = 0.5
+/** 影画4：**全队**连携技重击命中「属性异常 + 失衡」的敌人 ⇒ 一次掣电 = 原本紊乱效果的 60%，同一失衡一次（3.4.5：卡芙卡→全队角色、50%→60%） */
+export const KAFKA_C4_THUNDER_DISORDER_RATIO = 0.6
 /**
  * 2026-11-17 用户口径三条（都是「近似项转确认」或「近似换实测」）：
  *
@@ -306,9 +325,10 @@ export const KAFKA_C4_THUNDER_DISORDER_RATIO = 0.5
  * @fact agent:1651 口径: 影画4 的「原本紊乱效果」基底默认取卡芙卡自身感电（电属性 + 本槽施加），取不到才回落池均伤；次数 = 失衡次数 | 据 用户@2026-11-17 | 验 src/mechanics/__tests__/kafka.test.ts | 锚 src/mechanics/agents/kafka.ts#ownShockDisorderDamage | 信 确认
  * ⟳复核: 官方若改「原本紊乱效果」的取基口径 ⇒ 重核 | 到期 2027-05-31
  */
-/** 影画6：每发强特给后续「宣叙/掣电」+15% 防御无视，最多 60%（4 层） */
-export const KAFKA_C6_DEF_IGNORE_PER = 15
-export const KAFKA_C6_DEF_IGNORE_CAP = 60
+/** 影画6：3.4.5 Rev.20691792 改为**固定 12%** 防御无视（原文不再有「每发叠层 / 上限 60%」两条 ⇒ 常量只剩一个值） */
+export const KAFKA_C6_DEF_IGNORE_PER = 12
+/** 影画6：宣叙的异常积蓄效率额外 +40%（3.4.5 新增） */
+export const KAFKA_C6_SINCERE_BUILDUP_BONUS = 40
 /**
  * 影画6 的「6 连 E」阶梯：一轮 6 发依次吃到 0/15/30/45/60/60。
  *
@@ -316,12 +336,12 @@ export const KAFKA_C6_DEF_IGNORE_CAP = 60
  * 不像低命的每个 e 都一样收益」——即**不能**给每发都盖同一个平均值（那是把首发的 0 也算成中段收益）。
  * 逐发阶梯由本函数给出，patchExecutions 按阶梯值拆行、extraAnomalyRows 用其加权均值。
  */
-export function kafkaC6DefIgnoreForCast(castIndex: number): number {
-  const level = Math.min(4, Math.max(0, Math.floor(castIndex) % 6))
-  return Math.min(KAFKA_C6_DEF_IGNORE_CAP, level * KAFKA_C6_DEF_IGNORE_PER)
+export function kafkaC6DefIgnoreForCast(_castIndex: number): number {
+  // 3.4.5：不再随发数叠层，每发同值 12%（参数保留以维持调用面）
+  return KAFKA_C6_DEF_IGNORE_PER
 }
 
-/** 该发数下影画6 防御无视的**加权均值**（= Σ阶梯 ÷ 发数；发数不是 6 的整数倍时低于 35%） */
+/** 该发数下影画6 防御无视的**加权均值**（3.4.5 起各发同值 ⇒ 恒等于 12%） */
 export function kafkaC6DefIgnoreAvg(castCount: number): number {
   const n = Math.max(0, Math.floor(castCount))
   if (n <= 0) return 0
@@ -379,15 +399,28 @@ declare module '@/types/resource/agentResources' {
  * 「模拟计算可以认为大招给了回能」）——每发退还 10 点、每次终结技最多 6 发。
  * 次数 = min(6 × 终结技次数, 强特次数)，由 patchExecutions（拿得到 state）算好写 cfg，bonusEnergy 只读。
  */
-export function kafkaBonusEnergy({ cfg }: { cfg: CharacterOperationConfig }): { key: string; label: string; value: number; detail: string }[] {
+export function kafkaBonusEnergy({ cfg }: { cfg: CharacterOperationConfig }): BonusEnergyEntry[] {
+  const rows: BonusEnergyEntry[] = []
   const refund = Math.max(0, Number(cfg.kafkaExEnergyRefund ?? 0))
-  if (refund <= 0) return []
-  return [{
-    key: 'kafkaC6ExDiscount',
-    label: '影画6·强特耗能减半',
-    value: refund,
-    detail: '终结技后 6 次强化特殊技能量消耗减半 ⇒ 按退还能量入账（10 点/发，每次终结技最多 6 发）',
-  }]
+  if (refund > 0) {
+    rows.push({
+      key: 'kafkaC6ExDiscount',
+      label: '影画6·强特耗能减半',
+      value: refund,
+      detail: '终结技后 6 次强化特殊技能量消耗减半 ⇒ 按退还能量入账（10 点/发，每次终结技最多 6 发）',
+    })
+  }
+  // 影画1（3.4.5 新增半句）：「卡芙卡发动[终结技]时，回复10点能量」——固定回能，次数 = 本局终结技次数
+  const ultGift = Math.max(0, Number(cfg.kafkaC1UltEnergyGift ?? 0))
+  if (ultGift > 0) {
+    rows.push({
+      key: 'kafkaC1UltEnergy',
+      label: '影画1·终结技回能',
+      value: ultGift,
+      detail: '每次发动终结技固定回复 10 点能量（固定值，不进回能百分比/效率乘区）',
+    })
+  }
+  return rows
 }
 
 export function buildKafkaResourceResult({ cfg }: AgentResourceResultInput): Partial<CharacterResourceResult> {
@@ -476,7 +509,7 @@ export function buildKafkaExtraAnomalyRows({
     })
   }
 
-  // 影画4：连携技重击命中「属性异常 + 失衡」的敌人 ⇒ 一次掣电（原本紊乱效果的 50%），同一失衡一次。
+  // 影画4（3.4.5：全队角色触发、60%）：连携技重击命中「属性异常 + 失衡」的敌人 ⇒ 一次掣电（原本紊乱效果的 60%），同一失衡一次。
   // 次数按失衡次数（每次失衡最多一次；命中时目标必处于属性异常——她的循环以感电/紊乱为底）。
   // 基底元素：用户 2026-11-17 口径「默认算卡芙卡自己的 13 秒感电比较合适」
   // ⇒ 优先取池里**电属性 + 本槽施加**的那条紊乱均值，取不到才回落池均伤。
@@ -493,15 +526,15 @@ export function buildKafkaExtraAnomalyRows({
       type: '掣电',
       name: '掣电（影画4·连携重击）',
       element: 'electric',
-      source: '影画4：连携技重击命中同时处于属性异常与失衡的敌人（每次失衡一次）',
+      source: '影画4：全队角色连携技重击命中同时处于属性异常与失衡的敌人（每次失衡一次）',
       count: c4Count,
       perDamage: c4Per,
       totalDamage: c4Per * c4Count,
       stunWindowCoverage: 1,
-      note: '次数 = 失衡次数（每次失衡最多 1 次）；单次 = 原本紊乱效果 × 50%（基数 = '
+      note: '次数 = 失衡次数（每次失衡最多 1 次）；单次 = 原本紊乱效果 × 60%（基数 = '
         + (ownShockDisorder > 0 ? '卡芙卡自身感电紊乱 ' : '池紊乱均伤 ')
         + c4Base.toFixed(0) + '）',
-      formula: '紊乱均伤 × 50%；次数 = 失衡次数',
+      formula: '紊乱均伤 × 60%；次数 = 失衡次数',
     })
   }
   return [{ order: EXTRA_ANOMALY_ROW_ORDER.kafkaThunder, rows }]

@@ -70,17 +70,19 @@ describe('1601 招架支援残痕（3.4.3）', () => {
     // 反空洞：raw 里这三行必须真有非零 gash（否则上面的等式退化成 0 === 0）
     expect(rawGash(1601206), '轻招架 raw 必须非 0').toBeGreaterThan(0)
     expect(rawGash(1601207), '重招架 raw 必须非 0').toBeGreaterThan(0)
-    expect(rawGash(1601206)).toBeCloseTo(56.64, 6)
-    expect(rawGash(1601207)).toBeCloseTo(99.14, 6)
+    // 3.4.5 Rev.20691792：轻/重招架残痕减半（5664→2832 / 9914→4957），连续招架 9914 未变
+    expect(rawGash(1601206)).toBeCloseTo(28.32, 6)
+    expect(rawGash(1601207)).toBeCloseTo(49.57, 6)
+    expect(rawGash(1601208)).toBeCloseTo(99.14, 6)
   })
 
-  it('② 档位由引擎选：轻 56.64 / 重 99.14 / 未选中 0', () => {
+  it('② 档位由引擎选：轻 28.32 / 重 49.57 / 未选中 0（3.4.5 值）', () => {
     const light = solveSunbringerLoops({ ...base, parryCount: 3, defensiveAssistMoveId: '1601201' })
     const heavy = solveSunbringerLoops({ ...base, parryCount: 3, defensiveAssistMoveId: '1601202' })
     const none = solveSunbringerLoops({ ...base, parryCount: 3, defensiveAssistMoveId: '' })
-    expect(light.parryGashPerCast).toBeCloseTo(56.64, 6)
-    expect(light.parryGash).toBeCloseTo(3 * 56.64, 6)
-    expect(heavy.parryGash).toBeCloseTo(3 * 99.14, 6)
+    expect(light.parryGashPerCast).toBeCloseTo(28.32, 6)
+    expect(light.parryGash).toBeCloseTo(3 * 28.32, 6)
+    expect(heavy.parryGash).toBeCloseTo(3 * 49.57, 6)
     expect(none.parryGash, '未选中任何招架档 ⇒ 0').toBe(0)
   })
 
@@ -94,7 +96,7 @@ describe('1601 招架支援残痕（3.4.3）', () => {
     const noParryC0 = solveSunbringerLoops({ ...parryOnlyBase, parryCount: 0, defensiveAssistMoveId: '1601201' })
     const c0 = solveSunbringerLoops({ ...parryOnlyBase, parryCount: 4, defensiveAssistMoveId: '1601201' })
     const c1 = solveSunbringerLoops({ ...parryOnlyBase, cinemaLevel: 1, parryCount: 4, defensiveAssistMoveId: '1601201' })
-    const parryPart = 4 * 56.64
+    const parryPart = 4 * 28.32
     // ① 招架确实进了括号：差分 = (基线 + 招架) × (1.1 − 1)
     expect(c1.gash - c0.gash).toBeCloseTo((noParryC0.gash + parryPart) * (SUNBRINGER_C1_GASH_EFFICIENCY - 1), 6)
     // ② 负控：若招架被写在乘法**外面**，差分只会是基线 × 0.1 ⇒ 与实测差出 parryPart × 0.1
@@ -112,15 +114,15 @@ describe('1601 招架支援残痕（3.4.3）', () => {
   it('④ 端到端：招架多到跨过 600 一档，层数跟着涨', () => {
     const noParry = solveSunbringerLoops({ ...base, parryCount: 0, defensiveAssistMoveId: '1601201' })
     const manyParry = solveSunbringerLoops({ ...base, parryCount: 20, defensiveAssistMoveId: '1601201' })
-    // 一次招架 = 招架支援表值（56.64）+ 紧随的支援突击表值 ×1.15（186.98 × 1.15）
-    expect(manyParry.gash - noParry.gash).toBeCloseTo(20 * (56.64 + 186.98 * 1.15), 6)
+    // 一次招架 = 招架支援表值（28.32）+ 紧随的支援突击表值 ×1.15（186.98 × 1.15）
+    expect(manyParry.gash - noParry.gash).toBeCloseTo(20 * (28.32 + 186.98 * 1.15), 6)
     expect(manyParry.gashLayers).toBeGreaterThan(noParry.gashLayers)
     expect(manyParry.gashLayers).toBe(Math.floor(manyParry.gash / GASH_PER_LAYER))
   })
 
   it('次数口径 = parryCount（小数 floor，负数记 0）', () => {
     const frac = solveSunbringerLoops({ ...base, parryCount: 2.9, defensiveAssistMoveId: '1601201' })
-    expect(frac.parryGash).toBeCloseTo(2 * 56.64, 6)
+    expect(frac.parryGash).toBeCloseTo(2 * 28.32, 6)
     const neg = solveSunbringerLoops({ ...base, parryCount: -5, defensiveAssistMoveId: '1601201' })
     expect(neg.parryGash).toBe(0)
   })
@@ -136,7 +138,7 @@ describe('1601 招架支援残痕（3.4.3）', () => {
     // 进括号（不是写在乘法外面）：C1 的差分必须等于「基线 + 招架 + 支援突击」整括号 × 0.1
     const c1 = solveSunbringerLoops({ ...base, cinemaLevel: 1, parryCount: 3, defensiveAssistMoveId: '1601202' })
     const noParryC0 = solveSunbringerLoops({ ...base, parryCount: 0, defensiveAssistMoveId: '1601202' })
-    const parrySide = 3 * 99.14
+    const parrySide = 3 * 49.57
     const followSide = 3 * 186.98 * 1.15
     expect(c1.gash - c0.gash)
       .toBeCloseTo((noParryC0.gash + parrySide + followSide) * (SUNBRINGER_C1_GASH_EFFICIENCY - 1), 6)
@@ -149,24 +151,25 @@ describe('1601 招架支援残痕（3.4.3）', () => {
     const metaNoRow = { ...meta, assistFollowUp: { ...meta.assistFollowUp, actionTime: 0 } }
     const noRow = solveSunbringerLoops({ ...base, meta: metaNoRow as any, parryCount: 2, defensiveAssistMoveId: '1601201' })
     expect(noRow.assistFollowUpGash).toBe(0)
-    expect(noRow.parryGash).toBeCloseTo(2 * 56.64, 6)
+    expect(noRow.parryGash).toBeCloseTo(2 * 28.32, 6)
     const { assistFollowUp: _omit, ...metaNoMove } = meta
     const noMove = solveSunbringerLoops({ ...base, meta: metaNoMove as any, parryCount: 2, defensiveAssistMoveId: '1601201' })
     expect(noMove.assistFollowUpGash).toBe(0)
-    expect(noMove.parryGash).toBeCloseTo(2 * 56.64, 6)
+    expect(noMove.parryGash).toBeCloseTo(2 * 28.32, 6)
   })
 
   /**
-   * ⑥ 与用户实测数值对账（外部证据钉在测试里，防止后人把 99.14 或 ×1.1 改掉还没人发现）：
-   * - M0 场（rate=1）：重招架 gash 显示 99.14 ⇒ 内部整数 9914；
+   * ⑥ 与用户实测数值对账（外部证据钉在测试里，防止后人把 ×1.1 改掉还没人发现）：
+   * - M0 场（rate=1）：重招架 gash 显示 99.14 ⇒ 内部整数 9914（3.4.4 值；3.4.5 减半为 4957）；
    * - M2 场（rate=1.1，来源 Sunbringer_Talent_01 = 影画1）：同招显示 109.05。
    * ⚠ 两种取整口径（9914×1.1→10905 vs 99.14×1.1→109.054）在两位小数下不可区分，
    *   引擎按浮点累计、只在折层时 floor ⇒ 与「逐次取整」的差 ≤0.005/次，量级远小于 600 一档。
    */
-  it('⑥ 实录对账：99.14 × 1.1 = 109.054 ⇒ 站点显示 109.05', () => {
+  it('⑥ 影画1 效率 ×1.1 逐位生效（3.4.5 值；3.4.4 实录 99.14×1.1=109.05 已随减半改为 49.57×1.1=54.527）', () => {
     const c1 = solveSunbringerLoops({ ...base, cinemaLevel: 1, parryCount: 1, defensiveAssistMoveId: '1601202' })
-    expect(c1.parryGashPerCast * SUNBRINGER_C1_GASH_EFFICIENCY).toBeCloseTo(109.054, 6)
-    expect(Number((c1.parryGashPerCast * SUNBRINGER_C1_GASH_EFFICIENCY).toFixed(2))).toBe(109.05)
+    expect(c1.parryGashPerCast * SUNBRINGER_C1_GASH_EFFICIENCY).toBeCloseTo(49.57 * 1.1, 6)
+    expect(Number((c1.parryGashPerCast * SUNBRINGER_C1_GASH_EFFICIENCY).toFixed(2))).toBe(54.53)
+    // 3.4.4 的历史实录仍成立（外部证据），只是不再对应当前 build 的数值
     expect(Number((Math.floor(9914 * 1.1) / 100).toFixed(2))).toBe(109.05)
     expect(GASH_PER_LAYER).toBe(600)
   })

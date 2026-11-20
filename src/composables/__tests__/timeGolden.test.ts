@@ -212,7 +212,7 @@ export function diffEntry(
     const line = `${key}.dmg: ${a.dmg} → ${b.dmg} (${d > 0 ? '+' : ''}${(d / Math.max(1, num(a.dmg)) * 100).toFixed(3)}%)`
     // 时间账逐位相同（out 为空）且本次未动 catalog ⇒ 纯伤害回归，判红
     if (dmgFailEligible && out.length === 0) {
-      out.push(`${line} ← 时间账零变化且 catalog.json 未改动 ⇒ 纯伤害回归（R23-N2 口径）`)
+      out.push(`${line} ← 时间账零变化且数值数据面（catalog.json / teammate-buffs.json）未改动 ⇒ 纯伤害回归（R23-N2 口径）`)
     } else {
       info.push(line)
     }
@@ -236,9 +236,23 @@ const baseline: Record<string, GoldenEntry> = (() => {
  * 且 `dmg` 仍以 info 打印、时间账判据完全不受影响。
  */
 export function catalogDirtyVsHead(): boolean {
+  return dataFilesDirtyVsHead()
+}
+
+/**
+ * 本次改动是否动过**数值数据面**（不止 `catalog.json`）。
+ *
+ * 2026-11-20 实测：简的畏缩 +5s 被同时写进 `public/static/teammate-buffs.json`（通用时长字段）和模块物理臂 ⇒
+ * 物理实际 +10s、风化也多 +5s。删掉采集里那条后，含简两队 `dmg` 变化而时间账逐位不变 ⇒ 旧判据只看 catalog.json
+ * 会把它判成「纯伤害回归」。`teammate-buffs.json` 同样是 buff 数值的单一事实源 ⇒ 必须一并算进「有意的数据订正」。
+ * ⚠ 不放开到 `public/static/*.json`：那会把「改预设/改 boss 数值」也当成免检，判据就失去拦截力。
+ */
+const DATA_FILES = ['public/static/catalog.json', 'public/static/teammate-buffs.json']
+
+function dataFilesDirtyVsHead(): boolean {
   try {
     const repoRoot = fileURLToPath(new URL('../../..', import.meta.url))
-    const out = execFileSync('git', ['status', '--porcelain', '--', 'public/static/catalog.json'], {
+    const out = execFileSync('git', ['status', '--porcelain', '--', ...DATA_FILES], {
       cwd: repoRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'],
     })
     return out.trim().length > 0
@@ -325,7 +339,7 @@ describe('时间系统 golden 快照（重构等价性验收面）', () => {
     // R23-N2：仅当本次未改 catalog 时，才把「纯 dmg 变化（时间账零变化）」升级为 fail。
     const catalogDirty = catalogDirtyVsHead()
     if (!catalogDirty) {
-      console.log('[golden] catalog.json 未改动 ⇒ 启用 R23-N2 纯伤害回归判据（dmg 变 ∧ 时间账零变化 ⇒ fail）')
+      console.log('[golden] 数值数据面未改动 ⇒ 启用 R23-N2 纯伤害回归判据（dmg 变 ∧ 时间账零变化 ⇒ fail）')
     }
     for (const k of keys) {
       const d = diffEntry(k, baseline[k], measured[k], !catalogDirty)

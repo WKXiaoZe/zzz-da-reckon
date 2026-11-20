@@ -17,7 +17,7 @@
  * 静态追踪不等于语义正确或测试通过；接入 `npm run verify` 的实际 Vitest 仍是必要条件。
  */
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
-import { loadPacket, validateRecording, repositoryReader, locateArchiveStatus } from './lib/recording.mjs'
+import { loadPacket, loadBasePacket, validateRecording, repositoryReader, locateArchiveStatus } from './lib/recording.mjs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
@@ -109,7 +109,11 @@ for (const file of contracts) {
   const id = file.slice(0, 4)
   try {
     const doc = JSON.parse(readFileSync(join(recordingDir, file), 'utf8'))
-    const errors = validateRecording(doc, loadPacket(root, id), { stage: 'complete', readText: repositoryReader(root) })
+    // 契约里钉了 base 构建（`source.build`，如 3.4.5+20691792）⇒ 按**同一构建**的 base 原文重放。
+    // 测试服批次只存在于 base，nanoka live 可能停在上一版；拿 live 包验会把两边都判成漂移。
+    const build = doc?.packet?.source?.build
+    const nouns = doc?.packet?.source?.nouns
+    const errors = validateRecording(doc, build ? loadBasePacket(root, id, undefined, build, nouns) : loadPacket(root, id, undefined, nouns), { stage: 'complete', readText: repositoryReader(root) })
     if (errors.length) throw new Error(errors.join('\n    '))
     if (legacy.includes(id)) throw new Error('契约已完成，请移除 legacy 豁免')
   } catch (e) { failed++; console.log(`  FAIL ${id} recording contract: ${e.message}`) }

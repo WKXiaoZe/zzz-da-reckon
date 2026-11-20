@@ -13,7 +13,9 @@ export declare interface Mechanism {
 }
 export declare interface Recording { version: number; packet: Packet; decisions: { sourceId: string; status: string; reason: string; mechanics: string[] }[]; mechanics: Mechanism[] }
 export declare function makePacket(raw: unknown, nouns: unknown, moves: unknown[], source: unknown, level?: number): Packet
-export declare function loadPacket(root: string, agentId: string, level?: number): Packet
+export declare function loadPacket(root: string, agentId: string, level?: number, preferredNouns?: string): Packet
+export declare function baseRawOf(gachabase: unknown): unknown
+export declare function loadBasePacket(root: string, agentId: string, level?: number, build?: string, preferredNouns?: string): Packet
 export declare function draftRecording(packet: Packet): Recording
 export declare const mechanismTemplate: Mechanism
 export declare function validateRecording(doc: unknown, packet: Packet, options?: { stage?: string; readText?: (file: string) => string }): string[]

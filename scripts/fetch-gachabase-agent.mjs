@@ -25,10 +25,12 @@
  * 现在改为**通用扁平字段抓取**：`{id:…,damage_multiplier_base:…}` 对象内的所有
  * `key:number` 都收，正则不再需要维护字段白名单——新增列不会再丢。
  *
- * 输出：data/raw/gachabase/<agentId>.json（归一化后的 skill_data），供比对/补录用。
+ * 输出：data/raw/gachabase/<agentId>.json（归一化后的 skill_data + `build` = 页面 SSR 里的
+ * `revisions.latest`（version / designRevision）），供比对/补录与「这份缓存到底是哪个构建」的溯源用。
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
+import ts from 'typescript'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -93,5 +95,48 @@ console.log(
 const outDir = resolve(root, 'data', 'raw', 'gachabase')
 mkdirSync(outDir, { recursive: true })
 const outPath = resolve(outDir, `${agentId}.json`)
-writeFileSync(outPath, `${JSON.stringify({ source: url, fetchedAt: new Date().toISOString(), skill_data: rows }, null, 2)}\n`)
+const revisionMatch = html.match(/revisions:\{latest:\{branch:"beta",version:"([\d.]+)",design_revision:(\d+)/)
+const build = revisionMatch ? { version: revisionMatch[1], designRevision: Number(revisionMatch[2]) } : null
+
+/**
+ * 页面同一次 SSR 里还有**机制原文**（技能 / 核心被动 / 额外能力 / 影画），此前没落盘 ⇒
+ * 录测试服版本时证据契约只能拿 nanoka 上一版原文，出现「原文 3.4.4、实现 3.4.5」的错位。
+ * 这里把 SSR 的 `dto:{id:…}` 字面量整块解出来与倍率行一同落盘（`dto` 字段）。
+ * 只取原文用得到的字段，避免把图片 hash / 配装推荐等噪声一并固化。
+ */
+function extractDto(source) {
+  // 页面里可能先出现 `dto:{id:` 作为**属性名**（外层对象），真正的字面量起点在下一个 `dto:{id:`
+  // 之后（实测 1651：先命中 `data:{error:null,redirect:null,data:{dto:{id:1651,...}`）。
+  // 因此从**最后一个** `dto:{id:` 起切，并把截到的片段解析为 `const x=<literal>`。
+  const marker = 'dto:{id:'
+  const start = source.lastIndexOf(marker)
+  if (start < 0) return null
+  const scriptEnd = source.indexOf('</script>', start)
+  const src = source.slice(start + 'dto:'.length, scriptEnd)
+  const file = ts.createSourceFile('dto.js', 'const x=' + src, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS)
+  const decode = (n) => {
+    if (ts.isObjectLiteralExpression(n)) return Object.fromEntries(n.properties.map(p => [p.name?.text ?? p.name?.getText(), decode(p.initializer)]))
+    if (ts.isArrayLiteralExpression(n)) return n.elements.map(decode)
+    if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) return n.text
+    if (ts.isNumericLiteral(n)) return Number(n.text)
+    if (n.kind === ts.SyntaxKind.NullKeyword) return null
+    if (n.kind === ts.SyntaxKind.TrueKeyword) return true
+    if (n.kind === ts.SyntaxKind.FalseKeyword) return false
+    if (ts.isPrefixUnaryExpression(n)) return -decode(n.operand)
+    if (ts.isVoidExpression(n)) return undefined
+    throw new Error('未知 DTO 节点 ' + n.getText().slice(0, 60))
+  }
+  const dto = decode(file.statements[0].declarationList.declarations[0].initializer)
+  const pick = o => o ? { text: o.text ?? null, key: o.key ?? null } : null
+  return {
+    id: dto.id,
+    name: pick(dto.name),
+    internal_name: dto.internal_name ?? null,
+    core_skills: (dto.core_skills ?? []).map(c => ({ id: c.id ?? null, level: c.level, skills: (c.skills ?? []).map(sk => ({ id: sk.id ?? null, name: pick(sk.name), description: pick(sk.description) })) })),
+    skills: (dto.skills ?? []).map(g => ({ agent_skill_type_id: g.agent_skill_type_id, descriptions: (g.descriptions ?? []).map(d => ({ id: d.id, name: pick(d.name), description: pick(d.description) })) })),
+    mindscapes: (dto.mindscapes ?? []).map(m => ({ level: m.level, name: pick(m.name), description: pick(m.description) })),
+  }
+}
+const dto = extractDto(html)
+writeFileSync(outPath, `${JSON.stringify({ source: url, fetchedAt: new Date().toISOString(), build, dto, skill_data: rows }, null, 2)}\n`)
 console.log(`OK ${rows.length} 条 → ${outPath}`)

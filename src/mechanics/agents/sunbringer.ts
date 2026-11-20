@@ -47,7 +47,8 @@ import type { MechanicSetting } from '@/types/resource'
  *   ⚠ 该封顶只约束**一段**（喧响大）；**二段由 [愿核] 购买、不耗喧响**（轴内见模块能力
  *   `axisMoveFreeOfDecibel` + `axisSwayFlow`，用户口径 2026-10-31）。
  * - 毁伤**不进时间**（附带事件，actionTime 0）；烬痕均摊到每次 B 的倍率上。
- * - 影画 1/2 已实现（C1：残痕效率 ×1.1 + 进战 120 愿力 + 15% 火抗；C2：烬痕积攒 ×1.3 + 其他招式 22%，3.4.4 文本），
+ * - 影画 1/2 已实现（C1：残痕效率 ×1.1 + 进战 120 愿力 + 15% 火抗；C2：烬痕积攒 ×1.3 + 其他招式 25%，3.4.5 文本；
+ *   C2 另两条「聚锋后 +200 喧响」「喧响上限 +1000」见 spec 未建模段——上限不约束 `floor(总喧响/单价)`），
  *   C4/C6 走面板与烬灭，C3/C5 只是技能等级。
  */
 const SUNBRINGER_AGENT_ID = '1601'
@@ -86,8 +87,8 @@ export const EMBER_SCAR_RATE = 0.6
 export const EMBER_SCAR_MAIM_RATE = 0.4
 /** 影画2：使敌人积攒的[烬痕]量提升 **30%**（3.4.4+20539349 文本，v2/3.4.3 为 20%） */
 export const EMBER_SCAR_C2_BONUS = 0.3
-/** 影画2：其他招式（除 5 个积攒招式外）按实际伤害 **22%** 也积攒（3.4.4 文本，v2/3.4.3 为 15%） */
-export const EMBER_SCAR_OTHER_RATE = 0.22
+/** 影画2：其他招式（除 5 个积攒招式外）按实际伤害 **25%** 也积攒（3.4.5 Rev.20691792：22%→25%） */
+export const EMBER_SCAR_OTHER_RATE = 0.25
 /**
  * 影画6（3.4.4 改写）：终结技触发[烬灭]后自动衔接一发**不造成伤害**的永昼之炬，
  * 额外积攒「前一次终结技积攒[烬痕]量的 **80%**」并立刻消除全部[烬痕]再触发一次[烬灭]。
@@ -169,11 +170,11 @@ export const SUNBRINGER_PARRY_COMBO_ALIGN_DEFAULT = 60
  *   因为原文说的是「积累残痕值」——它是**积累**，不是灯塔那种「直接添加」层。
  */
 export const SUNBRINGER_PARRY_GASH_BY_ASSIST_MOVE_ID: Readonly<Record<string, number>> = {
-  /** 1601201 轻招架 ← gachabase 1601206 ParryAid_L，gash 5664/100 */
-  '1601201': 56.64,
-  /** 1601202 重招架 ← gachabase 1601207 ParryAid_H，gash 9914/100 */
-  '1601202': 99.14,
-  /** 1601203 连续招架 ← gachabase 1601208，gash 9914/100 */
+  /** 1601201 轻招架 ← gachabase 1601206 ParryAid_L，gash 2832 ÷100（3.4.5 Rev.20691792 减半：5664→2832） */
+  '1601201': 28.32,
+  /** 1601202 重招架 ← gachabase 1601207 ParryAid_H，gash 4957 ÷100（3.4.5：9914→4957） */
+  '1601202': 49.57,
+  /** 1601203 连续招架 ← gachabase 1601208，gash 9914 ÷100（3.4.5 未变；注意与重招架不再同值） */
   '1601203': 99.14,
 }
 /**
@@ -714,7 +715,7 @@ function buildSunbringerExecutions({ cfg, state, executions }: AgentResourceInpu
  * 因为积攒行与结算行共用同一套乘区（同基底 def、同元素/防御/抗性/增伤，失衡易伤由引擎全局 coverage 统一供给）⇒
  * 「攒的时候吃到易伤、结算时不再追加」在总量上等价：总贡献 = 0.65 × Σ倍率 × 乘区 × 易伤(一次)。
  * ⚠ 影画2：积攒量整体 ×1.3——核心被动 60%→**78%**、**其他招式**（除上面 5 招外）实际伤害
- *   22%→**28.6%**（3.4.4+20539349 文本「烬痕量提升30% / 其他招式 22%」），对所有来源一视同仁；
+ *   25%→**32.5%**（3.4.5 Rev.20691792 文本「烬痕量提升30% / 其他招式 25%」），对所有来源一视同仁；
  *   挽昼所有招式都是锐化/火/DEF 基底 ⇒ 同基底倍率等价（`otherMultiplierSum`）。
  * ⚠ 影画6（v2）：终结技额外一次[烬灭] = 该次终结技积攒[烬痕]量的 150%。
  * ⚠ 前提：积攒行与结算行同乘区。若将来给某招挂招式级增伤/易伤差异，这里要改成按行加权。
@@ -747,8 +748,8 @@ export function computeEmberScar(input: {
   // 队友锋御那份由 `gashMaim#collectTeamMaimMultiplier` 经 ModuleFeedback 跨轮送进来（2026-11-10 接线）。
   const maimEmber = ((loops.maimCount ?? 0) * meta.maim.damage
     + Math.max(0, Number(input.teammateMaimMultiplier ?? 0))) * EMBER_SCAR_MAIM_RATE
-  // 影画2：积攒量整体 ×1.3——**三条来源都乘**：核心被动 60%→**78%**、毁伤 40%→**52%**、其他招式 22%→**28.6%**
-  // （3.4.4+20539349 文本：烬痕量 +30% / 其他招式 22%）
+  // 影画2：积攒量整体 ×1.3——**三条来源都乘**：核心被动 60%→**78%**、毁伤 40%→**52%**、其他招式 25%→**32.5%**
+  // （3.4.5 Rev.20691792 文本：烬痕量 +30% / 其他招式 25%）
   const base = qualifying + maimEmber
   const c2 = cinema >= 2
     ? (base + (input.otherMultiplierSum ?? 0) * EMBER_SCAR_OTHER_RATE) * (1 + EMBER_SCAR_C2_BONUS)

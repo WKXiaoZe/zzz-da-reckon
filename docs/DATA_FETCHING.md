@@ -25,7 +25,10 @@
 **主路径：取最新构建的数据与机制**
 
 - **最新数据（倍率行）**：`scripts/fetch-gachabase-agent.mjs <id> <slug>` 抓 `/agents/<id>/<slug>/beta`（**永远滚到最新构建**）→ `data/raw/gachabase/<id>.json`（skill_data）；倍率口径见该脚本头注释，补列走 `upsert-gachabase-rows.mjs`。
-- **最新机制（技能描述）**：技能文本在同一页面（SSR HTML，实测最新页含全招描述）；**被动/影画（talent）原文仍以 nanoka 全量 JSON 为准**（gachabase 无影画文本）。
+- **最新机制（技能描述）**：技能文本在同一页面（SSR HTML，实测最新页含全招描述）。**2026-11-20 起本脚本会把这份原文一并落盘**（`data/raw/gachabase/<id>.json` 的 `dto`：技能 / 核心被动 / 额外能力 / 影画，含 `build` = version + designRevision）——此前只存倍率行，录测试服批次时证据契约只能拿 nanoka 上一版原文，出现「原文 3.4.4、实现 3.4.5」的错位。
+  - 契约侧：`loadBasePacket(root, id, level, build)` 按**同一构建**装载（构建号不匹配直接报错，防止拿旧缓存冒充新构建）；`record-agent.mjs check` / `verify-recording.mjs` 见契约里有 `source.build` 就自动走这条路，并**锁定契约自己那份词表**（新增词表不得改写历史契约哈希）。
+  - 倍率写回：`node scripts/sync-gachabase-agent-rows.mjs <id>... --write`（`sync-nanoka-agent-rows` 的 base 对应物；Lv12 = base+step×11，动作时间随 `ether_purify` 同步）。
+  - ⚠ 旧路径仍保留：nanoka 全量 JSON（`full/<id>.json`）在**正式服**有更完整字段；两者都可用时优先 nanoka（正式服稳定），只有测试服批次才只能走 base。
 - **出网**：这些页 ~1MB SSR，`node fetch` 常失败，用 `curl -sL --max-time 60 '<url>'`（与 `fetch-gachabase-agent.mjs#loadHtml` 同一回退）。
 
 **辅助：diff 页（人看「这版改了什么」，不是必走步骤）**（页面标题形如 `v<版本> Rev. <revisionA> (Beta) to v<版本> Rev. <revisionB> (Beta)`）：
