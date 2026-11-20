@@ -429,6 +429,8 @@ try {
    *   `open:<控件文本>`     在含该文本的 `.n-base-selection` 上发真实鼠标事件（打开 naive-ui 下拉）
    *   `option:<选项文本>`   点**当前可见**下拉菜单里含该文本的选项
    *   `click:<按钮文本>`    点 `.n-button`
+   *   `clicktext:<文本>`    点任意原生 button / role=button（表头筛选项、矩阵数值格等页面自定义控件）
+   *   `radio:<文本>`        点单选按钮（`.n-radio-button`；视图模式这类页内切换）
    *   `realclick:<JS 表达式>` 真鼠标点击表达式返回的元素
    *   `type:<文本>`         向当前聚焦元素键入文本（没有聚焦元素 = 失败）
    *   `wait:<选择器|表达式|文本>`  轮询到「选择器命中 / 表达式为真 / 页面文本包含」为止
@@ -463,6 +465,17 @@ try {
       await closeMenus()
     } else if (verb === 'click') {
       await recordAction(`[step] 点按钮「${value}」`, 'click', () => evaluate(inPageCall(performClick, '.n-button', value)))
+      await sleep(400)
+    } else if (verb === 'radio') {
+      await recordAction(`[step] 点选项「${value}」`, 'radio', () => evaluate(inPageCall(performClick, '.n-radio-button', value, true)))
+      await sleep(400)
+    } else if (verb === 'clicktext') {
+      /**
+       * 点**任意可点元素**（不限于 .n-button）：页面自己的原生 <button>（表头筛选项、
+       * 矩阵数值格等）不在 .n-button 里，旧动词点不到 ⇒ 这类联动只能靠 eval 手写，判据不再可机检。
+       * 命中/禁用/不可见/未激活的判定与 click 完全同源（performClick），只是选择器由调用方给。
+       */
+      await recordAction(`[step] 点「${value}」`, 'clicktext', () => evaluate(inPageCall(performClick, 'button, [role="button"]', value)))
       await sleep(400)
     } else if (verb === 'realclick') {
       // 真·鼠标点击（CDP Input.dispatchMouseEvent）：Naive UI 的 collapse 等组件
@@ -500,7 +513,7 @@ try {
     } else if (verb === 'sleep') {
       await sleep(Number(value) || 500)
     } else {
-      throw new Error(`未知 --step 动词：${raw}（tab/open/option/click/realclick/type/wait/eval/sleep）`)
+      throw new Error(`未知 --step 动词：${raw}（tab/open/option/click/clicktext/radio/realclick/type/wait/eval/sleep）`)
     }
   }
 

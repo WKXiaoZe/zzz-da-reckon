@@ -76,7 +76,7 @@ data/raw/          nanoka 原始数据（含 nanoka_missing/）
 | 实战归档（**只作单条部署对照，不作误差判据**，用户裁决 2026-09） | `public/static/run-archive.json` ← `scripts/{fetch,import}-zzz-run-archive.mjs` | `docs/FEATURES_GUIDE.md` §7 |
 | 动作时间公式 / 合轴率 / 失衡轴 | 招式时间口径在 `scripts/import-nanoka-missing.mjs`（真源，勿在文档抄公式）· `comboAlignRatio` 进 catalog · `src/data/stunAxisPresets/` | `docs/ENGINE_PIPELINE_GUIDE.md` §1 与 §4 坑 21 |
 
-## 6. 文档（93 份，其余知识在代码注释 / spec / 测试里）
+## 6. 文档（94 份，其余知识在代码注释 / spec / 测试里）
 
 | 文档 | 定位 |
 | --- | --- |
@@ -168,6 +168,7 @@ data/raw/          nanoka 原始数据（含 nanoka_missing/）
 | `docs/mcp-boss-room-context.md` | **Boss 房间上下文与危局 buff 牌条件（第 360 轮，CC-341）**：buff 牌 `cond`（特性限定 / 人数分档）原被关卡固有 buff 与实战部署页当期牌两个写入方丢弃（40003 两期强攻限定对任何队满额生效），改为随行写入、管线按当前队伍唯一解析（`utils/phaseBuff.ts`）；`applyBossPreset` 13 处调用只有 3 处写关卡固有 buff、抽卡规划 / 角色兑现曲线 `periodViews` 死参的调用点表与 CC-342 候选（房间上下文写入单源化）；testOnly 关卡牌与解析器两处近似（待裁决 / 数据侧） |
 | `docs/mcp-analyzer-scenario-isolation.md` | **分析器独立场景（数据隔离，第 369 轮起，CC-343）**：分析器改写 UI store + 手列快照恢复的三类缺陷（漏字段泄漏 / yield 暴露中间态 / calc 与 store 隐式耦合）；出生态 `createConfigModel(catalog, initialState)` 为什么必须在 watcher 注册前写入（朴素注水反例）、`createResourceCalc` 工厂与 `createAnalysisScenario` / `withAnalysisScenario`；第 1 阶段验证（试点角色兑现曲线 A/B 逐字节相同）；7 个待迁分析器的迁移表与配方、删 `configSnapshot` / 接 `batchTask` 的后续阶段、决定与回退点 |
 | `docs/REQUIREMENTS.md` | **用户需求唯一入口**：用户经助手写入的 `R<编号>` 需求；每轮开工先读、优先于自选待办，做完标 `[done <commit>]` 不删条目 |
+| `docs/PULL_VALUE_ALGORITHM_RESEARCH.md` | **抽卡规划价值算法研究（2026-11-20 研究稿）**：有限期序贯购买下的卡价值定义（禁购后重新优化的总分损失）、文献事实/工程推论标记与逐条来源；只谈算法与证据，实施事实以 `pullPlanner.ts` / `pullPlannerEngine.ts` 为准 |
 | `docs/proposals/pull-value-optimization.md` | **抽卡规划价值：思想与口径**（部分落地）：价值如何定义与量纲、期望值口径（用户裁决 2026-09-01，模拟抽卡已删）；本文只谈"怎么想"，实施事实以 `pullPlanner.ts` / `pullPlannerEngine.ts` / `src/data/filmEconomy.ts` 为准（`pullValue.ts` 已随 Chart 5 于 2026-10-08 下线） |
 | `docs/mcp-guard-audit-surface-work.md` | **判据「表面功夫」审计（2026-10-17）**：A/B/C 三类坏法的清点与分布、逐条四栏判定（判据位置/类别/想防什么/为什么拦不住/建议改法）、最妨碍开发的 Top 5、以及「看着像表面功夫、实际有牙」的反向清单（防误删）与「不该动」清单 |
 | `docs/HANDOFF_DEAD_CHANNEL_AUDIT.md` | **死口径专项排查（交接 + 结论表，2026-10-22 复核版）**：⚠ 原模板案例（星徽·比利「格挡 +5 决意」= 死口径）**已被实测推翻**——通道走 spec `countSource: "blockCount"` 一直活着，只是被 100 决意阈值量化吃掉可见性；本文件给正确判据（四个消费面，含 spec 字符串键读）、21 条交互声明 / 37 条 spec 滑块的普查结论、19 个「spec 有资源但模块不读」的角色清单 |
@@ -178,6 +179,6 @@ data/raw/          nanoka 原始数据（含 nanoka_missing/）
 > 归档只放**确认已完成、且不含现役口径**的报告；口径还在用的先搬进活手册再归档。找历史结论用 `git log` / 归档目录，别从头重建。
 >
 > 项目知识以代码为唯一事实来源：角色口径在 spec `notes` + 模块头注释，用户确认数值在 `verifications`（测试固化），引擎规则在 core/ 注释与测试。删掉的文档不再重建（2026-09-14 删 `architecture-review-2026-09-11.md` 点时间快照：已落地结论长在代码与护栏里，未落地 4 条曾迁账本 Open 段，现随账本瘦身统一收在 `.claude/OPEN-ITEMS.md`）。
-> 文档数量以本表为准（93 份，与节标题一致），新增文档需同步本表。
+> 文档数量以本表为准（94 份，与节标题一致），新增文档需同步本表。
 > **判据 9 已递归到子目录**（`docs/**/*.md`）：子目录里的文档同样必须登记，路径按 `docs/<相对路径>` 写
 > （2026-10-06 修：`docs/proposals/pull-value-optimization.md` 曾因 glob 只扫顶层而长期不在表内 = agent 找不到）。

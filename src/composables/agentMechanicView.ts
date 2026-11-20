@@ -363,17 +363,11 @@ export {
   buildAttributeLedger,
   zoneOfStat,
 } from '@/core/attributeLedger'
-export type {
-  LedgerCell,
-  FlatContribution,
-  ContentKind,
-} from '@/core/contributionLedger'
-// 三维查询（B：下钻筛选 / C：按内容分面）：页面只依赖本门面，不直连引擎
-export {
-  flattenLedger,
-  filterContributions,
-  facetByContent,
-  CONTENT_KIND_ORDER,
-} from '@/core/contributionLedger'
+export type { ContentKind } from '@/core/contributionLedger'
+// ★ 2026-11-20 属性贡献页推倒重做后，三维查询（摊平/筛选/分面）的消费方改为
+//   `composables/attributeLedgerView.ts`（页面只经它取数）⇒ 本门面不再转出
+//   `flattenLedger` / `filterContributions` / `facetByContent` / `FlatContribution` / `LedgerCell`：
+//   转出无人消费 = 死导出（deadChannelLs 判据）。新增消费方请直接依赖 core/contributionLedger。
+export { CONTENT_KIND_ORDER } from '@/core/contributionLedger'
 // 2026-10-25：倍率账 / 喧响账两个适配器**按用户裁决删除**（属性贡献账页不保留这两类页签；
 // 喧响账的「未覆盖字段」校验能力下沉到 `src/test/decibelLedger.ts`，只作测试仪器）。

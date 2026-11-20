@@ -26,7 +26,7 @@ import { join } from 'node:path'
  * **通用脚本步**里的动作类动词：语义就是「去点/去操作某个具体目标」，没命中目标 = 这一步没生效 = 必须红。
  * 对应 ui-check.mjs 的 `--step <verb>:...` 分支。
  */
-export const STEP_ACTION_VERBS = ['tab', 'click', 'open', 'option', 'realclick', 'type']
+export const STEP_ACTION_VERBS = ['tab', 'click', 'clicktext', 'radio', 'open', 'option', 'realclick', 'type']
 
 /** **固定 flags** 里的动作类动词（少登记一个，那条 flag 路径就没人判失败）。 */
 export const FIXED_ACTION_FLAGS = ['tab', 'click', 'radio', 'select', 'option', 'popover', 'input', 'main-c']

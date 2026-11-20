@@ -1,589 +1,533 @@
 <template>
   <div class="attribute-ledger-page">
-    <n-card size="small" :bordered="true">
+    <n-card size="small" :bordered="true" class="page-card">
       <template #header>
         <div class="card-header">
-          <span>属性贡献账</span>
+          <div class="title-row">
+            <span class="title">属性贡献账</span>
+            <n-tag size="tiny" :bordered="false" class="title-tag">逐格可回溯</n-tag>
+          </div>
           <span class="muted">
-            三张表：<b>基础</b>（角色+音擎白值）→ <b>加成</b>（驱动盘词条 / buff / 队友面板效果，按提供者分行）
-            → <b>最终</b>（引擎真实面板）。行=提供者，列=属性，逐格可回溯。
+            <b>基础</b> = 角色 + 音擎白值；<b>加成</b> = 词条 / 套装 / 音擎 / 被动 / 队友 / 环境；
+            <b>最终</b> = 引擎真实面板。行 = 提供者，列 = 属性，点击任意单元格查看逐条来源。
           </span>
         </div>
       </template>
 
-      <div class="controls">
+      <div class="toolbar">
         <div class="ctl-field">
           <span class="ctl-label">角色</span>
-          <n-select v-model:value="slot" :options="agentOptions" size="small" style="width: 200px" />
+          <n-select v-model:value="slot" :options="agentOptions" size="small" class="slot-select" />
         </div>
         <div class="ctl-field">
           <span class="ctl-label">层</span>
           <n-radio-group v-model:value="layer" size="small">
             <n-radio-button value="base">基础</n-radio-button>
-            <n-radio-button value="inCombat">加成</n-radio-button>
+            <n-radio-button value="bonus">加成</n-radio-button>
             <n-radio-button value="final">最终</n-radio-button>
           </n-radio-group>
         </div>
-        <div class="ctl-field">
-          <n-checkbox v-model:checked="groupByZone" size="small">按属性区分组</n-checkbox>
+        <div class="ctl-field ctl-grow">
+          <span class="ctl-label">搜索</span>
+          <n-input
+            v-model:value="search"
+            size="small"
+            clearable
+            :placeholder="searchPlaceholder"
+            class="search-input"
+          />
         </div>
         <div class="ctl-field">
-          <n-checkbox v-model:checked="hideEmpty" size="small">隐藏全空属性</n-checkbox>
+          <n-button size="small" :disabled="!hasActiveFilters" @click="resetFilters">清空筛选</n-button>
         </div>
         <div class="ctl-field">
-          <n-button size="small" @click="copyMarkdown">复制为 Markdown</n-button>
+          <n-button size="small" :disabled="!visibleRows.length" @click="copyCurrent">复制当前视图</n-button>
         </div>
       </div>
 
-      <!-- 视图模式：矩阵（行×列）/ 下钻（B：三维筛选）/ 分面（C：按内容拆表） -->
-      <div class="view-mode-bar">
+      <div class="summary-strip">
+        <div class="summary-card">
+          <div class="summary-label">基础</div>
+          <div class="summary-value">{{ formatAttributeValue(summaryStat, baseTotal) }}</div>
+          <div class="summary-note">角色 + 音擎白值</div>
+        </div>
+        <div class="summary-arrow">→</div>
+        <div class="summary-card">
+          <div class="summary-label">加成</div>
+          <div class="summary-value">{{ formatAttributeValue(summaryStat, bonusTotal, true) }}</div>
+          <div class="summary-note">当前账号配装提供的净输入</div>
+        </div>
+        <div class="summary-arrow">=</div>
+        <div class="summary-card summary-final">
+          <div class="summary-label">最终</div>
+          <div class="summary-value">{{ formatAttributeValue(summaryStat, finalTotal) }}</div>
+          <div class="summary-note">{{ attributeLabel(summaryStat) }} · 引擎真实面板</div>
+        </div>
+      </div>
+
+      <div class="view-bar">
         <n-radio-group v-model:value="viewMode" size="small">
           <n-radio-button value="matrix">矩阵</n-radio-button>
-          <n-radio-button value="drill">下钻筛选</n-radio-button>
           <n-radio-button value="facet">按内容分面</n-radio-button>
         </n-radio-group>
-        <span class="muted">
-          第三维＝<b>具体内容</b>（主词条 / 副词条 / 套装 / 音擎 / 被动…）：行×列×内容唯一落位，不重不漏
+        <n-checkbox v-model:checked="hideEmpty" size="small">隐藏全空属性</n-checkbox>
+        <span class="muted result-count">
+          {{ visibleRows.length }} 条贡献 · {{ visibleColumns.length }} 列属性
+          <template v-if="activeFilterChips.length">· 筛选：{{ activeFilterChips.join('；') }}</template>
         </span>
       </div>
 
-      <!-- B：三维筛选条 -->
-      <div v-if="viewMode === 'drill'" class="drill-bar">
+      <div class="filter-bar">
+        <div class="ctl-field">
+          <span class="ctl-label">属性区</span>
+          <n-select v-model:value="zone" size="small" :options="zoneOptions" class="filter-select" />
+        </div>
         <div class="ctl-field">
           <span class="ctl-label">提供者</span>
-          <n-select v-model:value="filterProvider" multiple size="small" :options="allProviders.map(p => ({ label: p, value: p }))" style="min-width: 200px" placeholder="全部" clearable />
+          <n-select
+            v-model:value="providers"
+            multiple
+            clearable
+            size="small"
+            :options="providerOptions"
+            :max-tag-count="2"
+            placeholder="全部"
+            class="filter-select filter-select-wide"
+          />
         </div>
         <div class="ctl-field">
           <span class="ctl-label">内容</span>
-          <n-select v-model:value="filterContent" multiple size="small" :options="allContents.map(c => ({ label: c, value: c }))" style="min-width: 180px" placeholder="全部" clearable />
-        </div>
-        <div class="ctl-field">
-          <span class="ctl-label">属性</span>
-          <n-select v-model:value="filterKey" multiple size="small" :options="columns.map(c => ({ label: statLabel(c), value: c }))" style="min-width: 200px" placeholder="全部" clearable />
-        </div>
-        <span class="muted">{{ drilled.length }} 条贡献</span>
-      </div>
-
-      <n-alert v-if="!table" type="info" style="margin-top: 8px">该槽位没有角色</n-alert>
-
-      <!-- 公式分解：白值 → 局外 → 局内，大/小词条各多少，可直接手算核对 -->
-      <div v-if="formulas.length && viewMode === 'matrix'" class="formula-block">
-        <div class="formula-title">公式分解（与引擎 recalcAccumStat 同一算式）</div>
-        <table class="formula-table">
-          <thead>
-            <tr>
-              <th class="fl">属性</th>
-              <th>基础（白值）</th>
-              <th>局外大词条</th>
-              <th>局外小词条</th>
-              <th class="fl-total">局外总值</th>
-              <th>局内大词条</th>
-              <th>局内小词条</th>
-              <th class="fl-total">局内总值</th>
-              <th class="fl">算式</th>
-            </tr>
-          </thead>
-          <tbody>
-            <template v-for="f in formulas" :key="f.stat">
-            <!-- 乘算型：基础 ×(1+大%)+小值，有大小词条 -->
-            <tr v-if="f.kind === 'mult'">
-              <td class="fl">{{ f.label }}</td>
-              <td>{{ fmtNum(f.base) }}</td>
-              <td>+{{ fmtNum(f.outPct) }}%</td>
-              <td>+{{ fmtNum(f.outFlat) }}</td>
-              <td class="fl-total">{{ fmtNum(f.outTotal) }}</td>
-              <td>+{{ fmtNum(f.inPct) }}%</td>
-              <td>+{{ fmtNum(f.inFlat) }}</td>
-              <td class="fl-total">{{ fmtNum(f.inTotal) }}</td>
-              <td class="fl formula-expr">{{ formulaText(f) }}</td>
-            </tr>
-            <!-- 加法型：没有白值/大小词条之分，只给总量 -->
-            <tr v-else>
-              <td class="fl">{{ f.label }}</td>
-              <td class="fl-empty">—</td>
-              <td class="fl-empty">—</td>
-              <td class="fl-empty">—</td>
-              <td class="fl-total">{{ fmtNum(f.outTotal) }}</td>
-              <td class="fl-empty">—</td>
-              <td class="fl-empty">—</td>
-              <td class="fl-total">{{ fmtNum(f.inTotal) }}</td>
-              <td class="fl formula-expr">面板直接累加（无大/小词条区分）</td>
-            </tr>
-            <!-- 来源拆解：把「大/小词条」逐条列出，避免把累乘结果误读成某一条固定值 -->
-            <tr v-if="f.sources.length" class="src-row">
-              <td class="fl" />
-              <td colspan="8" class="fl">
-                <span v-for="(s, i) in f.sources" :key="i" class="src-chip"
-                  :class="s.phase === 'outOfCombat' ? 'src-out' : 'src-in'">
-                  {{ s.phase === 'outOfCombat' ? '局外' : '局内' }} · {{ s.label }}
-                  <template v-if="s.slotKey && s.slotKey !== s.label">［{{ s.slotKey }}］</template>
-                  +{{ fmtNum(s.value) }}{{ s.kind === 'pct' ? '%' : '' }}
-                </span>
-              </td>
-            </tr>
-            </template>
-          </tbody>
-        </table>
-      </div>
-
-      <!-- C：按内容大类分面，每个分面一张 提供者×属性 的二维表 -->
-      <div v-if="viewMode === 'facet'" class="facet-block">
-        <div v-for="f in facets" :key="f.kind" class="facet-card">
-          <div class="facet-title">
-            {{ f.kind }}
-            <span class="muted">（{{ f.rows.length }} 条）</span>
-          </div>
-          <div class="table-wrap facet-table-wrap">
-            <table class="ledger-table">
-              <thead>
-                <tr>
-                  <th class="th-provider">提供者</th>
-                  <th v-for="stat in f.table.columns" :key="stat" class="th-stat">{{ statLabel(stat) }}</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="[provider, cells] in [...f.table.byProvider.entries()]" :key="provider">
-                  <td class="td-provider">{{ provider }}</td>
-                  <td v-for="stat in f.table.columns" :key="stat" class="td-value">
-                    <span v-if="cells.get(stat) !== undefined" class="cell-value">{{ formatCell({ amount: cells.get(stat)! }, stat) }}</span>
-                    <span v-else class="cell-empty">—</span>
-                  </td>
-                </tr>
-                <tr class="row-sum">
-                  <td class="td-provider">合计</td>
-                  <td v-for="stat in f.table.columns" :key="stat" class="td-value">
-                    <span class="sum-value">{{ formatCell({ amount: f.table.totals.get(stat) ?? 0 }, stat) }}</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          <n-select
+            v-model:value="contents"
+            multiple
+            clearable
+            size="small"
+            :options="contentOptions"
+            :max-tag-count="2"
+            placeholder="全部"
+            class="filter-select"
+          />
         </div>
       </div>
 
-      <!-- ⚠ 必须是独立的 v-if（不能 v-else-if）：上面第 38/41 行是两个各自独立的 v-if，
-           v-else-if 要求紧邻 v-if，中间插了公式块就断链 ⇒ 整块矩阵表永远不渲染（实测页面只剩公式表） -->
-      <template v-if="table && viewMode !== 'facet'">
-        <div class="table-wrap">
+      <n-alert v-if="!table" type="info" class="empty-hint">该槽位没有角色</n-alert>
+      <n-alert v-else-if="!visibleRows.length" type="info" class="empty-hint">
+        当前筛选没有匹配的贡献。可清空筛选，或切换层与角色再看。
+      </n-alert>
+
+      <template v-else>
+        <div v-if="viewMode === 'matrix'" class="table-wrap">
           <table class="ledger-table">
             <thead>
               <tr>
                 <th class="th-provider">提供者</th>
-                <template v-if="groupByZone">
-                  <th v-for="group in zoneGroups" :key="group.zone" :colspan="group.stats.length" class="th-zone">
-                    {{ group.zone }}
-                  </th>
-                </template>
-                <template v-else>
-                  <th v-for="stat in table.columns" :key="stat" class="th-stat">{{ statLabel(stat) }}</th>
-                </template>
+                <th
+                  v-for="group in visibleZoneGroups"
+                  :key="group.zone"
+                  :colspan="group.stats.length"
+                  class="th-zone"
+                >{{ group.zone }}</th>
               </tr>
-              <tr v-if="groupByZone">
-                <th class="th-provider" />
-                <th v-for="stat in columns" :key="stat" class="th-stat">{{ statLabel(stat) }}</th>
+              <tr>
+                <th class="th-provider th-provider-sub">内容</th>
+                <th
+                  v-for="stat in visibleColumns"
+                  :key="stat"
+                  class="th-stat"
+                  :class="{ 'th-active': stat === activeStat }"
+                >
+                  <button type="button" class="stat-button" @click="toggleStat(stat)">
+                    {{ attributeLabel(stat) }}
+                  </button>
+                </th>
               </tr>
             </thead>
             <tbody>
-              <tr v-for="row in matrixRows" :key="row.origin.key">
+              <tr
+                v-for="row in table.rows"
+                :key="row.origin.key"
+                :class="{ 'row-active': row.origin.label === activeProvider }"
+              >
                 <td class="td-provider">
                   <span class="provider-label">{{ row.origin.label }}</span>
-                  <n-tag v-if="layer === 'inCombat'" size="tiny" :bordered="false" class="kind-tag">
-                    {{ kindLabel(row.origin.kind) }}
-                  </n-tag>
+                  <n-tag size="tiny" :bordered="false" class="kind-tag">{{ kindLabel(row.origin.kind) }}</n-tag>
                 </td>
-                <td v-for="stat in columns" :key="stat" class="td-value">
-                  <template v-if="row.cells.get(stat)">
-                    <span class="cell-value">{{ formatCell(row.cells.get(stat)!, stat) }}</span>
+                <td
+                  v-for="stat in visibleColumns"
+                  :key="stat"
+                  class="td-value"
+                  :class="{ 'td-active': stat === activeStat && row.origin.label === activeProvider }"
+                >
+                  <button
+                    v-if="row.cells.get(stat)"
+                    type="button"
+                    class="cell-button"
+                    :title="cellTitle(row.origin.label, stat, row.cells.get(stat)!.entries.length)"
+                    @click="openDrill(row.origin.label, stat)"
+                  >
+                    {{ formatAttributeValue(stat, row.cells.get(stat)!.amount) }}
                     <span v-if="row.cells.get(stat)!.entries.length > 1" class="entry-count">
                       ×{{ row.cells.get(stat)!.entries.length }}
                     </span>
-                  </template>
+                  </button>
                   <span v-else class="cell-empty">—</span>
                 </td>
               </tr>
-              <!-- 加成层：列出该列的总加成，便于与最终层对照 -->
-              <tr v-if="layer === 'inCombat'" class="row-sum">
-                <td class="td-provider">加成合计</td>
-                <td v-for="stat in columns" :key="stat" class="td-value">
-                  <span class="sum-value">{{ formatCell({ amount: table.totals.get(stat) ?? 0 }, stat) }}</span>
+              <tr class="row-sum">
+                <td class="td-provider">合计</td>
+                <td v-for="stat in visibleColumns" :key="stat" class="td-value">
+                  <span class="sum-value">{{ formatAttributeValue(stat, table.totals.get(stat) ?? 0) }}</span>
                 </td>
               </tr>
             </tbody>
           </table>
         </div>
 
-        <n-collapse class="detail-collapse">
-          <n-collapse-item title="格内明细（每条效果的来源与数值）" name="detail">
-            <div v-for="row in rowsWithCells" :key="row.origin.key" class="detail-row">
-              <div class="detail-provider">{{ row.origin.label }}</div>
-              <div v-for="cell in row.cellsWithValue" :key="cell.key" class="detail-cell">
-                <span class="detail-stat">{{ statLabel(cell.key) }}</span>
-                <span class="detail-amount">{{ formatCell({ amount: cell.amount }, cell.key) }}</span>
-                <span class="detail-entries">
-                  <span v-for="(entry, i) in cell.entries" :key="i">
-                    {{ entry.detail }}<template v-if="entry.slotKey && entry.slotKey !== entry.detail">［{{ entry.slotKey }}］</template>
-                    {{ formatCell({ amount: entry.amount }, cell.key) }}
-                  </span>
-                </span>
-              </div>
+        <div v-else class="facet-grid">
+          <div v-for="facet in facets" :key="facet.kind" class="facet-card">
+            <div class="facet-title">
+              <span>{{ facet.kind }}</span>
+              <span class="muted">{{ facet.rows.length }} 条</span>
             </div>
-          </n-collapse-item>
-        </n-collapse>
+            <div class="table-wrap facet-table-wrap">
+              <table class="ledger-table">
+                <thead>
+                  <tr>
+                    <th class="th-provider">提供者</th>
+                    <th v-for="stat in facet.table.columns" :key="stat" class="th-stat">
+                      <button type="button" class="stat-button" @click="toggleStat(stat)">
+                        {{ attributeLabel(stat) }}
+                      </button>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="row in facet.table.rows" :key="row.origin.key" :class="{ 'row-active': row.origin.label === activeProvider }">
+                    <td class="td-provider">{{ row.origin.label }}</td>
+                    <td v-for="stat in facet.table.columns" :key="stat" class="td-value">
+                      <button
+                        v-if="row.cells.get(stat)"
+                        type="button"
+                        class="cell-button"
+                        @click="openDrill(row.origin.label, stat)"
+                      >
+                        {{ formatAttributeValue(stat, row.cells.get(stat)!.amount) }}
+                      </button>
+                      <span v-else class="cell-empty">—</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
       </template>
     </n-card>
+
+    <n-modal v-model:show="drillOpen" preset="card" class="drill-modal" :bordered="true">
+      <template #header>
+        <div class="drill-header">
+          <span class="drill-title">{{ activeStat ? attributeLabel(activeStat) : '' }}</span>
+          <span class="muted">{{ activeProvider || '全部提供者' }} · {{ activeLayerLabel }}</span>
+        </div>
+      </template>
+      <div class="drill-summary">
+        <span class="muted">当前层该属性合计</span>
+        <b class="drill-total">{{ formatAttributeValue(activeStat ?? '', drillTotal) }}</b>
+        <span class="muted">共 {{ drillRows.length }} 条来源</span>
+      </div>
+      <div v-if="drillRows.length" class="table-wrap drill-table-wrap">
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th class="th-provider">提供者</th>
+              <th class="th-stat">内容</th>
+              <th class="th-stat">相位</th>
+              <th class="th-stat">数值</th>
+              <th class="th-detail">明细</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in drillRows" :key="row.entryId">
+              <td class="td-provider">{{ row.provider }}</td>
+              <td class="td-value td-left">
+                <span class="content-chip">{{ row.content }}</span>
+                <span v-if="detailSlotKey(row)" class="muted slot-key">{{ detailSlotKey(row) }}</span>
+              </td>
+              <td class="td-value td-left">{{ phaseLabel(row.phase) }}</td>
+              <td class="td-value">{{ formatAttributeValue(row.stat, row.amount) }}</td>
+              <td class="td-detail">{{ row.detail || '—' }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <n-alert v-else type="info" class="empty-hint">该格没有可展开的来源明细</n-alert>
+    </n-modal>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-// naive-ui 是逐页显式 import（无全局注册）：漏一个组件，模板里那条标签就保持未渲染的自定义元素。
-import { NAlert, NButton, NCard, NCheckbox, NCollapse, NCollapseItem, NRadioButton, NRadioGroup, NSelect, NTag } from 'naive-ui'
+import { computed, ref, watch } from 'vue'
+import {
+  NAlert, NButton, NCard, NCheckbox, NInput, NModal, NRadioButton, NRadioGroup, NSelect, NTag, useMessage,
+} from 'naive-ui'
 import { useConfigStore } from '@/stores/config'
 import { useCatalogStore } from '@/stores/catalog'
 import { computePanelPhases } from '@/composables/resourceCalc/panelPhases'
+import { buildAttributeLedger, zoneOfStat } from '@/composables/agentMechanicView'
 import {
-  buildAttributeLedger, zoneOfStat, flattenLedger, filterContributions, facetByContent, CONTENT_KIND_ORDER,
-  type LedgerCell, type FlatContribution, type ContentKind,
-} from '@/composables/agentMechanicView'
-import { STAT_META, type FormulaZone } from '@/utils/statMeta'
-
-/** 属性区展示顺序（与 statMeta 同源，只用于分面小表的列排序） */
-const ZONE_ORDER_UI: FormulaZone[] = [
-  '基础属性', '暴击区', '增伤区', '防御/穿透区', '贯穿力区', '贯穿增伤区',
-  '锐化增伤区', '最终伤害区', '抗性/易伤区', '失衡区', '异常积蓄区', '异常伤害区', '能量/喧响区', '其他',
-]
+  EMPTY_LEDGER_QUERY, attributeLabel, attributeSummary, buildContentFacets, buildLayerMatrix,
+  drillContributions, facetsMarkdown, formatAttributeValue, layerContributions, logicalStatOf,
+  layerStatKeys, matrixMarkdown, queryContributions,
+  type AttributeLayer, type ContributionPhase, type LayeredContribution,
+} from '@/composables/attributeLedgerView'
+import { CONTENT_KIND_ORDER, type ContentKind } from '@/composables/agentMechanicView'
+import type { FormulaZone } from '@/utils/statMeta'
 import { localized } from '@/utils/format'
 
-type Layer = 'base' | 'inCombat' | 'final'
-
+const message = useMessage()
 const configStore = useConfigStore()
 const catalogStore = useCatalogStore()
 
-const slot = ref(0)
-const layer = ref<Layer>('inCombat')
-const groupByZone = ref(true)
+/**
+ * 默认槽位 = 队伍里第一个真实有角色的槽。
+ * 面板族按位置压缩（见 AGENTS §2「队伍有空槽」），空槽没有面板 ⇒ 直接写 0 会落到空槽，
+ * 页面所有数值静默变 0（实机 2026-11-20 抓到）。
+ */
+const defaultSlot = (() => {
+  const index = configStore.team.findIndex(char => !!char.agentId)
+  return index >= 0 ? index : 0
+})()
+const slot = ref(defaultSlot)
+const layer = ref<AttributeLayer>('bonus')
+const viewMode = ref<'matrix' | 'facet'>('matrix')
 const hideEmpty = ref(true)
+const search = ref('')
+const zone = ref<FormulaZone | 'all'>('all')
+const providers = ref<string[]>([])
+const contents = ref<ContentKind[]>([])
+const activeStat = ref<string | null>(null)
+const activeProvider = ref<string | null>(null)
+const drillOpen = ref(false)
 
 const agentOptions = computed(() =>
   configStore.team
     .map((char, index) => ({ index, agentId: char.agentId }))
-    .filter(x => !!x.agentId)
-    .map(x => ({
-      label: `${x.index + 1}号 · ${localized(catalogStore.agentsMap.get(x.agentId)?.name, x.agentId)}`,
-      value: x.index,
+    .filter(item => !!item.agentId)
+    .map(item => ({
+      label: `${item.index + 1}号 · ${localized(catalogStore.agentsMap.get(item.agentId)?.name, item.agentId)}`,
+      value: item.index,
     })),
 )
 
 const phases = computed(() => computePanelPhases(slot.value, configStore, catalogStore))
 const ledger = computed(() => {
-  const p = phases.value
-  if (!p) return null
-  return buildAttributeLedger(p.buffs, p, p.effectCoverageMap, p.teamPanelContributions, p.discContributions)
-})
-
-const formulas = computed(() => ledger.value?.formulas ?? [])
-
-/**
- * 三维下钻（B）+ 内容分面（C）。
- *
- * 用户 2026-10-20：「主要还是 BC，有时候客观调研数据组成需要」——
- * 两者都只是对**同一份** `FlatContribution[]` 做 filter/groupBy，
- * 不另建账本（否则又回到「多套实现互相漂移」）。
- */
-const viewMode = ref<'matrix' | 'drill' | 'facet'>('matrix')
-
-/** B：三维筛选（空 = 不限制） */
-const filterProvider = ref<string[]>([])
-const filterContent = ref<ContentKind[]>([])
-const filterKey = ref<string[]>([])
-
-const flatRows = computed(() => {
-  const l = ledger.value
-  if (!l) return []
-  const t = layer.value === 'base' ? l.base : layer.value === 'final' ? l.final : l.inCombat
-  return flattenLedger(t)
-})
-
-const allProviders = computed(() => [...new Set(flatRows.value.map(r => r.provider))].sort())
-const allContents = computed(() =>
-  CONTENT_KIND_ORDER.filter(k => flatRows.value.some(r => r.content === k)),
-)
-
-/** B 的结果：三维筛选后的扁平行 */
-const drilled = computed(() => filterContributions(flatRows.value, {
-  providers: filterProvider.value,
-  keys: filterKey.value,
-  contents: filterContent.value,
-}))
-
-/**
- * C 的结果：按内容大类分面。
- *
- * ⚠ 表格在这里**预算好**（`table` 字段），模板只读不算——
- * 模板里写 `facetTable(f.rows)` 会让每个单元格渲染都重算一遍聚合（O(行×列×格)）。
- */
-const facets = computed(() => {
-  const map = facetByContent(drilled.value)
-  return CONTENT_KIND_ORDER
-    .filter(k => map.has(k))
-    .map(k => ({ kind: k, rows: map.get(k) ?? [], table: facetTable(map.get(k) ?? []) }))
-})
-
-/** 分面内按 提供者 × 属性 聚合成二维小表（复用同一份数据，不重建账本） */
-function facetTable(rows: FlatContribution[]) {
-  const totals = new Map<string, number>()
-  const byProvider = new Map<string, Map<string, number>>()
-  for (const r of rows) {
-    totals.set(r.key, (totals.get(r.key) ?? 0) + r.amount)
-    const m = byProvider.get(r.provider) ?? new Map<string, number>()
-    m.set(r.key, (m.get(r.key) ?? 0) + r.amount)
-    byProvider.set(r.provider, m)
-  }
-  const columns = [...totals.keys()].sort(
-    (a, b) => ZONE_ORDER_UI.indexOf(zoneOfStat(a)) - ZONE_ORDER_UI.indexOf(zoneOfStat(b)) || a.localeCompare(b),
+  const phase = phases.value
+  if (!phase) return null
+  return buildAttributeLedger(
+    phase.buffs, phase, phase.effectCoverageMap, phase.teamPanelContributions, phase.discContributions,
   )
-  return { columns, totals, byProvider }
-}
-
-function fmtNum(v: number): string {
-  if (!Number.isFinite(v)) return '—'
-  return Number(v.toFixed(Math.abs(v) >= 100 ? 1 : 2)).toLocaleString()
-}
-
-/** 把一行公式拼成可手算的式子 */
-function formulaText(f: { base: number; outPct: number; outFlat: number; outTotal: number; inPct: number; inFlat: number; inTotal: number }): string {
-  const out = `${fmtNum(f.base)}×(1+${fmtNum(f.outPct)}%)+${fmtNum(f.outFlat)}=${fmtNum(f.outTotal)}`
-  const inn = `${fmtNum(f.outTotal)}×(1+${fmtNum(f.inPct)}%)+${fmtNum(f.inFlat)}=${fmtNum(f.inTotal)}`
-  return `${out}  →  ${inn}`
-}
-
-/** 当前层对应的账本表（矩阵视图的原始来源；下钻视图另用 `drilled` 过滤） */
-const sourceTable = computed(() => {
-  const l = ledger.value
-  if (!l) return null
-  if (layer.value === 'base') return l.base
-  if (layer.value === 'final') return l.final
-  return l.inCombat
 })
 
-const table = computed(() => sourceTable.value)
+const allRows = computed(() => ledger.value ? layerContributions(ledger.value, layer.value, phases.value?.discContributions) : [])
 
-const STAT_LABEL = new Map(STAT_META.map(m => [m.value, m.label]))
-function statLabel(stat: string): string {
-  return STAT_LABEL.get(stat) ?? stat
-}
-function modeOf(stat: string): 'flat' | 'pct' {
-  return table.value?.columnMode.get(stat) ?? 'flat'
-}
+const query = computed(() => ({ ...EMPTY_LEDGER_QUERY, search: search.value, zone: zone.value, providers: providers.value, contents: contents.value }))
+const visibleRows = computed(() => queryContributions(allRows.value, query.value))
 
-/**
- * 矩阵视图的行数据：`drill` 模式下只保留通过三维筛选的条目
- * （矩阵与下钻共用同一张表，筛选只影响「保留哪些 entry」，不重建账本）。
- */
-const matrixRows = computed(() => {
-  const t = sourceTable.value
-  if (!t) return []
-  if (viewMode.value !== 'drill') return t.rows
-  const keep = new Set(drilled.value.map(r => `${r.provider}|${r.key}|${r.slotKey}`))
-  return t.rows
-    .map(row => {
-      const cells = new Map<string, LedgerCell<string>>()
-      for (const [key, cell] of row.cells) {
-        const entries = cell.entries.filter(e =>
-          keep.has(`${row.origin.label}|${key}|${e.slotKey ?? ''}`))
-        if (!entries.length) continue
-        cells.set(key, { ...cell, amount: entries.reduce((a, e) => a + e.amount, 0), entries })
-      }
-      return { ...row, cells }
-    })
-    .filter(row => row.cells.size > 0)
+const orderedKeys = computed(() => ledger.value ? layerStatKeys(ledger.value, layer.value) : [])
+const table = computed(() => {
+  if (!ledger.value) return null
+  return buildLayerMatrix(visibleRows.value, orderedKeys.value)
 })
 
-/** 隐藏全空属性：所有行都取不到值的列不显示（几十列里多数是 0，不折叠没法读） */
-const columns = computed(() => {
-  const t = table.value
-  if (!t) return []
-  // 列集合跟随**实际显示的行**（下钻筛选后可能整列都没了）
-  const rows = matrixRows.value
-  if (!hideEmpty.value) return t.columns
-  return t.columns.filter(stat => rows.some(r => r.cells.get(stat)))
+const visibleColumns = computed(() => {
+  if (!table.value) return []
+  const used = new Set(visibleRows.value.map(row => row.key))
+  return table.value.columns.filter(key => !hideEmpty.value || used.has(key))
 })
 
-/** 按属性区归组（与属性配置页 / statMeta 同一套分区） */
-const zoneGroups = computed(() => {
-  const groups = new Map<string, string[]>()
-  for (const stat of columns.value) {
-    const zone = zoneOfStat(stat)
-    const list = groups.get(zone) ?? []
+const visibleZoneGroups = computed(() => {
+  const groups = new Map<FormulaZone, string[]>()
+  for (const stat of visibleColumns.value) {
+    const list = groups.get(zoneOfStat(stat)) ?? []
     list.push(stat)
-    groups.set(zone, list)
+    groups.set(zoneOfStat(stat), list)
   }
   return [...groups.entries()].map(([zone, stats]) => ({ zone, stats }))
 })
 
-function formatCell(cell: { amount: number }, stat: string): string {
-  const v = cell.amount
-  if (!Number.isFinite(v)) return '—'
-  const decimals = Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 10 ? 1 : 2
-  const text = Number(v.toFixed(decimals)).toLocaleString()
-  return modeOf(stat) === 'pct' ? `${text}%` : text
-}
+const facets = computed(() => ledger.value ? buildContentFacets(visibleRows.value, orderedKeys.value) : [])
+
+const providerOptions = computed(() => [...new Set(allRows.value.map(row => row.provider))].sort().map(value => ({ label: value, value })))
+const contentOptions = computed(() =>
+  CONTENT_KIND_ORDER
+    .filter(kind => allRows.value.some(row => row.content === kind))
+    .map(value => ({ label: value, value })),
+)
+const zoneOptions = computed(() => {
+  const zones = [...new Set(allRows.value.map(row => zoneOfStat(row.stat)))]
+  return [{ label: '全部属性区', value: 'all' as const }, ...zones.map(value => ({ label: value, value }))]
+})
+
+const hasActiveFilters = computed(() => !!search.value.trim() || zone.value !== 'all' || providers.value.length > 0 || contents.value.length > 0)
+const activeFilterChips = computed(() => {
+  const chips: string[] = []
+  if (search.value.trim()) chips.push(`搜索「${search.value.trim()}」`)
+  if (zone.value !== 'all') chips.push(zone.value)
+  if (providers.value.length) chips.push(`提供者 ${providers.value.join('、')}`)
+  if (contents.value.length) chips.push(`内容 ${contents.value.join('、')}`)
+  return chips
+})
+const searchPlaceholder = computed(() => layer.value === 'bonus' ? '属性 / 提供者 / 内容，例：攻击力 或 套装' : '属性 / 提供者')
+const activeLayerLabel = computed(() => ({ base: '基础层', bonus: '加成层', final: '最终层' })[layer.value])
+
+const summaryStat = computed(() => {
+  if (activeStat.value && ledger.value) return logicalStatOf(activeStat.value, ledger.value)
+  const first = visibleColumns.value[0]
+  if (first && ledger.value) return logicalStatOf(first, ledger.value)
+  return ledger.value?.formulas[0]?.stat ?? 'atk'
+})
+const summaryFormula = computed(() => ledger.value ? attributeSummary(ledger.value, summaryStat.value) : null)
+const baseTotal = computed(() => summaryFormula.value?.base ?? 0)
+const finalTotal = computed(() => summaryFormula.value?.final ?? 0)
+const bonusTotal = computed(() => finalTotal.value - baseTotal.value)
+
+const drillRows = computed<LayeredContribution[]>(() => {
+  if (!activeStat.value) return []
+  return drillContributions(visibleRows.value, activeStat.value, activeProvider.value ?? undefined)
+})
+const drillTotal = computed(() => drillRows.value.reduce((sum, row) => sum + row.amount, 0))
 
 const KIND_LABELS: Record<string, string> = {
-  agent: '角色',
-  wEngine: '音擎',
-  driveDisc: '驱动盘',
-  teammate: '队友',
-  teamEffect: '队友面板效果',
-  team: '环境',
-  global: '环境',
-  other: '未标注',
+  agent: '角色', wEngine: '音擎', driveDisc: '驱动盘', teammate: '队友',
+  teamEffect: '队友面板', team: '环境', global: '环境', base: '白值', final: '最终', other: '未标注',
 }
 function kindLabel(kind: string): string {
   return KIND_LABELS[kind] ?? kind
 }
+function phaseLabel(phase: ContributionPhase): string {
+  return phase === 'outOfCombat' ? '局外' : phase === 'inCombat' ? '局内' : '面板'
+}
+/**
+ * 抽屉里的内容细节：`slotKey` 常以内容大类自身为前缀（`副词条:atkPct×12`），
+ * 直接整串显示会与左边的内容标签重复；去掉同名前缀，只留「具体是哪一条」。
+ */
+function detailSlotKey(row: LayeredContribution): string {
+  if (!row.slotKey || row.slotKey === row.content) return ''
+  const prefix = row.content + ':'
+  return row.slotKey.startsWith(prefix) ? row.slotKey.slice(prefix.length) : row.slotKey
+}
 
-const rowsWithCells = computed(() => {
-  const t = table.value
-  if (!t) return []
-  return t.rows
-    .map(row => ({
-      origin: row.origin,
-      cellsWithValue: columns.value
-        .map(stat => row.cells.get(stat))
-        .filter((c): c is LedgerCell<string> => !!c),
-    }))
-    .filter(row => row.cellsWithValue.length > 0)
+function cellTitle(provider: string, stat: string, count: number): string {
+  return `查看 ${provider} 的 ${attributeLabel(stat)} 来源（${count} 条）`
+}
+
+function toggleStat(stat: string) {
+  activeStat.value = activeStat.value === stat ? null : stat
+  activeProvider.value = null
+}
+function openDrill(provider: string, stat: string) {
+  activeStat.value = stat
+  activeProvider.value = provider
+  drillOpen.value = true
+}
+function resetFilters() {
+  search.value = ''
+  zone.value = 'all'
+  providers.value = []
+  contents.value = []
+}
+watch([slot, layer], () => {
+  activeStat.value = null
+  activeProvider.value = null
+  providers.value = []
+  contents.value = []
+  zone.value = 'all'
 })
 
-async function copyMarkdown() {
-  const t = table.value
-  if (!t) return
-  const head = ['提供者', ...columns.value.map(statLabel)]
-  const lines = [`| ${head.join(' | ')} |`, `| ${head.map(() => '---').join(' | ')} |`]
-  for (const row of t.rows) {
-    lines.push(`| ${row.origin.label} | ` + columns.value
-      .map(stat => {
-        const cell = row.cells.get(stat)
-        return cell ? formatCell(cell, stat) : ''
-      })
-      .join(' | ') + ' |')
+async function copyCurrent() {
+  const text = viewMode.value === 'matrix'
+    ? table.value ? matrixMarkdown(table.value, visibleColumns.value, `属性贡献账 · ${activeLayerLabel.value}`) : ''
+    : facetsMarkdown(facets.value, visibleColumns.value)
+  if (!text) {
+    message.info('当前没有可复制的内容')
+    return
   }
   try {
-    await navigator.clipboard.writeText(lines.join('\n'))
+    await navigator.clipboard.writeText(text)
+    message.success('已复制当前视图')
   } catch {
-    // 剪贴板不可用（无权限/非安全上下文）时静默降级
+    message.error('剪贴板不可用，请在安全上下文中重试')
   }
 }
 </script>
 
 <style scoped>
 .attribute-ledger-page { display: flex; flex-direction: column; gap: 12px; }
-.card-header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.card-header { display: flex; flex-direction: column; gap: 3px; }
+.title-row { display: flex; align-items: center; gap: 8px; }
+.title { font-size: 14px; font-weight: 600; color: var(--app-text-solid); }
+.title-tag { background: var(--app-inset); color: var(--app-text); }
 .muted { color: var(--app-text-dim); font-size: 12px; }
-.controls { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; }
+
+.toolbar, .filter-bar, .view-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.toolbar { margin-bottom: 10px; }
+.filter-bar { margin: 8px 0 10px; padding: 8px 10px; border: 1px solid var(--app-border); border-radius: 6px; background: var(--app-inset); }
 .ctl-field { display: flex; align-items: center; gap: 6px; }
-.ctl-label { color: var(--app-text-dim); font-size: 12px; }
-/*
- * 横向溢出（用户 2026-10-20：「蕾米的攻击力都放不下了，溢出到右边去了」）。
- *
- * 根因：`width: 100%` + `white-space: nowrap` ⇒ 列宽由内容撑开，总宽超过容器时
- * `overflow: auto` 只让外层滚动条接管，但**首列 sticky 的层叠上下文**会把
- * 紧邻的第一数据列压到它下面（视觉上就是「攻击力不见了/跑到右边」）。
- *
- * 修法：① 表格用 `min-width: max-content` + `width: auto`（该多宽就多宽，不挤）；
- * ② sticky 列显式给宽度与不透明底色（避免半透明叠字）；
- * ③ 数值列右对齐并锁定 tabular-nums，滚动时不会因字体宽度抖动。
- */
-.table-wrap {
-  overflow: auto;
-  max-height: 64vh;
-  border: 1px solid var(--app-border);
-  border-radius: 6px;
-  /* 独立层叠上下文：sticky 首列不会溢出到容器外 */
-  isolation: isolate;
-}
-.ledger-table {
-  border-collapse: separate;
-  border-spacing: 0;
-  font-size: 12px;
-  /* 内容决定宽度，容器只负责滚动 —— 不再用 100% 挤压列 */
-  width: max-content;
-  min-width: 100%;
-}
-.ledger-table th, .ledger-table td {
-  padding: 4px 8px;
-  border-bottom: 1px solid var(--app-border);
-  white-space: nowrap;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.th-provider, .td-provider {
-  position: sticky;
-  left: 0;
-  z-index: 3;
-  text-align: left;
-  background: var(--app-tablehead-bg);
-  /* sticky 列必须有实底，否则下一列滚过来会「透出来」叠字 */
-  box-shadow: 1px 0 0 var(--app-border);
-}
+.ctl-grow { flex: 1 1 220px; }
+.ctl-label { color: var(--app-text-dim); font-size: 12px; white-space: nowrap; }
+.slot-select { width: 200px; }
+.search-input { width: 100%; max-width: 340px; }
+.filter-select { width: 150px; }
+.filter-select-wide { width: 240px; }
+.result-count { margin-left: auto; }
+
+.summary-strip { display: flex; align-items: stretch; gap: 8px; flex-wrap: wrap; margin: 4px 0 10px; }
+.summary-card { flex: 1 1 150px; min-width: 140px; padding: 8px 12px; border: 1px solid var(--app-border); border-radius: 6px; background: var(--app-panel); }
+.summary-final { border-color: var(--app-primary); }
+.summary-label { color: var(--app-text-dim); font-size: 11px; }
+.summary-value { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--app-text-solid); }
+.summary-note { color: var(--app-text-dim); font-size: 11px; }
+.summary-arrow { display: flex; align-items: center; color: var(--app-text-dim); font-size: 16px; }
+
+.empty-hint { margin-top: 8px; }
+
+.table-wrap { overflow: auto; max-height: 62vh; border: 1px solid var(--app-border); border-radius: 6px; isolation: isolate; }
+.ledger-table { border-collapse: separate; border-spacing: 0; font-size: 12px; width: max-content; min-width: 100%; }
+.ledger-table th, .ledger-table td { padding: 4px 8px; border-bottom: 1px solid var(--app-border); white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+.th-provider, .td-provider { position: sticky; left: 0; z-index: 3; text-align: left; background: var(--app-tablehead-bg); box-shadow: 1px 0 0 var(--app-border); }
 .td-provider { background: var(--app-panel); font-weight: 500; }
-.ledger-table thead th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  background: var(--app-tablehead-bg);
-  /* 贴片的墨按**贴片底**选（不是页面底）：tablehead 底上 --app-text-dim 只有 3.18:1 */
-  color: var(--app-text);
-  font-weight: 500;
-}
+.ledger-table thead th { position: sticky; top: 0; z-index: 1; background: var(--app-tablehead-bg); color: var(--app-text); font-weight: 500; }
+.th-provider-sub { top: 25px; z-index: 4; }
 .th-zone { text-align: center; border-left: 1px solid var(--app-border); }
 .th-stat { font-size: 11px; }
+.th-active, .td-active { background: var(--app-inset); }
+.stat-button, .cell-button { border: 0; background: transparent; color: inherit; font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; padding: 1px 2px; border-radius: 3px; }
+/* 悬浮时墨坐在 --app-inset 贴片上 ⇒ 用 --fg-2（贴片墨），不用主色（亮色 4.20:1 不达标，check-tokens tinted-contrast）。 */
+.stat-button:hover, .cell-button:hover { color: var(--fg-2); background: var(--app-inset); }
+.stat-button:focus-visible, .cell-button:focus-visible { outline: 2px solid var(--app-primary); outline-offset: 1px; }
 .provider-label { margin-right: 6px; }
 .kind-tag { font-size: 10px; opacity: 0.75; }
-.cell-value { font-variant-numeric: tabular-nums; }
 .entry-count { margin-left: 3px; font-size: 10px; color: var(--app-text-dim); }
 .cell-empty { color: var(--app-text-dim); opacity: 0.4; }
-.row-sum .sum-value { font-weight: 600; color: var(--app-primary); }
 .row-sum td { border-top: 1px solid var(--app-border); background: var(--app-inset); }
-.formula-block { margin: 12px 0; }
-.formula-title { font-size: 12px; color: var(--app-text-dim); margin-bottom: 6px; }
-.formula-block { overflow-x: auto; }
-.formula-table { border-collapse: collapse; font-size: 12px; width: max-content; min-width: 100%; }
-.formula-table th, .formula-table td {
-  padding: 4px 8px;
-  border-bottom: 1px solid var(--app-border);
-  text-align: right;
-  white-space: nowrap;
-}
-.formula-table th { background: var(--app-tablehead-bg); color: var(--app-text); font-weight: 500; }
-.formula-table .fl { text-align: left; }
-.formula-table .fl-total { font-weight: 600; color: var(--app-primary); }
-.formula-expr { font-size: 11px; color: var(--app-text-dim); }
-.fl-empty { color: var(--app-text-dim); opacity: 0.4; }
-.src-row td { border-bottom: none; padding-top: 0; padding-bottom: 6px; }
-.src-chip {
-  display: inline-block;
-  margin: 0 6px 2px 0;
-  padding: 1px 6px;
-  border-radius: 4px;
-  font-size: 11px;
-  /* 贴片的墨按**贴片底**（--app-inset）选：--app-text-dim 在浅色主题只有 3.25:1，用 --app-text 才够 4.5 */
-  background: var(--app-inset);
-  color: var(--app-text);
-}
-.src-out { border-left: 2px solid var(--app-primary); }
-.src-in { border-left: 2px solid var(--app-accent-gold); }
-.detail-cell-inline { text-align: left; max-width: 420px; white-space: normal; }
-.seg-chip { display: inline-block; margin-right: 8px; font-size: 11px; color: var(--app-text-dim); }
-.decibel-block { display: flex; flex-direction: column; gap: 10px; }
-.decibel-summary { font-size: 13px; }
-.decibel-gap { color: var(--app-accent-gold); }
-.detail-collapse { margin-top: 12px; }
-.detail-row { padding: 6px 0; border-bottom: 1px dashed var(--app-border); }
-.detail-provider { font-weight: 500; margin-bottom: 4px; }
-.detail-cell { display: flex; gap: 8px; font-size: 11px; color: var(--app-text-dim); padding-left: 12px; }
-.detail-stat { min-width: 140px; }
-.detail-amount { min-width: 70px; color: var(--app-text-solid); }
-.detail-entries { display: flex; gap: 12px; flex-wrap: wrap; }
+.row-sum .sum-value { font-weight: 600; color: var(--app-primary); }
+.row-active .td-provider { color: var(--app-primary); }
+
+.facet-grid { display: grid; gap: 12px; }
+.facet-card { border: 1px solid var(--app-border); border-radius: 6px; overflow: hidden; }
+.facet-title { display: flex; align-items: baseline; justify-content: space-between; padding: 6px 10px; background: var(--app-inset); font-weight: 500; }
+.facet-table-wrap { border: 0; border-radius: 0; max-height: 42vh; }
+
+.drill-modal { width: min(920px, 92vw); }
+.drill-header { display: flex; align-items: baseline; gap: 10px; }
+.drill-title { font-size: 14px; font-weight: 600; }
+.drill-summary { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.drill-total { font-size: 18px; color: var(--app-primary); font-variant-numeric: tabular-nums; }
+.drill-table-wrap { max-height: 52vh; }
+.td-left { text-align: left; }
+.th-detail { text-align: left; }
+.td-detail { text-align: left; white-space: normal; max-width: 360px; color: var(--app-text-dim); }
+.content-chip { display: inline-block; padding: 0 6px; margin-right: 6px; border-radius: 3px; background: var(--app-inset); color: var(--app-text); font-size: 11px; }
+.slot-key { font-size: 11px; }
 </style>
