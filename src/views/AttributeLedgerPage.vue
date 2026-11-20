@@ -130,7 +130,7 @@
                 v-for="row in chain.rows"
                 :key="row.zoneId"
                 class="overview-card"
-                :class="{ 'overview-empty': !row.invested, ['depth-' + row.depth]: true }"
+                :class="{ 'overview-empty': !row.invested, 'overview-unmapped': row.unmapped, ['depth-' + row.depth]: true }"
                 :title="row.note"
               >
                 <div class="overview-head">
@@ -149,14 +149,21 @@
                     <span class="overview-stat-value">{{ item.display }}</span>
                   </button>
                 </div>
-                <div v-else class="overview-none">未堆叠</div>
+                <div v-if="row.unmapped" class="overview-pending">
+                  <span class="overview-pending-tag">待归类</span>
+                  <span>未猜测归入任何乘区（不静默丢弃）</span>
+                  <span v-for="item in row.stats" :key="item.stat" class="overview-pending-item">
+                    {{ item.label }}：{{ unmappedHint(item.stat) }}
+                  </span>
+                </div>
+                <div v-else-if="!row.invested" class="overview-none">未堆叠</div>
               </div>
             </div>
           </div>
         </div>
         <!-- 矩阵：表头按「链 → 乘区 → 属性」三级分组（2026-11-20 用户口径：
              抗性≠易伤、资源不是伤害乘区、异常父子从属）。 -->
-        <div v-if="viewMode === 'matrix'" class="table-wrap">
+        <div v-if="showMatrix" class="table-wrap">
           <table class="ledger-table">
             <thead>
               <tr>
@@ -235,7 +242,7 @@
             </tbody>
           </table>
         </div>
-        <div v-else-if="viewMode === 'facet'" class="facet-grid">
+        <div v-else-if="showFacet" class="facet-grid">
           <div v-for="facet in facets" :key="facet.kind" class="facet-card">
             <div class="facet-title">
               <span>{{ facet.kind }}</span>
@@ -331,7 +338,8 @@ import {
   CHAIN_LABEL, CHAIN_ORDER, EMPTY_LEDGER_QUERY, attributeLabel, attributeSummary, buildContentFacets,
   buildLayerMatrix, buildZoneTree, drillContributions, effectLabel, facetsMarkdown, flattenZoneTree,
   formatAttributeValue, layerContributions, layerStatKeys, logicalStatOf, matrixMarkdown,
-  queryContributions, zoneColumnKeys, zoneOfColumn, buildZoneOverview, type ZoneOverviewRow,
+  queryContributions, zoneColumnKeys, zoneOfColumn, buildZoneOverview, unmappedHint,
+  type ZoneOverviewRow,
   type AttributeLayer, type ContributionPhase, type LayeredContribution,
 } from '@/composables/attributeLedgerView'
 import { statZoneOf } from '@/composables/attributeLedgerView'
@@ -429,6 +437,10 @@ const zoneHeaders = computed(() =>
 )
 
 const hoverZone = ref<string | null>(null)
+
+/** 用计算属性做视图判定：模板里链式 v-if/v-else-if 会把 viewMode 收窄成字面量类型（TS2367） */
+const showMatrix = computed(() => viewMode.value === 'matrix')
+const showFacet = computed(() => viewMode.value === 'facet')
 
 /**
  * 全乘区总览：读**最终面板**（配装到底堆出了什么），而不是加成层的来源。
@@ -674,4 +686,10 @@ async function copyCurrent() {
 .overview-stat-label { font-size: 10px; color: var(--app-text-dim); }
 .overview-stat-value { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--app-text-solid); }
 .overview-none { margin-top: 6px; font-size: 11px; color: var(--app-text-dim); }
+
+.overview-unmapped { border-color: var(--app-accent-gold); }
+.overview-pending { margin-top: 6px; font-size: 11px; color: var(--app-text-dim); display: flex; flex-direction: column; gap: 3px; }
+.overview-pending-tag { align-self: flex-start; padding: 1px 6px; border-radius: 3px; background: var(--app-inset); color: var(--app-text); font-size: 10px; }
+
+.overview-pending-item { font-size: 10px; color: var(--app-text-dim); }
 </style>

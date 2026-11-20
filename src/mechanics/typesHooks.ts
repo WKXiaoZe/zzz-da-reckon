@@ -955,10 +955,22 @@ export interface FinalizePassSpec {
  *
  * 注册后的字段会自动并入属性账的公式白名单（`isDamageFormulaStat`）。
  */
+/**
+ * **不进属性表**的字段声明（2026-11-20，判据 22「角色知识回模块」）。
+ *
+ * 用户原话：「蕾米耀变倍率这种是技能倍率表跟随技能等级成长的，算进我属性表干嘛」。
+ * 这类量由招式倍率表按技能等级结算，不是「配装堆出来的属性」，列进属性表会让用户误以为
+ * 可以靠词条/命座调整。由角色模块声明，core 只维护注册表
+ * （`core/statZoneFields#registerNonAttributeFields`，经 `mechanics/index` 统一注册）。
+ */
 export interface DamageFormulaFieldDecl {
   stat: string
-  /** 公式角色（与 core/damageFormulaFields#DamageFormulaRole 同值域） */
-  role: '伤害基底' | '增伤区' | '暴击区' | '防御穿透区' | '抗性易伤区' | '失衡易伤区' | '异常乘区' | '异常时长'
+  /**
+   * 公式角色（与 core/damageFormulaFields#DamageFormulaRole 同值域）。
+   * `技能倍率` = **不进属性表**（按技能等级成长，不是配装堆出来的量）。
+   * 用户 2026-11-20：「蕾米耀变倍率这种是技能倍率表跟随技能等级成长的，算进我属性表干嘛」。
+   */
+  role: '伤害基底' | '增伤区' | '暴击区' | '防御穿透区' | '抗性易伤区' | '失衡易伤区' | '异常乘区' | '异常时长' | '技能倍率'
   note: string
 }
 

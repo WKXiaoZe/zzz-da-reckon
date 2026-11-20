@@ -60,7 +60,7 @@ const FIELD_ZONE: Record<string, string> = {
   stunDmgMultiplierBonus: 'stun',
   stunDmgMultiplierBonusAlways: 'stun',
   stunDmgMultiplierBonusCapAlways: 'stun',
-  disorderStunVuln: 'stun',
+  disorderStunVuln: 'disorder.stunVuln',
   // 侵染
   infectionZoneBonus: 'infection',
   // 暴击
@@ -74,7 +74,7 @@ const FIELD_ZONE: Record<string, string> = {
   anomalyProficiency: 'anomalyProf',
   anomalyDmgBonus: 'anomalyDmg',
   windAnomalyDmgBonus: 'anomalyDmg.wind',
-  disorderDamageBonus: 'anomalyDmg.disorder',
+  disorderDamageBonus: 'disorder.dmgBonus',
   anomalyReleaseDmgBonus: 'anomalyDmg.release',
   turbulenceDamageBonus: 'anomalyDmg.turbulence',
   turbulenceResIgnore: 'anomalyDmg.turbulence',
@@ -83,8 +83,8 @@ const FIELD_ZONE: Record<string, string> = {
   assaultCritRate: 'anomalyCrit',
   assaultCritDmg: 'anomalyCrit',
   selfAssaultCritDmgBonus: 'anomalyCrit',
-  disorderCritDmg: 'anomalyCrit',
-  disorderBaseMultiplierBonus: 'anomalyBase',
+  disorderCritDmg: 'disorder.crit',
+  disorderBaseMultiplierBonus: 'disorder.base',
   anomalyDurationBonusSeconds: 'anomalyDuration',
   // 资源（不是伤害乘区）
   impact: 'resource.stunBuild',
@@ -103,6 +103,20 @@ const FIELD_ZONE: Record<string, string> = {
   flashEnergyRegenBonusFlat: 'resource.flash',
   flashEnergyGainEfficiency: 'resource.flash',
   decibelGainEfficiency: 'resource.decibel',
+  // 时光切片/后台/非操作回能/回血：都是资源链（只影响循环，不进伤害式）
+  timeSliceDodgeCounterDecibel: 'resource.decibel',
+  timeSliceExSpecialDecibel: 'resource.decibel',
+  timeSliceAssistDecibel: 'resource.decibel',
+  timeSliceChainDecibel: 'resource.decibel',
+  timeSliceEnergyPerTrigger: 'resource.energy',
+  backstageEnergyRegenFlat: 'resource.energy',
+  nonOperatingEnergyRegenFlat: 'resource.energy',
+  demaraEnergyGainEfficiency: 'resource.energy',
+  zhenyuanEnergyPerTrigger: 'resource.energy',
+  healingAmount: 'resource',
+  roaringRideBackstageEnergyRegen: 'resource.energy',
+  // 护盾量：当前计算器不算护盾（占位字段），归资源链并保留「未实现」语义
+  shieldAppliedBonus: 'resource',
 }
 
 /**
@@ -157,13 +171,21 @@ export function zoneOfRoleField(stat: string): string | undefined {
 }
 
 /**
- * STAT_META 的**属性归类**（FormulaZone）→ 乘区兜底。
+ * **未识别字段的显式出口**（2026-11-20 用户口径：「这种莫名其妙的子类正考验你的显示能否包容万象，
+ * 不然出个新角色又来一个未知名词你还是要错误分类」）。
  *
- * 为什么需要：角色专属字段（蕾米异化度等）由机制层**运行期注册**，未注册时 zoneOfRoleField
- * 取不到 ⇒ 会掉进「未登记乘区」。STAT_META 里这些字段的 zone 是静态声明的，用它兜底可保证
- * 「无论模块是否加载，展示分区都稳定」；已注册的角色字段仍优先（zoneOfRoleField 在前）。
+ * 修前这里有一层「STAT_META.zone → 乘区」的兜底映射。那是**猜测**：新角色带来一个没见过的字段名时，
+ * 它会被悄悄塞进某个已有乘区——用户看到的是「分类错了」，而不是「分类没做」。
+ * 用户要的是后者：**宁可显示「待归类」，也不要猜错**。
+ *
+ * 所以兜底层改成两条路：
+ *   ① 该字段在 STAT_META 里登记了明确的 `zone`，且该 zone **一对一**对应一个乘区 ⇒ 用它（无歧义时才信）；
+ *   ② 否则返回 undefined ⇒ 展示层归「待归类」区并列出字段名 + 登记建议，判据 `statZones` 会红。
+ *
+ * 「异常伤害区」「其他」「能量/喧响区」这三类**故意不放进一对一表**：它们的成员语义混杂
+ * （异常伤害区里既有通用异常增伤，也有角色专属的独立倍率），强行归并就是制造错误分类。
  */
-const FORMULA_ZONE_TO_STAT_ZONE: Record<string, string> = {
+const UNAMBIGUOUS_ZONE: Record<string, string> = {
   基础属性: 'base',
   暴击区: 'crit',
   增伤区: 'dmgBonus',
@@ -172,21 +194,46 @@ const FORMULA_ZONE_TO_STAT_ZONE: Record<string, string> = {
   贯穿增伤区: 'penDmg',
   锐化增伤区: 'sharpDmg',
   最终伤害区: 'finalDmg',
-  '抗性/易伤区': 'resistance.generic',
   失衡区: 'stun',
   异常积蓄区: 'anomalyBuildUp',
-  异常伤害区: 'anomalyDmg',
-  '能量/喧响区': 'resource.energy',
-  其他: 'resource',
 }
 
-export function zoneOfMeta(stat: string): string | undefined {
-  const meta = STAT_META.find(item => item.value === stat)
-  if (!meta) return undefined
-  return FORMULA_ZONE_TO_STAT_ZONE[meta.zone]
+/** 该字段的 STAT_META 归类（供「待归类」区展示为什么没认出来） */
+export function metaZoneOf(stat: string): string | undefined {
+  return STAT_META.find(item => item.value === stat)?.zone
 }
 
-/** 最终入口：显式登记 → 元素族后缀 → 角色注册的公式角色 → STAT_META 归类；都不中 ⇒ undefined */
+function zoneOfMeta(stat: string): string | undefined {
+  const zone = metaZoneOf(stat)
+  return zone ? UNAMBIGUOUS_ZONE[zone] : undefined
+}
 export function resolveZoneOfField(stat: string): string | undefined {
   return zoneOfStatField(stat) ?? zoneOfRoleField(stat) ?? zoneOfMeta(stat)
+}
+
+/**
+ * **不属于属性表的字段**（用户 2026-11-20：「蕾米耀变倍率这种是技能倍率表跟随技能等级成长的，
+ * 算进我属性表干嘛」）。
+ *
+ * 判据：这些字段即使出现在面板上，也必须被属性账**排除**——它们由招式倍率表按技能等级结算，
+ * 不是「配装堆出来的属性」。把它们列进属性表会让用户以为那是可以靠词条/命座调整的量。
+ *
+ * 排除清单必须**显式**：新增一类技能倍率字段时补在这里，而不是靠名字前缀猜。
+ */
+const NON_ATTRIBUTE_SKILL_FIELDS = new Set<string>()
+
+/**
+ * **注册**「不属于属性表」的字段（由角色模块调用，core 不写角色名——判据 22）。
+ *
+ * 用户 2026-11-20：「蕾米耀变倍率这种是技能倍率表跟随技能等级成长的，算进我属性表干嘛」。
+ * 这类量由招式倍率表按技能等级结算，不是配装堆出来的属性；在角色模块的
+ * `nonAttributeFields` 能力里声明，core 只维护注册表。
+ */
+export function registerNonAttributeFields(fields: readonly string[]): void {
+  for (const field of fields) NON_ATTRIBUTE_SKILL_FIELDS.add(field)
+}
+
+/** 该字段是否应排除出属性表（技能倍率/按技能等级成长的量） */
+export function isNonAttributeField(stat: string): boolean {
+  return NON_ATTRIBUTE_SKILL_FIELDS.has(stat.split('__')[0])
 }

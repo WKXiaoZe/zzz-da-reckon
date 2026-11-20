@@ -68,8 +68,10 @@ export const STAT_ZONES: StatZone[] = [
 
   // ── 直伤链乘区（按引擎结算顺序）──
   { id: 'dmgBonus', label: '增伤', chain: 'direct', effect: B, order: 20, note: '通用增伤 + 元素增伤 + 招式增伤加算后成一个乘区' },
-  { id: 'penDmg', label: '贯穿增伤', chain: 'direct', effect: D, order: 30, note: '命破独立乘区：1 + 贯穿增伤' },
-  { id: 'sharpDmg', label: '锐化增伤', chain: 'direct', effect: D, order: 40, note: '锋御独立乘区：1 + 锐化增伤' },
+  // 贯穿/锐化：**只进直伤链**（用户 2026-11-20 确认「肯定不吃啊，计算核心也不能算」）。
+  // 引擎证据：calcAnomalyDamage 全文不读 penDmgBonus / sharpDmgBonus，只有 calcDirectDamage 读（按 profile 门控）。
+  { id: 'penDmg', label: '贯穿增伤', chain: 'direct', effect: D, order: 30, note: '命破独立乘区：1 + 贯穿增伤；**异常链不读**' },
+  { id: 'sharpDmg', label: '锐化增伤', chain: 'direct', effect: D, order: 40, note: '锋御独立乘区：1 + 锐化增伤；**异常链不读**' },
   { id: 'defense', label: '防御', chain: 'direct', effect: B, order: 50, note: '有效防御 → 防御乘区；含穿透率/穿透值' },
   { id: 'defense.generic', label: '通用减防（怪物身上）', chain: 'direct', parent: 'defense', effect: B, order: 51, note: '降低怪物身上的防御：直伤与异常都吃' },
   { id: 'defense.directIgnore', label: '自身直伤无视防御', chain: 'direct', parent: 'defense', effect: D, order: 52, note: '「造成伤害无视防御」：只进直伤链，异常读不到' },
@@ -96,13 +98,20 @@ export const STAT_ZONES: StatZone[] = [
   { id: 'anomalyBuildUp.resist', label: '积蓄抗性', chain: 'anomaly', parent: 'anomalyBuildUp', effect: A, order: 208, note: '1 − 有效抗性，决定触发次数' },
   { id: 'anomalyDmg', label: '异常增伤', chain: 'anomaly', effect: A, order: 210, note: '异常父区：通用异常增伤；子区（风化/紊乱/异放）并入本区' },
   { id: 'anomalyDmg.wind', label: '风化 / 风异常增伤', chain: 'anomaly', parent: 'anomalyDmg', effect: A, order: 211, note: '风属性异常子区：与通用异常增伤**加算**（父区）' },
-  { id: 'anomalyDmg.disorder', label: '紊乱增伤', chain: 'anomaly', parent: 'anomalyDmg', effect: A, order: 212, note: '紊乱子区：紊乱**替代**通用异常增伤，不与它相加' },
+  // 紊乱是**独立的异常事件**（用户 2026-11-20：「紊乱区是异常事件，但是和异常这几个区独立，
+  // 而且触发也有条件，不是他们的子集，完全是并列的」）⇒ 顶级区，不挂异常增伤。
+  { id: 'disorder', label: '紊乱', chain: 'anomaly', effect: A, order: 215, note: '独立异常事件（触发有条件）：紊乱增伤/基础倍率/暴击/专属失衡易伤自成一组，与普通异常并列' },
+  { id: 'disorder.dmgBonus', label: '紊乱增伤', chain: 'anomaly', parent: 'disorder', effect: A, order: 216, note: '紊乱专属增伤：替代普通异常增伤，不与它相加' },
+  { id: 'disorder.base', label: '紊乱基础倍率', chain: 'anomaly', parent: 'disorder', effect: A, order: 217, note: '紊乱基础倍率提升等结算参数' },
+  { id: 'disorder.crit', label: '紊乱暴击', chain: 'anomaly', parent: 'disorder', effect: A, order: 218, note: '紊乱专属暴击（卡芙卡类：基础暴击率 100%）' },
+  { id: 'disorder.stunVuln', label: '紊乱失衡易伤', chain: 'anomaly', parent: 'disorder', effect: A, order: 219, note: '紊乱专属失衡易伤通道（未失衡 ×(1+X%)；失衡取 max）' },
   { id: 'anomalyDmg.release', label: '异放增伤', chain: 'anomaly', parent: 'anomalyDmg', effect: A, order: 213, note: '异放子区：独立增伤区，仅异放事件' },
   { id: 'anomalyDmg.turbulence', label: '乱流增伤', chain: 'anomaly', parent: 'anomalyDmg', effect: A, order: 214, note: '乱流子区：与通用异常增伤加算后进入乱流结算' },
   { id: 'anomalyCrit', label: '异常暴击', chain: 'anomaly', effect: A, order: 220, note: '异常专属暴击区；紊乱不继承异常暴击' },
-  { id: 'anomalyBase', label: '异常基础倍率', chain: 'anomaly', effect: A, order: 230, note: '紊乱基础倍率提升等结算参数' },
   { id: 'anomalyDuration', label: '异常时长', chain: 'anomaly', effect: A, order: 240, note: 'DoT 跳数 ∝ 时长；只影响持续时间' },
   { id: 'anomalyMultiplier', label: '全局异常乘区', chain: 'anomaly', effect: A, order: 250, note: '异化度等全队异常倍率，乘在异常链末端' },
+  // ⚠ 耀变/技能倍率类字段**不进属性表**（用户 2026-11-20：「蕾米耀变倍率这种是技能倍率表
+  // 跟随技能等级成长的，算进我属性表干嘛」）——它们由招式倍率表按技能等级结算，见 core/damage.ts 的 baseMultiplier。
 
   // ── 资源（**不是伤害乘区**）──
   { id: 'resource', label: '资源回复', chain: 'resource', effect: N, order: 900, note: '能量 / 闪能 / 喧响：只影响资源循环与排轴，不进任何伤害乘区' },

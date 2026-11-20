@@ -11,7 +11,7 @@ import {
 } from '@/core/contributionLedger'
 import { type AttributeLedger, type DiscContributionLike, type StatFormula } from '@/core/attributeLedger'
 import { STAT_ZONES, childZonesOf, statZoneOf as zoneById, zonePathOf, type ChainEffect, type StatChain } from '@/core/statZones'
-import { resolveZoneOfField } from '@/core/statZoneFields'
+import { isNonAttributeField, metaZoneOf, resolveZoneOfField } from '@/core/statZoneFields'
 import { STAT_META } from '@/utils/statMeta'
 import { getPanelStat } from '@/utils/panelStat'
 import type { PanelValues } from '@/types/catalog'
@@ -125,6 +125,8 @@ export function layerContributions(
         && row.provider === '驱动盘词条' && row.slot === -1) return
       const stat = logicalStatByKey.get(row.key)
       if (!stat) return
+      // 技能倍率类字段不进属性表（按技能等级成长，不是配装属性；用户 2026-11-20）
+      if (isNonAttributeField(row.key)) return
       const originKey = `${row.providerKind}|${row.provider}|${row.slot}`
       out.push({
         ...row,
@@ -336,6 +338,18 @@ export function zoneOfColumn(stat: string): string {
 }
 
 /**
+ * 「待归类」区的说明（用户 2026-11-20：「不然出个新角色又来一个未知名词你还是要错误分类」）。
+ *
+ * 认不出来的字段不再猜一个乘区塞进去，而是聚到这里并**逐个列出** + 给出登记线索，
+ * 让「分类没做」和「分类做错」在界面上可区分。
+ */
+export function unmappedHint(stat: string): string {
+  const zone = metaZoneOf(stat)
+  return zone ? '属性归类声明为「' + zone + '」，但该区成员语义混杂，需显式登记乘区' : '未在 STAT_META 登记'
+}
+
+
+/**
  * 按乘区把列键组织成树。
  *
  * ⚠ 关键口径（用户 2026-11-20）：父区与子区是**加算归属**，展示为父子而不是并排；
@@ -455,6 +469,8 @@ export interface ZoneOverviewRow {
   stats: { stat: string; label: string; value: number; display: string }[]
   /** 本区是否有任何已堆叠来源 */
   invested: boolean
+  /** 是否为「待归类」区（认不出的字段聚在这里，不猜测归入任何乘区） */
+  unmapped: boolean
 }
 
 export function buildZoneOverview(
@@ -467,6 +483,8 @@ export function buildZoneOverview(
     const raw = getPanelStat(panel, stat)
     if (typeof raw !== 'number' || raw === 0) continue
     if (stat.startsWith('__') || /^(outOfCombat|inCombat)[A-Z]/.test(stat)) continue
+    // 技能倍率类（按技能等级成长）不属于「配装属性」，排除出属性表（用户 2026-11-20）
+    if (isNonAttributeField(stat)) continue
     const zoneId = zoneOfColumn(stat)
     const list = byZone.get(zoneId) ?? []
     list.push({ stat, value: raw })
@@ -483,6 +501,7 @@ export function buildZoneOverview(
       depth: Math.max(0, path.length - 1),
       effectText: effectLabel(zone.effect),
       note: zone.note,
+      unmapped: zone.id === UNMAPPED_ZONE_ID,
       stats: stats.map(item => ({
         stat: item.stat,
         label: labelOf(item.stat),

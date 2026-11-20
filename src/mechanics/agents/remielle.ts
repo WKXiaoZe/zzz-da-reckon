@@ -895,8 +895,10 @@ export const remielleMechanic: AgentMechanicModule = {
   damageFormulaFields: () => [
     { stat: 'remielleRefringeCoefficient', role: '异常乘区', note: '异化度（全队拐，乘所有异常结算）' },
     { stat: 'remielleRefringeCoefficientBonusPct', role: '异常乘区', note: '异化度提升（3异常+10 / 二命+20）' },
-    { stat: 'remielleLuminizeMultiplierBonus', role: '异常乘区', note: '耀变倍率提升（核心被动）' },
-    { stat: 'remielleCinema4LuminizeMultiplierBonus', role: '异常乘区', note: '耀变倍率提升（4命）' },
+    // 耀变倍率是**技能倍率**（跟随技能等级成长），不是配装属性 ⇒ 不进属性表。
+    // 用户 2026-11-20：「蕾米耀变倍率这种是技能倍率表跟随技能等级成长的，算进我属性表干嘛」。
+    { stat: 'remielleLuminizeMultiplierBonus', role: '技能倍率', note: '耀变倍率提升（核心被动，按技能等级）' },
+    { stat: 'remielleCinema4LuminizeMultiplierBonus', role: '技能倍率', note: '耀变倍率提升（4命，按技能等级）' },
   ] as const,
   name: '蕾米埃尔',
   description: '虚曜/耀变/异化系数：队友异常反应生成虚曜，特定招式命中触发耀变；异化系数与耀变倍率随异常精通提升。',

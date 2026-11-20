@@ -42,6 +42,7 @@ export type DamageFormulaRole =
   | '失衡易伤区'    // stunDmgMultiplier*
   | '异常乘区'      // 掌控 / 积蓄效率 / 积蓄抗性 / 异常增伤 / 紊乱 / 异化 / 耀变
   | '异常时长'      // 持续时间加成（决定 DoT 总量）
+  | '技能倍率'      // 按技能等级成长的量：**不进属性表**（用户 2026-11-20）
 
 export interface DamageFormulaField {
   stat: string
@@ -136,8 +137,16 @@ const ROLE_FIELD_REGISTRY = new Map<string, DamageFormulaField>()
  * ]
  */
 export function registerDamageFormulaFields(fields: readonly DamageFormulaField[]): void {
-  for (const f of fields) ROLE_FIELD_REGISTRY.set(f.stat, f)
+  for (const f of fields) {
+    ROLE_FIELD_REGISTRY.set(f.stat, f)
+    // role = '技能倍率' ⇒ 不进属性表（按技能等级成长，不是配装属性；用户 2026-11-20）。
+    // 这里用**已有的**声明通道承载，避免给 AgentMechanicModule 新增能力字段
+    // （types.ts 已到行数天花板，见 typesSplitCc83 判据）。
+    if (f.role === '技能倍率') registerNonAttributeFields([f.stat])
+  }
 }
+
+import { registerNonAttributeFields } from '@/core/statZoneFields'
 
 /** 快速查表：stat → 白名单条目（通用字段 + 已注册的角色字段） */
 export function damageFormulaFieldOf(stat: string): DamageFormulaField | undefined {

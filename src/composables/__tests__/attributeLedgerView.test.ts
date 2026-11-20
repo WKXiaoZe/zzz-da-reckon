@@ -216,7 +216,9 @@ describe('属性贡献页：三层统一视图模型', () => {
     expect(parent.chain).toBe('anomaly')
     const childIds = parent.children.map(child => child.id)
     expect(childIds).toContain('anomalyDmg.wind')
-    expect(childIds).toContain('anomalyDmg.disorder')
+    // 紊乱是并列的独立异常事件，不是异常增伤的子区（用户 2026-11-20）
+    expect(childIds).not.toContain('anomalyDmg.disorder')
+    expect(childIds).not.toContain('disorder')
     for (const child of parent.children) expect(child.chain).toBe('anomaly')
   })
 
