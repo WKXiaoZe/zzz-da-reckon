@@ -67,6 +67,7 @@
 
       <div class="view-bar">
         <n-radio-group v-model:value="viewMode" size="small">
+          <n-radio-button value="overview">全乘区总览</n-radio-button>
           <n-radio-button value="matrix">矩阵</n-radio-button>
           <n-radio-button value="facet">按内容分面</n-radio-button>
         </n-radio-group>
@@ -116,20 +117,72 @@
       </n-alert>
 
       <template v-else>
+        <!-- 全乘区总览：每个乘区当前的实际读数，含「完全没堆」的区（2026-11-20 用户口径：
+             「这个 tab 是为了让用户清楚自己的配装到什么程度了」）。 -->
+        <div v-if="viewMode === 'overview'" class="overview">
+          <div v-for="chain in overviewChains" :key="chain.id" class="overview-chain">
+            <div class="overview-chain-title" :class="'chain-' + chain.id">
+              <span>{{ chain.label }}</span>
+              <span class="muted">{{ chain.investedCount }} / {{ chain.rows.length }} 个区已有投入</span>
+            </div>
+            <div class="overview-grid">
+              <div
+                v-for="row in chain.rows"
+                :key="row.zoneId"
+                class="overview-card"
+                :class="{ 'overview-empty': !row.invested, ['depth-' + row.depth]: true }"
+                :title="row.note"
+              >
+                <div class="overview-head">
+                  <span class="overview-label">{{ row.label }}</span>
+                  <span class="overview-effect">{{ row.effectText }}</span>
+                </div>
+                <div v-if="row.invested" class="overview-stats">
+                  <button
+                    v-for="item in row.stats"
+                    :key="item.stat"
+                    type="button"
+                    class="overview-stat"
+                    @click="openDrillFromOverview(item.stat)"
+                  >
+                    <span class="overview-stat-label">{{ item.label }}</span>
+                    <span class="overview-stat-value">{{ item.display }}</span>
+                  </button>
+                </div>
+                <div v-else class="overview-none">未堆叠</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <!-- 矩阵：表头按「链 → 乘区 → 属性」三级分组（2026-11-20 用户口径：
+             抗性≠易伤、资源不是伤害乘区、异常父子从属）。 -->
         <div v-if="viewMode === 'matrix'" class="table-wrap">
           <table class="ledger-table">
             <thead>
               <tr>
-                <th class="th-provider">提供者</th>
+                <th class="th-provider" rowspan="3">提供者</th>
                 <th
-                  v-for="group in visibleZoneGroups"
-                  :key="group.zone"
-                  :colspan="group.stats.length"
-                  class="th-zone"
-                >{{ group.zone }}</th>
+                  v-for="chain in chainHeaders"
+                  :key="chain.id"
+                  :colspan="chain.span"
+                  class="th-chain"
+                  :class="'th-chain-' + chain.id"
+                >{{ chain.label }}</th>
               </tr>
               <tr>
-                <th class="th-provider th-provider-sub">内容</th>
+                <th
+                  v-for="zone in zoneHeaders"
+                  :key="zone.id"
+                  :colspan="zone.span"
+                  class="th-zone"
+                  :class="[zone.depth > 0 ? 'th-zone-sub' : '', zone.id === hoverZone ? 'th-active' : '']"
+                  :title="zone.note"
+                >
+                  <span class="zone-label">{{ zone.label }}</span>
+                  <span class="zone-effect">{{ zone.effectText }}</span>
+                </th>
+              </tr>
+              <tr>
                 <th
                   v-for="stat in visibleColumns"
                   :key="stat"
@@ -182,8 +235,7 @@
             </tbody>
           </table>
         </div>
-
-        <div v-else class="facet-grid">
+        <div v-else-if="viewMode === 'facet'" class="facet-grid">
           <div v-for="facet in facets" :key="facet.kind" class="facet-card">
             <div class="facet-title">
               <span>{{ facet.kind }}</span>
@@ -274,15 +326,16 @@ import {
 import { useConfigStore } from '@/stores/config'
 import { useCatalogStore } from '@/stores/catalog'
 import { computePanelPhases } from '@/composables/resourceCalc/panelPhases'
-import { buildAttributeLedger, zoneOfStat } from '@/composables/agentMechanicView'
+import { buildAttributeLedger } from '@/composables/agentMechanicView'
 import {
-  EMPTY_LEDGER_QUERY, attributeLabel, attributeSummary, buildContentFacets, buildLayerMatrix,
-  drillContributions, facetsMarkdown, formatAttributeValue, layerContributions, logicalStatOf,
-  layerStatKeys, matrixMarkdown, queryContributions,
+  CHAIN_LABEL, CHAIN_ORDER, EMPTY_LEDGER_QUERY, attributeLabel, attributeSummary, buildContentFacets,
+  buildLayerMatrix, buildZoneTree, drillContributions, effectLabel, facetsMarkdown, flattenZoneTree,
+  formatAttributeValue, layerContributions, layerStatKeys, logicalStatOf, matrixMarkdown,
+  queryContributions, zoneColumnKeys, zoneOfColumn, buildZoneOverview, type ZoneOverviewRow,
   type AttributeLayer, type ContributionPhase, type LayeredContribution,
 } from '@/composables/attributeLedgerView'
+import { statZoneOf } from '@/composables/attributeLedgerView'
 import { CONTENT_KIND_ORDER, type ContentKind } from '@/composables/agentMechanicView'
-import type { FormulaZone } from '@/utils/statMeta'
 import { localized } from '@/utils/format'
 
 const message = useMessage()
@@ -300,10 +353,10 @@ const defaultSlot = (() => {
 })()
 const slot = ref(defaultSlot)
 const layer = ref<AttributeLayer>('bonus')
-const viewMode = ref<'matrix' | 'facet'>('matrix')
+const viewMode = ref<'overview' | 'matrix' | 'facet'>('overview')
 const hideEmpty = ref(true)
 const search = ref('')
-const zone = ref<FormulaZone | 'all'>('all')
+const zone = ref<string>('all')
 const providers = ref<string[]>([])
 const contents = ref<ContentKind[]>([])
 const activeStat = ref<string | null>(null)
@@ -346,15 +399,69 @@ const visibleColumns = computed(() => {
   return table.value.columns.filter(key => !hideEmpty.value || used.has(key))
 })
 
-const visibleZoneGroups = computed(() => {
-  const groups = new Map<FormulaZone, string[]>()
-  for (const stat of visibleColumns.value) {
-    const list = groups.get(zoneOfStat(stat)) ?? []
-    list.push(stat)
-    groups.set(zoneOfStat(stat), list)
-  }
-  return [...groups.entries()].map(([zone, stats]) => ({ zone, stats }))
+/**
+ * 乘区树（2026-11-20 用户口径）：链 → 乘区 → 子区。
+ * 只保留有列的区；子区在册时父区必然在册（buildZoneTree 保证树不断链）。
+ */
+const zoneTree = computed(() => buildZoneTree(visibleColumns.value))
+
+/** 链表头：span = 该链下所有列数 */
+const chainHeaders = computed(() =>
+  CHAIN_ORDER
+    .map(chain => {
+      const nodes = zoneTree.value.filter(node => node.chain === chain)
+      const span = nodes.reduce((sum, node) => sum + zoneColumnKeys(node).length, 0)
+      return { id: chain, label: CHAIN_LABEL[chain], span }
+    })
+    .filter(chain => chain.span > 0),
+)
+
+/** 乘区表头（含子区）：按树的前序展开，span = 本区直属列 + 子区列 */
+const zoneHeaders = computed(() =>
+  flattenZoneTree(zoneTree.value).map(node => ({
+    id: node.id,
+    label: node.label,
+    depth: node.depth,
+    note: node.note,
+    effectText: effectLabel(node.effect),
+    span: zoneColumnKeys(node).length,
+  })).filter(zone => zone.span > 0),
+)
+
+const hoverZone = ref<string | null>(null)
+
+/**
+ * 全乘区总览：读**最终面板**（配装到底堆出了什么），而不是加成层的来源。
+ * 每个区都列出，未堆叠的区显式写「未堆叠」——这正是用户要看的「配装到什么程度」。
+ */
+const overviewRows = computed<ZoneOverviewRow[]>(() => {
+  const phase = phases.value
+  if (!phase) return []
+  return buildZoneOverview(
+    phase.inCombat,
+    (stat, value) => formatAttributeValue(stat, value),
+    attributeLabel,
+  )
 })
+
+const overviewChains = computed(() =>
+  CHAIN_ORDER.map(chain => {
+    const rows = overviewRows.value.filter(row => row.chain === chain)
+    return {
+      id: chain,
+      label: CHAIN_LABEL[chain],
+      rows,
+      investedCount: rows.filter(row => row.invested).length,
+    }
+  }).filter(chain => chain.rows.length > 0),
+)
+
+/** 从总览点某属性 → 打开该属性的来源抽屉（不限定提供者） */
+function openDrillFromOverview(stat: string) {
+  activeStat.value = stat
+  activeProvider.value = null
+  drillOpen.value = true
+}
 
 const facets = computed(() => ledger.value ? buildContentFacets(visibleRows.value, orderedKeys.value) : [])
 
@@ -365,8 +472,15 @@ const contentOptions = computed(() =>
     .map(value => ({ label: value, value })),
 )
 const zoneOptions = computed(() => {
-  const zones = [...new Set(allRows.value.map(row => zoneOfStat(row.stat)))]
-  return [{ label: '全部属性区', value: 'all' as const }, ...zones.map(value => ({ label: value, value }))]
+  const zones = [...new Set(allRows.value.map(row => zoneOfColumn(row.key))) ]
+  return [
+    { label: '全部乘区', value: 'all' as const },
+    ...zones
+      .map(id => statZoneOf(id))
+      .filter((zone): zone is NonNullable<typeof zone> => !!zone)
+      .sort((a, b) => a.order - b.order)
+      .map(zone => ({ label: zone.label, value: zone.id })),
+  ]
 })
 
 const hasActiveFilters = computed(() => !!search.value.trim() || zone.value !== 'all' || providers.value.length > 0 || contents.value.length > 0)
@@ -499,7 +613,16 @@ async function copyCurrent() {
 .td-provider { background: var(--app-panel); font-weight: 500; }
 .ledger-table thead th { position: sticky; top: 0; z-index: 1; background: var(--app-tablehead-bg); color: var(--app-text); font-weight: 500; }
 .th-provider-sub { top: 25px; z-index: 4; }
-.th-zone { text-align: center; border-left: 1px solid var(--app-border); }
+.th-zone { text-align: center; border-left: 1px solid var(--app-border); vertical-align: bottom; line-height: 1.25; }
+/* 链表头：直伤 / 异常 / 资源 三条链，视觉上必须分开（资源明确不是伤害乘区） */
+.th-chain { text-align: center; font-size: 11px; letter-spacing: .04em; border-left: 2px solid var(--app-border); }
+.th-chain-direct { color: var(--app-primary); }
+.th-chain-anomaly { color: var(--app-accent-gold); }
+.th-chain-resource { color: var(--app-text-dim); }
+/* 子区比父区退一档：父子是加算从属，不是并列 */
+.th-zone-sub { background: var(--app-inset); font-size: 10px; }
+.zone-label { display: block; font-size: 11px; }
+.zone-effect { display: block; font-size: 9px; color: var(--app-text-dim); font-weight: 400; }
 .th-stat { font-size: 11px; }
 .th-active, .td-active { background: var(--app-inset); }
 .stat-button, .cell-button { border: 0; background: transparent; color: inherit; font: inherit; font-variant-numeric: tabular-nums; cursor: pointer; padding: 1px 2px; border-radius: 3px; }
@@ -530,4 +653,25 @@ async function copyCurrent() {
 .td-detail { text-align: left; white-space: normal; max-width: 360px; color: var(--app-text-dim); }
 .content-chip { display: inline-block; padding: 0 6px; margin-right: 6px; border-radius: 3px; background: var(--app-inset); color: var(--app-text); font-size: 11px; }
 .slot-key { font-size: 11px; }
+
+/* ── 全乘区总览：链 → 乘区卡片（未堆叠的区也显示，方便看「还差什么」） ── */
+.overview { display: flex; flex-direction: column; gap: 14px; }
+.overview-chain-title { display: flex; align-items: baseline; gap: 10px; font-size: 12px; font-weight: 600; padding-bottom: 4px; border-bottom: 1px solid var(--app-border); }
+.chain-direct { color: var(--app-primary); }
+.chain-anomaly { color: var(--app-accent-gold); }
+.chain-resource { color: var(--app-text-dim); }
+.overview-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; margin-top: 8px; }
+.overview-card { border: 1px solid var(--app-border); border-radius: 6px; padding: 8px 10px; background: var(--app-panel); }
+.overview-card.depth-1 { margin-left: 10px; border-left: 3px solid var(--app-border); background: var(--app-inset); }
+.overview-empty { opacity: .62; }
+.overview-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.overview-label { font-size: 12px; font-weight: 500; color: var(--app-text-solid); }
+.overview-effect { font-size: 10px; color: var(--app-text-dim); white-space: nowrap; }
+.overview-stats { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; }
+.overview-stat { display: flex; flex-direction: column; align-items: flex-start; border: 0; background: transparent; padding: 0; cursor: pointer; border-radius: 3px; }
+.overview-stat:hover .overview-stat-value { color: var(--app-primary); }
+.overview-stat:focus-visible { outline: 2px solid var(--app-primary); outline-offset: 1px; }
+.overview-stat-label { font-size: 10px; color: var(--app-text-dim); }
+.overview-stat-value { font-size: 13px; font-variant-numeric: tabular-nums; color: var(--app-text-solid); }
+.overview-none { margin-top: 6px; font-size: 11px; color: var(--app-text-dim); }
 </style>

@@ -9,8 +9,12 @@ import {
   type FlatContribution,
   type LedgerTable,
 } from '@/core/contributionLedger'
-import { zoneOfStat, type AttributeLedger, type DiscContributionLike, type StatFormula } from '@/core/attributeLedger'
-import { STAT_META, type FormulaZone } from '@/utils/statMeta'
+import { type AttributeLedger, type DiscContributionLike, type StatFormula } from '@/core/attributeLedger'
+import { STAT_ZONES, childZonesOf, statZoneOf as zoneById, zonePathOf, type ChainEffect, type StatChain } from '@/core/statZones'
+import { resolveZoneOfField } from '@/core/statZoneFields'
+import { STAT_META } from '@/utils/statMeta'
+import { getPanelStat } from '@/utils/panelStat'
+import type { PanelValues } from '@/types/catalog'
 import { fmt } from '@/utils/format'
 
 /** 页面三层：基础/最终是面板快照；加成是产生这些面板的逐条输入。 */
@@ -27,7 +31,8 @@ export interface LayeredContribution extends FlatContribution {
 
 export interface AttributeLedgerQuery {
   search: string
-  zone: FormulaZone | 'all'
+  /** 乘区 id（`statZones`）或 'all'；与矩阵表头同一套分区，不再用属性归类 FormulaZone */
+  zone: string
   providers: readonly string[]
   contents: readonly ContentKind[]
 }
@@ -169,7 +174,7 @@ export function queryContributions(
     contents: query.contents,
   }) as LayeredContribution[]
   return prefiltered.filter(row => {
-    if (query.zone !== 'all' && zoneOfStat(row.stat) !== query.zone) return false
+    if (query.zone !== 'all' && zoneOfColumn(row.key) !== query.zone) return false
     if (!search) return true
     const haystack = [
       row.stat,
@@ -304,4 +309,188 @@ export function matrixMarkdown(
 
 export function facetsMarkdown(facets: readonly ContentFacet[], columns: readonly string[]): string {
   return facets.map(facet => matrixMarkdown(facet.table, columns, facet.kind)).join('\n\n')
+}
+
+// ============================================================================
+// 乘区分组（2026-11-20 用户口径）：链 → 区 → 子区，而不是 14 个平铺属性区
+// ============================================================================
+
+export interface ZoneNode {
+  id: string
+  label: string
+  chain: StatChain
+  effect: ChainEffect
+  note: string
+  depth: number
+  /** 本区（含子区）下的属性**列键**（顺序 = 引擎结算顺序 + 公式表顺序） */
+  statKeys: string[]
+  children: ZoneNode[]
+}
+
+/** 未映射字段的兜底区 id（**显式列出**，不许静默丢弃） */
+export const UNMAPPED_ZONE_ID = '__unmapped__'
+
+/** 某属性键属于哪个乘区；未登记 ⇒ UNMAPPED_ZONE_ID */
+export function zoneOfColumn(stat: string): string {
+  return resolveZoneOfField(stat) ?? UNMAPPED_ZONE_ID
+}
+
+/**
+ * 按乘区把列键组织成树。
+ *
+ * ⚠ 关键口径（用户 2026-11-20）：父区与子区是**加算归属**，展示为父子而不是并排；
+ * 资源链单独一棵树，且明确「不是伤害乘区」。
+ *
+ * 只保留**有列的**区（空区不占位）；但子区有列时必须连带父区出现（否则树断链）。
+ */
+export function buildZoneTree(columns: readonly string[]): ZoneNode[] {
+  const byZone = new Map<string, string[]>()
+  for (const key of columns) {
+    const zone = zoneOfColumn(key)
+    const list = byZone.get(zone) ?? []
+    list.push(key)
+    byZone.set(zone, list)
+  }
+  const keep = new Set(byZone.keys())
+  // 子区在册 ⇒ 父区也要在册（否则树上挂不住）
+  for (const id of [...keep]) {
+    for (const zone of zonePathOf(id)) keep.add(zone.id)
+  }
+  const build = (zoneId: string, depth: number): ZoneNode | null => {
+    const zone = statZoneOf(zoneId)
+    if (!zone || !keep.has(zoneId)) return null
+    const children = childZonesOf(zoneId)
+      .map(child => build(child.id, depth + 1))
+      .filter((node): node is ZoneNode => !!node)
+    const own = byZone.get(zoneId) ?? []
+    return {
+      id: zone.id,
+      label: zone.label,
+      chain: zone.chain,
+      effect: zone.effect,
+      note: zone.note,
+      depth,
+      statKeys: own,
+      children,
+    }
+  }
+  const roots: ZoneNode[] = []
+  for (const zone of STAT_ZONES) {
+    if (zone.parent) continue
+    const node = build(zone.id, 0)
+    if (node) roots.push(node)
+  }
+  // 未映射字段：单独一个区并显式标出，绝不混进任何乘区
+  const unmapped = byZone.get(UNMAPPED_ZONE_ID) ?? []
+  if (unmapped.length) {
+    roots.push({
+      id: UNMAPPED_ZONE_ID,
+      label: '未登记乘区',
+      chain: 'resource',
+      effect: { direct: false, anomaly: false },
+      note: '未在乘区表登记：请补 src/core/statZoneFields.ts（判据 statZones 会红）',
+      depth: 0,
+      statKeys: unmapped,
+      children: [],
+    })
+  }
+  return roots
+}
+
+/** 树上所有节点（展平，供渲染） */
+export function flattenZoneTree(nodes: readonly ZoneNode[]): ZoneNode[] {
+  const out: ZoneNode[] = []
+  const walk = (list: readonly ZoneNode[]) => {
+    for (const node of list) {
+      out.push(node)
+      walk(node.children)
+    }
+  }
+  walk(nodes)
+  return out
+}
+
+/** 某乘区（含子区）覆盖的全部列键 */
+export function zoneColumnKeys(node: ZoneNode): string[] {
+  return [...node.statKeys, ...node.children.flatMap(child => zoneColumnKeys(child))]
+}
+
+/** 生效面文案：直伤 / 异常 / 两者 / 都不是（资源） */
+export function effectLabel(effect: ChainEffect): string {
+  if (effect.direct && effect.anomaly) return '直伤 · 异常'
+  if (effect.direct) return '仅直伤'
+  if (effect.anomaly) return '仅异常'
+  return '非伤害乘区'
+}
+
+export const CHAIN_LABEL: Record<StatChain, string> = {
+  direct: '直伤链',
+  anomaly: '异常链',
+  resource: '资源（非伤害乘区）',
+}
+
+export const CHAIN_ORDER: StatChain[] = ['direct', 'anomaly', 'resource']
+
+/** 门面转出：展示层不直连 @/core（判据 exhibition-layer），乘区模型经本视图模型取用。 */
+/** 门面：展示层按 zone id 取乘区定义（判据 exhibition-layer：不直连 @/core） */
+export function statZoneOf(id: string) {
+  return zoneById(id)
+}
+
+/**
+ * **全乘区总览**（2026-11-20 用户口径：「这个 tab 是为了让用户清楚自己的配装到什么程度了」）。
+ *
+ * 与矩阵的区别：矩阵只列**有来源的输入列**（加成的构成），总览列的是**每个乘区当前的实际乘数**——
+ * 即使某区没有任何 buff 来源，也显示它的基线值（例如未堆穿透时防御乘区仍有一个确定值）。
+ * 这样用户能一眼看出「哪些区完全没堆、哪些区已经堆满」。
+ */
+export interface ZoneOverviewRow {
+  zoneId: string
+  label: string
+  chain: StatChain
+  depth: number
+  effectText: string
+  note: string
+  /** 参与本区的属性（面板上有值的），用于下钻 */
+  stats: { stat: string; label: string; value: number; display: string }[]
+  /** 本区是否有任何已堆叠来源 */
+  invested: boolean
+}
+
+export function buildZoneOverview(
+  panel: PanelValues,
+  displayValue: (stat: string, value: number) => string,
+  labelOf: (stat: string) => string,
+): ZoneOverviewRow[] {
+  const byZone = new Map<string, { stat: string; value: number }[]>()
+  for (const stat of Object.keys(panel)) {
+    const raw = getPanelStat(panel, stat)
+    if (typeof raw !== 'number' || raw === 0) continue
+    if (stat.startsWith('__') || /^(outOfCombat|inCombat)[A-Z]/.test(stat)) continue
+    const zoneId = zoneOfColumn(stat)
+    const list = byZone.get(zoneId) ?? []
+    list.push({ stat, value: raw })
+    byZone.set(zoneId, list)
+  }
+  const rows: ZoneOverviewRow[] = []
+  for (const zone of STAT_ZONES) {
+    const stats = (byZone.get(zone.id) ?? []).sort((a, b) => labelOf(a.stat).localeCompare(labelOf(b.stat)))
+    const path = zonePathOf(zone.id)
+    rows.push({
+      zoneId: zone.id,
+      label: zone.label,
+      chain: zone.chain,
+      depth: Math.max(0, path.length - 1),
+      effectText: effectLabel(zone.effect),
+      note: zone.note,
+      stats: stats.map(item => ({
+        stat: item.stat,
+        label: labelOf(item.stat),
+        value: item.value,
+        display: displayValue(item.stat, item.value),
+      })),
+      invested: stats.length > 0,
+    })
+  }
+  return rows
 }

@@ -359,10 +359,9 @@ export function interactionFieldTypeOf(agentId: string | null | undefined, field
  * 为什么要门面而不是让页面直接用：贡献账是**引擎侧数据结构**（提供者 × 属性区矩阵 + 差额对账），
  * 它随引擎演化；若页面直连，一次引擎重构就要改 N 个页面（这正是本仓反复踩的「展示层散连引擎」）。
  */
-export {
-  buildAttributeLedger,
-  zoneOfStat,
-} from '@/core/attributeLedger'
+export { buildAttributeLedger } from '@/core/attributeLedger'
+// ★ 2026-11-20 属性贡献页改用乘区模型（core/statZones）后，`zoneOfStat` 在展示层已无消费者，
+//   转出即死导出（deadChannelLs 判据）。需要属性归类时直接依赖 core/attributeLedger。
 export type { ContentKind } from '@/core/contributionLedger'
 // ★ 2026-11-20 属性贡献页推倒重做后，三维查询（摊平/筛选/分面）的消费方改为
 //   `composables/attributeLedgerView.ts`（页面只经它取数）⇒ 本门面不再转出

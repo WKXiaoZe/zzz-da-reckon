@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { setupHarness } from '@/test/harness'
 import { computePanelPhases } from '@/composables/resourceCalc/panelPhases'
-import { buildAttributeLedger, zoneOfStat, type AttributeLedger, type DiscContributionLike } from '@/core/attributeLedger'
+import { buildAttributeLedger, type AttributeLedger, type DiscContributionLike } from '@/core/attributeLedger'
 import {
   attributeSummary,
   buildContentFacets,
@@ -12,6 +12,14 @@ import {
   logicalStatOf,
   matrixMarkdown,
   queryContributions,
+  zoneOfColumn,
+  buildZoneTree,
+  flattenZoneTree,
+  buildZoneOverview,
+  attributeLabel,
+  formatAttributeValue,
+  effectLabel,
+  UNMAPPED_ZONE_ID,
   EMPTY_LEDGER_QUERY,
 } from '@/composables/attributeLedgerView'
 
@@ -69,7 +77,7 @@ describe('属性贡献页：三层统一视图模型', () => {
       ...EMPTY_LEDGER_QUERY,
       providers: [first.provider],
       contents: [first.content],
-      zone: zoneOfStat(first.stat),
+      zone: zoneOfColumn(first.key),
       search: first.provider,
     })
     expect(filtered.length).toBeGreaterThan(0)
@@ -151,6 +159,75 @@ describe('属性贡献页：三层统一视图模型', () => {
     expect(markdown).toContain(target.provider)
     for (const provider of new Set(rows.map(row => row.provider))) {
       if (provider !== target.provider) expect(markdown).not.toContain(provider)
+    }
+  })
+  /**
+   * 2026-11-20 用户口径：「这个 tab 是为了让用户清楚自己的配装到什么程度了」。
+   * 总览必须能显示**未堆叠**的区（否则用户看不到「还差什么」），且资源区不许被算成伤害乘区。
+   */
+  it('总览：未堆叠的区也要出现，资源区标为非伤害乘区', async () => {
+    const { config, catalog } = await setupHarness([
+      { agentId: '1581', parryCount: 0, dodgeCounterCount: 0 },
+      { agentId: '1331', parryCount: 0, dodgeCounterCount: 0 },
+      { agentId: '1221', parryCount: 0, dodgeCounterCount: 0 },
+    ], { recommendedBuild: true })
+    for (const buff of config.globalBuffs) buff.enabled = false
+    const phases = computePanelPhases(0, config, catalog)!
+    const rows = buildZoneOverview(
+      phases.inCombat,
+      (stat, value) => formatAttributeValue(stat, value),
+      attributeLabel,
+    )
+    expect(rows.length).toBeGreaterThan(10)
+    // 反空洞：至少一个区有投入，否则「未堆叠」断言会在空数据上假绿
+    expect(rows.some(row => row.invested)).toBe(true)
+    // 必须存在未堆叠的区（用户要看的「还没堆什么」）
+    expect(rows.filter(row => !row.invested).length).toBeGreaterThan(0)
+    // 资源区一律非伤害乘区
+    const resource = rows.filter(row => row.chain === 'resource')
+    expect(resource.length).toBeGreaterThan(0)
+    for (const row of resource) expect(row.effectText).toBe('非伤害乘区')
+    // 直伤链与异常链必须各自成组（抗性/易伤不合并）
+    const ids = rows.map(row => row.zoneId)
+    expect(ids).toContain('resistance')
+    expect(ids).toContain('vulnerability')
+    expect(ids.indexOf('resistance')).not.toBe(ids.indexOf('vulnerability'))
+  })
+
+
+  /**
+   * 2026-11-20 用户口径：分区要能安放**所有**列键，不能留「未登记乘区」。
+   * 这一条抓的是真实缺陷：atkPct/atkFlat/hpFlat/defFlat 这些词条列键漏登记，
+   * 页面上会整段掉进「未登记乘区」，看起来像分类不全。
+   */
+  it('分区完整：加成层所有列键都能落到一个已登记的乘区', () => {
+    const rows = layerContributions(ledger, 'bonus', discContributions)
+    const keys = [...new Set(rows.map(row => row.key))]
+    expect(keys.length).toBeGreaterThan(0)
+    const unmapped = keys.filter(key => zoneOfColumn(key) === UNMAPPED_ZONE_ID)
+    expect(unmapped, '以下列键没有乘区归属，会掉进「未登记乘区」').toEqual([])
+  })
+
+  it('父子从属：异常子区必须挂在异常增伤父区下，且与父区同链', () => {
+    const tree = buildZoneTree(['anomalyDmgBonus', 'windAnomalyDmgBonus', 'disorderDamageBonus', 'anomalyDmg'])
+    const flat = flattenZoneTree(tree)
+    const parent = flat.find(node => node.id === 'anomalyDmg')!
+    expect(parent).toBeTruthy()
+    expect(parent.chain).toBe('anomaly')
+    const childIds = parent.children.map(child => child.id)
+    expect(childIds).toContain('anomalyDmg.wind')
+    expect(childIds).toContain('anomalyDmg.disorder')
+    for (const child of parent.children) expect(child.chain).toBe('anomaly')
+  })
+
+  it('资源链单独成树，且明确不是伤害乘区', () => {
+    const tree = buildZoneTree(['energyRegen', 'anomalyBuildUpEfficiency', 'atk'])
+    const flat = flattenZoneTree(tree)
+    const resource = flat.filter(node => node.chain === 'resource')
+    expect(resource.length).toBeGreaterThan(0)
+    for (const node of resource) {
+      expect(node.effect).toEqual({ direct: false, anomaly: false })
+      expect(effectLabel(node.effect)).toBe('非伤害乘区')
     }
   })
 })
