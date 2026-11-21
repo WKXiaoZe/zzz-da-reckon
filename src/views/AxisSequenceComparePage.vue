@@ -23,9 +23,9 @@
       v-model:window-count="windowCount"
       :mode="mode"
       @run="run"
-      @load-preset="loadPreset"
-      @load-e2="loadE2Demo"
-      @load-wishcore="loadWishCoreDemo"
+      v-model:preset-key="selectedPresetKey"
+      :preset-options="axisPresetOptions"
+      @load-preset="loadAxisPreset"
       @drop-chain="dropChain"
       @pull-into-window="pullIntoWindow"
     />
@@ -146,8 +146,8 @@ import AxisSequenceCompareBoard from '@/components/AxisSequenceCompareBoard.vue'
 import ResourcePoolView from '@/components/ResourcePoolView.vue'
 import { useConfigStore } from '@/stores/config'
 import { useCatalogStore } from '@/stores/catalog'
-import { teamPresets } from '@/data/teamPresets'
-import { pactUltDemoActions, e2DemoActions, wishCoreE2DemoActions, findChainBlockIndex, findPactUltDraft, resolveSunbringerDemoTeam } from '@/data/axisSequenceDemos'
+import { matchStunAxisPresets, cloneStunAxes } from '@/data/stunAxisPresets'
+import { findChainBlockIndex, findPactUltDraft } from '@/data/axisSequenceDemos'
 import { agentCombos, agentAxisBlockActionTime } from '@/composables/agentMechanicView'
 import { findMoveById } from '@/data/moveTableQueries'
 import { chainMoveKind } from '@/data/chainMoveKind'
@@ -179,8 +179,25 @@ const error = ref('')
 const loading = ref(false)
 const mode = ref<'local' | 'team'>('local')
 const statusText = ref('未计算')
-/** 示例固定用的队伍（载入示例时写入；手动改序列后仍沿用，避免静默换队） */
+/** 载入预设后固定用的队伍（手动改序列后仍沿用，避免静默换队） */
 const demoTeam = ref<[string, string, string] | null>(null)
+/** 当前队伍可用的轴预设（供「从预设载入」下拉） */
+const availableAxisPresets = computed(() => {
+  const ids = [0, 1, 2].map(i => configStore.team[i]?.agentId ?? '')
+  if (ids.some(id => !id)) return []
+  return matchStunAxisPresets(ids)
+})
+const axisPresetOptions = computed(() =>
+  availableAxisPresets.value.flatMap(p => {
+    // 只列**固定轴**预设：条件轴方案（plans）按资源自选，没有确定的单条轴可当对比底稿
+    const axes = p.axes ?? []
+    return axes.map((a, i) => ({
+      label: axes.length > 1 ? `${p.name} · ${a.name}` : p.name,
+      value: `${p.id}#${i}`,
+    }))
+  }),
+)
+const selectedPresetKey = ref<string | null>(null)
 
 const durationOf = (moveId: string, slot: number, override?: number): number => {
   if (override !== undefined && override > 0) return override
@@ -289,59 +306,32 @@ function xOf(t: number): number {
   return Math.max(0, Math.min(1000, ((t - lo) / span) * 1000))
 }
 
-function loadWishCoreDemo(): void {
-  const team = resolveSunbringerDemoTeam(teamPresets.map(p => p.team))
-  if (!team) {
-    message.warning('没找到挽昼双投轴预设，先用当前轴')
+function loadAxisPreset(key: string | null): void {
+  if (!key) return
+  const [presetId, idxRaw] = key.split('#')
+  const preset = availableAxisPresets.value.find(p => p.id === presetId)
+  const axis = preset?.axes?.[Number(idxRaw)]
+  if (!preset || !axis) {
+    message.warning('该预设没有可选轴')
     return
   }
-  demoTeam.value = [team[0], team[1], team[2]] as [string, string, string]
+  const team: [string, string, string] = [
+    preset.team[0] === '*' ? (configStore.team[0]?.agentId ?? '') : preset.team[0],
+    preset.team[1] === '*' ? (configStore.team[1]?.agentId ?? '') : preset.team[1],
+    preset.team[2] === '*' ? (configStore.team[2]?.agentId ?? '') : preset.team[2],
+  ]
+  demoTeam.value = team
   const toDraft = (a: StunAxisAction): AxisSequenceDraft => ({
     slot: a.slot, moveId: a.moveId, count: a.count, startTime: a.startTime ?? 0,
     ...(a.duration !== undefined ? { duration: a.duration } : {}),
+    ...(a.label ? { label: a.label } : {}),
   })
-  drafts.value.before = wishCoreE2DemoActions('outside').map(toDraft)
-  drafts.value.after = wishCoreE2DemoActions('inside').map(toDraft)
+  const loaded = cloneStunAxes([axis])[0]!.actions.map(toDraft)
+  drafts.value.before = loaded
+  drafts.value.after = loaded.map(a => ({ ...a }))
   result.value = null
-  statusText.value = '已载入愿核 E2 对照：A 在窗外、B 移进失衡（直伤与烬痕同时上升）'
+  statusText.value = `已载入「${axis.name}」，两侧相同；改出你想比的那一侧后点计算`
 }
-
-function loadE2Demo(): void {
-  const team = resolveSunbringerDemoTeam(teamPresets.map(p => p.team))
-  if (!team) {
-    message.warning('没找到挽昼双投轴预设，先用当前轴')
-    return
-  }
-  demoTeam.value = [team[0], team[1], team[2]] as [string, string, string]
-  const toDraft = (a: StunAxisAction): AxisSequenceDraft => ({
-    slot: a.slot, moveId: a.moveId, count: a.count, startTime: a.startTime ?? 0,
-    ...(a.duration !== undefined ? { duration: a.duration } : {}),
-  })
-  drafts.value.before = e2DemoActions('outside').map(toDraft)
-  drafts.value.after = e2DemoActions('inside').map(toDraft)
-  result.value = null
-  statusText.value = '已载入 E2 对照：A 在窗外、B 移进失衡（0 命只涨直伤；2 命另涨「其他招式」烬痕）'
-}
-
-function loadPreset(): void {
-  const team = resolveSunbringerDemoTeam(teamPresets.map(p => p.team))
-  if (!team) {
-    message.warning('没找到挽昼双投轴预设，先用当前轴')
-    return
-  }
-  // 示例按**预设队伍**求值（当前队伍不一定是挽昼队；否则示例会静默跑在别的队上）
-  const presetTeam = [team[0], team[1], team[2]] as [string, string, string]
-  const toDraft = (a: StunAxisAction): AxisSequenceDraft => ({
-    slot: a.slot, moveId: a.moveId, count: a.count, startTime: a.startTime ?? 0,
-    ...(a.duration !== undefined ? { duration: a.duration } : {}),
-  })
-  demoTeam.value = presetTeam
-  drafts.value.before = pactUltDemoActions('outside').map(toDraft)
-  drafts.value.after = pactUltDemoActions('inside').map(toDraft)
-  result.value = null
-  statusText.value = '已载入对照：A 的旗令招在窗外；B 移进失衡（0 命看烬痕增加，2 命看 ×1.3 放大）'
-}
-
 
 function dropChain(key: AxisSequenceSideKey): void {
   const list = drafts.value[key]
@@ -405,7 +395,7 @@ if (drafts.value.before.length === 0 && configStore.stunAxes[0]) {
   drafts.value.before = configStore.stunAxes[0].actions.map(a => ({ slot: a.slot, moveId: a.moveId, count: a.count, startTime: a.startTime ?? 0, ...(a.duration !== undefined ? { duration: a.duration } : {}) }))
   drafts.value.after = drafts.value.before.map(a => ({ ...a }))
   windowDraft.value.duration = calc.windowDuration.value || 18
-  statusText.value = '已用当前编辑轴初始化；也可载入挽昼双投示例'
+  statusText.value = '已用当前编辑轴初始化；也可从上方「载入预设轴」挑一条'
 }
 </script>
 

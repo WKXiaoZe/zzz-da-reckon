@@ -74,10 +74,18 @@
       </n-collapse>
 
       <div class="actions">
+        <n-select
+          v-model:value="presetKey"
+          :options="presetOptions"
+          placeholder="从预设轴载入（两侧相同，再改）"
+          size="small"
+          clearable
+          style="min-width: 260px"
+          :disabled="loading || presetOptions.length === 0"
+        />
+        <n-button size="small" :disabled="loading || !presetKey" @click="$emit('load-preset', presetKey)">载入</n-button>
+        <span v-if="presetOptions.length === 0" class="muted">当前队伍没有匹配到的轴预设（换队或先在失衡轴页捏一条）</span>
         <n-button type="primary" :loading="loading" @click="$emit('run')">计算净盈亏</n-button>
-        <n-button tertiary :disabled="loading" @click="$emit('load-preset')">载入旗令招对照</n-button>
-        <n-button tertiary :disabled="loading" @click="$emit('load-e2')">载入 E2 对照（强特）</n-button>
-        <n-button tertiary :disabled="loading" @click="$emit('load-wishcore')">载入愿核 E2 对照</n-button>
         <span class="muted">{{ statusText }}</span>
       </div>
     </n-card>
@@ -99,14 +107,15 @@ const props = defineProps<{
   loading: boolean
   statusText: string
   mode: 'local' | 'team'
+  /** 可载入的轴预设（当前队伍匹配到的；空 = 没有可用预设） */
+  presetOptions: { label: string; value: string }[]
 }>()
+const presetKey = defineModel<string | null>('presetKey', { default: null })
 const windowCount = defineModel<number>('windowCount', { default: 1 })
 
 const emit = defineEmits<{
   (e: 'run'): void
-  (e: 'load-preset'): void
-  (e: 'load-e2'): void
-  (e: 'load-wishcore'): void
+  (e: 'load-preset', key: string | null): void
   (e: 'drop-chain', key: AxisSequenceSideKey): void
   (e: 'pull-into-window', key: AxisSequenceSideKey): void
 }>()
