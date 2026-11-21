@@ -271,13 +271,18 @@ function battleMetricsOf(pool: ResourcePoolSnapshot): AxisSequenceBattleMetrics 
     maimCount += Math.max(0, claim.maimCount ?? 0)
     gashPoints += Math.max(0, claim.points)
   }
-  // 毁伤伤害 = 申报次数 × 模块自报的毁伤倍率档位（倍率空间；与资源池口径同源）
+  // 毁伤伤害 = 毁伤行伤害合计。识别口径：**倍率落在损](档位附近)**（引擎给损](行乘了层级系数，
+  // 实测 161.9 vs 档位 151.6），且该槽确实申报了 maimCount。用区间而非「>= 档位」，
+  // 否则队友的平A/强特/大招（倍率数千）会被误判成损](。绝不写死 moveId。
   let maimDamage = 0
   for (const row of pool.damagePoolRows) {
-    const mech = getAgentMechanic(row.agentId)
-    const rank = mech?.maimDamageRank
+    if (row.type !== '直伤' || !row.moveId || row.multiplier === undefined) continue
+    const rank = getAgentMechanic(row.agentId)?.maimDamageRank
     if (!rank) continue
-    if (row.moveId && row.multiplier === rank) maimDamage += row.totalDamage
+    const claim = pool.resourceResult.characters.find(c => c.slot === row.slot)?.sunbringerGashSource
+    if (!claim || !((claim.maimCount ?? 0) > 0)) continue
+    if (row.multiplier < rank * 0.95 || row.multiplier > rank * 1.5) continue
+    maimDamage += row.totalDamage
   }
   const decibelTotal = pool.resourceResult.characters.reduce((sum, c) => sum + c.decibelSource.total, 0)
   const perElement = pool.anomalyPool?.perElement ?? []

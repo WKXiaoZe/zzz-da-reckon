@@ -36,12 +36,12 @@ describe('挽昼·源招实际伤害烬痕分解', () => {
     const r = analyzeSunbringerAxisEmber(input(2))
     expect(r.settlementMoveId).toBe('1601011')
     expect(r.engineTotalDamage).toBeCloseTo(70000, 8)
-    expect(r.ownEngineDamage).toBeCloseTo(57850, 8)
-    expect(r.ownSourceWeightedDamage).toBeCloseTo(78325, 8)
+    expect(r.ownEngineDamage).toBeCloseTo(60750, 8)
+    expect(r.ownSourceWeightedDamage).toBeCloseTo(83025, 8)
     expect(r.correctedTotalDamage - r.engineTotalDamage)
       .toBeCloseTo(r.ownSourceWeightedDamage - r.ownEngineDamage, 8)
-    expect(r.sources.find(s => s.moveId === '1601106')?.sourceWeightedDamage).toBeCloseTo(6500, 8)
-    expect(r.sources.find(s => s.moveId === 'basic_attack')?.sourceWeightedDamage).toBeCloseTo(1625, 8)
+    expect(r.sources.find(s => s.moveId === '1601106')?.sourceWeightedDamage).toBeCloseTo(8100, 8)
+    expect(r.sources.find(s => s.moveId === 'basic_attack')?.sourceWeightedDamage).toBeCloseTo(2025, 8)
   })
 
   it('C0：其他招式不产烬痕，五个积攒招式仍按 60%', () => {

@@ -50,7 +50,8 @@ import type { MechanicSetting } from '@/types/resource'
  *   ⚠ 该封顶只约束**一段**（喧响大）；**二段由 [愿核] 购买、不耗喧响**（轴内见模块能力
  *   `axisMoveFreeOfDecibel` + `axisSwayFlow`，用户口径 2026-10-31）。
  * - 毁伤**不进时间**（附带事件，actionTime 0）；烬痕均摊到每次 B 的倍率上。
- * - 影画 1/2 已实现（C1：残痕效率 ×1.1 + 进战 120 愿力 + 15% 火抗；C2：烬痕积攒 ×1.3 + 其他招式 25%，3.4.5 文本；
+ * - 影画 1/2/4 已实现（C1：残痕效率 ×1.1 + 进战 120 愿力 + 15% 火抗；C2：烬痕积攒 ×1.35 + 其他招式 30%，3.4.5 Rev.20694646；
+ *   C4：自身 +10% 伤害 + 进战 1000 喧响 + 首聚锋后那一发烬痕额外 +65%；
  *   C2 另两条「聚锋后 +200 喧响」「喧响上限 +1000」见 spec 未建模段——上限不约束 `floor(总喧响/单价)`），
  *   C4/C6 走面板与烬灭，C3/C5 只是技能等级。
  */
@@ -88,18 +89,34 @@ export const EMBER_SCAR_RATE = 0.6
  * `simulateAxisGashTimeline`，并携带 slot 以区分消耗者。
  */
 export const EMBER_SCAR_MAIM_RATE = 0.4
-/** 影画2：使敌人积攒的[烬痕]量提升 **30%**（3.4.4+20539349 文本，v2/3.4.3 为 20%） */
-export const EMBER_SCAR_C2_BONUS = 0.3
+/**
+ * 影画2：使敌人积攒的[烬痕]量**最终结算**提升 **35%**
+ * （3.4.5 Rev.20694646 文本；3.4.4+20539349 为 30%）。原文「全队触发[毁伤]和挽昼使敌人积攒[烬痕]时，
+ * 最终结算的[烬痕]量提升35%」⇒ 三条来源（核心被动 / 毁伤 / 其他招式）**都乘**（见 computeEmberScar）。
+ */
+export const EMBER_SCAR_C2_BONUS = 0.35
 /** 影画2：每发聚锋额外回复 200 点喧响（3.4.5 原文；同句「上限 +1000」按用户裁决不建模） */
 export const SUNBRINGER_C2_JUFENG_DECIBEL = 200
-/** 影画2：其他招式（除 5 个积攒招式外）按实际伤害 **25%** 也积攒（3.4.5 Rev.20691792：22%→25%） */
-export const EMBER_SCAR_OTHER_RATE = 0.25
+/** 影画2：其他招式（除 5 个积攒招式外）按实际伤害 **30%** 也积攒（3.4.5 Rev.20694646：25%→30%） */
+export const EMBER_SCAR_OTHER_RATE = 0.3
 /**
  * 影画6（3.4.4 改写）：终结技触发[烬灭]后自动衔接一发**不造成伤害**的永昼之炬，
  * 额外积攒「前一次终结技积攒[烬痕]量的 **80%**」并立刻消除全部[烬痕]再触发一次[烬灭]。
  * ⇒ 额外伤害 = 该次终结技烬痕量 × 0.8（v2/3.4.3 是 ×1.5 的一次额外烬灭）。
  */
 export const EMBER_SCAR_C6_EXTRA_MULT = 0.8
+/**
+ * 影画4（**3.4.5 Rev.20694646 新增句**）：「进入战场时，挽昼首次发动[普通攻击：执旌·聚锋]后，
+ * 下次发动的[强化特殊技：燃灯·永昼之炬]或[终结技：「此愿，重塑万象」]使目标积攒[烬痕]时，
+ * [影画：继承者的叛旗]中的[烬痕]积攒量提升效果**额外提升 65%**」（勘域 180s ⇒ 每局一次）。
+ *
+ * 落点 = 那一发积攒从「×1.35（影画2）」变成「×2.00」⇒ **增量 = 该发积攒基数 × 0.65**
+ * （基数 = 该招表值 × `EMBER_SCAR_RATE`，不含任何乘区）。
+ * ⚠ 轴内先后不可知（`computeEmberScar` 只拿次数、不拿时间序）⇒ 取「有二段终结技就记在二段、
+ *   否则记在永昼之炬」的那一发。证伪条件：若某队轴里首聚锋后先打的是永昼之炬、且该队二段也打得出，
+ *   实测提升率会与这里差一发（`sunbringerLoops.test.ts` 钉的是公式，不是轴序）。
+ */
+export const EMBER_SCAR_C4_EXTRA_BONUS = 0.65
 /** 影画1：残痕积蓄效率 +10%（v2 文本）；灯塔白送的整层不吃此效率 */
 export const SUNBRINGER_C1_GASH_EFFICIENCY = 1.1
 /**
@@ -299,10 +316,12 @@ export function applySunbringerPanel({ panel, outOfCombatPanel, cinemaLevel }: A
   if (cinemaLevel >= 1) panel.enemyFireResIgnoreDirect = panel.enemyFireResIgnoreDirect + 15
   // 影画2（继承者的叛旗）v2 文本 = 烬痕积攒（+20% / 其他招式 15% / 击溃）——**不再是无视 12% 防御**
   //   （旧文本 3.4.1+19850203 的「无视 12% 防御」随 v2 删除；烬痕侧在 computeEmberScar）
-  // 影画4（奉献者的虚像）：自身造成的伤害 +15%（满覆盖）
-  if (cinemaLevel >= 4) panel.dmgBonus = panel.dmgBonus + 15
-  // 影画6（破晓的希冀）：招式造成伤害无视目标 20% 防御力（满覆盖；额外[烬灭]在 computeEmberScar）
-  if (cinemaLevel >= 6) panel.enemyDefIgnoreDirect = panel.enemyDefIgnoreDirect + 20
+  // 影画4（奉献者的虚像）：自身造成的伤害 **+10%**（3.4.5 Rev.20694646 把 3.4.4 的 15% 下调；
+  //   「首次聚锋后那一发 +65% 烬痕」不在这里，在 computeEmberScar）
+  if (cinemaLevel >= 4) panel.dmgBonus = panel.dmgBonus + 10
+  // 影画6（破晓的希冀）：招式造成伤害无视目标 **15%** 防御力（满覆盖；额外[烬灭]在 computeEmberScar）
+  //   ⚠ 2026-11-21 由 20% 校准回原文 15%（3.4.4/3.4.5 原文都写 15%，旧值 20% 是 v2 遗留误录）
+  if (cinemaLevel >= 6) panel.enemyDefIgnoreDirect = panel.enemyDefIgnoreDirect + 15
 }
 
 export function buildSunbringerCharConfig({ cfg, skills, agent, cinemaLevel }: AgentCharConfigInput): void {
@@ -374,7 +393,7 @@ export function solveSunbringerLoops(input: {
   chainCount: number
   totalDecibel: number
   ultimateCost: number
-  /** 命座等级（影画1：进战 +120 愿力 + 残痕效率 +10%；影画2：烬痕 +20% + 其他招式 15%；影画4/6：面板） */
+  /** 命座等级（影画1：进战 +120 愿力 + 残痕效率 +10%；影画2：烬痕 +35% + 其他招式 30%；影画4：面板 +10%、首聚锋后那一发烬痕额外 +65%；影画6：面板） */
   cinemaLevel?: number
   /**
    * 本局反制支援次数（Boss 控制技组数，store 折算注入 `cfg.counterAssistCount`）。
@@ -730,9 +749,10 @@ function buildSunbringerExecutions({ cfg, state, executions }: AgentResourceInpu
  * ——存下来的数字是死数：不再吃失衡易伤、也不吃任何属性。引擎里以「同乘区倍率」承载（挂到二段大招行上），
  * 因为积攒行与结算行共用同一套乘区（同基底 def、同元素/防御/抗性/增伤，失衡易伤由引擎全局 coverage 统一供给）⇒
  * 「攒的时候吃到易伤、结算时不再追加」在总量上等价：总贡献 = 0.65 × Σ倍率 × 乘区 × 易伤(一次)。
- * ⚠ 影画2：积攒量整体 ×1.3——核心被动 60%→**78%**、**其他招式**（除上面 5 招外）实际伤害
- *   25%→**32.5%**（3.4.5 Rev.20691792 文本「烬痕量提升30% / 其他招式 25%」），对所有来源一视同仁；
+ * ⚠ 影画2：积攒量整体 ×1.35——核心被动 60%→**81%**、**其他招式**（除上面 5 招外）实际伤害
+ *   30%→**40.5%**（3.4.5 Rev.20694646 文本「烬痕量提升35% / 其他招式 30%」），对所有来源一视同仁；
  *   挽昼所有招式都是锐化/火/DEF 基底 ⇒ 同基底倍率等价（`otherMultiplierSum`）。
+ * ⚠ 影画4（3.4.5 新增）：首聚锋后的那一发永昼之炬 / 二段终结技额外 +65%（`EMBER_SCAR_C4_EXTRA_BONUS`）。
  * ⚠ 影画6（v2）：终结技额外一次[烬灭] = 该次终结技积攒[烬痕]量的 150%。
  * ⚠ 前提：积攒行与结算行同乘区。若将来给某招挂招式级增伤/易伤差异，这里要改成按行加权。
  */
@@ -764,8 +784,8 @@ export function computeEmberScar(input: {
   // 队友锋御那份由 `gashMaim#collectTeamMaimMultiplier` 经 ModuleFeedback 跨轮送进来（2026-11-10 接线）。
   const maimEmber = ((loops.maimCount ?? 0) * meta.maim.damage
     + Math.max(0, Number(input.teammateMaimMultiplier ?? 0))) * EMBER_SCAR_MAIM_RATE
-  // 影画2：积攒量整体 ×1.3——**三条来源都乘**：核心被动 60%→**78%**、毁伤 40%→**52%**、其他招式 25%→**32.5%**
-  // （3.4.5 Rev.20691792 文本：烬痕量 +30% / 其他招式 25%）
+  // 影画2：积攒量整体 ×1.35——**三条来源都乘**：核心被动 60%→**81%**、毁伤 40%→**54%**、其他招式 30%→**40.5%**
+  // （3.4.5 Rev.20694646 文本：烬痕量 +35% / 其他招式 30%）
   const base = qualifying + maimEmber
   const c2 = cinema >= 2
     ? (base + (input.otherMultiplierSum ?? 0) * EMBER_SCAR_OTHER_RATE) * (1 + EMBER_SCAR_C2_BONUS)
@@ -773,7 +793,12 @@ export function computeEmberScar(input: {
   // 影画6（3.4.4）：自动衔接的永昼之炬不造成伤害，额外积攒 = 该次终结技积攒[烬痕]量的 80%
   const ultBEmber = ultBCount * meta.ultB.damage * EMBER_SCAR_RATE * (cinema >= 2 ? 1 + EMBER_SCAR_C2_BONUS : 1)
   const c6 = cinema >= 6 ? ultBEmber * EMBER_SCAR_C6_EXTRA_MULT : 0
-  return c2 + c6
+  // 影画4（3.4.5 新增）：首聚锋后那一发（永昼之炬 / 二段终结技）的影画2 加成额外 +65% —— 每局一次。
+  const c4Base = cinema >= 4
+    ? (ultBCount > 0 ? meta.ultB.damage : (loops.torchCount ?? 0) > 0 ? meta.torch.damage : 0) * EMBER_SCAR_RATE
+    : 0
+  const c4 = c4Base * EMBER_SCAR_C4_EXTRA_BONUS
+  return c2 + c6 + c4
 }
 
 /**
@@ -1036,7 +1061,7 @@ function buildSunbringerResourceSections({ result }: AgentResourceSectionsInput)
           detail: '一段每产 1 点[愿核]，二段「此愿，重塑万象」消耗 1 点——**二段不耗喧响**（否则两段会被算成 6000 喧响）',
         },
       ],
-      footer: '烬痕不在这张卡上重复计数：5 个积攒招式实际伤害的 60% + 全队[毁伤]实际伤害的 40%（影画2 整体 ×1.3）存成固定数值后由二段终结技消除，引擎按「同乘区倍率」摊进二段那一行的倍率里，执行行名会带 +N%。',
+      footer: '烬痕不在这张卡上重复计数：5 个积攒招式实际伤害的 60% + 全队[毁伤]实际伤害的 40%（影画2 整体 ×1.35、影画4 首聚锋后那一发额外 +65%）存成固定数值后由二段终结技消除，引擎按「同乘区倍率」摊进二段那一行的倍率里，执行行名会带 +N%。',
     },
     {
       id: 'sunbringer-sharpness',
@@ -1276,7 +1301,7 @@ export const sunbringerMechanic: AgentMechanicModule = {
   maimDamageRank: SUNBRINGER_MAIM_DAMAGE_RANK,
   description: '3.4.3（3.4.3+20278274）：面板层（初始暴伤→暴击 0.35%/1%、极昼 +40% 暴击 / 无视 20% 防御）'
     + ' + 六条资源循环执行行（锐能→残痕→毁伤→愿火→聚锋→链齿/旗令→愿核→烬痕 60% + 毁伤 35%）+ 招架支援失衡 +50%'
-    + ' + 影画 1（残痕效率+10%/120愿火/无视15%火抗）、2（烬痕+20% + 其他招式15%）、4（自身+15%伤害/1000喧响）、6（无视20%防御 + 额外烬灭150%）；C3/C5=技能等级+2。',
+    + ' + 影画 1（残痕效率+10%/120愿火/无视15%火抗）、2（烬痕+35% + 其他招式30%）、4（自身+10%伤害/1000喧响/首聚锋后那一发烬痕+65%）、6（无视15%防御 + 额外烬灭80%）；C3/C5=技能等级+2。',
   applyPanel: applySunbringerPanel,
   // 兜底池：窗尾秒数优先塞耗能 30 的强化特殊技（见 expandSunbringerBasicFill 注释）
   expandBasicFill: expandSunbringerBasicFill,
