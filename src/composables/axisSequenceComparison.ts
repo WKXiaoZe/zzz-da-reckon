@@ -254,6 +254,12 @@ export interface AxisSequenceCompareInput extends AxisSequenceCompareOptions {
    * 传入时按「现场窗宽 → 目标」的差值改 Boss stunTime，因此**保留**队伍自身的失衡延长的贡献。
    */
   windowSeconds?: number
+  /**
+   * 对比几个失衡窗。缺省 1 = 单窗（一次连携差只算一次）。
+   * 传 N 时轴按 N 窗重复执行，连携损失/烬痕收益都会按窗数放大——**这是刻意的**：
+   * 整局口径下「放弃一次连携」本来就是每一窗都要放弃。
+   */
+  windowCount?: number
 }
 
 export interface AxisSequenceResourceCheck {
@@ -331,7 +337,7 @@ async function evaluateSide(
     s.config.useStunAxis = true
     s.config.autoYidhariAxis = false
     // 对比口径 = 单窗：N 窗会把一次连携差放大成 N 次，净盈亏不可解释。
-    s.config.enemy.stunCountLock = 1
+    s.config.enemy.stunCountLock = Math.max(1, Math.floor(input.windowCount ?? 1))
     s.config.enemy.stunClipLock = 0
     // 操作板窗宽：按「现场窗宽 → 目标」的差值改 Boss stunTime（保留队伍失衡延长的贡献）
     if (input.windowSeconds !== undefined && input.windowSeconds > 0) {

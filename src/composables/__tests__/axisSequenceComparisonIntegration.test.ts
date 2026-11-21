@@ -171,4 +171,35 @@ describe('轴对比·真实队伍整队重算', () => {
     expect(out.resourceCheck.balanced).toBe(true)
     expect(out.resourceCheck.issues).toEqual([])
   }, 120000)
+
+  it('多窗口径：窗数放大时连携损失按窗数成比例放大', async () => {
+    const { config, durationOf } = await boot()
+    const mk = (opt?: { dropChain?: boolean }): StunAxisAction[] => {
+      const base: StunAxisAction[] = [
+        { slot: 0, moveId: '1601015', count: 1, startTime: 0, duration: 1.4 },
+        { slot: 0, moveId: '1601107', count: 1, startTime: 1.4, duration: 3.6 },
+        { slot: 0, moveId: '1601111', count: 1, startTime: 5, duration: 2.8 },
+      ]
+      if (!opt?.dropChain) base.push({ slot: 0, moveId: '1601010', count: 1, startTime: 7.8, duration: 2.5 })
+      base.push({ slot: 0, moveId: '1601011', count: 1, startTime: 10.5, duration: 4.083 })
+      return base
+    }
+    const one = await compareAxisSequences({
+      source: config, beforeAxis: { name: 'A', kind: 'fallback', actions: mk() },
+      afterAxis: { name: 'B', kind: 'fallback', actions: mk({ dropChain: true }) },
+      durationOf, stunVuln: 1.5, cinemaBySlot: { 0: 0 }, windowCount: 1,
+    })
+    const two = await compareAxisSequences({
+      source: config, beforeAxis: { name: 'A', kind: 'fallback', actions: mk() },
+      afterAxis: { name: 'B', kind: 'fallback', actions: mk({ dropChain: true }) },
+      durationOf, stunVuln: 1.5, cinemaBySlot: { 0: 0 }, windowCount: 2,
+    })
+    const chainOf = (cmp: typeof one) => cmp.delta.rows.find(r => r.key.includes('1601010'))?.damage ?? 0
+    expect(chainOf(one)).toBeLessThan(0)
+    // 连携损失随窗数放大：两窗的损失必须明显大于单窗，但不会超过 2 倍
+    // （每窗的连携伤害还受该窗资源/易伤覆盖影响，非严格线性 ⇒ 只断言方向与上界）
+    expect(chainOf(two)).toBeLessThan(chainOf(one))
+    expect(Math.abs(chainOf(two))).toBeGreaterThan(Math.abs(chainOf(one)) * 1.3)
+    expect(Math.abs(chainOf(two))).toBeLessThan(Math.abs(chainOf(one)) * 2.2)
+  }, 180000)
 })

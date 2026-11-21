@@ -29,8 +29,12 @@
               <span>BOSS 失衡易伤（%）</span>
               <n-input-number v-model:value="rules.stunVulnPct" :min="0" :step="5" size="small" />
             </label>
+            <label class="field">
+              <span>对比窗口数</span>
+              <n-input-number v-model:value="windowCount" :min="1" :max="20" :step="1" size="small" />
+            </label>
           </div>
-          <p class="hint">负起点 = 失衡前起手；起点超过窗宽 = 收招落在失衡后。两侧都只是时间轴上的位置，不改变窗口本身。</p>
+          <p class="hint">负起点 = 失衡前起手；起点超过窗宽 = 收招落在失衡后（画布会自动扩到覆盖全部动作，不会被裁掉）。对比窗口数 &gt; 1 时整局按 N 次失衡重复同一轴，连携损失与烬痕收益都会按窗数放大。</p>
         </n-collapse-item>
 
         <n-collapse-item title="烬痕规则 / 命座（逐槽位）" name="rules">
@@ -94,6 +98,7 @@ const props = defineProps<{
   statusText: string
   mode: 'local' | 'team'
 }>()
+const windowCount = defineModel<number>('windowCount', { default: 1 })
 
 const emit = defineEmits<{
   (e: 'run'): void

@@ -20,6 +20,7 @@
       :work-of="workOf"
       :loading="loading"
       :status-text="statusText"
+      v-model:window-count="windowCount"
       :mode="mode"
       @run="run"
       @load-preset="loadPreset"
@@ -166,6 +167,8 @@ const calc = useResourceCalc()
 
 const windowDraft = ref<AxisSequenceWindowDraft>({ preSeconds: 0, duration: 18, postSeconds: 0 })
 const rules = ref({ stunVulnPct: 150, cinema: [2, 0, 0] as [number, number, number] })
+/** 对比窗口数（1 = 单窗；N = 整局 N 次失衡都按同一轴打） */
+const windowCount = ref(1)
 const drafts = ref<Record<AxisSequenceSideKey, AxisSequenceDraft[]>>({ before: [], after: [] })
 const result = ref<AxisSequenceComparison | null>(null)
 const error = ref('')
@@ -262,10 +265,24 @@ const verdictText = computed(() => {
   const d = result.value.delta
   return d.netDamage >= 0 ? 'B 方案更赚（把动作移进失衡值得）' : 'A 方案更赚（连携损失更大）'
 })
+/**
+ * 时间带横轴 = **覆盖全部已排动作**的区间（含窗外的起手/收招），
+ * 不是「留白滑块」的三段和——否则排到窗外的动作会被画布裁掉，看不见就等于没排。
+ */
+const timeSpan = computed(() => {
+  const all = [...drafts.value.before, ...drafts.value.after]
+  let lo = -Math.max(0, windowDraft.value.preSeconds)
+  let hi = windowDraft.value.duration + Math.max(0, windowDraft.value.postSeconds)
+  for (const a of all) {
+    const d = a.duration ?? durationOf(a.moveId, a.slot)
+    lo = Math.min(lo, a.startTime)
+    hi = Math.max(hi, a.startTime + d * Math.max(0, a.count))
+  }
+  return { lo, hi, span: Math.max(1e-6, hi - lo) }
+})
 function xOf(t: number): number {
-  const span = Math.max(1e-6, windowDraft.value.preSeconds + windowDraft.value.duration + windowDraft.value.postSeconds)
-  const start = -windowDraft.value.preSeconds
-  return Math.max(0, Math.min(1000, ((t - start) / span) * 1000))
+  const { lo, span } = timeSpan.value
+  return Math.max(0, Math.min(1000, ((t - lo) / span) * 1000))
 }
 
 function loadPreset(): void {
@@ -332,6 +349,7 @@ async function run(): Promise<void> {
       durationOf,
       stunVuln: rules.value.stunVulnPct / 100,
       windowSeconds: windowDraft.value.duration,
+      windowCount: windowCount.value,
       cinemaBySlot: { 0: rules.value.cinema[0], 1: rules.value.cinema[1], 2: rules.value.cinema[2] },
       ...(demoTeam.value ? { teamPreset: demoTeam.value } : {}),
     })
