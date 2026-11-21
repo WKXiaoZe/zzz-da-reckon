@@ -1262,6 +1262,8 @@ export function createResourceCalc(
     inStunAnomalyState: inStunAnomalyState.value,
     bossAnomalyState: bossAnomalyState.value,
     stunPoolResult: stunPoolResult.value,
+    // 轴内直读块的易伤覆盖比例要用单窗名义时长（缺省时该块回落恒满易伤）
+    windowDuration: windowDuration.value,
     effectiveStunAxes: effectiveStunAxes.value,
     entrySnapshotPanels: entrySnapshotPanels.value,
     globalAnomalyMultiplier: globalAnomalyMultiplier.value,

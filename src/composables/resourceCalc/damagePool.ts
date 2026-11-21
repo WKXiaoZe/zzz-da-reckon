@@ -73,6 +73,11 @@ export interface DamagePoolContext {
   inStunAnomalyState: InStunAnomalySummary | null
   bossAnomalyState: BossAnomalyStateResult | null
   stunPoolResult: StunPoolResult | null
+  /**
+   * 单窗名义时长（秒）。轴内直读块的易伤覆盖比例要用它；缺省时该块回落「恒满易伤」
+   * （旧调用方逐位不变）。
+   */
+  windowDuration?: number
   effectiveStunAxes: StunAxis[]
   /** 蕾米进场记录面板（特殊虚耀用） */
   entrySnapshotPanels: PanelValues[]

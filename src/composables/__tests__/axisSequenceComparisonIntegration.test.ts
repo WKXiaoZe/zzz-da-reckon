@@ -249,4 +249,26 @@ describe('轴对比·真实队伍整队重算', () => {
     expect(c2.after.ember[0]!.correctedTotalDamage - c2.before.ember[0]!.correctedTotalDamage)
       .toBeGreaterThan(c0.after.ember[0]!.correctedTotalDamage - c0.before.ember[0]!.correctedTotalDamage)
   }, 180000)
+
+  it('轴内直读块（未建模招式）必须按真实位置算易伤，不能恒满', async () => {
+    const { config, durationOf } = await boot()
+    const mk = (torchAt: number): StunAxisAction[] => [
+      { slot: 0, moveId: '1601015', count: 1, startTime: 0, duration: 1.4 },
+      { slot: 0, moveId: '1601107', count: 1, startTime: 1.4, duration: 3.6 },
+      { slot: 0, moveId: '1601111', count: 1, startTime: 5, duration: 2.8 },
+      { slot: 0, moveId: '1601007', count: 1, startTime: torchAt, duration: 3.667 },
+      { slot: 0, moveId: '1601011', count: 1, startTime: 13.5, duration: 4.083 },
+    ]
+    const out = await compareAxisSequences({
+      source: config,
+      beforeAxis: { name: 'A 窗外', kind: 'fallback', actions: mk(19) },
+      afterAxis: { name: 'B 窗内', kind: 'fallback', actions: mk(7) },
+      durationOf, stunVuln: 1.5, cinemaBySlot: { 0: 0 },
+    })
+    // 修前：两条行都按 stunOverride=1 结算 ⇒ 伤害逐位相同（净差恒 0）
+    const torch = out.delta.rows.find(r => r.key.includes('1601007'))
+    expect(torch, '直读块必须出现在损益表里').toBeTruthy()
+    expect(torch!.damage, '窗内 > 窗外（吃易伤）').toBeGreaterThan(0)
+    expect(out.before.totalDamage).toBeGreaterThan(0)
+  }, 180000)
 })

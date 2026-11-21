@@ -92,7 +92,7 @@ export function emitCharDirectRows(env: CharRowsEnv, cl: CharLocals): void {
   const {
     configStore, catalogStore,
     damagePanels, stunCoverage, axisAllocation: allocMap, attachedInAxisMap: attachedInAxis,
-    stunPoolResult, effectiveStunAxes,
+    stunPoolResult, effectiveStunAxes, windowDuration,
     axisOverlayBySlot,
   } = env.ctx
   const {
@@ -340,21 +340,44 @@ export function emitCharDirectRows(env: CharRowsEnv, cl: CharLocals): void {
     const tblAgentId = configStore.team[slot]?.agentId ?? ''
     const tblSkills = catalogStore.agentSkillsByAgentMap.get(tblAgentId)
     const tblAlloc = allocateAxisWindows(effectiveStunAxes, Math.round(stunPoolResult?.stunCount ?? 0))
-    const placedTable = new Map<string, { hit: AxisTableDirectMove; count: number }>()
+    /**
+     * **直读块也要按真实窗内比例吃易伤**（2026-11-21 修）。
+     *
+     * 原来写死 `stunOverride: 1` ⇒ 任何放在轴里的未建模招式恒吃满易伤，
+     * 无论它排在窗内还是窗外。对「比较同一发 E2 放窗内 vs 窗外」这类问题，
+     * 引擎会恒等地给出相同的伤害（实测永昼之炬 1601007 窗内外逐位相同，净差恒 0）。
+     * 现在改为读该块在**每一窗**的真实起点算出的覆盖比例；块全在窗内时 = 1（与旧口径逐位相同）。
+     */
+    const placedTable = new Map<string, { hit: AxisTableDirectMove; count: number; inAxis: number }>()
     effectiveStunAxes.forEach((axis, ai) => {
       const wins = tblAlloc[ai] ?? 0
+      const geometric = axis.timingMode === 'geometric'
       for (const act of axis.actions) {
         if (act.slot !== slot) continue
         const mid = act.moveId
         const prev = placedTable.get(mid)
         const hit = prev?.hit ?? axisTableDirectMove(tblAgentId, tblSkills, mid, backed)
         if (!hit) continue
-        placedTable.set(mid, { hit, count: (prev?.count ?? 0) + Math.max(0, Math.floor(act.count || 1)) * wins })
+        const units = Math.max(0, Math.floor(act.count || 1)) * wins
+        // 覆盖比例：几何轴按真实起点与窗的关系算；旧轴恒 1（不写 timingMode ⇒ 逐位不变）
+        let ratio = 1
+        if (geometric) {
+          const t0 = Math.max(0, Number(act.startTime ?? 0))
+          const dur = Number(act.duration) > 0 ? Number(act.duration) : (hit.move.actionTime ?? 0)
+          const finish = Number(windowDuration) > 0 ? Number(windowDuration) : 0
+          ratio = finish > 0 ? Math.max(0, Math.min(1, (finish - t0) / Math.max(1e-6, dur))) : 1
+        }
+        placedTable.set(mid, {
+          hit,
+          count: (prev?.count ?? 0) + units,
+          inAxis: (prev?.inAxis ?? 0) + units * ratio,
+        })
       }
     })
-    for (const [mid, { hit, count }] of placedTable) {
+    for (const [mid, { hit, count, inAxis }] of placedTable) {
       if (count <= 0) continue
       const { move, multiplier: mult } = hit
+      const stunRatio = count > 0 ? Math.max(0, Math.min(1, inAxis / count)) : 1
       pushDirect({
         id: `direct-${slot}-${mid}-table`,
         slot, agentId: charResult.agentId,
@@ -364,9 +387,10 @@ export function emitCharDirectRows(env: CharRowsEnv, cl: CharLocals): void {
             ?? resolveAgentDamageElement(configStore, catalogStore, slot)),
         source: '轴内·技能表直读',
         count, multiplier: mult,
-        note: '该招式未单独建模：按技能表倍率直读，吃失衡易伤；不占时间预算、窗内不产失衡值',
+        note: '该招式未单独建模：按技能表倍率直读；不占时间预算、窗内不产失衡值'
+          + (stunRatio < 0.999 ? ` · 轴内占比 ${(stunRatio * 100).toFixed(1)}%` : ''),
         moveId: mid,
-        stunOverride: 1,
+        stunOverride: stunRatio,
       })
     }
   }
