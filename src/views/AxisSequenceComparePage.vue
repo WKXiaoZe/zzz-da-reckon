@@ -101,24 +101,26 @@
         <div v-for="side in ['before', 'after'] as const" :key="side" class="timeline-block">
           <div class="timeline-title">
             <strong>{{ side === 'before' ? 'A 方案' : 'B 方案' }}</strong>
-            <span class="muted">动作净耗时 {{ fmt(sideData(side).declaredDuration, 2) }}s · 窗内占用合计 {{ fmt(sideData(side).actualDuration, 2) }}s</span>
+            <span class="muted">动作净耗时 {{ fmt(sideData(side).declaredDuration, 2) }}s · 共 {{ sideData(side).windowCount }} 窗</span>
           </div>
-          <svg :viewBox="'0 0 1000 96'" class="timeline-svg" role="img" :aria-label="side + ' 时间带'">
-            <rect :x="xOf(0)" :y="18" :width="Math.max(0, xOf(windowDraft.duration) - xOf(0))" height="30" class="stun-band" />
-            <text :x="xOf(0) + 4" :y="12" class="band-label">失衡 {{ fmt(windowDraft.duration, 1) }}s</text>
-            <g v-for="(a, i) in sideData(side).executedActions" :key="i">
-              <rect
-                :x="xOf(a.startTime)" :y="54" :width="Math.max(1.5, xOf(a.startTime + a.actionTime) - xOf(a.startTime))" height="22"
-                :class="['move-block', a.inAxisCount > 0 ? 'inside' : 'outside']"
-              >
-                <title>{{ a.moveId }} @ {{ fmt(a.startTime, 2) }}s · {{ fmt(a.actionTime, 2) }}s · 窗内比例 {{ fmt(a.inAxisCount, 2) }}</title>
-              </rect>
-            </g>
-            <line :x1="xOf(0)" :x2="xOf(0)" y1="14" y2="82" class="edge-line" />
-            <line :x1="xOf(windowDraft.duration)" :x2="xOf(windowDraft.duration)" y1="14" y2="82" class="edge-line" />
-          </svg>
+          <div v-for="w in sideData(side).windowCount" :key="w" class="lane">
+            <span class="lane-label">窗 {{ w }}</span>
+            <svg :viewBox="'0 0 1000 66'" class="timeline-svg" role="img" :aria-label="side + ' 窗 ' + w">
+              <rect :x="xOf(0)" :y="8" :width="Math.max(0, xOf(windowDraft.duration) - xOf(0))" height="24" class="stun-band" />
+              <g v-for="(a, i) in sideData(side).executedActions.filter(x => x.window === w)" :key="i">
+                <rect
+                  :x="xOf(a.startTime)" :y="38" :width="Math.max(1.5, xOf(a.startTime + a.actionTime) - xOf(a.startTime))" height="20"
+                  :class="['move-block', a.inAxisCount > 0 ? 'inside' : 'outside']"
+                >
+                  <title>{{ a.moveId }} @ {{ fmt(a.startTime, 2) }}s · {{ fmt(a.actionTime, 2) }}s · 窗内 {{ fmt(a.inAxisCount, 2) }}</title>
+                </rect>
+              </g>
+              <line :x1="xOf(0)" :x2="xOf(0)" y1="6" y2="60" class="edge-line" />
+              <line :x1="xOf(windowDraft.duration)" :x2="xOf(windowDraft.duration)" y1="6" y2="60" class="edge-line" />
+            </svg>
+          </div>
         </div>
-        <p class="hint">蓝色 = 全部落在失衡内；灰色 = 至少一部分在窗外（跨窗按真实起点折算）。下排条带 = 实际执行的轴块。</p>
+        <p class="hint">蓝色 = 落在失衡内；灰色 = 至少一部分在窗外。每窗一行；多窗时各窗资源不重置（后窗可能因资源不足被截断）。</p>
       </n-card>
 
       <n-card size="small" bordered>
@@ -411,7 +413,9 @@ if (drafts.value.before.length === 0 && configStore.stunAxes[0]) {
 .delta-row.total { font-weight: 600; border-bottom: none; background: var(--app-inset); }
 .timeline-block { margin-bottom: 12px; }
 .timeline-title { display: flex; gap: 10px; align-items: baseline; font-size: 12px; margin-bottom: 4px; }
-.timeline-svg { width: 100%; height: 96px; }
+.lane { display: flex; align-items: center; gap: 8px; }
+.lane-label { flex: 0 0 42px; font-size: 11px; color: var(--app-text-dim); }
+.timeline-svg { width: 100%; height: 66px; }
 .stun-band { fill: rgba(68, 147, 248, 0.16); }
 .band-label { fill: var(--app-text-dim); font-size: 11px; }
 .move-block { rx: 2; }

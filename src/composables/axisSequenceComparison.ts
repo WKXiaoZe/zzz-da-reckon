@@ -232,6 +232,8 @@ export interface AxisSequenceSideResult {
   totalDamage: number
   declaredDuration: number
   actualDuration: number
+  /** 实际执行了几个窗口（时间带按窗分行画） */
+  windowCount: number
   executedActions: { moveId: string; slot: number; startTime: number; actionTime: number; inAxisCount: number; window: number }[]
   resources: AxisSequenceResourceMetrics
   /** 毁伤 / 喧响 / 异常 / 失衡（引擎读数） */
@@ -412,6 +414,7 @@ async function evaluateSide(
       declaredDuration,
       actualDuration: actualTraceSeconds(pool),
       executedActions,
+      windowCount: Math.max(1, ...executedActions.map(a => a.window)),
       resources,
       battle: battleMetricsOf(pool),
     }
