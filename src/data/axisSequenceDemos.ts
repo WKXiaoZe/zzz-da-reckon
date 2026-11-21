@@ -57,3 +57,15 @@ export function resolveSunbringerDemoTeam(
   const want = PACT_ULT_DEMO_TEAM
   return presets.find(t => want.every((id, i) => t[i] === id)) ?? null
 }
+
+/** E2（焚夜·曦生）对照：A = 排在 18s 窗外；B = 移进失衡窗内。 */
+export function e2DemoActions(placement: 'outside' | 'inside'): StunAxisAction[] {
+  const ids = PACT_ULT_DEMO_MOVE_IDS
+  return [
+    { slot: 0, moveId: ids.opener, count: 1, startTime: 0, duration: 1.4 },
+    { slot: 0, moveId: ids.changan, count: 1, startTime: 1.4, duration: 3.6 },
+    { slot: 0, moveId: ids.chain, count: 1, startTime: 5, duration: 2.5 },
+    { slot: 0, moveId: '1601106', count: 1, startTime: placement === 'outside' ? 19 : 10, duration: 2.3 },
+    { slot: 0, moveId: ids.finisher, count: 1, startTime: 13, duration: 4.083 },
+  ]
+}

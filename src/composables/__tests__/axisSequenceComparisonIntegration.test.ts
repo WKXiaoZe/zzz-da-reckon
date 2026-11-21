@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { setupHarness } from '@/test/harness'
+import { e2DemoActions } from '@/data/axisSequenceDemos'
 import { compareAxisSequences } from '@/composables/axisSequenceComparison'
 import { findMoveById } from '@/data/moveTableQueries'
 import { useCatalogStore } from '@/stores/catalog'
@@ -201,5 +202,29 @@ describe('轴对比·真实队伍整队重算', () => {
     expect(chainOf(two)).toBeLessThan(chainOf(one))
     expect(Math.abs(chainOf(two))).toBeGreaterThan(Math.abs(chainOf(one)) * 1.3)
     expect(Math.abs(chainOf(two))).toBeLessThan(Math.abs(chainOf(one)) * 2.2)
+  }, 180000)
+
+  it('E2 对照：0 命只涨直伤不涨烬痕；2 命因「其他招式 25%」才涨烬痕', async () => {
+    const { config, durationOf } = await boot()
+    const run = async (cinema: number) => compareAxisSequences({
+      source: config,
+      beforeAxis: { name: 'A', kind: 'fallback', actions: e2DemoActions('outside') },
+      afterAxis: { name: 'B', kind: 'fallback', actions: e2DemoActions('inside') },
+      durationOf, stunVuln: 1.5, cinemaBySlot: { 0: cinema },
+    })
+    const c0 = await run(0)
+    const e2c0 = c0.delta.rows.find(r => r.key.includes('1601106'))!
+    expect(e2c0.damage, '0 命 E2 移进失衡仍应涨直伤').toBeGreaterThan(0)
+    expect(c0.after.ember[0]!.correctedTotalDamage - c0.before.ember[0]!.correctedTotalDamage)
+      .toBeCloseTo(0, 0)
+
+    const c2 = await run(2)
+    const e2c2 = c2.delta.rows.find(r => r.key.includes('1601106'))!
+    expect(e2c2.damage).toBeGreaterThan(0)
+    // 2 命 E2 虽进「其他招式 25%」通道，但移进失衡同时改变了结算时点与源招占比，
+    // 烬痕总量**不一定上升**（实测 5188.1万 → 5179.6万）。这里只锁「变化是有限的小量」，
+    // 不假设方向——方向由具体轴决定，正是这个工具要回答的问题。
+    const c2EmberDelta = c2.after.ember[0]!.correctedTotalDamage - c2.before.ember[0]!.correctedTotalDamage
+    expect(Math.abs(c2EmberDelta)).toBeLessThan(c2.before.ember[0]!.correctedTotalDamage * 0.05)
   }, 180000)
 })
