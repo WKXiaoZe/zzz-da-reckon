@@ -1,9 +1,9 @@
 {
   "source": "https://zzz.gachabase.net/agents/1601/sunbringer/beta?lang=chs",
-  "fetchedAt": "2026-11-20T15:42:26.491Z",
+  "fetchedAt": "2026-11-21T02:54:48.257Z",
   "build": {
     "version": "3.4.5",
-    "designRevision": 20691792
+    "designRevision": 20694646
   },
   "dto": {
     "id": 1601,
@@ -582,7 +582,7 @@
               "key": "Dracaene_Skill_AssaultAid_Title"
             },
             "description": {
-              "text": "发动<color=#FFFFFF>[反制支援]</color>后，点按 <IconMap:Icon_Normal> 发动：\n德蕾琪娜造成大量<color=#FF5521>燎源属性伤害</color>，重击命中敌人时，直接为目标添加1层<Term:3000038></Term>；\n招式发动期间拥有无敌效果。",
+              "text": "发动<color=#FFFFFF>[反制支援]</color>后，点按 <IconMap:Icon_Normal> 发动：\n德蕾琪娜造成大量<color=#FF5521>燎源属性伤害</color>，命中敌人时，直接为目标添加1层<Term:3000038></Term>；\n招式发动期间拥有无敌效果。",
               "key": "Dracaene_Skill_AssaultAid_Desc"
             }
           }
@@ -597,7 +597,7 @@
           "key": "Sunbringer_Talent_01_Title"
         },
         "description": {
-          "text": "挽昼进入战场时立即获得120点<Term:1000057></Term>，在勘域模式中此效果180秒内最多触发一次；敌人被击败时，挽昼回复80点<color=#FFFFFF>[愿火]</color>，该回复效果每60秒最多触发一次；\n挽昼的残痕积蓄效率提升10%，发动招式造成的伤害无视敌人15%的<color=#FF5521>火属性伤害抗性</color>。",
+          "text": "挽昼进入战场时立即获得120点<Term:1000057></Term>，在勘域模式中此效果180秒内最多触发一次；敌人被击败时，挽昼回复80点<color=#FFFFFF>[愿火]</color>，该回复效果每60秒最多触发一次；挽昼的残痕积蓄效率提升10%，发动招式造成的伤害无视敌人15%的<color=#FF5521>火属性伤害抗性</color>。",
           "key": "Sunbringer_Talent_01_Desc_01"
         }
       },
@@ -608,7 +608,7 @@
           "key": "Sunbringer_Talent_02_Title"
         },
         "description": {
-          "text": "全队触发<Term:3000039></Term>和挽昼使敌人积攒的<Term:1000061></Term>量提升30%；挽昼发动其他招式命中敌人造成锐化伤害时，也可使目标积攒<color=#FFFFFF>[烬痕]</color>，积攒量等同于该次实际伤害的25%；\n挽昼发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>后，额外回复200点喧响值；挽昼的喧响值上限提升1000点。",
+          "text": "挽昼发动其他招式命中敌人造成锐化伤害时，也可使目标积攒<Term:1000061></Term>，积攒量等同于该次实际伤害的30%；全队触发<Term:3000039></Term>和挽昼使敌人积攒<color=#FFFFFF>[烬痕]</color>时，最终结算的<color=#FFFFFF>[烬痕]</color>量提升35%；挽昼发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>后，额外回复200点喧响值；挽昼的喧响值上限提升1000点。",
           "key": "Sunbringer_Talent_02_Desc_01"
         }
       },
@@ -630,7 +630,7 @@
           "key": "Sunbringer_Talent_04_Title"
         },
         "description": {
-          "text": "进入战场时，挽昼立即获得1000点喧响值，在勘域模式中此效果180秒内最多触发一次；\n挽昼造成的伤害提升15%；德蕾琪娜发动<color=#FFFFFF>[支援突击：灯塔，立于苍穹]</color>后，点按 <IconMap:Icon_Normal> 或 <IconMap:Icon_Special> 可直接衔接发动<color=#FFFFFF>[强化特殊技：焚夜·长暗终焉]</color>，且无需消耗<Term:1000058></Term>，该效果每60秒最多触发一次。",
+          "text": "进入战场时，挽昼立即获得1000点喧响值，在勘域模式中此效果180秒内最多触发一次；进入战场时，挽昼首次发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>后，下次发动的<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>或<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>使目标积攒<Term:1000061></Term>时，<color=#FFFFFF>[影画：继承者的叛旗]</color>中的<color=#FFFFFF>[烬痕]</color>积攒量提升效果额外提升65%，在勘域模式中此效果180秒内最多触发一次；挽昼造成的伤害提升10%。",
           "key": "Sunbringer_Talent_04_Desc_01"
         }
       },
@@ -652,7 +652,7 @@
           "key": "Sunbringer_Talent_06_Title"
         },
         "description": {
-          "text": "挽昼发动<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>触发<Term:1000062></Term>后，将快速衔接发动一次特殊的<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>，无需消耗<Term:1000059></Term>；\n该次<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>不造成实际伤害，但会使目标额外积攒<Term:1000061></Term>，积攒量等同于前一次<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>为目标积攒的<color=#FFFFFF>[烬痕]</color>量的80%，随后消除目标所有<color=#FFFFFF>[烬痕]</color>，触发一次<color=#FFFFFF>[烬灭]</color>；\n挽昼发动招式造成的伤害无视目标15%的防御力。",
+          "text": "进入战场时，挽昼首次发动的<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>不再获得<Term:1000059></Term>，改为获得<Term:1000060></Term>，在勘域模式中此效果180秒内最多触发一次；挽昼发动<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>触发<Term:1000062></Term>后，将快速衔接发动一次特殊的<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>，无需消耗<color=#FFFFFF>[旗令]</color>；该次<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>不造成实际伤害，但会直接为目标附加<Term:1000061></Term>，附加量等同于前一次<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>为目标积攒的<color=#FFFFFF>[烬痕]</color>量的80%，随后消除目标所有<color=#FFFFFF>[烬痕]</color>，触发一次<color=#FFFFFF>[烬灭]</color>；挽昼发动招式造成的伤害无视目标15%的防御力。",
           "key": "Sunbringer_Talent_06_Desc_01"
         }
       }

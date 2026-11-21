@@ -6,11 +6,11 @@
     "source": {
       "raw": "data/raw/gachabase/1601.json",
       "nouns": "data/raw/nanoka_missing/noun_3.4.5.json",
-      "build": "3.4.5+20691792"
+      "build": "3.4.5+20694646"
     },
     "passiveLevel": 7,
     "hashes": {
-      "raw": "ab74c41c33403c16be341637dd889bbca54d5dd43f058a4de8bbe0ba0c32de43",
+      "raw": "995583d72d7693f9f546f5265fe3a9f065f8d8ec21ec899464109008c71c19d9",
       "nouns": "6c0d7243dfcea52bc9cf22c2af8b980737a466c809dec42235d3550fa04d580e",
       "moves": "904af5d6c1415c3d8c5dd2d8c9f0ea895287f7dd12e7b09a88004fee4fa5e2aa"
     },
@@ -2578,15 +2578,15 @@
         "title": "支援突击：灯塔，立于苍穹",
         "category": "assist",
         "quote": "发动[反制支援]后，点按 [普攻键] 发动：",
-        "context": "发动[反制支援]后，点按 [普攻键] 发动：\n德蕾琪娜造成大量燎源属性伤害，重击命中敌人时，直接为目标添加1层[残痕]；\n招式发动期间拥有无敌效果。"
+        "context": "发动[反制支援]后，点按 [普攻键] 发动：\n德蕾琪娜造成大量燎源属性伤害，命中敌人时，直接为目标添加1层[残痕]；\n招式发动期间拥有无敌效果。"
       },
       {
         "id": "/skill/assist/description/6/desc:1",
         "pointer": "/skill/assist/description/6/desc",
         "title": "支援突击：灯塔，立于苍穹",
         "category": "assist",
-        "quote": "德蕾琪娜造成大量燎源属性伤害，重击命中敌人时，直接为目标添加1层[残痕]；",
-        "context": "发动[反制支援]后，点按 [普攻键] 发动：\n德蕾琪娜造成大量燎源属性伤害，重击命中敌人时，直接为目标添加1层[残痕]；\n招式发动期间拥有无敌效果。"
+        "quote": "德蕾琪娜造成大量燎源属性伤害，命中敌人时，直接为目标添加1层[残痕]；",
+        "context": "发动[反制支援]后，点按 [普攻键] 发动：\n德蕾琪娜造成大量燎源属性伤害，命中敌人时，直接为目标添加1层[残痕]；\n招式发动期间拥有无敌效果。"
       },
       {
         "id": "/skill/assist/description/6/desc:2",
@@ -2594,7 +2594,7 @@
         "title": "支援突击：灯塔，立于苍穹",
         "category": "assist",
         "quote": "招式发动期间拥有无敌效果。",
-        "context": "发动[反制支援]后，点按 [普攻键] 发动：\n德蕾琪娜造成大量燎源属性伤害，重击命中敌人时，直接为目标添加1层[残痕]；\n招式发动期间拥有无敌效果。"
+        "context": "发动[反制支援]后，点按 [普攻键] 发动：\n德蕾琪娜造成大量燎源属性伤害，命中敌人时，直接为目标添加1层[残痕]；\n招式发动期间拥有无敌效果。"
       },
       {
         "id": "/skill/basic/description/0/desc:0",
@@ -3602,7 +3602,7 @@
         "title": "隐世的虚狩",
         "category": "talent",
         "quote": "挽昼进入战场时立即获得120点[愿火]，在勘域模式中此效果180秒内最多触发一次；",
-        "context": "挽昼进入战场时立即获得120点[愿火]，在勘域模式中此效果180秒内最多触发一次；敌人被击败时，挽昼回复80点[愿火]，该回复效果每60秒最多触发一次；\n挽昼的残痕积蓄效率提升10%，发动招式造成的伤害无视敌人15%的火属性伤害抗性。"
+        "context": "挽昼进入战场时立即获得120点[愿火]，在勘域模式中此效果180秒内最多触发一次；敌人被击败时，挽昼回复80点[愿火]，该回复效果每60秒最多触发一次；挽昼的残痕积蓄效率提升10%，发动招式造成的伤害无视敌人15%的火属性伤害抗性。"
       },
       {
         "id": "/talent/1/desc:1",
@@ -3610,7 +3610,7 @@
         "title": "隐世的虚狩",
         "category": "talent",
         "quote": "敌人被击败时，挽昼回复80点[愿火]，该回复效果每60秒最多触发一次；",
-        "context": "挽昼进入战场时立即获得120点[愿火]，在勘域模式中此效果180秒内最多触发一次；敌人被击败时，挽昼回复80点[愿火]，该回复效果每60秒最多触发一次；\n挽昼的残痕积蓄效率提升10%，发动招式造成的伤害无视敌人15%的火属性伤害抗性。"
+        "context": "挽昼进入战场时立即获得120点[愿火]，在勘域模式中此效果180秒内最多触发一次；敌人被击败时，挽昼回复80点[愿火]，该回复效果每60秒最多触发一次；挽昼的残痕积蓄效率提升10%，发动招式造成的伤害无视敌人15%的火属性伤害抗性。"
       },
       {
         "id": "/talent/1/desc:2",
@@ -3618,23 +3618,23 @@
         "title": "隐世的虚狩",
         "category": "talent",
         "quote": "挽昼的残痕积蓄效率提升10%，发动招式造成的伤害无视敌人15%的火属性伤害抗性。",
-        "context": "挽昼进入战场时立即获得120点[愿火]，在勘域模式中此效果180秒内最多触发一次；敌人被击败时，挽昼回复80点[愿火]，该回复效果每60秒最多触发一次；\n挽昼的残痕积蓄效率提升10%，发动招式造成的伤害无视敌人15%的火属性伤害抗性。"
+        "context": "挽昼进入战场时立即获得120点[愿火]，在勘域模式中此效果180秒内最多触发一次；敌人被击败时，挽昼回复80点[愿火]，该回复效果每60秒最多触发一次；挽昼的残痕积蓄效率提升10%，发动招式造成的伤害无视敌人15%的火属性伤害抗性。"
       },
       {
         "id": "/talent/2/desc:0",
         "pointer": "/talent/2/desc",
         "title": "继承者的叛旗",
         "category": "talent",
-        "quote": "全队触发[毁伤]和挽昼使敌人积攒的[烬痕]量提升30%；",
-        "context": "全队触发[毁伤]和挽昼使敌人积攒的[烬痕]量提升30%；挽昼发动其他招式命中敌人造成锐化伤害时，也可使目标积攒[烬痕]，积攒量等同于该次实际伤害的25%；\n挽昼发动[普通攻击：执旌·聚锋]后，额外回复200点喧响值；挽昼的喧响值上限提升1000点。"
+        "quote": "挽昼发动其他招式命中敌人造成锐化伤害时，也可使目标积攒[烬痕]，积攒量等同于该次实际伤害的30%；",
+        "context": "挽昼发动其他招式命中敌人造成锐化伤害时，也可使目标积攒[烬痕]，积攒量等同于该次实际伤害的30%；全队触发[毁伤]和挽昼使敌人积攒[烬痕]时，最终结算的[烬痕]量提升35%；挽昼发动[普通攻击：执旌·聚锋]后，额外回复200点喧响值；挽昼的喧响值上限提升1000点。"
       },
       {
         "id": "/talent/2/desc:1",
         "pointer": "/talent/2/desc",
         "title": "继承者的叛旗",
         "category": "talent",
-        "quote": "挽昼发动其他招式命中敌人造成锐化伤害时，也可使目标积攒[烬痕]，积攒量等同于该次实际伤害的25%；",
-        "context": "全队触发[毁伤]和挽昼使敌人积攒的[烬痕]量提升30%；挽昼发动其他招式命中敌人造成锐化伤害时，也可使目标积攒[烬痕]，积攒量等同于该次实际伤害的25%；\n挽昼发动[普通攻击：执旌·聚锋]后，额外回复200点喧响值；挽昼的喧响值上限提升1000点。"
+        "quote": "全队触发[毁伤]和挽昼使敌人积攒[烬痕]时，最终结算的[烬痕]量提升35%；",
+        "context": "挽昼发动其他招式命中敌人造成锐化伤害时，也可使目标积攒[烬痕]，积攒量等同于该次实际伤害的30%；全队触发[毁伤]和挽昼使敌人积攒[烬痕]时，最终结算的[烬痕]量提升35%；挽昼发动[普通攻击：执旌·聚锋]后，额外回复200点喧响值；挽昼的喧响值上限提升1000点。"
       },
       {
         "id": "/talent/2/desc:2",
@@ -3642,7 +3642,7 @@
         "title": "继承者的叛旗",
         "category": "talent",
         "quote": "挽昼发动[普通攻击：执旌·聚锋]后，额外回复200点喧响值；",
-        "context": "全队触发[毁伤]和挽昼使敌人积攒的[烬痕]量提升30%；挽昼发动其他招式命中敌人造成锐化伤害时，也可使目标积攒[烬痕]，积攒量等同于该次实际伤害的25%；\n挽昼发动[普通攻击：执旌·聚锋]后，额外回复200点喧响值；挽昼的喧响值上限提升1000点。"
+        "context": "挽昼发动其他招式命中敌人造成锐化伤害时，也可使目标积攒[烬痕]，积攒量等同于该次实际伤害的30%；全队触发[毁伤]和挽昼使敌人积攒[烬痕]时，最终结算的[烬痕]量提升35%；挽昼发动[普通攻击：执旌·聚锋]后，额外回复200点喧响值；挽昼的喧响值上限提升1000点。"
       },
       {
         "id": "/talent/2/desc:3",
@@ -3650,7 +3650,7 @@
         "title": "继承者的叛旗",
         "category": "talent",
         "quote": "挽昼的喧响值上限提升1000点。",
-        "context": "全队触发[毁伤]和挽昼使敌人积攒的[烬痕]量提升30%；挽昼发动其他招式命中敌人造成锐化伤害时，也可使目标积攒[烬痕]，积攒量等同于该次实际伤害的25%；\n挽昼发动[普通攻击：执旌·聚锋]后，额外回复200点喧响值；挽昼的喧响值上限提升1000点。"
+        "context": "挽昼发动其他招式命中敌人造成锐化伤害时，也可使目标积攒[烬痕]，积攒量等同于该次实际伤害的30%；全队触发[毁伤]和挽昼使敌人积攒[烬痕]时，最终结算的[烬痕]量提升35%；挽昼发动[普通攻击：执旌·聚锋]后，额外回复200点喧响值；挽昼的喧响值上限提升1000点。"
       },
       {
         "id": "/talent/3/desc:0",
@@ -3666,23 +3666,23 @@
         "title": "奉献者的虚像",
         "category": "talent",
         "quote": "进入战场时，挽昼立即获得1000点喧响值，在勘域模式中此效果180秒内最多触发一次；",
-        "context": "进入战场时，挽昼立即获得1000点喧响值，在勘域模式中此效果180秒内最多触发一次；\n挽昼造成的伤害提升15%；德蕾琪娜发动[支援突击：灯塔，立于苍穹]后，点按 [普攻键] 或 [特技键] 可直接衔接发动[强化特殊技：焚夜·长暗终焉]，且无需消耗[链齿]，该效果每60秒最多触发一次。"
+        "context": "进入战场时，挽昼立即获得1000点喧响值，在勘域模式中此效果180秒内最多触发一次；进入战场时，挽昼首次发动[普通攻击：执旌·聚锋]后，下次发动的[强化特殊技：燃灯·永昼之炬]或[终结技：「此愿，重塑万象」]使目标积攒[烬痕]时，[影画：继承者的叛旗]中的[烬痕]积攒量提升效果额外提升65%，在勘域模式中此效果180秒内最多触发一次；挽昼造成的伤害提升10%。"
       },
       {
         "id": "/talent/4/desc:1",
         "pointer": "/talent/4/desc",
         "title": "奉献者的虚像",
         "category": "talent",
-        "quote": "挽昼造成的伤害提升15%；",
-        "context": "进入战场时，挽昼立即获得1000点喧响值，在勘域模式中此效果180秒内最多触发一次；\n挽昼造成的伤害提升15%；德蕾琪娜发动[支援突击：灯塔，立于苍穹]后，点按 [普攻键] 或 [特技键] 可直接衔接发动[强化特殊技：焚夜·长暗终焉]，且无需消耗[链齿]，该效果每60秒最多触发一次。"
+        "quote": "进入战场时，挽昼首次发动[普通攻击：执旌·聚锋]后，下次发动的[强化特殊技：燃灯·永昼之炬]或[终结技：「此愿，重塑万象」]使目标积攒[烬痕]时，[影画：继承者的叛旗]中的[烬痕]积攒量提升效果额外提升65%，在勘域模式中此效果180秒内最多触发一次；",
+        "context": "进入战场时，挽昼立即获得1000点喧响值，在勘域模式中此效果180秒内最多触发一次；进入战场时，挽昼首次发动[普通攻击：执旌·聚锋]后，下次发动的[强化特殊技：燃灯·永昼之炬]或[终结技：「此愿，重塑万象」]使目标积攒[烬痕]时，[影画：继承者的叛旗]中的[烬痕]积攒量提升效果额外提升65%，在勘域模式中此效果180秒内最多触发一次；挽昼造成的伤害提升10%。"
       },
       {
         "id": "/talent/4/desc:2",
         "pointer": "/talent/4/desc",
         "title": "奉献者的虚像",
         "category": "talent",
-        "quote": "德蕾琪娜发动[支援突击：灯塔，立于苍穹]后，点按 [普攻键] 或 [特技键] 可直接衔接发动[强化特殊技：焚夜·长暗终焉]，且无需消耗[链齿]，该效果每60秒最多触发一次。",
-        "context": "进入战场时，挽昼立即获得1000点喧响值，在勘域模式中此效果180秒内最多触发一次；\n挽昼造成的伤害提升15%；德蕾琪娜发动[支援突击：灯塔，立于苍穹]后，点按 [普攻键] 或 [特技键] 可直接衔接发动[强化特殊技：焚夜·长暗终焉]，且无需消耗[链齿]，该效果每60秒最多触发一次。"
+        "quote": "挽昼造成的伤害提升10%。",
+        "context": "进入战场时，挽昼立即获得1000点喧响值，在勘域模式中此效果180秒内最多触发一次；进入战场时，挽昼首次发动[普通攻击：执旌·聚锋]后，下次发动的[强化特殊技：燃灯·永昼之炬]或[终结技：「此愿，重塑万象」]使目标积攒[烬痕]时，[影画：继承者的叛旗]中的[烬痕]积攒量提升效果额外提升65%，在勘域模式中此效果180秒内最多触发一次；挽昼造成的伤害提升10%。"
       },
       {
         "id": "/talent/5/desc:0",
@@ -3697,28 +3697,202 @@
         "pointer": "/talent/6/desc",
         "title": "破晓的希冀",
         "category": "talent",
-        "quote": "挽昼发动[终结技：「此愿，重塑万象」]触发[烬灭]后，将快速衔接发动一次特殊的[强化特殊技：燃灯·永昼之炬]，无需消耗[旗令]；",
-        "context": "挽昼发动[终结技：「此愿，重塑万象」]触发[烬灭]后，将快速衔接发动一次特殊的[强化特殊技：燃灯·永昼之炬]，无需消耗[旗令]；\n该次[强化特殊技：燃灯·永昼之炬]不造成实际伤害，但会使目标额外积攒[烬痕]，积攒量等同于前一次[终结技：「此愿，重塑万象」]为目标积攒的[烬痕]量的80%，随后消除目标所有[烬痕]，触发一次[烬灭]；\n挽昼发动招式造成的伤害无视目标15%的防御力。"
+        "quote": "进入战场时，挽昼首次发动的[普通攻击：执旌·聚锋]不再获得[旗令]，改为获得[愿核]，在勘域模式中此效果180秒内最多触发一次；",
+        "context": "进入战场时，挽昼首次发动的[普通攻击：执旌·聚锋]不再获得[旗令]，改为获得[愿核]，在勘域模式中此效果180秒内最多触发一次；挽昼发动[终结技：「此愿，重塑万象」]触发[烬灭]后，将快速衔接发动一次特殊的[强化特殊技：燃灯·永昼之炬]，无需消耗[旗令]；该次[强化特殊技：燃灯·永昼之炬]不造成实际伤害，但会直接为目标附加[烬痕]，附加量等同于前一次[终结技：「此愿，重塑万象」]为目标积攒的[烬痕]量的80%，随后消除目标所有[烬痕]，触发一次[烬灭]；挽昼发动招式造成的伤害无视目标15%的防御力。"
       },
       {
         "id": "/talent/6/desc:1",
         "pointer": "/talent/6/desc",
         "title": "破晓的希冀",
         "category": "talent",
-        "quote": "该次[强化特殊技：燃灯·永昼之炬]不造成实际伤害，但会使目标额外积攒[烬痕]，积攒量等同于前一次[终结技：「此愿，重塑万象」]为目标积攒的[烬痕]量的80%，随后消除目标所有[烬痕]，触发一次[烬灭]；",
-        "context": "挽昼发动[终结技：「此愿，重塑万象」]触发[烬灭]后，将快速衔接发动一次特殊的[强化特殊技：燃灯·永昼之炬]，无需消耗[旗令]；\n该次[强化特殊技：燃灯·永昼之炬]不造成实际伤害，但会使目标额外积攒[烬痕]，积攒量等同于前一次[终结技：「此愿，重塑万象」]为目标积攒的[烬痕]量的80%，随后消除目标所有[烬痕]，触发一次[烬灭]；\n挽昼发动招式造成的伤害无视目标15%的防御力。"
+        "quote": "挽昼发动[终结技：「此愿，重塑万象」]触发[烬灭]后，将快速衔接发动一次特殊的[强化特殊技：燃灯·永昼之炬]，无需消耗[旗令]；",
+        "context": "进入战场时，挽昼首次发动的[普通攻击：执旌·聚锋]不再获得[旗令]，改为获得[愿核]，在勘域模式中此效果180秒内最多触发一次；挽昼发动[终结技：「此愿，重塑万象」]触发[烬灭]后，将快速衔接发动一次特殊的[强化特殊技：燃灯·永昼之炬]，无需消耗[旗令]；该次[强化特殊技：燃灯·永昼之炬]不造成实际伤害，但会直接为目标附加[烬痕]，附加量等同于前一次[终结技：「此愿，重塑万象」]为目标积攒的[烬痕]量的80%，随后消除目标所有[烬痕]，触发一次[烬灭]；挽昼发动招式造成的伤害无视目标15%的防御力。"
       },
       {
         "id": "/talent/6/desc:2",
         "pointer": "/talent/6/desc",
         "title": "破晓的希冀",
         "category": "talent",
+        "quote": "该次[强化特殊技：燃灯·永昼之炬]不造成实际伤害，但会直接为目标附加[烬痕]，附加量等同于前一次[终结技：「此愿，重塑万象」]为目标积攒的[烬痕]量的80%，随后消除目标所有[烬痕]，触发一次[烬灭]；",
+        "context": "进入战场时，挽昼首次发动的[普通攻击：执旌·聚锋]不再获得[旗令]，改为获得[愿核]，在勘域模式中此效果180秒内最多触发一次；挽昼发动[终结技：「此愿，重塑万象」]触发[烬灭]后，将快速衔接发动一次特殊的[强化特殊技：燃灯·永昼之炬]，无需消耗[旗令]；该次[强化特殊技：燃灯·永昼之炬]不造成实际伤害，但会直接为目标附加[烬痕]，附加量等同于前一次[终结技：「此愿，重塑万象」]为目标积攒的[烬痕]量的80%，随后消除目标所有[烬痕]，触发一次[烬灭]；挽昼发动招式造成的伤害无视目标15%的防御力。"
+      },
+      {
+        "id": "/talent/6/desc:3",
+        "pointer": "/talent/6/desc",
+        "title": "破晓的希冀",
+        "category": "talent",
         "quote": "挽昼发动招式造成的伤害无视目标15%的防御力。",
-        "context": "挽昼发动[终结技：「此愿，重塑万象」]触发[烬灭]后，将快速衔接发动一次特殊的[强化特殊技：燃灯·永昼之炬]，无需消耗[旗令]；\n该次[强化特殊技：燃灯·永昼之炬]不造成实际伤害，但会使目标额外积攒[烬痕]，积攒量等同于前一次[终结技：「此愿，重塑万象」]为目标积攒的[烬痕]量的80%，随后消除目标所有[烬痕]，触发一次[烬灭]；\n挽昼发动招式造成的伤害无视目标15%的防御力。"
+        "context": "进入战场时，挽昼首次发动的[普通攻击：执旌·聚锋]不再获得[旗令]，改为获得[愿核]，在勘域模式中此效果180秒内最多触发一次；挽昼发动[终结技：「此愿，重塑万象」]触发[烬灭]后，将快速衔接发动一次特殊的[强化特殊技：燃灯·永昼之炬]，无需消耗[旗令]；该次[强化特殊技：燃灯·永昼之炬]不造成实际伤害，但会直接为目标附加[烬痕]，附加量等同于前一次[终结技：「此愿，重塑万象」]为目标积攒的[烬痕]量的80%，随后消除目标所有[烬痕]，触发一次[烬灭]；挽昼发动招式造成的伤害无视目标15%的防御力。"
       }
     ]
   },
   "decisions": [
+    {
+      "sourceId": "/passive/level/1601507/desc/0:0",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "sun_phase_gash"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1601507/desc/0:1",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "sun_phase_gash"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1601507/desc/0:10",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "sun_wish"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1601507/desc/0:11",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "sun_wish"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1601507/desc/0:12",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "sun_quick_assist"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1601507/desc/0:13",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "sun_quick_assist"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1601507/desc/0:14",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "sun_ember"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1601507/desc/0:15",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "sun_ember"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1601507/desc/0:16",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "sun_ember"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1601507/desc/0:17",
+      "status": "out_of_scope",
+      "reason": "操作/文案层语句：不改变计算输入（换人操作、无敌/抗打断、剧情或未给数值的判定），登记以保原文覆盖完整。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/passive/level/1601507/desc/0:2",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "sun_maim"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1601507/desc/0:3",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "sun_sharp_crit"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1601507/desc/0:4",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "sun_sharp_crit"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1601507/desc/0:5",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "sun_crit_convert"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1601507/desc/0:6",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "sun_sharpness"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1601507/desc/0:7",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "sun_polar_day"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1601507/desc/0:8",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "sun_parry_daze"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1601507/desc/0:9",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "sun_assist_gash"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1601507/desc/1:0",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "sun_unanimity"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1601507/desc/1:1",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "sun_unanimity"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1601507/desc/1:2",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "sun_unanimity"
+      ]
+    },
     {
       "sourceId": "/skill/assist/description/0/desc:0",
       "status": "out_of_scope",
@@ -4518,172 +4692,6 @@
       "mechanics": []
     },
     {
-      "sourceId": "/passive/level/1601507/desc/0:0",
-      "status": "modeled",
-      "reason": "",
-      "mechanics": [
-        "sun_phase_gash"
-      ]
-    },
-    {
-      "sourceId": "/passive/level/1601507/desc/0:1",
-      "status": "modeled",
-      "reason": "",
-      "mechanics": [
-        "sun_phase_gash"
-      ]
-    },
-    {
-      "sourceId": "/passive/level/1601507/desc/0:2",
-      "status": "modeled",
-      "reason": "",
-      "mechanics": [
-        "sun_maim"
-      ]
-    },
-    {
-      "sourceId": "/passive/level/1601507/desc/0:3",
-      "status": "modeled",
-      "reason": "",
-      "mechanics": [
-        "sun_sharp_crit"
-      ]
-    },
-    {
-      "sourceId": "/passive/level/1601507/desc/0:4",
-      "status": "modeled",
-      "reason": "",
-      "mechanics": [
-        "sun_sharp_crit"
-      ]
-    },
-    {
-      "sourceId": "/passive/level/1601507/desc/0:5",
-      "status": "modeled",
-      "reason": "",
-      "mechanics": [
-        "sun_crit_convert"
-      ]
-    },
-    {
-      "sourceId": "/passive/level/1601507/desc/0:6",
-      "status": "modeled",
-      "reason": "",
-      "mechanics": [
-        "sun_sharpness"
-      ]
-    },
-    {
-      "sourceId": "/passive/level/1601507/desc/0:7",
-      "status": "modeled",
-      "reason": "",
-      "mechanics": [
-        "sun_polar_day"
-      ]
-    },
-    {
-      "sourceId": "/passive/level/1601507/desc/0:8",
-      "status": "modeled",
-      "reason": "",
-      "mechanics": [
-        "sun_parry_daze"
-      ]
-    },
-    {
-      "sourceId": "/passive/level/1601507/desc/0:9",
-      "status": "modeled",
-      "reason": "",
-      "mechanics": [
-        "sun_assist_gash"
-      ]
-    },
-    {
-      "sourceId": "/passive/level/1601507/desc/0:10",
-      "status": "modeled",
-      "reason": "",
-      "mechanics": [
-        "sun_wish"
-      ]
-    },
-    {
-      "sourceId": "/passive/level/1601507/desc/0:11",
-      "status": "modeled",
-      "reason": "",
-      "mechanics": [
-        "sun_wish"
-      ]
-    },
-    {
-      "sourceId": "/passive/level/1601507/desc/0:12",
-      "status": "modeled",
-      "reason": "",
-      "mechanics": [
-        "sun_quick_assist"
-      ]
-    },
-    {
-      "sourceId": "/passive/level/1601507/desc/0:13",
-      "status": "modeled",
-      "reason": "",
-      "mechanics": [
-        "sun_quick_assist"
-      ]
-    },
-    {
-      "sourceId": "/passive/level/1601507/desc/0:14",
-      "status": "modeled",
-      "reason": "",
-      "mechanics": [
-        "sun_ember"
-      ]
-    },
-    {
-      "sourceId": "/passive/level/1601507/desc/0:15",
-      "status": "modeled",
-      "reason": "",
-      "mechanics": [
-        "sun_ember"
-      ]
-    },
-    {
-      "sourceId": "/passive/level/1601507/desc/0:16",
-      "status": "modeled",
-      "reason": "",
-      "mechanics": [
-        "sun_ember"
-      ]
-    },
-    {
-      "sourceId": "/passive/level/1601507/desc/0:17",
-      "status": "out_of_scope",
-      "reason": "操作/文案层语句：不改变计算输入（换人操作、无敌/抗打断、剧情或未给数值的判定），登记以保原文覆盖完整。",
-      "mechanics": []
-    },
-    {
-      "sourceId": "/passive/level/1601507/desc/1:0",
-      "status": "modeled",
-      "reason": "",
-      "mechanics": [
-        "sun_unanimity"
-      ]
-    },
-    {
-      "sourceId": "/passive/level/1601507/desc/1:1",
-      "status": "modeled",
-      "reason": "",
-      "mechanics": [
-        "sun_unanimity"
-      ]
-    },
-    {
-      "sourceId": "/passive/level/1601507/desc/1:2",
-      "status": "modeled",
-      "reason": "",
-      "mechanics": [
-        "sun_unanimity"
-      ]
-    },
-    {
       "sourceId": "/talent/1/desc:0",
       "status": "modeled",
       "reason": "",
@@ -4760,14 +4768,16 @@
       "status": "modeled",
       "reason": "",
       "mechanics": [
-        "sun_c4"
+        "sun_c4_ember65"
       ]
     },
     {
       "sourceId": "/talent/4/desc:2",
-      "status": "out_of_scope",
-      "reason": "操作/文案层语句：不改变计算输入（换人操作、无敌/抗打断、剧情或未给数值的判定），登记以保原文覆盖完整。",
-      "mechanics": []
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "sun_c4"
+      ]
     },
     {
       "sourceId": "/talent/5/desc:0",
@@ -4779,11 +4789,9 @@
     },
     {
       "sourceId": "/talent/6/desc:0",
-      "status": "modeled",
-      "reason": "",
-      "mechanics": [
-        "sun_c6"
-      ]
+      "status": "out_of_scope",
+      "reason": "引擎缺通道（未建模，2026-11-21）：愿核 在当前聚合模型里不封顶二段终结技次数（二段 = 引擎终结技行，按喧响计数）；把「首次聚锋的旗令改发愿核」落成数值，需要模块能追加一条免喧响的二段行并与烬痕结算行合并，属引擎通道缺失。升级路径：轴栈 axisSwayFlow 增加「每局一次产出」语义（首聚锋 produce:1 愿核），聚合侧再给二段行一个初始愿核。",
+      "mechanics": []
     },
     {
       "sourceId": "/talent/6/desc:1",
@@ -4795,6 +4803,14 @@
     },
     {
       "sourceId": "/talent/6/desc:2",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "sun_c6"
+      ]
+    },
+    {
+      "sourceId": "/talent/6/desc:3",
       "status": "modeled",
       "reason": "",
       "mechanics": [
@@ -5501,13 +5517,13 @@
     },
     {
       "id": "sun_c2",
-      "name": "影画2（烬痕 ×1.3 + 其他招式 25%）",
+      "name": "影画2（烬痕 ×1.35 + 其他招式 30%）",
       "dimension": "D3",
       "certainty": "L1",
       "trigger": "烬痕积攒",
       "target": "烬痕总量",
       "gate": "cinemaLevel ≥ 2",
-      "formula": "所有烬痕来源 ×1.3；非 5 招的实际伤害按 25% 也积攒；聚锋后每发额外回复 200 喧响（上限 +1000 不建模）",
+      "formula": "所有烬痕来源 ×1.35；非 5 招的实际伤害按 30% 也积攒；聚锋后每发额外回复 200 喧响（上限 +1000 不建模）",
       "field": "EMBER_SCAR_C2_BONUS / EMBER_SCAR_OTHER_RATE",
       "countSource": "招式实际伤害",
       "duration": "全程",
@@ -5528,19 +5544,19 @@
         {
           "kind": "positive",
           "input": "影画 2",
-          "expected": "烬痕 = 基准 ×1.3 + 其他招式 25%×1.3",
+          "expected": "烬痕 = 基准 ×1.35 + 其他招式 30%×1.355",
           "test": {
             "file": "src/mechanics/__tests__/sunbringerLoops.test.ts",
-            "title": "二命（3.4.5）：积攒量 +30% + 其他招式（除 5 招外）实际伤害 25% 也积攒"
+            "title": "二命（3.4.5 Rev.20694646）：积攒量 +35% + 其他招式（除 5 招外）实际伤害 30% 也积攒"
           }
         },
         {
           "kind": "negative",
           "input": "影画 1",
-          "expected": "无 ×1.3",
+          "expected": "无 ×1.35",
           "test": {
             "file": "src/mechanics/__tests__/sunbringerLoops.test.ts",
-            "title": "二命（3.4.5）：积攒量 +30% + 其他招式（除 5 招外）实际伤害 25% 也积攒"
+            "title": "二命（3.4.5 Rev.20694646）：积攒量 +35% + 其他招式（除 5 招外）实际伤害 30% 也积攒"
           }
         },
         {
@@ -5549,27 +5565,27 @@
           "expected": "其他招式项为 0",
           "test": {
             "file": "src/mechanics/__tests__/sunbringerLoops.test.ts",
-            "title": "二命（3.4.5）：积攒量 +30% + 其他招式（除 5 招外）实际伤害 25% 也积攒"
+            "title": "二命（3.4.5 Rev.20694646）：积攒量 +35% + 其他招式（除 5 招外）实际伤害 30% 也积攒"
           }
         }
       ]
     },
     {
       "id": "sun_c4",
-      "name": "影画4（自身增伤 + 进战喧响）",
+      "name": "影画4（自身 +10% 增伤 + 进战 1000 喧响）",
       "dimension": "D2",
       "certainty": "L1",
       "trigger": "进战一次",
       "target": "面板增伤 / 喧响",
       "gate": "cinemaLevel ≥ 4",
-      "formula": "dmgBonus +15；initialDecibelGift +1000",
+      "formula": "dmgBonus +10（3.4.4 的 15% 在 3.4.5 下调）；initialDecibelGift +1000",
       "field": "panel.dmgBonus / cfg.initialDecibelGift",
       "countSource": "一次",
       "duration": "全程",
       "cap": "无",
       "sources": [
         "/talent/4/desc:0",
-        "/talent/4/desc:1"
+        "/talent/4/desc:2"
       ],
       "assumptions": [],
       "decisionEvidence": "",
@@ -5581,10 +5597,10 @@
         {
           "kind": "positive",
           "input": "影画 4",
-          "expected": "增伤 +15 且进战 +1000 喧响",
+          "expected": "增伤 +10 且进战 +1000 喧响",
           "test": {
             "file": "src/mechanics/__tests__/sunbringer.test.ts",
-            "title": "catalog 锋御两列在库：锐暴 150 / 锐能 1.5（缺了会静默掉乘区）"
+            "title": "影画4：自身增伤 +10%、影画6：无视 15% 防御（3.4.5 Rev.20694646 校准）"
           }
         },
         {
@@ -5593,7 +5609,7 @@
           "expected": "不生效",
           "test": {
             "file": "src/mechanics/__tests__/sunbringer.test.ts",
-            "title": "catalog 锋御两列在库：锐暴 150 / 锐能 1.5（缺了会静默掉乘区）"
+            "title": "影画4：自身增伤 +10%、影画6：无视 15% 防御（3.4.5 Rev.20694646 校准）"
           }
         },
         {
@@ -5602,7 +5618,7 @@
           "expected": "每局一次",
           "test": {
             "file": "src/mechanics/__tests__/sunbringer.test.ts",
-            "title": "catalog 锋御两列在库：锐暴 150 / 锐能 1.5（缺了会静默掉乘区）"
+            "title": "影画4：自身增伤 +10%、影画6：无视 15% 防御（3.4.5 Rev.20694646 校准）"
           }
         }
       ]
@@ -5621,8 +5637,8 @@
       "duration": "瞬发",
       "cap": "无",
       "sources": [
-        "/talent/6/desc:0",
-        "/talent/6/desc:1"
+        "/talent/6/desc:1",
+        "/talent/6/desc:2"
       ],
       "assumptions": [],
       "decisionEvidence": "",
@@ -5668,13 +5684,13 @@
       "trigger": "常驻",
       "target": "panel.enemyDefReduction",
       "gate": "cinemaLevel ≥ 6",
-      "formula": "无视 15% 防御",
+      "formula": "无视 15% 防御（原文 3.4.4/3.4.5 均为 15%；代码里 20% 的旧值已于 2026-11-21 校准）",
       "field": "panel.enemyDefReduction",
       "countSource": "常驻",
       "duration": "全程",
       "cap": "15%",
       "sources": [
-        "/talent/6/desc:2"
+        "/talent/6/desc:3"
       ],
       "assumptions": [],
       "decisionEvidence": "",
@@ -5761,6 +5777,63 @@
           "test": {
             "file": "src/mechanics/__tests__/sunbringer.test.ts",
             "title": "catalog 锋御两列在库：锐暴 150 / 锐能 1.5（缺了会静默掉乘区）"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sun_c4_ember65",
+      "name": "影画4（首聚锋后那一发烬痕额外 +65%）",
+      "dimension": "D3",
+      "certainty": "L1",
+      "trigger": "首次聚锋之后的第一次[燃灯·永昼之炬]或[此愿，重塑万象]使目标积攒[烬痕]",
+      "target": "烬痕总量",
+      "gate": "cinemaLevel ≥ 4；勘域 180s ⇒ 每局一次",
+      "formula": "该发积攒从 ×1.35（影画2）变 ×2.00 ⇒ 增量 = 该招积攒基数 ×0.65",
+      "field": "EMBER_SCAR_C4_EXTRA_BONUS",
+      "countSource": "每局 1 发",
+      "duration": "瞬发",
+      "cap": "每局一次",
+      "sources": [
+        "/talent/4/desc:1"
+      ],
+      "assumptions": [
+        {
+          "premise": "轴内先后不可知时，取「有二段终结技就记在二段、否则记在永昼之炬」的那一发",
+          "falsifier": "若某队轴里首聚锋后先打的是永昼之炬、且该队二段也打得出，实测提升率会与这里差一发"
+        }
+      ],
+      "decisionEvidence": "原文「下次发动的[强化特殊技：燃灯·永昼之炬]或[终结技：「此愿，重塑万象」]使目标积攒[烬痕]时…额外提升65%」⇒ 只作用于一次积攒事件。",
+      "implementation": {
+        "spec": "src/specs/agents/1601.json#/notes/7",
+        "consumer": "src/mechanics/agents/sunbringer.ts#computeEmberScar"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "影画4 + 二段 2 发",
+          "expected": "比影画2 多 2827×0.6×0.65",
+          "test": {
+            "file": "src/mechanics/__tests__/sunbringerLoops.test.ts",
+            "title": "四命（3.4.5）：首聚锋后那一发（二段终结技/永昼之炬）的烬痕额外 +65%"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "影画3",
+          "expected": "无额外 65%",
+          "test": {
+            "file": "src/mechanics/__tests__/sunbringerLoops.test.ts",
+            "title": "四命（3.4.5）：首聚锋后那一发（二段终结技/永昼之炬）的烬痕额外 +65%"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "没有二段只有永昼之炬",
+          "expected": "增量记在永昼之炬那一发",
+          "test": {
+            "file": "src/mechanics/__tests__/sunbringerLoops.test.ts",
+            "title": "四命（3.4.5）：首聚锋后那一发（二段终结技/永昼之炬）的烬痕额外 +65%"
           }
         }
       ]

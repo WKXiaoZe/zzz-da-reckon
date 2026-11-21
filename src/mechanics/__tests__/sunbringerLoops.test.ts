@@ -12,9 +12,11 @@ import {
   SHARPNESS_COST_PER_EX,
   JU_FENG_WISH_COST,
   WISH_PER_MAIM,
+  EMBER_SCAR_RATE,
   EMBER_SCAR_MAIM_RATE,
   EMBER_SCAR_C2_BONUS,
   EMBER_SCAR_OTHER_RATE,
+  EMBER_SCAR_C4_EXTRA_BONUS,
   EMBER_SCAR_C6_EXTRA_MULT,
   sunbringerMechanic,
 } from '@/mechanics/agents/sunbringer'
@@ -164,7 +166,7 @@ describe('烬痕：存值不吃易伤，但攒的时候吃（线性，不平方�
    * 3.4.3 新增第二条来源：原文「全队代理人造成的[毁伤]也可使目标积攒等同于该次实际伤害 35% 的[烬痕]」。
    * 自己那份 = 模块产出的毁伤行（maim 1601114）× 35%；影画2 的「积攒量 +20%」对两条来源一视同仁。
    */
-  it('毁伤 40% 也积攒烬痕（3.4.4 第二条来源），影画2 对两条来源都 ×1.3', () => {
+  it('毁伤 40% 也积攒烬痕（3.4.4 第二条来源），影画2 对两条来源都 ×1.35', () => {
     const loops = { jufengCount: 6, changanCount: 6, ultACount: 2, maimCount: 9 }
     const sum = 6 * 1722.5 + 6 * 2690.6 + 2 * 3900.1 + 2 * 2827
     const e0 = computeEmberScar({ meta: meta as any, loops, ultBCount: 2 })
@@ -200,22 +202,42 @@ describe('影画 1/2（2026-10-25 接线）', () => {
     expect(e1).toBeCloseTo(e, 6)
   })
 
-  it('二命（3.4.5）：积攒量 +30% + 其他招式（除 5 招外）实际伤害 25% 也积攒', () => {
+  it('二命（3.4.5 Rev.20694646）：积攒量 +35% + 其他招式（除 5 招外）实际伤害 30% 也积攒', () => {
     const loops = { jufengCount: 6, changanCount: 6, ultACount: 2 }
     const c1 = computeEmberScar({ meta: meta as any, loops, ultBCount: 2, cinemaLevel: 1 })
     const other = 17 * 1240.5 + 1 * 1550.3
     const c2 = computeEmberScar({ meta: meta as any, loops, ultBCount: 2, cinemaLevel: 2, otherMultiplierSum: other })
-    // C2 = 两条来源都 ×(1+30%)：核心 60→78%、其他招式 25→32.5%（3.4.5 Rev.20691792 文本）
+    // C2 = 两条来源都 ×(1+35%)：核心 60→81%、其他招式 30→40.5%（3.4.5 Rev.20694646 文本）
     expect(c2 - c1).toBeCloseTo(c1 * EMBER_SCAR_C2_BONUS + other * EMBER_SCAR_OTHER_RATE * (1 + EMBER_SCAR_C2_BONUS), 6)
+  })
+
+  /**
+   * 3.4.5 Rev.20694646 新增：「首次聚锋后，下次发动的[永昼之炬]或[此愿，重塑万象]使目标积攒[烬痕]时，
+   * 影画2 的积攒量提升效果**额外提升 65%**」⇒ 那一发从 ×1.35 变 ×2.00，增量 = 该招积攒基数 ×0.65。
+   */
+  it('四命（3.4.5）：首聚锋后那一发（二段终结技/永昼之炬）的烬痕额外 +65%', () => {
+    const loops = { jufengCount: 6, changanCount: 6, ultACount: 2 }
+    const c2 = computeEmberScar({ meta: meta as any, loops, ultBCount: 2, cinemaLevel: 2 })
+    const c4 = computeEmberScar({ meta: meta as any, loops, ultBCount: 2, cinemaLevel: 4 })
+    // 有二段 ⇒ 记在二段那一发（2827 × 0.6 × 0.65）
+    expect(c4 - c2).toBeCloseTo(2827 * EMBER_SCAR_RATE * EMBER_SCAR_C4_EXTRA_BONUS, 6)
+    // 负控：只有影画 3 时没有这 65%
+    const c3 = computeEmberScar({ meta: meta as any, loops, ultBCount: 2, cinemaLevel: 3 })
+    expect(c3).toBeCloseTo(c2, 6)
+    // 边界：没有二段、只有永昼之炬 ⇒ 增量落到永昼之炬那一发
+    const torchLoops = { ...loops, ultACount: 1, torchCount: 1 }
+    const t2 = computeEmberScar({ meta: meta as any, loops: torchLoops, ultBCount: 0, cinemaLevel: 2 })
+    const t4 = computeEmberScar({ meta: meta as any, loops: torchLoops, ultBCount: 0, cinemaLevel: 4 })
+    expect(t4 - t2).toBeCloseTo(meta.torch.damage * EMBER_SCAR_RATE * EMBER_SCAR_C4_EXTRA_BONUS, 6)
   })
 
   it('六命（3.4.4）：自动衔接的永昼之炬不造成伤害，额外烬灭 = 该次终结技烬痕量的 80%', () => {
     const loops = { jufengCount: 6, changanCount: 6, ultACount: 2 }
-    const c2 = computeEmberScar({ meta: meta as any, loops, ultBCount: 2, cinemaLevel: 2 })
+    // 基准取影画4（3.4.5 起影画4 自带 +65% 那一发）⇒ 差值只剩额外烬灭
+    const c4 = computeEmberScar({ meta: meta as any, loops, ultBCount: 2, cinemaLevel: 4 })
     const c6 = computeEmberScar({ meta: meta as any, loops, ultBCount: 2, cinemaLevel: 6 })
-    // C6 相对 C2 的净增 = 额外烬灭（含 C2 的 ×1.3）
     const ultBEmber = 2 * 2827 * 0.6 * (1 + EMBER_SCAR_C2_BONUS)
-    expect(c6 - c2).toBeCloseTo(ultBEmber * EMBER_SCAR_C6_EXTRA_MULT, 6)
+    expect(c6 - c4).toBeCloseTo(ultBEmber * EMBER_SCAR_C6_EXTRA_MULT, 6)
   })
 })
 

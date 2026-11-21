@@ -167,7 +167,7 @@
 | 1571C5 | 诺玛·霍洛韦尔 | impl_generic_skill_level | EXEC | 7.58 | 0.00 | 7.58 | 0.00 | — | — | skillLevelBonus 2.0→4.0 | — |
 | 1571C6 | 诺玛·霍洛韦尔 | implemented | EXEC | 3.63 | 0.00 | 3.63 | 0.00 | — | — | — | 1 |
 | 1581C2 | 蕾米埃尔 | impl_approximation | EXEC | 1.08 | 0.00 | 1.08 | 0.00 | enemyAnomalyDefReduction 0.0→15.0（走资源）; remielleRefringeCoefficientBonusPct 0.0→20.0（走资源） | — | — | — |
-| 1601C2 | 挽昼 | impl_approximation | EXEC | 13.63 | 0.00 | 13.63 | 0.00 | — | — | — | — |
+| 1601C2 | 挽昼 | impl_approximation | EXEC | 16.45 | 0.00 | 16.45 | 0.00 | — | — | — | — |
 | 1611C3 | 克拉蕾 | impl_generic_skill_level | EXEC | 8.89 | 0.00 | 8.89 | 0.00 | — | — | skillLevelBonus 0.0→2.0 | — |
 | 1611C4 | 克拉蕾 | impl_approximation | EXEC | 1.06 | 0.00 | 1.06 | 0.00 | — | — | — | — |
 | 1611C5 | 克拉蕾 | impl_generic_skill_level | EXEC | 8.17 | 0.00 | 8.17 | 0.00 | — | — | skillLevelBonus 2.0→4.0 | — |
@@ -235,7 +235,7 @@
 | 1621C1 | 洛克茜 | impl_approximation | ATTR | 22.61 | 0.00 | 0.00 | 22.61 | critDmg 57.8→97.8; enemyResReduction 0.0→15.0 | — | — | — |
 | 1631C4 | 赛维里安 | impl_approximation | ATTR | 8.33 | 0.00 | 0.00 | 8.33 | atk 1499.4→1624.4 | decibelGainEfficiency 0.0→10.0 | inCombatAtkPct 20.0→30.0 | — |
 | 1641C6 | 菲欧妮 | impl_approximation | ATTR | 26.65 | 0.00 | 0.00 | 26.65 | enemyAnomalyReleaseDefReduction 0.0→40.0; enemyResReduction 0.0→15.0 | — | — | — |
-| 1651C2 | 卡芙卡 | impl_approximation | ATTR | 28.56 | 0.00 | 0.00 | 28.56 | anomalyProficiency 252.0→287.0; dmgBonus 15.0→40.0 | — | — | — |
+| 1651C2 | 卡芙卡 | impl_approximation | ATTR | 28.57 | 0.00 | 0.00 | 28.57 | anomalyProficiency 252.0→287.0; dmgBonus 15.0→40.0 | — | — | — |
 | 1661C1 | 知更鸟 | impl_approximation | ATTR | 10.50 | 0.00 | 0.00 | 10.50 | enemyDefIgnoreDirect 0.0→20.0 | — | — | — |
 | 1661C2 | 知更鸟 | impl_approximation | ATTR | 13.06 | 0.00 | 0.00 | 13.06 | enemyResIgnoreDirect 0.0→15.0 | — | — | — |
 | 1661C4 | 知更鸟 | impl_approximation | ATTR | 7.41 | 0.00 | 0.00 | 7.41 | dmgBonus 35.0→45.0 | — | — | — |
@@ -337,7 +337,7 @@
 | 1591C3 | 希格莉德 | impl_generic_skill_level | RESOURCE+EXEC | 15.54 | 6.08 | 8.91 | 0.00 | — | — | skillLevelBonus 0.0→2.0 | — |
 | 1591C5 | 希格莉德 | impl_generic_skill_level | RESOURCE+EXEC | 10.66 | 2.29 | 8.18 | 0.00 | — | — | skillLevelBonus 2.0→4.0 | — |
 | 1591C6 | 希格莉德 | impl_approximation | RESOURCE+EXEC | 3.96 | 0.52 | 3.41 | 0.00 | — | — | — | — |
-| 1601C3 | 挽昼 | impl_generic_skill_level | RESOURCE+EXEC | 11.46 | 2.88 | 8.34 | 0.00 | — | — | skillLevelBonus 0.0→2.0 | — |
+| 1601C3 | 挽昼 | impl_generic_skill_level | RESOURCE+EXEC | 11.44 | 2.84 | 8.36 | 0.00 | — | — | skillLevelBonus 0.0→2.0 | — |
 | 1601C5 | 挽昼 | impl_generic_skill_level | RESOURCE+EXEC | 10.54 | 2.24 | 8.12 | 0.00 | — | — | skillLevelBonus 2.0→4.0 | — |
 | 1611C1 | 克拉蕾 | impl_approximation | RESOURCE+EXEC | 19.12 | 5.70 | 12.69 | 0.00 | — | — | — | — |
 | 1621C3 | 洛克茜 | impl_generic_skill_level | RESOURCE+EXEC | 9.52 | -2.93 | 12.82 | 0.00 | — | — | skillLevelBonus 0.0→2.0 | — |
@@ -348,8 +348,8 @@
 | 1641C3 | 菲欧妮 | impl_generic_skill_level | RESOURCE+EXEC | 11.67 | 5.24 | 6.11 | 0.00 | — | — | skillLevelBonus 0.0→2.0 | — |
 | 1641C5 | 菲欧妮 | impl_generic_skill_level | RESOURCE+EXEC | 6.75 | 1.98 | 4.68 | 0.00 | — | — | skillLevelBonus 2.0→4.0 | — |
 | 1651C3 | 卡芙卡 | impl_generic_skill_level | RESOURCE+EXEC | 6.57 | 1.94 | 4.54 | 0.00 | — | — | skillLevelBonus 0.0→2.0 | — |
-| 1651C5 | 卡芙卡 | impl_generic_skill_level | RESOURCE+EXEC | 7.09 | 2.09 | 4.91 | 0.00 | — | — | skillLevelBonus 2.0→4.0 | — |
-| 1651C6 | 卡芙卡 | impl_approximation | RESOURCE+EXEC | 12.33 | 11.36 | 0.87 | 0.00 | — | — | — | — |
+| 1651C5 | 卡芙卡 | impl_generic_skill_level | RESOURCE+EXEC | 7.09 | 2.09 | 4.90 | 0.00 | — | — | skillLevelBonus 2.0→4.0 | — |
+| 1651C6 | 卡芙卡 | impl_approximation | RESOURCE+EXEC | 12.32 | 11.35 | 0.87 | 0.00 | — | — | — | — |
 | **RESOURCE+ATTR**（16 级） |||||||||||
 | 1051C1 | 伊德海莉 | impl_approximation | RESOURCE+ATTR | 27.47 | 10.41 | -0.01 | 15.46 | enemyIceResIgnoreDirect__basic 0.0→20.0; enemyIceResIgnoreDirect__exSpecial 0.0→20.0 | — | enemyCritDmgTakenBonus 3.3→3.9 | — |
 | 1051C2 | 伊德海莉 | impl_approximation | RESOURCE+ATTR | 9.03 | 2.02 | 0.00 | 6.87 | critDmg 50.0→90.0 | flashEnergyRegenBonusFlat 0.0→0.5 | — | — |
@@ -385,7 +385,7 @@
 | 1581C1 | 蕾米埃尔 | impl_approximation | EXEC+ATTR | 5.67 | 0.00 | -0.21 | 5.90 | — | — | remielleCinema1SpecialVoidflareCount 0.0→1.0; remielleFlowerFeatherDanceDecibelPerUse 0.0→200.0 | 1 |
 | 1581C3 | 蕾米埃尔 | impl_generic_skill_level | EXEC+ATTR | 11.20 | 0.00 | 8.90 | 2.11 | dmgBonus 33.0→36.0 | — | skillLevelBonus 0.0→2.0 | — |
 | 1581C5 | 蕾米埃尔 | impl_generic_skill_level | EXEC+ATTR | 10.09 | 0.00 | 8.01 | 1.92 | dmgBonus 36.0→39.0 | — | skillLevelBonus 2.0→4.0 | — |
-| 1601C6 | 挽昼 | impl_approximation | EXEC+ATTR | 16.17 | 0.00 | 2.24 | 13.63 | enemyDefIgnoreDirect 20.0→40.0 | — | — | — |
+| 1601C6 | 挽昼 | impl_approximation | EXEC+ATTR | 12.36 | 0.00 | 2.25 | 9.88 | enemyDefIgnoreDirect 20.0→35.0 | — | — | — |
 | 1611C2 | 克拉蕾 | impl_approximation | EXEC+ATTR | 18.72 | 0.00 | 1.00 | 17.54 | enemyElectricResIgnoreDirect 0.0→18.0 | — | — | — |
 | 1641C2 | 菲欧妮 | impl_approximation | EXEC+ATTR | 32.83 | 0.00 | 5.35 | 26.09 | dmgBonus 15.0→45.0 | — | fireAnomalyDurationBonusSeconds 0.0→2.0 | — |
 | **RESOURCE+EXEC+ATTR**（25 级） |||||||||||
@@ -409,11 +409,11 @@
 | 1541C6 | 普罗米娅 | impl_approximation | RESOURCE+EXEC+ATTR | 11.01 | 2.61 | 3.63 | 4.39 | enemyResIgnoreAnomaly 0.0→15.0 | — | — | 1 |
 | 1581C4 | 蕾米埃尔 | impl_approximation | RESOURCE+EXEC+ATTR | 7.59 | 0.42 | 0.14 | 7.00 | remielleCinema4LuminizeMultiplierBonus 0.0→12.0 | — | remielleCinema4SpecialVoidflareRefillCount 0.0→3.0 | — |
 | 1601C1 | 挽昼 | impl_approximation | RESOURCE+EXEC+ATTR | 17.36 | 6.39 | -3.60 | 14.44 | enemyFireResIgnoreDirect 0.0→15.0 | — | — | — |
-| 1601C4 | 挽昼 | impl_approximation | RESOURCE+EXEC+ATTR | 13.33 | 0.11 | 0.15 | 13.04 | dmgBonus 15.0→30.0 | — | — | — |
+| 1601C4 | 挽昼 | impl_approximation | RESOURCE+EXEC+ATTR | 9.71 | 0.11 | 0.82 | 8.70 | dmgBonus 15.0→25.0 | — | — | — |
 | 1621C2 | 洛克茜 | impl_approximation | RESOURCE+EXEC+ATTR | 3.60 | 4.72 | -3.54 | 2.55 | stunDmgMultiplierBonus 0.0→30.0 | — | — | — |
 | 1621C6 | 洛克茜 | impl_approximation | RESOURCE+EXEC+ATTR | 38.73 | 8.35 | 13.70 | 12.61 | enemyWindResIgnoreDirect 0.0→15.0 | — | — | — |
 | 1641C1 | 菲欧妮 | impl_approximation | RESOURCE+EXEC+ATTR | 5.77 | 2.49 | 1.40 | 1.77 | anomalyCritDmg 25.0→50.0 | — | — | — |
-| 1651C1 | 卡芙卡 | implemented | RESOURCE+EXEC+ATTR | 3.15 | 0.82 | 0.42 | 1.87 | disorderDamageBonus 0.0→25.0 | — | — | — |
+| 1651C1 | 卡芙卡 | implemented | RESOURCE+EXEC+ATTR | 3.16 | 0.82 | 0.42 | 1.88 | disorderDamageBonus 0.0→25.0 | — | — | — |
 ## 为什么这张表用单人夹具（口径，**别按格改**）
 
 生成器（`src/test/cinemaClassify.ts`）对所有 64 角色统一用 `setupHarness([{ agentId }])`：

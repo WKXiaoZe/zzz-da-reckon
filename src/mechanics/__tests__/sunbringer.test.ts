@@ -92,6 +92,25 @@ describe('1601 挽昼 · 面板层', () => {
     expect(panel.enemyDefIgnoreDirect).toBeCloseTo(POLAR_DAY_DEF_IGNORE, 6)
   })
 
+  /**
+   * 3.4.5 Rev.20694646 的两处面板口径：影画4 增伤 15%→**10%**（下调）、影画6 无视防御 15%
+   * （旧值 20% 是 v2 遗留误录，原文 3.4.4/3.4.5 都写 15%）。
+   */
+  it('影画4：自身增伤 +10%、影画6：无视 15% 防御（3.4.5 Rev.20694646 校准）', () => {
+    const read = (cinemaLevel: number) => {
+      const panel = emptyPanel()
+      applySunbringerPanel({ panel, outOfCombatPanel: { ...panel }, cinemaLevel } as unknown as AgentPanelInput)
+      return panel
+    }
+    const c0 = read(0)
+    const c4 = read(4)
+    const c6 = read(6)
+    expect(c4.dmgBonus - c0.dmgBonus).toBeCloseTo(10, 9)
+    expect(c6.enemyDefIgnoreDirect - c0.enemyDefIgnoreDirect).toBeCloseTo(15, 9)
+    // 负控：影画4 不含影画6 的 15% 防御（两级别串味）
+    expect(c4.enemyDefIgnoreDirect - c0.enemyDefIgnoreDirect).toBeCloseTo(0, 9)
+  })
+
 
 /**
  * 2026-11-10：同句原文的两条**只作用于[支援突击]**的效果——
