@@ -571,6 +571,8 @@ export function createConvergenceRoundInputs(deps: {
         // 故这里按 kind 过滤：只有 fixed 传递次数，其余传 undefined（= 让栈按同一套规则自行分配）。
         count: axisKindOf(axis) === 'fixed' ? axis.count : undefined,
         kind: axisKindOf(axis),
+        timingMode: axis.timingMode,
+        disableBasicFiller: axis.disableBasicFiller,
         ...(axis.basicFillerSlot !== undefined
           ? { basicFillerSlot: axis.basicFillerSlot }
           : defaultFiller !== undefined

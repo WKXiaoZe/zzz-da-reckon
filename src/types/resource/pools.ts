@@ -411,6 +411,12 @@ export interface StunAxis {
    * 「单轴却写 count:4」（失衡次数不定，写死 4 是错的），两处均已按用户口径订正。
    */
   count?: number
+  /**
+   * 双序列局部对比的计时口径。缺省/`legacy` 保持既有「累计动作时长」时间门；
+   * `geometric` 按每招相对失衡起点的真实区间计算易伤，允许负起点和完全窗外收招。
+   * 只有新对比轴显式声明，存量预设不写此字段 ⇒ 全库旧轴逐位不变。
+   */
+  timingMode?: 'legacy' | 'geometric'
   /** 轴内动作列表 */
   actions: StunAxisAction[]
   /**
@@ -419,6 +425,8 @@ export interface StunAxis {
    * 这个是必要时间不可被克扣」）——旧注释「缺省不填充」与实际不符（2026-11-01 订正）。
    */
   basicFillerSlot?: number
+  /** 双序列对比显式管理每一秒补时，关闭隐式窗尾平A；缺省 false = 旧轴不变。 */
+  disableBasicFiller?: boolean
   /**
    * 进窗初始异常状态（BOSS_ENTRY_ANOMALY_OPTIONS 索引，0/缺省=未指定）。
    * 中间态口径（2026-08-24 用户纠正）：每次失衡都是中间态——该声明表示敌方以什么异常状态

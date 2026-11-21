@@ -86,6 +86,7 @@ const pageMap: Record<string, Component> = {
   result: lazyPage(() => import('@/views/ResultPage.vue')),
   resourceUtilization: lazyPage(() => import('@/views/ResourceUtilizationPage.vue')),
   stunAxis: lazyPage(() => import('@/views/StunAxisPage.vue')),
+  axisSequenceCompare: lazyPage(() => import('@/views/AxisSequenceComparePage.vue')),
   teamCompare: lazyPage(() => import('@/views/TeamComparePage.vue')),
   interactionSweep: lazyPage(() => import('@/views/InteractionSweepPage.vue')),
   breakerCompare: lazyPage(() => import('@/views/PositionComparePage.vue')),

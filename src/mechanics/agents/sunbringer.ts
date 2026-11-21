@@ -7,9 +7,12 @@ import type {
   AgentResourceResultInput,
   AgentResourceSectionsInput,
   AgentTeamConfigInput,
+  AxisSequenceEmberAnalysis,
+  AxisSequenceEmberInput,
   ModuleFeedback,
 } from '../types'
 import type { CharacterResourceResult } from '@/types/resource/agentResources'
+import type { SkillExecution } from '@/types/resource/execution'
 import { getRowValue } from '@/data/moveTableQueries'
 import { effectiveCombatTime } from '@/core/effectiveTime'
 import { cinemaLevelOf } from '@/data/cinemaLevel'
@@ -604,7 +607,8 @@ function buildSunbringerExecutions({ cfg, state, executions }: AgentResourceInpu
     // 跨槽锐能给养（知更鸟终结技）——postRound 写 cfg、这里读，缺少即 0
     giftSharpness: Math.max(0, Number(cfg.sharpnessGiftFromTeam ?? 0)),
     // 3.4.3 招架残痕：次数 = 本槽招架次数；档位 = 引擎选中的那条招架支援行（不自己猜档）
-    parryCount: Math.max(0, Math.floor(cfg.parryCount)),
+    // `cfg.parryCount` 缺省（测试直构 cfg 时常见）要当作 0，不能让 Math.floor(undefined)=NaN 污染整条求解
+    parryCount: Math.max(0, Math.floor(Number(cfg.parryCount) || 0)),
     defensiveAssistMoveId: cfg.defensiveAssistMoveId,
     // 双锋御团队池份额（单锋御 = undefined ⇒ 私有池；见 solveSunbringerLoops 头注释）
     teamGrantedLayers: cfg.gashPoolGrantedLayers,
@@ -773,6 +777,102 @@ export function computeEmberScar(input: {
 }
 
 /**
+ * **局部对比口径（2026-11-21，用户追问后按原文复核）**：
+ * 烬痕积攒名单 = 执旌·聚锋 / 焚夜·长暗终焉 / 燃灯·永昼之炬 / 终结技·此行共赴前路 / 终结技·此愿重塑万象。
+ * ⚠ 焚夜·曦生(1601106) **不在名单**：0 命把它移进失衡只涨直伤，不涨烬痕；2 命走「其他招式 25%」才会涨。
+ * 但**旗令招(1601111) 在名单**：把它移进失衡会同时抬高直伤与它产生的烬痕 —— 实测 0 命烬痕
+ * 15,668,361 → 16,451,068（+78.3 万），2 命 47,658,554 → 53,644,553（+598.6 万）。
+ *
+ * @fact agent:1601/烬痕积攒名单 口径: 积攒烬痕的 5 招 = 聚锋/长暗终焉/永昼之炬/两个终结技，按**实际伤害 60%**；毁伤另按实际伤害 40%。焚夜·曦生不在名单，0 命移进失衡不产烬痕 | 据 原文 3.4.5 Rev.20691792（gachabase 1601）@2026-11-21 复核 | 验 src/mechanics/__tests__/sunbringerAxisEmber.test.ts | 锚 src/mechanics/agents/sunbringer.ts#analyzeSunbringerAxisEmber | 信 确认
+ *⟳复核: 若烬痕积攒名单（5 招）或「其他招式」比率再次改版，本口径与对比页示例需同步重核 | 到期 2027-06-30
+ */
+export function analyzeSunbringerAxisEmber(input: AxisSequenceEmberInput): AxisSequenceEmberAnalysis {
+  const empty = (): AxisSequenceEmberAnalysis => ({
+    settlementMoveId: SUNBRINGER_ULT_B_MOVE_ID,
+    settlementBaseDamage: 0,
+    engineTotalDamage: 0,
+    ownEngineDamage: 0,
+    ownSourceWeightedDamage: 0,
+    correctedTotalDamage: 0,
+    sources: [],
+  })
+  const ultRows = input.executions.filter(e => e.moveId === SUNBRINGER_ULT_B_MOVE_ID && e.count > 0)
+  const ult = ultRows[0]
+  if (!ult || !(ult.count > 0) || !(ult.damageMultiplier && ult.damageMultiplier > 0)) return empty()
+  const settlementDamage = Math.max(0, input.directDamageByMoveId[SUNBRINGER_ULT_B_MOVE_ID] ?? 0)
+  const ultCount = ultRows.reduce((sum, e) => sum + e.count, 0)
+  const perMultiplier = settlementDamage / (ult.damageMultiplier * ultCount)
+  if (!(perMultiplier > 0)) return empty()
+
+  const cinema = cinemaLevelOf(input.cinemaLevel)
+  const c2 = cinema >= 2 ? 1 + EMBER_SCAR_C2_BONUS : 1
+  const qualifying = new Set([
+    '1601015', '1601107', '1601007', SUNBRINGER_ULT_A_MOVE_ID, SUNBRINGER_ULT_B_MOVE_ID,
+  ])
+  const maimMoveId = '1601114'
+  const rateOf = (moveId: string, legacy: boolean): number => {
+    // 旧总循环的 otherMultiplierSum 只数数字 moveId；源招重算补上 basic_attack 的 benchmark 普攻。
+    const other = !qualifying.has(moveId) && cinema >= 2 && (!legacy || moveId.startsWith(SUNBRINGER_AGENT_ID))
+      ? EMBER_SCAR_OTHER_RATE
+      : 0
+    const core = qualifying.has(moveId) ? EMBER_SCAR_RATE : 0
+    const maim = moveId === maimMoveId ? EMBER_SCAR_MAIM_RATE : 0
+    const c6 = moveId === SUNBRINGER_ULT_B_MOVE_ID && cinema >= 6
+      ? EMBER_SCAR_RATE * EMBER_SCAR_C6_EXTRA_MULT
+      : 0
+    return (core + other + maim + c6) * c2
+  }
+
+  /**
+   * 源招基数只认**轴内实际执行**：`executions` 是该招在整场（180s）的物化次数，
+   * 而轴只跑一窗 ⇒ 必须用轴内比例缩放，否则烬痕会按「整场可能打出的量」虚增
+   * （实测挽昼双投：整场 聚锋3/长暗3/一段2，轴内只有 2/2/1）。
+   */
+  const inAxisRatioOf = (exec: SkillExecution, moveId: string): number => {
+    // 没有轴上下文（旧调用方 / 非轴路径）⇒ 视为整场都在本次结算里，比例 1。
+    if (!input.axisInUnits) return 1
+    const inUnits = input.axisInUnits(moveId)
+    if (!(exec.count > 0)) return 0
+    return Math.max(0, Math.min(1, inUnits / exec.count))
+  }
+  const multiplierByMove = new Map<string, number>()
+  for (const e of input.executions) {
+    const base = e.moveId === SUNBRINGER_ULT_B_MOVE_ID
+      ? (e.preOverrideDamageMultiplier ?? e.damageMultiplier ?? 0)
+      : (e.damageMultiplier ?? 0)
+    multiplierByMove.set(e.moveId, (multiplierByMove.get(e.moveId) ?? 0) + base * e.count * inAxisRatioOf(e, e.moveId))
+  }
+  const baseUltDamage = (multiplierByMove.get(SUNBRINGER_ULT_B_MOVE_ID) ?? 0) * perMultiplier
+  const engineTotalDamage = Math.max(0, settlementDamage - baseUltDamage)
+  const sources = [...new Set([...multiplierByMove.keys(), ...Object.keys(input.directDamageByMoveId)])]
+    .sort()
+    .map(moveId => {
+      const multiplier = multiplierByMove.get(moveId) ?? 0
+      // 申报的直伤已是本窗实际值；结算行要减去**本窗**携带的积蓄伤害
+      const actualDamage = moveId === SUNBRINGER_ULT_B_MOVE_ID
+        ? baseUltDamage
+        : Math.max(0, input.directDamageByMoveId[moveId] ?? 0)
+      return {
+        moveId,
+        rate: rateOf(moveId, false),
+        engineDamage: multiplier * rateOf(moveId, true) * perMultiplier,
+        sourceWeightedDamage: actualDamage * rateOf(moveId, false),
+      }
+    })
+  const ownEngineDamage = sources.reduce((sum, s) => sum + s.engineDamage, 0)
+  const ownSourceWeightedDamage = sources.reduce((sum, s) => sum + s.sourceWeightedDamage, 0)
+  return {
+    settlementMoveId: SUNBRINGER_ULT_B_MOVE_ID,
+    settlementBaseDamage: baseUltDamage,
+    engineTotalDamage,
+    ownEngineDamage,
+    ownSourceWeightedDamage,
+    correctedTotalDamage: engineTotalDamage - ownEngineDamage + ownSourceWeightedDamage,
+    sources,
+  }
+}
+
+/**
  * 「其他招式」执行行倍率和（影画2 的 15% 烬痕来源）：只数本角色自己的行，排除 5 个已积攒招式。
  * ⚠ 前缀从 `meta` 的 moveId 现取，**不用 agentId 常量**：beta 冻结副本的 agentId 被改写成 `1601v1`，
  * 但 moveId 仍是 `1601xxx` 原样——用 agentId 常量取前缀在副本里会一条都数不到。
@@ -816,7 +916,8 @@ export function buildSunbringerResourceResult({ cfg, state }: AgentResourceResul
     ultimateCost: Number(cfg.ultimateCost),
     counterAssistCount: cfg.counterAssistCount,
     giftSharpness: Math.max(0, Number(cfg.sharpnessGiftFromTeam ?? 0)),
-    parryCount: Math.max(0, Math.floor(cfg.parryCount)),
+    // `cfg.parryCount` 缺省（测试直构 cfg 时常见）要当作 0，不能让 Math.floor(undefined)=NaN 污染整条求解
+    parryCount: Math.max(0, Math.floor(Number(cfg.parryCount) || 0)),
     defensiveAssistMoveId: cfg.defensiveAssistMoveId,
     teamGrantedLayers: cfg.gashPoolGrantedLayers,
     teamPoolLayers: cfg.gashPoolTotalLayers,
@@ -1043,7 +1144,8 @@ export function patchSunbringerExecutions({ cfg, state, executions }: AgentResou
     // 锐能给养会影响强特发数 ⇒ 烬痕同源解也必须吃同一输入（理由同上）
     giftSharpness: Math.max(0, Number(cfg.sharpnessGiftFromTeam ?? 0)),
     // 招架残痕会改毁伤次数 ⇒ 烬痕同源解同样必须吃同一输入（与 counterAssistCount 同理由）
-    parryCount: Math.max(0, Math.floor(cfg.parryCount)),
+    // `cfg.parryCount` 缺省（测试直构 cfg 时常见）要当作 0，不能让 Math.floor(undefined)=NaN 污染整条求解
+    parryCount: Math.max(0, Math.floor(Number(cfg.parryCount) || 0)),
     defensiveAssistMoveId: cfg.defensiveAssistMoveId,
     // 团队池份额会改毁伤次数 ⇒ 烬痕同源解同样必须吃同一输入（与 parryCount 同理由）
     teamGrantedLayers: cfg.gashPoolGrantedLayers,
@@ -1061,6 +1163,7 @@ export function patchSunbringerExecutions({ cfg, state, executions }: AgentResou
   const perCast = ember / Math.max(1, ultRow.count)
   // 绝对写（不是 +=）：patch 每轮都会跑，累加会把烬痕重复计入（幂等口径）
   ultRow.damageMultiplier = meta.ultB.damage + perCast
+  ultRow.preOverrideDamageMultiplier = meta.ultB.damage
   ultRow.damageMultiplierOverride = true
   ultRow.moveName = `终结技：此愿，重塑万象（愿核；烬痕消除 +${Math.round(ember)}%）`
 }
@@ -1180,6 +1283,7 @@ export const sunbringerMechanic: AgentMechanicModule = {
   buildCharConfig: buildSunbringerCharConfig,
   buildExecutions: buildSunbringerExecutions,
   patchExecutions: patchSunbringerExecutions,
+  axisSequenceEmber: analyzeSunbringerAxisEmber,
   // 双锋御共用池：本轮申报（读全队资源结果）+ 下一轮按核定份额写回 cfg（见 gashMaim 头注释）
   buildResourceResult: buildSunbringerResourceResult,
   // 资源卡：残痕·毁伤 / 愿火循环 / 锐能 三张（用户 2026-11-10 报「资源池没展示」）

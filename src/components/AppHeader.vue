@@ -30,6 +30,7 @@
           @update:value="onTabChange"
         >
           <n-tab-pane name="stunAxis" tab="失衡轴" />
+          <n-tab-pane name="axisSequenceCompare" tab="轴对比" />
           <n-tab-pane name="resourceUtilization" tab="资源利用率" />
           <n-tab-pane name="interactionSweep" tab="交互扫描" />
         </n-tabs>
@@ -186,7 +187,7 @@ const showChangelog = ref(false)
  *  紫色 = --dev-accent「工具区」标识。音擎字段页 2026-10-28 下线（字段核对已齐全）。
  */
 const outTabs = ['team', 'attribute']
-const inTabs = ['stunAxis', 'resourceUtilization', 'interactionSweep']
+const inTabs = ['stunAxis', 'axisSequenceCompare', 'resourceUtilization', 'interactionSweep']
 const resultTabs = ['result', 'upliftAnalysis', 'attributeLedger']
 const compareTabs = ['teamCompare', 'breakerCompare', 'freeCompare', 'runArchive', 'agentProfile']
 const planTabs = ['charIncrement', 'timeline', 'bossHp']

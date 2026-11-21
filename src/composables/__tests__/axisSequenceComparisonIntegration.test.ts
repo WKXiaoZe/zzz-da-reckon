@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest'
+import { setupHarness } from '@/test/harness'
+import { compareAxisSequences } from '@/composables/axisSequenceComparison'
+import { findMoveById } from '@/data/moveTableQueries'
+import { useCatalogStore } from '@/stores/catalog'
+import { agentAxisBlockActionTime } from '@/composables/agentMechanicView'
+import type { StunAxisAction } from '@/types/resource'
+
+const doubleActions: StunAxisAction[] = [
+  { slot: 0, moveId: '1601015', count: 1, duration: 1.4 },
+  { slot: 0, moveId: '1601107', count: 1, startTime: 1.4, duration: 3.6 },
+  { slot: 0, moveId: '1601111', count: 1, startTime: 5, duration: 2.8 },
+  { slot: 0, moveId: '1601010', count: 1, startTime: 7.8, duration: 2.5 },
+  { slot: 0, moveId: '1601015', count: 1, startTime: 10.3, duration: 1.4 },
+  { slot: 0, moveId: '1601107', count: 1, startTime: 11.7, duration: 3.7 },
+  { slot: 0, moveId: '1601010', count: 1, startTime: 15.4, duration: 2.5 },
+  { slot: 0, moveId: '1601011', count: 1, startTime: 17.9, duration: 4.083 },
+]
+
+async function boot() {
+  const { config } = await setupHarness(
+    [{ agentId: '1601' }, { agentId: '1571' }, { agentId: '1661' }],
+    { recommendedBuild: true },
+  )
+  const catalogStore = useCatalogStore()
+  const durationOf = (moveId: string, slot: number, override?: number) => {
+    if (override && override > 0) return override
+    if (moveId === 'basic') return 1
+    const agentId = config.team[slot]?.agentId ?? ''
+    const skills = catalogStore.getAgentSkills(agentId)
+    return agentAxisBlockActionTime(agentId, { moveId, catalogActionTimeOf: id => findMoveById(skills, id)?.actionTime ?? 0 })
+      ?? findMoveById(skills, moveId)?.actionTime ?? 0
+  }
+  return { config, durationOf }
+}
+
+describe('轴对比·真实队伍整队重算', () => {
+  it('删一次连携必须表现为可定位的负项，且分项和严格等于净差', async () => {
+    const { config, durationOf } = await boot()
+    const withoutChain = doubleActions.filter((a, i) => !(a.moveId === '1601010' && i === 6))
+    const out = await compareAxisSequences({
+      source: config,
+      beforeAxis: { name: 'A 双投', kind: 'fallback', actions: doubleActions },
+      afterAxis: { name: 'B 少一链', kind: 'fallback', actions: withoutChain },
+      durationOf, stunVuln: 1.5, cinemaBySlot: { 0: 2 },
+    })
+    expect(out.delta.rows.some(r => r.key.includes('1601010') && r.damage < 0)).toBe(true)
+    expect(out.delta.rows.reduce((s, r) => s + r.damage, 0)).toBeCloseTo(out.delta.netDamage, 5)
+    expect(out.before.totalDamage).toBeGreaterThan(0)
+    expect(out.after.totalDamage).toBeGreaterThan(0)
+    // 只跑一窗：轨迹里不应出现第二个窗口
+    expect(Math.max(...out.before.executedActions.map(a => a.window))).toBe(1)
+  }, 120000)
+
+  it('同一序列自比净差为 0', async () => {
+    const { config, durationOf } = await boot()
+    const out = await compareAxisSequences({
+      source: config,
+      beforeAxis: { name: 'A', kind: 'fallback', actions: doubleActions },
+      afterAxis: { name: 'B', kind: 'fallback', actions: doubleActions },
+      durationOf, cinemaBySlot: { 0: 0 },
+    })
+    expect(out.delta.netDamage).toBeCloseTo(0, 4)
+    expect(out.timeBalance.fillerSide).toBeNull()
+  }, 120000)
+
+  it('E2 移入失衡必须产生正向直伤差，连携损失必须为负', async () => {
+    const { config, durationOf } = await boot()
+    const A: StunAxisAction[] = [
+      { slot: 0, moveId: '1601015', count: 1, startTime: 0, duration: 1.4 },
+      { slot: 0, moveId: '1601107', count: 1, startTime: 1.4, duration: 3.6 },
+      { slot: 0, moveId: '1601111', count: 1, startTime: 5, duration: 2.8 },
+      { slot: 0, moveId: '1601010', count: 1, startTime: 7.8, duration: 2.5 },
+      { slot: 0, moveId: '1601010', count: 1, startTime: 10.3, duration: 2.5 },
+      { slot: 0, moveId: '1601011', count: 1, startTime: 12.8, duration: 4.083 },
+      { slot: 0, moveId: '1601106', count: 1, startTime: 18.4, duration: 2.3 },
+    ]
+    const B: StunAxisAction[] = [
+      { slot: 0, moveId: '1601015', count: 1, startTime: 0, duration: 1.4 },
+      { slot: 0, moveId: '1601107', count: 1, startTime: 1.4, duration: 3.6 },
+      { slot: 0, moveId: '1601111', count: 1, startTime: 5, duration: 2.8 },
+      { slot: 0, moveId: '1601010', count: 1, startTime: 7.8, duration: 2.5 },
+      { slot: 0, moveId: '1601106', count: 1, startTime: 10.3, duration: 2.3 },
+      { slot: 0, moveId: '1601011', count: 1, startTime: 12.6, duration: 4.083 },
+    ]
+    const out = await compareAxisSequences({
+      source: config,
+      beforeAxis: { name: 'A', kind: 'fallback', actions: A },
+      afterAxis: { name: 'B', kind: 'fallback', actions: B },
+      durationOf, stunVuln: 1.5, cinemaBySlot: { 0: 2 },
+    })
+    const e2 = out.delta.rows.find(r => r.key.includes('1601106'))!
+    expect(e2.damage, 'E2 从窗外移进窗内应正向').toBeGreaterThan(0)
+    const chain = out.delta.rows.find(r => r.key.includes('1601010'))!
+    expect(chain.damage, '少一次连携应为负').toBeLessThan(0)
+    expect(out.delta.rows.reduce((s, r) => s + r.damage, 0)).toBeCloseTo(out.delta.netDamage, 5)
+    expect(out.timeBalance.fillerSide).toBe('after')
+  }, 120000)
+
+  it('0 命：旗令招移入失衡必须让烬痕增加（5 个积攒招式之一）', async () => {
+    const { config, durationOf } = await boot()
+    const mk = (pactAt: number): StunAxisAction[] => [
+      { slot: 0, moveId: '1601015', count: 1, startTime: 0, duration: 1.4 },
+      { slot: 0, moveId: '1601107', count: 1, startTime: 1.4, duration: 3.6 },
+      { slot: 0, moveId: '1601111', count: 1, startTime: pactAt, duration: 2.8 },
+      { slot: 0, moveId: '1601010', count: 1, startTime: 7.8, duration: 2.5 },
+      { slot: 0, moveId: '1601011', count: 1, startTime: 11.0, duration: 4.083 },
+    ]
+    const out = await compareAxisSequences({
+      source: config,
+      beforeAxis: { name: 'A 窗外', kind: 'fallback', actions: mk(19.0) },
+      afterAxis: { name: 'B 窗内', kind: 'fallback', actions: mk(10.0) },
+      durationOf, stunVuln: 1.5, cinemaBySlot: { 0: 0 },
+    })
+    // 用户口径：0 命 E2/旗令这类积攒招放失衡吃易伤 ⇒ 总烬痕必须增加
+    expect(out.after.ember[0]!.correctedTotalDamage).toBeGreaterThan(out.before.ember[0]!.correctedTotalDamage)
+    // 直伤也必须增加
+    const row = out.delta.rows.find(r => r.key.includes('1601111'))!
+    expect(row.damage).toBeGreaterThan(0)
+  }, 120000)
+
+  it('战斗侧指标：毁伤 / 喧响 / 异常 / 失衡 都有可比较读数', async () => {
+    const { config, durationOf } = await boot()
+    const out = await compareAxisSequences({
+      source: config,
+      beforeAxis: { name: 'A', kind: 'fallback', actions: doubleActions },
+      afterAxis: { name: 'B', kind: 'fallback', actions: doubleActions },
+      durationOf, stunVuln: 1.5, cinemaBySlot: { 0: 0 },
+    })
+    expect(out.before.battle.maimCount).toBeGreaterThanOrEqual(0)
+    expect(out.before.battle.maimDamage).toBeGreaterThanOrEqual(0)
+    expect(out.before.battle.decibelTotal).toBeGreaterThan(0)
+    expect(out.before.battle.anomalyTriggers).toBeGreaterThanOrEqual(0)
+    expect(out.before.battle.stunBuildUp).toBeGreaterThan(0)
+    expect(out.before.battle.stunCount).toBeGreaterThan(0)
+    expect(Number.isFinite(out.before.battle.anomalyBuildup)).toBe(true)
+  }, 120000)
+})

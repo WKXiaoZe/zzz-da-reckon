@@ -19,6 +19,7 @@
  */
 
 import type { StunAxisKind } from '@/types/resource'
+import { computeInAxisRatio } from './stunAxis'
 import type { StunWindowTrace } from './stunTimeline'
 import { canonicalizeAxis } from '@/utils/axisOrder'
 
@@ -134,6 +135,10 @@ export interface StackAxisInput {
    * `roundInputs#mainCAttackSlotOf`（平A 权重 + 职业次序）算一个主C填进来。
    */
   basicFillerSlot?: number
+  /** 缺省旧时间门；`geometric` 只在双序列局部对比轴上显式启用。 */
+  timingMode?: 'legacy' | 'geometric'
+  /** 双序列对比关闭隐式窗尾平A，所有补时都由显式 basic 块承担。 */
+  disableBasicFiller?: boolean
   /** `basicFillerSlot` 是**编排层按主C推的**（不是轴显式声明）——只影响展示标注与「产出端」语义 */
   fillerDefaulted?: boolean
   /**
@@ -582,7 +587,8 @@ export function calcStunAxisStack(input: StackTraversalInput): StackTraversalRes
     //   执行先后（`window.actions` 的遍历序）如实暴露出来，供模块做**轴内本地**的时序推演。
     //   跨槽位是并行的，故消费者必须**只按本槽过滤**后再推演（不得跨槽比较先后）。
     // ⚠ 纯追加，既有字段一个不动 ⇒ 对未消费本字段的角色零行为变更。
-    if (count > 0) sequence.push({ slot, moveId, count, startTime: Math.max(0, Number(startTime)), window: win })
+    // 几何对比轴允许负起点；旧轴的 t0 已钳到 ≥0，这里不另改旧口径。
+    if (count > 0) sequence.push({ slot, moveId, count, startTime: Number(startTime), window: win })
   }
 
   // 窗口调度：按轴顺序分配；count 有值 → 精确次数，缺省 → 兜底吃剩余。
@@ -610,7 +616,7 @@ export function calcStunAxisStack(input: StackTraversalInput): StackTraversalRes
     }
     return best
   }
-  const schedule: { actions: StackActionCost[]; basicFillerSlot?: number; fillerDefaulted?: boolean; axisIndex: number }[] = []
+  const schedule: { actions: StackActionCost[]; basicFillerSlot?: number; fillerDefaulted?: boolean; axisIndex: number; timingMode?: 'legacy' | 'geometric' }[] = []
   // ⚠ 与编排层 `convergence` 的 6 处调用**同源同参**：否则升级轴（bestEffort）在两处拿到的窗数
   // 不一致 ⇒ 栈执行的窗数与账本/转大计数对不上（T156 修的「残留 count 二次分配」是同族问题）。
   const winAlloc = allocateAxisWindows(axes, stunCount, {
@@ -622,11 +628,11 @@ export function calcStunAxisStack(input: StackTraversalInput): StackTraversalRes
     // 轴声明了 filler ⇒ 原样（仍受窗外平A池封顶，2026-10-25 口径）；
     // 未声明 ⇒ 回落轴内主C，并标记 fillerDefaulted（该槽的窗尾填充是**产出端**，不吃余量池上限）
     const declared = axis.basicFillerSlot
-    const filler = declared ?? mainCSlotOf(axis)
+    const filler = axis.disableBasicFiller ? undefined : (declared ?? mainCSlotOf(axis))
     // 编排层推的主C也会填 basicFillerSlot ⇒ 「是否缺省」以 `fillerDefaulted` 为准（显式声明时恒 false）
     const defaulted = axis.fillerDefaulted ?? (declared === undefined)
     for (let i = 0; i < winAlloc[ai]; i++) {
-      schedule.push({ actions: axis.actions, basicFillerSlot: filler, fillerDefaulted: defaulted, axisIndex: ai })
+      schedule.push({ actions: axis.actions, basicFillerSlot: filler, fillerDefaulted: defaulted, axisIndex: ai, timingMode: axis.timingMode })
     }
   })
 
@@ -715,6 +721,7 @@ export function calcStunAxisStack(input: StackTraversalInput): StackTraversalRes
       effectiveWindowDuration = Math.max(0, effectiveWindowDuration - lastWindowClip)
     }
 
+    const geometric = window.timingMode === 'geometric'
     for (const act of window.actions) {
       for (let i = 0; i < act.count; i++) {
         /**
@@ -760,8 +767,11 @@ export function calcStunAxisStack(input: StackTraversalInput): StackTraversalRes
         }
         /** fits 门用的**规范序**（= 时间序）累计时刻（口径见上方 `slotTime` 注释） */
         const used = slotTime[act.slot] ?? 0
-        /** 排布用的实际起点：该槽位顺序游标，显式 startTime 更晚则顺延到它（`count > 1` 时逐段推进） */
-        const t0 = Math.max(slotCursor[act.slot] ?? 0, Math.max(0, act.startTime ?? 0))
+        /** 几何轴用真实相对起点；旧轴仍钳回窗头。首个负起点不能先被缺省游标 0 吃掉。 */
+        const cursor = slotCursor[act.slot] ?? (geometric ? (act.startTime ?? 0) : 0)
+        const t0 = geometric
+          ? Math.max(cursor, act.startTime ?? cursor)
+          : Math.max(cursor, Math.max(0, act.startTime ?? 0))
         /**
          * ## 时间门（2026-10-18 改「跨界小数」，用户口径「小数这一块要做要做完」）
          *
@@ -800,7 +810,9 @@ export function calcStunAxisStack(input: StackTraversalInput): StackTraversalRes
         const fitsWindow = lockSeconds > 0 ? effectiveWindowDuration + lockSeconds : effectiveWindowDuration
         const fits = act.endsStunWindow || act.actionTime <= 0
           ? 1
-          : Math.max(0, Math.min(1, (fitsWindow - used) / damageSeconds))
+          : geometric
+            ? computeInAxisRatio(t0, damageSeconds, fitsWindow)
+            : Math.max(0, Math.min(1, (fitsWindow - used) / damageSeconds))
         /**
          * ## A10 时钟截短的末窗：`fits = 0` 的动作**认领但不进窗**（2026-11-09）
          *
@@ -826,7 +838,7 @@ export function calcStunAxisStack(input: StackTraversalInput): StackTraversalRes
          * 时间是**排布约束**（动作打了，只是没打进窗）—— 前者必须去掉，后者只该打折。
          */
         const clippedLastWindow = windowNo === schedule.length && lastWindowClip > 1e-9
-        if (fits <= 0 && !act.endsStunWindow && act.actionTime > 0 && !clippedLastWindow) {
+        if (fits <= 0 && !geometric && !act.endsStunWindow && act.actionTime > 0 && !clippedLastWindow) {
           skipped.push({ slot: act.slot, moveId: act.moveId, reason: 'time', window: windowNo })
           continue
         }
@@ -889,7 +901,7 @@ export function calcStunAxisStack(input: StackTraversalInput): StackTraversalRes
         // 窗内 2.1s 只是「吃易伤的那一段」。按 fits 推进会让后续动作凭空多出时间。
         slotTime[act.slot] = used + act.actionTime
         // 时间线末尾：该槽位最晚结束时刻（= 本段**实际**起点 + 时长；同一时钟见上方 t0 注释）。
-        // 起点为负（窗口外提前起手）时 t0 已按 0 起算（`Math.max(0, …)` 在 t0 里）。
+        // 旧轴负起点已在 t0 钳回 0；几何轴保留负区间，供失衡前留白与收招对账。
         // 合轴区间：同一个 t0（该槽位顺序排块，显式 startTime 更晚则顺延到它）
         if (act.actionTime > 0) {
           windowIntervals.push({ key: `${act.slot}:${act.moveId}`, t0, t1: t0 + act.actionTime })

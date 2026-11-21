@@ -206,6 +206,37 @@ export interface AgentResourceInput {
   teamFrontlineSeconds?: number
 }
 
+/** 局部轴对比：角色模块收到的逐招直伤与执行行（均已按本槽聚合）。 */
+export interface AxisSequenceEmberInput {
+  cinemaLevel: number
+  executions: readonly SkillExecution[]
+  /** moveId → 本槽直伤；结算大招行包含其携带的积蓄伤害。 */
+  directDamageByMoveId: Readonly<Record<string, number>>
+  /**
+   * moveId → 本窗轴内实际执行量。`executions` 是整场（180s）物化次数，而对比轴只跑一窗，
+   * 源招基数必须按这个比例缩放，否则烬痕会按「整场可能打出的量」虚增。
+   */
+  axisInUnits?: (moveId: string) => number
+}
+export interface AxisSequenceEmberSource {
+  moveId: string
+  rate: number
+  engineDamage: number
+  sourceWeightedDamage: number
+}
+export interface AxisSequenceEmberAnalysis {
+  settlementMoveId: string
+  settlementBaseDamage: number
+  /** 结算行里携带的全部积蓄伤害（含队友来源）。 */
+  engineTotalDamage: number
+  /** 本角色来源在旧「结算行统一覆盖率」下的份额。 */
+  ownEngineDamage: number
+  /** 本角色来源按各源招实际伤害重算后的份额。 */
+  ownSourceWeightedDamage: number
+  correctedTotalDamage: number
+  sources: AxisSequenceEmberSource[]
+}
+
 /** `backstageAutoRows` 的入参：executions 只读——钩子只数行，新行经返回值交给构建器 push。 */
 export interface AgentBackstageRowsInput extends Omit<AgentResourceInput, 'executions'> {
   executions: readonly Readonly<SkillExecution>[]
@@ -1061,6 +1092,11 @@ export interface AgentMechanicModule {
   /** **轴块动作时长兜底**（CC-39b）：返回实际用于窗口截断的时长；现唯一实现：雨果（`1291_ex_verdict_final` 且 ≤ 0 时取 1.805s）。 */
   axisMoveActionTime?(moveId: string, catalogActionTime: number): number
   axisMoveFreeOfDecibel?(moveId: string): boolean
+  /**
+   * 局部轴对比的「源招实际伤害 → 积蓄结算」重算。返回空/undefined = 本角色无此机制。
+   * 公式与角色常量只住在角色模块；通用对比器只负责聚合直伤、拆分结算行并求差。
+   */
+  axisSequenceEmber?(input: AxisSequenceEmberInput): AxisSequenceEmberAnalysis | null
   /**
    * **轴编辑器「进轴残痕值」输入框的归属声明**（2026-10-12）：声明本能力 = 本角色有「残痕」类
    * 资源、且它的轴内结算依赖**进轴时已攒了多少**（克拉蕾：毁伤要判够不够消耗）。
