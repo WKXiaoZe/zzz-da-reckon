@@ -16,6 +16,7 @@ import {
   EMBER_SCAR_C2_BONUS,
   EMBER_SCAR_OTHER_RATE,
   EMBER_SCAR_C6_EXTRA_MULT,
+  sunbringerMechanic,
 } from '@/mechanics/agents/sunbringer'
 import { GASH_PER_LAYER } from '@/mechanics/gashMaim'
 import { SHARPNESS_INITIAL } from '@/mechanics/sharpnessIncome'
@@ -35,6 +36,41 @@ const meta = {
 } as const
 
 const base = { meta: meta as any, combatTime: 180, basicTime: 90, chainCount: 1, totalDecibel: 6000, ultimateCost: 3000 }
+
+describe('1601 挽昼 · 影画2 聚锋喧响回复（3.4.5）', () => {
+  // effectiveCombatTime 读的是 state.frontlineTime + backstageTime
+  const run = (cinemaLevel: number) => {
+    const cfg: any = { sunbringerMeta: meta, sunbringerCinemaLevel: cinemaLevel, ultimateCost: 3000, counterAssistCount: 0, invincibleTime: 0 }
+    const state: any = {
+      frontlineTime: 180, backstageTime: 0, basicAttackTime: 90,
+      chainCountTotal: 1, totalDecibel: 6000, exSpecialCount: 0, ultimateCount: 0,
+    }
+    const executions: any[] = []
+    ;(sunbringerMechanic.buildExecutions as any)({ cfg, state, executions })
+    return executions.filter(e => String(e.moveId) === '1601015')
+  }
+  it('影画2：每发聚锋额外回复 200 喧响（行级 decibel 与 total 同步抬升）', () => {
+    const c0 = run(0)
+    const c2 = run(2)
+    expect(c0.length, '夹具必须真的产出聚锋行').toBeGreaterThan(0)
+    // 每发聚锋的行级喧响 = 表值 + 200（逐次，不是每局一次）
+    expect(c2[0].decibelRecovery - c0[0].decibelRecovery).toBeCloseTo(200, 6)
+    // 行 total 与该行 count 自洽：total = count × 单发
+    for (const row of [...c0, ...c2]) {
+      expect(row.totalDecibelRecovery).toBeCloseTo(row.count * row.decibelRecovery, 6)
+    }
+    // 单发表值来自 catalog（3.4.5 后聚锋表值另有其数），C2 额外部分恒 = 每发 +200
+    const perRow = (rows: any[]) => rows[0].decibelRecovery
+    expect(perRow(c2) - perRow(c0), '每发聚锋的额外回复').toBeCloseTo(200, 6)
+    // 同一发在 C0/C2 下：total = count × decibelRecovery（账本自洽）
+    for (const row of [...c0, ...c2]) {
+      expect(row.totalDecibelRecovery).toBeCloseTo(row.count * row.decibelRecovery, 6)
+    }
+  })
+  it('影画1 不给这条（负控）', () => {
+    expect(run(1)[0].decibelRecovery).toBeCloseTo(run(0)[0].decibelRecovery, 6)
+  })
+})
 
 describe('1601 挽昼 · 资源循环求解', () => {
   it('锐能池 = 60 + 1.5/s×接战 + 平A锐能/秒×平A时间；EX = ⌊池/30⌋', () => {

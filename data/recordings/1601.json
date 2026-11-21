@@ -4725,15 +4725,19 @@
     },
     {
       "sourceId": "/talent/2/desc:2",
-      "status": "out_of_scope",
-      "reason": "操作/文案层语句：不改变计算输入（换人操作、无敌/抗打断、剧情或未给数值的判定），登记以保原文覆盖完整。",
-      "mechanics": []
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "sun_c2"
+      ]
     },
     {
       "sourceId": "/talent/2/desc:3",
-      "status": "out_of_scope",
-      "reason": "操作/文案层语句：不改变计算输入（换人操作、无敌/抗打断、剧情或未给数值的判定），登记以保原文覆盖完整。",
-      "mechanics": []
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "sun_c2"
+      ]
     },
     {
       "sourceId": "/talent/3/desc:0",
@@ -5503,14 +5507,16 @@
       "trigger": "烬痕积攒",
       "target": "烬痕总量",
       "gate": "cinemaLevel ≥ 2",
-      "formula": "所有烬痕来源 ×1.3；非 5 招的实际伤害按 25% 也积攒",
+      "formula": "所有烬痕来源 ×1.3；非 5 招的实际伤害按 25% 也积攒；聚锋后每发额外回复 200 喧响（上限 +1000 不建模）",
       "field": "EMBER_SCAR_C2_BONUS / EMBER_SCAR_OTHER_RATE",
       "countSource": "招式实际伤害",
       "duration": "全程",
       "cap": "无",
       "sources": [
         "/talent/2/desc:0",
-        "/talent/2/desc:1"
+        "/talent/2/desc:1",
+        "/talent/2/desc:2",
+        "/talent/2/desc:3"
       ],
       "assumptions": [],
       "decisionEvidence": "",

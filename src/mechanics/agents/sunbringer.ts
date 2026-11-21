@@ -87,6 +87,8 @@ export const EMBER_SCAR_RATE = 0.6
 export const EMBER_SCAR_MAIM_RATE = 0.4
 /** 影画2：使敌人积攒的[烬痕]量提升 **30%**（3.4.4+20539349 文本，v2/3.4.3 为 20%） */
 export const EMBER_SCAR_C2_BONUS = 0.3
+/** 影画2：每发聚锋额外回复 200 点喧响（3.4.5 原文；同句「上限 +1000」按用户裁决不建模） */
+export const SUNBRINGER_C2_JUFENG_DECIBEL = 200
 /** 影画2：其他招式（除 5 个积攒招式外）按实际伤害 **25%** 也积攒（3.4.5 Rev.20691792：22%→25%） */
 export const EMBER_SCAR_OTHER_RATE = 0.25
 /**
@@ -373,8 +375,10 @@ export function solveSunbringerLoops(input: {
   cinemaLevel?: number
   /**
    * 本局反制支援次数（Boss 控制技组数，store 折算注入 `cfg.counterAssistCount`）。
-   * 一次反制支援 = 1601204 希望堡垒 + 1601205 灯塔（融合成一次动作）；灯塔原文「重击命中敌人时，
-   * **直接为目标添加 1 层[残痕]**」⇒ 每组**白送 1 层**（600 点），不吃积蓄效率倍率、受同时存量 3 层上限。
+   * 一次反制支援 = 1601204 希望堡垒 + 1601205 灯塔（融合成一次动作）。**送层归属 = 灯塔命中**
+   * （原文「重击命中敌人时，**直接为目标添加 1 层[残痕]**」），反制支援本体那句没有送层；
+   * 按用户 2026-11-21 裁决「实战一定接」⇒ 灯塔次数恒 = 化解组数，故每组**白送 1 层**（600 点），
+   * 不吃积蓄效率倍率、受同时存量 3 层上限；**不建「化解后不接灯塔」分支**。
    * 与克拉蕾 1611028+1611030 的「琢形送层」同口径（`claret.ts#computeClaretSharpResource`）。
    */
   counterAssistCount?: number
@@ -627,6 +631,14 @@ function buildSunbringerExecutions({ cfg, state, executions }: AgentResourceInpu
   }
   if (loops.jufengCount > 0) {
     const t = meta.jufeng.actionTime
+    /**
+     * 影画2（3.4.5 原文）：「挽昼发动[普通攻击：执旌·聚锋]后，额外回复 200 点喧响值」
+     * —— 是**回复**（每发聚锋各 +200），不是上限。落在行级喧响收入上（经 feasibleRows 汇总进
+     * `decibelSource.total`，与其它招式同一账本，不另开平行字段）。
+     * ⚠ 同句的「喧响值上限提升 1000 点」按用户 2026-11-21 裁决**不建模**：引擎按
+     * `floor(总喧响/单价)` 推终结技次数，上限只改到达上限前的路径，总量口径下不掉次数。
+     */
+    const c2Decibel = cinemaLevelOf(cfg.sunbringerCinemaLevel) >= 2 ? SUNBRINGER_C2_JUFENG_DECIBEL : 0
     push({
       moveId: meta.jufeng.moveId,
       moveName: '普通攻击：执旌·聚锋（愿力 120/次）',
@@ -636,8 +648,8 @@ function buildSunbringerExecutions({ cfg, state, executions }: AgentResourceInpu
       totalTime: loops.jufengCount * t,
       damageMultiplier: meta.jufeng.damage,
       dazeMultiplier: meta.jufeng.daze,
-      decibelRecovery: meta.jufeng.decibel,
-      totalDecibelRecovery: loops.jufengCount * meta.jufeng.decibel,
+      decibelRecovery: meta.jufeng.decibel + c2Decibel,
+      totalDecibelRecovery: loops.jufengCount * (meta.jufeng.decibel + c2Decibel),
       ...ENERGY_RECOVERY_OFF,
       timeBucket: 'necessary',
     })

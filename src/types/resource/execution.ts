@@ -80,6 +80,11 @@ export interface SkillExecution {
   skillTableNote?: string
   /** 由机制模块直接覆盖伤害倍率（跳过倍率表回填） */
   damageMultiplierOverride?: boolean
+  /**
+   * 覆盖前单次倍率（%）：机制把附加伤害合并进原招式时保留的溯源值。
+   * 局部轴对比用它把「招式本体」与「积蓄结算」拆开，避免重复计伤。
+   */
+  preOverrideDamageMultiplier?: number
   /** 由机制模块直接覆盖失衡倍率（跳过倍率表回填；如诺姆 C6 破甲弹头失衡值+30%） */
   dazeMultiplierOverride?: boolean
   /** 由机制模块直接覆盖异常积蓄（跳过倍率表回填；如持续段按时长等比缩放后的积蓄） */
@@ -275,6 +280,13 @@ export interface AnomalyEventExecution {
    * 缺省 0.25（南宫羽口径）；月城柳 = 0.15（C0）/ 0.20（C2，每额外突刺 +0.15，上限 2 次）。
    */
   polarDisorderRatio?: number
+  /**
+   * 极性紊乱**额外附伤**：原文「并额外附加卡芙卡 X% 异常精通的伤害」（卡芙卡 1651002 / 165100011）。
+   * 单位 = 异常精通百分比（如 28.0 = 28% 异常精通）；结算时换算成 atk 等价倍率后走同一结算区
+   * （与掣电 460% 同一换算：atk × (X×100/atk)% × (精通/100) = X% × 精通）。
+   * 缺省 0 = 只有「原紊乱 × 比例」那一截（南宫羽/月城柳的原文没有附伤）。
+   */
+  polarDisorderApPct?: number
   /**
    * 次数全部发生在失衡窗口内（轴模式标记，如南宫羽颤音异放=进窗清除结算、次数=失衡数×覆盖）。
    * 结算区据此把全部次数记为「失衡内」（全额失衡易伤），不做轴内/轴外拆分；

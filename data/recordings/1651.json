@@ -1729,9 +1729,11 @@
     },
     {
       "sourceId": "/skill/basic/description/0/desc:2",
-      "status": "out_of_scope",
-      "reason": "招式描述层语句：不产生独立的数值通道（本体倍率/动作时间归 catalog 倍率表，由 scripts/sync-gachabase-agent-rows.mjs 从 3.4.5 base 缓存刷新）；保留该句只为原文覆盖完整，对伤害/面板无增量。",
-      "mechanics": []
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "kafka_polar_disorder"
+      ]
     },
     {
       "sourceId": "/skill/basic/description/0/desc:3",
@@ -1759,9 +1761,11 @@
     },
     {
       "sourceId": "/skill/basic/description/1/desc:3",
-      "status": "out_of_scope",
-      "reason": "招式描述层语句：不产生独立的数值通道（本体倍率/动作时间归 catalog 倍率表，由 scripts/sync-gachabase-agent-rows.mjs 从 3.4.5 base 缓存刷新）；保留该句只为原文覆盖完整，对伤害/面板无增量。",
-      "mechanics": []
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "kafka_polar_disorder"
+      ]
     },
     {
       "sourceId": "/skill/basic/description/1/desc:4",
@@ -1801,9 +1805,11 @@
     },
     {
       "sourceId": "/skill/chain/description/1/desc:2",
-      "status": "out_of_scope",
-      "reason": "招式描述层语句：不产生独立的数值通道（本体倍率/动作时间归 catalog 倍率表，由 scripts/sync-gachabase-agent-rows.mjs 从 3.4.5 base 缓存刷新）；保留该句只为原文覆盖完整，对伤害/面板无增量。",
-      "mechanics": []
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "kafka_polar_disorder"
+      ]
     },
     {
       "sourceId": "/skill/chain/description/1/desc:3",
@@ -2741,6 +2747,65 @@
           "test": {
             "file": "src/mechanics/__tests__/kafka.test.ts",
             "title": "影画1（3.4.5 新增）：每次终结技固定回 10 能量；0 命不给"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kafka_polar_disorder",
+      "name": "极性紊乱（三源 + 异常精通附伤）",
+      "dimension": "D3",
+      "certainty": "L2",
+      "trigger": "普攻第四段 / 失序回响 / 终结技 的最后一击命中处于属性异常的敌人",
+      "target": "极性紊乱伤害行（紊乱结算区）",
+      "gate": "目标须处于属性异常；影画不参与（C0 即有）",
+      "formula": "原紊乱 × 比例（普攻 1%，失序回响/终结技 25%）+ N% × 异常精通（230% / 28%）",
+      "field": "polarDisorderRatio / polarDisorderApPct",
+      "countSource": "平A轮数 / 失序回响次数 / 终结技次数",
+      "duration": "瞬发（不清除异常状态）",
+      "cap": "无",
+      "sources": [
+        "/skill/basic/description/0/desc:2",
+        "/skill/basic/description/1/desc:3",
+        "/skill/chain/description/1/desc:2"
+      ],
+      "assumptions": [
+        {
+          "premise": "平A第四段按「每轮平A一次」计（轮数 = 平A秒数 ÷ 一轮时长）",
+          "falsifier": "若实战中并非每轮都打满第四段，则次数偏高 ⇒ 需引入段级时序"
+        }
+      ],
+      "decisionEvidence": "用户 2026-11-21「3.你建模下」；附伤与掣电原文同句同构 ⇒ 同结算区。",
+      "implementation": {
+        "spec": "src/specs/agents/1651.json#/notes/9",
+        "consumer": "src/mechanics/agents/kafka.ts#buildKafkaAnomalyEvents"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "平A 9s / 轮一时长 1.8s",
+          "expected": "5 次，比例 1%、附伤 230%",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "三条触发源各自成事件，比例与附伤按原文（普攻 1%/230%、失序回响与终结技 25%/28%）"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "无平A/无强特/无终结技",
+          "expected": "不产事件",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "负控：无平A/无强特/无终结技 ⇒ 一条不产（不造数）"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "平A 1.7s（不足一轮）",
+          "expected": "0 次",
+          "test": {
+            "file": "src/mechanics/__tests__/kafka.test.ts",
+            "title": "边界：平A 不足一轮 ⇒ 0 次（floor）"
           }
         }
       ]

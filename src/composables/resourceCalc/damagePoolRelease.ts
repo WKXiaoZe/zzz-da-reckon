@@ -18,6 +18,7 @@ import { bossAxisStateShares, hasBossAxisSegments } from '@/core/stunAxis/inStun
 import { getMainApplierSlot, distributeIntegerByWeight } from '@/core/anomalyPool/helpers'
 import { getBaseElement } from '@/data/anomalyElement'
 import { safeElement } from './helpers'
+import { calcAnomalyDamage } from '@/core/damage'
 import type { CharRowsEnv, CharLocals } from './damagePoolDirect'
 
 /**
@@ -161,7 +162,39 @@ export function emitCharReleaseRows(env: CharRowsEnv, cl: CharLocals): void {
       // 分摊到元素（标准链优先、风化覆盖层补空档）；无状态轴数据时 dominant 回落覆盖率最高者。
       const dd = anomalyPoolResult?.disorderDamage
       const polarRatio = event.polarDisorderRatio ?? 0.25
-      const perEvent = (dd?.avgDamage ?? 0) * polarRatio
+      /**
+       * 额外附伤：「并额外附加 X% 异常精通的伤害」（卡芙卡）。原文把它写在「原本[紊乱]效果 N%」之后，
+       * 是**同一段极性紊乱伤害的另一截**，所以直接加到单次伤害上、走同一个结算区（紊乱结算区，
+       * 吃紊乱增伤/暴击/失衡易伤/防御/抗性 与掣电同口径），不另开一条平行行 —— 另开行会让
+       * 「极性紊乱」这一行与原文的一招两截错位。
+       * 换算口径与掣电一致：atk × (apPct×100/atk)% × (精通/100) = apPct% × 异常精通。
+       */
+      const polarApPct = Math.max(0, Number(event.polarDisorderApPct ?? 0))
+      /**
+       * 附伤**与掣电完全同构**（原文逐字同句：「并额外附加卡芙卡 N% 异常精通的伤害」），
+       * ⇒ 走同一个紊乱结算区、同一套换算：atk × (apPct×100/atk)% × (精通/100) = apPct% × 精通。
+       * 此前一版把它当裸数值直接相加 ⇒ 只吃到 0 个乘区（不吃防御/抗性/紊乱增伤/暴击/失衡易伤），
+       * 实测单次 29648 里附伤只贡献 71（应为同乘区下的 ~81 再乘各乘区）。**否决**：裸数值相加。
+       */
+      const polarPanel = panelAt(damagePanels, slot)
+      let polarApBonus = 0
+      if (polarApPct > 0 && polarPanel) {
+        const polarEnemy = configStore.enemy
+        polarApBonus = calcAnomalyDamage({
+          panel: polarPanel,
+          baseMultiplier: polarApPct * 100 / Math.max(1, Number(polarPanel.atk) || 1),
+          element: 'electric',
+          enemyDefense: Number(polarEnemy.defense) || 0,
+          enemyDefReduction: 0,
+          enemyDefFlatReduction: 0,
+          enemyResistance: Number(polarEnemy.damageResistances.electric ?? 0),
+          enemyResReduction: 0,
+          damageKind: 'disorder',
+          stunned: stunCoverage >= 0.5,
+          stunMultiplier: Number(polarEnemy.stunVuln),
+        }).damage
+      }
+      const perEvent = (dd?.avgDamage ?? 0) * polarRatio + polarApBonus
       const boss = isAxis ? bossAnomalyState : null
       if (perEvent > 0 && event.count > 0 && event.element === 'dominant' && hasBossAxisSegments(boss)) {
         // 事件总次数按各条目的失衡数加权分配到代表窗，逐窗按状态链取样归因（CC-494 `bossAxisStateShares`，与异放 dominant 同一份）

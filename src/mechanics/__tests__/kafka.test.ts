@@ -278,6 +278,43 @@ describe('1651 卡芙卡 · 影画6（平均顶替时序 + 耗能减半按回能
   })
 })
 
+describe('1651 卡芙卡 · 极性紊乱（3.4.5 建模）', () => {
+  const runEvents = (over: any = {}) => {
+    const events: any[] = []
+    ;(kafkaMechanic.buildAnomalyEvents as any)({
+      cfg: { kafkaCinemaLevel: 0, kafkaBasicCycleSeconds: 1.8, ...over.cfg },
+      state: { basicAttackTime: 0, exSpecialCount: 0, ultimateCount: 0, ...over.state },
+      events,
+      totalTime: 180,
+    })
+    return events
+  }
+  it('三条触发源各自成事件，比例与附伤按原文（普攻 1%/230%、失序回响与终结技 25%/28%）', () => {
+    const basicOnly = runEvents({ state: { basicAttackTime: 9 } })
+    expect(basicOnly).toHaveLength(1)
+    expect(basicOnly[0].eventId).toBe('kafka_polar_basic')
+    expect(basicOnly[0].count, '9s ÷ 1.8s = 5 轮').toBe(5)
+    expect(basicOnly[0].polarDisorderRatio).toBeCloseTo(0.01, 6)
+    expect(basicOnly[0].polarDisorderApPct).toBe(230)
+
+    const echo = runEvents({ state: { exSpecialCount: 6 } })
+    expect(echo.map((e: any) => e.eventId)).toEqual(['kafka_polar_echo'])
+    expect(echo[0].count, '正特 6 发 = 90 即兴宣奏 ⇒ 1 次失序回响').toBe(1)
+    expect(echo[0].polarDisorderRatio).toBeCloseTo(0.25, 6)
+    expect(echo[0].polarDisorderApPct).toBe(28)
+
+    const ult = runEvents({ state: { ultimateCount: 3 } })
+    expect(ult.map((e: any) => e.eventId)).toEqual(['kafka_polar_ult'])
+    expect(ult[0].count).toBe(3)
+  })
+  it('负控：无平A/无强特/无终结技 ⇒ 一条不产（不造数）', () => {
+    expect(runEvents()).toEqual([])
+  })
+  it('边界：平A 不足一轮 ⇒ 0 次（floor）', () => {
+    expect(runEvents({ state: { basicAttackTime: 1.7 } })).toEqual([])
+  })
+})
+
 describe('1651 卡芙卡 · 强特两形态 + 剩余闪能滑块（2026-11-17 用户口径）', () => {
   const exRow = () => ({
     moveId: '1651008',

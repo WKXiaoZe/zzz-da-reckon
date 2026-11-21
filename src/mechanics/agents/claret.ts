@@ -581,8 +581,9 @@ export function computeClaretSharpResource(input: {
   inscriptionBasicTime?: number
   /** 单窗基础时长（秒）——16s（raw）；影画2 起 18s（+2s） */
   inscriptionWindowSecondsPerEntry?: number
-  /** 反制支援送的**直接残痕层数**（= 化解的控制技组数）：琢形原文「重击命中敌人时，
-   *  **直接为目标添加1层[残痕]**」（用户口径 2026-09-12「他的确是送了」）。
+  /** 送层的**直接残痕层数** = 琢形（1611030）命中次数。原文送层挂在本招「重击命中敌人时，
+   *  **直接为目标添加1层[残痕]**」，不是反制支援本体；按用户 2026-11-21「实战一定接」，
+   *  琢形次数恒 = 反制支援化解组数 ⇒ 直接取 `counterAssistCount`，不建「不接」分支。
    *  直接给层 → **不吃积蓄效率倍率**（不是"积累"，是"添加"），但仍受 3 层上限约束。 */
   counterAssistGashStacks?: number
   /**
@@ -633,7 +634,8 @@ export function computeClaretSharpResource(input: {
   // 直接送的层**不进**积蓄效率倍率（原文是「添加1层」，不是「积累残痕值」；
   // 表列 gash_buildup（本体 446 + 琢形 134）按全角色同口径仍不计——只认这一条明写的赠送）。
   //
-  // @fact agent:1611/琢形送残痕 口径: 反制支援整组化解一组控制技 = 琢形「重击命中直接为目标添加1层[残痕]」→ 每组 +600 点**且不吃积蓄效率倍率**（送层不是积累），仍受 3 层上限；表列 gash_buildup（1611028=446 / 1611030=134）按「非平A非E 不计」的全局同口径仍不计入 | 据 用户@2026-09-12（「残痕建模一下，他的确是送了」）+ nanoka full/1611.json 琢形条目·复核@2026-09-25·复核@2026-09-30·复核@2026-10-07 | 验 src/mechanics/__tests__/claretSmoke.test.ts::反制支援送残痕 | 锚 src/mechanics/agents/claret.ts#computeClaretSharpResource | 信 确认
+  // @fact agent:1611/琢形送残痕 口径: 送层归属 = **支援突击：血华誓·琢形命中**（原文「重击命中敌人时，直接为目标添加1层[残痕]」）；反制支援本体 1611028 那句没有送层。按用户 2026-11-21 裁决「实战一定接」⇒ 琢形发动次数恒 = 反制支援化解组数 = `counterAssistCount`，故每组 +600 点**且不吃积蓄效率倍率**（送层不是积累），仍受 3 层上限；**不建「化解后不接琢形」分支**；表列 gash_buildup（1611028=446 / 1611030=134）按「非平A非E 不计」的全局同口径仍不计入 | 据 用户@2026-09-12（「残痕建模一下，他的确是送了」）+ 用户@2026-11-21（「实战一定接，不接的特殊分支不用算」）+ nanoka full/1611.json 琢形条目·复核@2026-09-25·复核@2026-09-30·复核@2026-10-07 | 验 src/mechanics/__tests__/claretSmoke.test.ts::反制支援送残痕 | 锚 src/mechanics/agents/claret.ts#computeClaretSharpResource | 信 确认
+  // 琢形命中次数 = 反制支援化解组数（用户 2026-11-21「实战一定接」⇒ 恒 1:1，不建脱钩分支）
   const counterAssistGashStacks = Math.max(0, Math.floor(input.counterAssistCount ?? 0))
   const entryGashPoints = Math.max(0, Number(input.entryGashPoints ?? 0))
   const gashValuePct = baseGash * buildupMultiplier

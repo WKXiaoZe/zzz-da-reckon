@@ -29,6 +29,7 @@ import type {
   AgentResourceResultInput,
   ExtraAnomalyRowGroup,
   ExtraAnomalyRowsInput,
+  AgentEventInput,
 } from '../types'
 import type { SkillExecution } from '@/types/resource'
 import type { CharacterResourceResult, CharacterOperationConfig, BonusEnergyEntry } from '@/types/resource'
@@ -38,6 +39,7 @@ import type { AnomalySkillExecution } from '@/core/anomalyPool/helpers'
 import { calcAnomalyDamage } from '@/core/damage'
 import { cinemaLevelOf } from '@/data/cinemaLevel'
 import { moduleExecRow, RECOVERY_OFF } from '@/mechanics/moduleExecRow'
+import { basicComboCycleSeconds } from '@/data/moveTableQueries'
 
 const KAFKA_AGENT_ID = '1651'
 
@@ -92,8 +94,10 @@ export function applyKafkaPanel({ panel, cinemaLevel }: AgentPanelInput): void {
   }
 }
 
-function buildKafkaCharConfig({ cfg, cinemaLevel, char }: AgentCharConfigInput): void {
+function buildKafkaCharConfig({ cfg, cinemaLevel, char, skills, agent }: AgentCharConfigInput): void {
   cfg.kafkaCinemaLevel = cinemaLevelOf(cinemaLevel)
+  // 一轮平A时长（用于「平A第四段命中异常敌人 ⇒ 极性紊乱」的次数：轮数 = 平A秒数 ÷ 轮时长）
+  cfg.kafkaBasicCycleSeconds = basicComboCycleSeconds(skills, agent.basicBenchmarkMoveId ?? KAFKA_BASIC_BENCHMARK_MOVE_ID)
   // 本角色专属用户输入由模块自己从 char 取（CC-35b：不让引擎 cfg 字面量替每槽拷角色字段）
   cfg.kafkaAriaSharePercent = char?.kafkaAriaSharePercent ?? 0
 }
@@ -250,6 +254,89 @@ function transformKafkaExecutions({ anomalyExecs, cinemaLevel }: { anomalyExecs:
   }
 }
 
+/**
+ * 极性紊乱（原文三处，3.4.5 数值）：
+ *  · 普通攻击「折磨」第四段最后一击命中**属性异常**敌人 ⇒ 极性紊乱（原紊乱 **1%**）+ 额外
+ *    {CAL:110+Lv×10,1,2}% 异常精通（Lv12 = 230%）；
+ *  · 普通攻击「失序回响」最后一击命中**属性异常**敌人 ⇒ 极性紊乱（原紊乱 **25%**）+ {CAL:14.2+Lv×1.15,100,2}%
+ *    异常精通（Lv12 = 28%）；
+ *  · 终结技「致昨日的挽歌」最后一击同句 ⇒ 同上 25% / 28%。
+ * 极性紊乱**不清除**目标异常状态（原文逐字），且都是「最后一击命中异常敌人」⇒ 次数按各自的
+ * 载体动作次数计：
+ *  · 平A第四段 = 平A轮数 → floor(平A秒数 / 平A基准段时长)（平A轮数近似：每轮必打第 4 段）
+ *  · 失序回响 = 即兴宣奏 90 点换发次数（solveKafkaLoop.chaosEchoCount）
+ *  · 终结技 = ultimateCount
+ *
+ * ⚠ 近似（L2）：平A第四段按「每轮平A一次」计；实战中第 4 段是重击收尾，只要打完一轮就有一次，
+ *   故用轮数而不是命中数。若后续引入平A段级时序再改。
+ *
+ * @fact agent:1651 口径: 极性紊乱额外附伤 = 「X% 异常精通」直接加在同一段极性紊乱单次伤害上（走紊乱结算区，与掣电同换算：X%×精通），不另开平行行 | 据 gachabase@2026-11-20 Rev.20691792 原文 · 用户@2026-11-21「3.你建模下」 | 验 src/mechanics/__tests__/kafka.test.ts | 锚 src/mechanics/agents/kafka.ts#buildKafkaAnomalyEvents | 信 确认
+ * ⟳复核: 若原文把附伤改成独立乘区/独立招式（不再与「原紊乱×N%」同段），或极性紊乱改吃非紊乱结算区 ⇒ 重核通道 | 到期 2027-05-31
+ */
+/** 平A基准段（catalog basicBenchmarkMoveId 缺省时回落第 3 段；与引擎同款） */
+export const KAFKA_BASIC_BENCHMARK_MOVE_ID = '1651003'
+export const KAFKA_POLAR_BASIC_RATIO = 0.01
+export const KAFKA_POLAR_COMMON_RATIO = 0.25
+/** Lv12（技能等级 12）：110+12×10 = 230% / 14.2+12×1.15 = 28.0% */
+export const KAFKA_POLAR_AP_PCT_BASIC = 230
+export const KAFKA_POLAR_AP_PCT_COMMON = 28
+
+function buildKafkaAnomalyEvents({ cfg, state, events }: AgentEventInput): void {
+  const cinema = Number(cinemaLevelOf(cfg.kafkaCinemaLevel))
+  const exCount = Math.max(0, Math.floor(Number(state.exSpecialCount) || 0))
+  const ultCount = Math.max(0, Math.floor(Number(state.ultimateCount) || 0))
+  const { chaosEchoCount } = solveKafkaLoop({ exCount, cinemaLevel: cinema })
+  // 平A轮数 = 平A秒数 ÷ 一轮平A时长（buildCharConfig 用 basicComboCycleSeconds 预先算好，单一来源）
+  const basicSeconds = Math.max(0, Number(state.basicAttackTime) || 0)
+  const cycle = Math.max(0, Number(cfg.kafkaBasicCycleSeconds ?? 0))
+  const basicRounds = cycle > 0 ? Math.max(0, Math.floor(basicSeconds / cycle)) : 0
+  if (basicRounds > 0) {
+    events.push({
+      eventId: 'kafka_polar_basic',
+      eventName: '卡芙卡·极性紊乱（普攻第四段）',
+      eventType: 'polar_disorder',
+      element: 'dominant',
+      carrierMoveName: '普通攻击：折磨 第四段最后一击',
+      count: basicRounds,
+      polarDisorderRatio: KAFKA_POLAR_BASIC_RATIO,
+      polarDisorderApPct: KAFKA_POLAR_AP_PCT_BASIC,
+      formula: '原紊乱 × 1% + 230% 异常精通（Lv12）',
+      fields: ['basicAttackTime', 'basicBenchmarkMoveId'],
+      note: '命中属性异常敌人触发（每轮平A一次，不清除异常状态）',
+    })
+  }
+  if (chaosEchoCount > 0) {
+    events.push({
+      eventId: 'kafka_polar_echo',
+      eventName: '卡芙卡·极性紊乱（失序回响）',
+      eventType: 'polar_disorder',
+      element: 'dominant',
+      carrierMoveName: '普通攻击：失序回响 最后一击',
+      count: chaosEchoCount,
+      polarDisorderRatio: KAFKA_POLAR_COMMON_RATIO,
+      polarDisorderApPct: KAFKA_POLAR_AP_PCT_COMMON,
+      formula: '原紊乱 × 25% + 28% 异常精通（Lv12）',
+      fields: ['exSpecialCount', 'improvisation'],
+      note: '次数 = 即兴宣奏 90 点换发的失序回响次数（不清除异常状态）',
+    })
+  }
+  if (ultCount > 0) {
+    events.push({
+      eventId: 'kafka_polar_ult',
+      eventName: '卡芙卡·极性紊乱（终结技）',
+      eventType: 'polar_disorder',
+      element: 'dominant',
+      carrierMoveName: '终结技：致昨日的挽歌 最后一击',
+      count: ultCount,
+      polarDisorderRatio: KAFKA_POLAR_COMMON_RATIO,
+      polarDisorderApPct: KAFKA_POLAR_AP_PCT_COMMON,
+      formula: '原紊乱 × 25% + 28% 异常精通（Lv12）',
+      fields: ['ultimateCount'],
+      note: '次数 = 本局终结技次数（不清除异常状态）',
+    })
+  }
+}
+
 export const kafkaMechanic: AgentMechanicModule = {
   id: KAFKA_AGENT_ID,
   agentIds: [KAFKA_AGENT_ID],
@@ -261,6 +348,7 @@ export const kafkaMechanic: AgentMechanicModule = {
   patchExecutions: patchKafkaExecutions,
   bonusEnergy: kafkaBonusEnergy,
   transformSkillExecutions: transformKafkaExecutions,
+  buildAnomalyEvents: buildKafkaAnomalyEvents,
   extraAnomalyRows: buildKafkaExtraAnomalyRows,
   /**
    * 额外能力：感电 +3s —— 走**丽娜同款模块能力**（`getTeamAnomalyDurationBonus` 派发，CC-35c），
@@ -296,6 +384,8 @@ declare module '@/types/resource/config' {
     kafkaExEnergyRefund?: number
     /** 影画1（3.4.5）：本局终结技次数 ×10 的固定回能 */
     kafkaC1UltEnergyGift?: number
+    /** 一轮平A时长（秒）：极性紊乱「平A第四段」的次数换算用 */
+    kafkaBasicCycleSeconds?: number
     /** 咏叹（积蓄形态）在全部强特中的占比 %（滑块，0~100，缺省 0 = 全宣叙） */
     kafkaAriaSharePercent?: number
     /** 本轮宣叙次数（splitKafkaExForms 写，extraAnomalyRows 读） */
