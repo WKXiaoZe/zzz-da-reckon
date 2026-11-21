@@ -25,6 +25,7 @@
       @run="run"
       @load-preset="loadPreset"
       @load-e2="loadE2Demo"
+      @load-wishcore="loadWishCoreDemo"
       @drop-chain="dropChain"
       @pull-into-window="pullIntoWindow"
     />
@@ -146,7 +147,7 @@ import ResourcePoolView from '@/components/ResourcePoolView.vue'
 import { useConfigStore } from '@/stores/config'
 import { useCatalogStore } from '@/stores/catalog'
 import { teamPresets } from '@/data/teamPresets'
-import { pactUltDemoActions, e2DemoActions, findChainBlockIndex, findPactUltDraft, resolveSunbringerDemoTeam } from '@/data/axisSequenceDemos'
+import { pactUltDemoActions, e2DemoActions, wishCoreE2DemoActions, findChainBlockIndex, findPactUltDraft, resolveSunbringerDemoTeam } from '@/data/axisSequenceDemos'
 import { agentCombos, agentAxisBlockActionTime } from '@/composables/agentMechanicView'
 import { findMoveById } from '@/data/moveTableQueries'
 import { chainMoveKind } from '@/data/chainMoveKind'
@@ -286,6 +287,23 @@ const timeSpan = computed(() => {
 function xOf(t: number): number {
   const { lo, span } = timeSpan.value
   return Math.max(0, Math.min(1000, ((t - lo) / span) * 1000))
+}
+
+function loadWishCoreDemo(): void {
+  const team = resolveSunbringerDemoTeam(teamPresets.map(p => p.team))
+  if (!team) {
+    message.warning('没找到挽昼双投轴预设，先用当前轴')
+    return
+  }
+  demoTeam.value = [team[0], team[1], team[2]] as [string, string, string]
+  const toDraft = (a: StunAxisAction): AxisSequenceDraft => ({
+    slot: a.slot, moveId: a.moveId, count: a.count, startTime: a.startTime ?? 0,
+    ...(a.duration !== undefined ? { duration: a.duration } : {}),
+  })
+  drafts.value.before = wishCoreE2DemoActions('outside').map(toDraft)
+  drafts.value.after = wishCoreE2DemoActions('inside').map(toDraft)
+  result.value = null
+  statusText.value = '已载入愿核 E2 对照：A 在窗外、B 移进失衡（直伤与烬痕同时上升）'
 }
 
 function loadE2Demo(): void {

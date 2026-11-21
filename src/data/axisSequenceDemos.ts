@@ -69,3 +69,20 @@ export function e2DemoActions(placement: 'outside' | 'inside'): StunAxisAction[]
     { slot: 0, moveId: ids.finisher, count: 1, startTime: 13, duration: 4.083 },
   ]
 }
+
+/**
+ * 愿核 E2 对照（**用户所指的那一发**）：
+ * 「终结技：此愿，重塑万象」(1601011) 由 [愿核] 购买、不耗喧响，且在原文 5 个烬痕积攒招式内。
+ * A = 排在 18s 窗之外；B = 同一发移进失衡窗内 ⇒ 直伤与烬痕**同时**上升。
+ * ⚠ 与 e2DemoActions 的区别：那个是焚夜·曦生(1601106)，耗锐能的强特，不在积攒名单。
+ */
+export function wishCoreE2DemoActions(placement: 'outside' | 'inside'): StunAxisAction[] {
+  const ids = PACT_ULT_DEMO_MOVE_IDS
+  return [
+    { slot: 0, moveId: ids.opener, count: 1, startTime: 0, duration: 1.4 },
+    { slot: 0, moveId: ids.changan, count: 1, startTime: 1.4, duration: 3.6 },
+    { slot: 0, moveId: ids.pactUlt, count: 1, startTime: 5, duration: 2.8 },
+    { slot: 0, moveId: ids.chain, count: 1, startTime: 7.8, duration: 2.5 },
+    { slot: 0, moveId: ids.finisher, count: 1, startTime: placement === 'outside' ? 19.5 : 10.5, duration: 4.083 },
+  ]
+}

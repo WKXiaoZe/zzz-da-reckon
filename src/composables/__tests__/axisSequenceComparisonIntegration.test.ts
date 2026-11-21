@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { setupHarness } from '@/test/harness'
-import { e2DemoActions } from '@/data/axisSequenceDemos'
+import { e2DemoActions, wishCoreE2DemoActions } from '@/data/axisSequenceDemos'
 import { compareAxisSequences } from '@/composables/axisSequenceComparison'
 import { findMoveById } from '@/data/moveTableQueries'
 import { useCatalogStore } from '@/stores/catalog'
@@ -226,5 +226,27 @@ describe('轴对比·真实队伍整队重算', () => {
     // 不假设方向——方向由具体轴决定，正是这个工具要回答的问题。
     const c2EmberDelta = c2.after.ember[0]!.correctedTotalDamage - c2.before.ember[0]!.correctedTotalDamage
     expect(Math.abs(c2EmberDelta)).toBeLessThan(c2.before.ember[0]!.correctedTotalDamage * 0.05)
+  }, 180000)
+
+  it('愿核 E2（1601011）移入失衡：直伤与烬痕必须同时上升（0 命也成立）', async () => {
+    const { config, durationOf } = await boot()
+    const run = async (cinema: number) => compareAxisSequences({
+      source: config,
+      beforeAxis: { name: 'A 窗外', kind: 'fallback', actions: wishCoreE2DemoActions('outside') },
+      afterAxis: { name: 'B 窗内', kind: 'fallback', actions: wishCoreE2DemoActions('inside') },
+      durationOf, stunVuln: 1.5, cinemaBySlot: { 0: cinema },
+    })
+    const c0 = await run(0)
+    expect(c0.delta.rows.find(r => r.key.includes('1601011'))!.damage, '愿核 E2 直伤应上升').toBeGreaterThan(0)
+    // 它在 5 个积攒招式名单内 ⇒ 0 命烬痕也必须上升（与焚夜·曦生相反）
+    expect(c0.after.ember[0]!.correctedTotalDamage, '0 命愿核 E2 移入失衡必须涨烬痕')
+      .toBeGreaterThan(c0.before.ember[0]!.correctedTotalDamage)
+
+    const c2 = await run(2)
+    expect(c2.after.ember[0]!.correctedTotalDamage, '2 命涨得更多').toBeGreaterThan(
+      c2.before.ember[0]!.correctedTotalDamage,
+    )
+    expect(c2.after.ember[0]!.correctedTotalDamage - c2.before.ember[0]!.correctedTotalDamage)
+      .toBeGreaterThan(c0.after.ember[0]!.correctedTotalDamage - c0.before.ember[0]!.correctedTotalDamage)
   }, 180000)
 })

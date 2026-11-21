@@ -76,7 +76,8 @@
       <div class="actions">
         <n-button type="primary" :loading="loading" @click="$emit('run')">计算净盈亏</n-button>
         <n-button tertiary :disabled="loading" @click="$emit('load-preset')">载入旗令招对照</n-button>
-        <n-button tertiary :disabled="loading" @click="$emit('load-e2')">载入 E2 对照</n-button>
+        <n-button tertiary :disabled="loading" @click="$emit('load-e2')">载入 E2 对照（强特）</n-button>
+        <n-button tertiary :disabled="loading" @click="$emit('load-wishcore')">载入愿核 E2 对照</n-button>
         <span class="muted">{{ statusText }}</span>
       </div>
     </n-card>
@@ -105,6 +106,7 @@ const emit = defineEmits<{
   (e: 'run'): void
   (e: 'load-preset'): void
   (e: 'load-e2'): void
+  (e: 'load-wishcore'): void
   (e: 'drop-chain', key: AxisSequenceSideKey): void
   (e: 'pull-into-window', key: AxisSequenceSideKey): void
 }>()
