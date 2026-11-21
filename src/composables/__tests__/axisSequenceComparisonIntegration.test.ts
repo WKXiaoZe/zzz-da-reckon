@@ -135,4 +135,40 @@ describe('轴对比·真实队伍整队重算', () => {
     expect(out.before.battle.stunCount).toBeGreaterThan(0)
     expect(Number.isFinite(out.before.battle.anomalyBuildup)).toBe(true)
   }, 120000)
+
+  it('窗宽真的进入求值：把窗宽改小，同一序列的轴内易伤覆盖必须下降', async () => {
+    const { config, durationOf } = await boot()
+    const actions: StunAxisAction[] = [
+      { slot: 0, moveId: '1601015', count: 1, startTime: 0, duration: 1.4 },
+      { slot: 0, moveId: '1601107', count: 1, startTime: 1.4, duration: 3.6 },
+      { slot: 0, moveId: '1601111', count: 1, startTime: 5, duration: 2.8 },
+      { slot: 0, moveId: '1601111', count: 1, startTime: 12, duration: 2.8 },
+    ]
+    const wide = await compareAxisSequences({
+      source: config,
+      beforeAxis: { name: 'A', kind: 'fallback', actions },
+      afterAxis: { name: 'A2', kind: 'fallback', actions },
+      durationOf, stunVuln: 1.5, cinemaBySlot: { 0: 0 }, windowSeconds: 18,
+    })
+    const narrow = await compareAxisSequences({
+      source: config,
+      beforeAxis: { name: 'A', kind: 'fallback', actions },
+      afterAxis: { name: 'A2', kind: 'fallback', actions },
+      durationOf, stunVuln: 1.5, cinemaBySlot: { 0: 0 }, windowSeconds: 9,
+    })
+    // 窗宽变小 ⇒ 12s 起手那发整段在窗外 ⇒ 总伤必须下降
+    expect(narrow.before.totalDamage).toBeLessThan(wide.before.totalDamage)
+  }, 120000)
+
+  it('等资源软约束：两侧资源一致时判定为可比', async () => {
+    const { config, durationOf } = await boot()
+    const out = await compareAxisSequences({
+      source: config,
+      beforeAxis: { name: 'A', kind: 'fallback', actions: doubleActions },
+      afterAxis: { name: 'B', kind: 'fallback', actions: doubleActions },
+      durationOf, stunVuln: 1.5, cinemaBySlot: { 0: 0 },
+    })
+    expect(out.resourceCheck.balanced).toBe(true)
+    expect(out.resourceCheck.issues).toEqual([])
+  }, 120000)
 })

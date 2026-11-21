@@ -249,6 +249,18 @@ export interface AxisSequenceCompareInput extends AxisSequenceCompareOptions {
   beforeAxis: StunAxis
   afterAxis: StunAxis
   durationOf: AxisMoveDurationOf
+  /**
+   * 目标失衡窗宽（秒）。缺省 = 沿用现场（Boss stunTime + 连携窗 + 全队失衡延长）。
+   * 传入时按「现场窗宽 → 目标」的差值改 Boss stunTime，因此**保留**队伍自身的失衡延长的贡献。
+   */
+  windowSeconds?: number
+}
+
+export interface AxisSequenceResourceCheck {
+  /** 全部资源项都在容差内 */
+  balanced: boolean
+  /** 逐项超差说明（空 = 平衡） */
+  issues: string[]
 }
 
 export interface AxisSequenceComparison {
@@ -257,6 +269,8 @@ export interface AxisSequenceComparison {
   delta: AxisSequenceDelta
   timeBalance: AxisSequenceTimeBalance
   resourceDifference: AxisSequenceResourceMetrics
+  /** 等资源软约束的判定结果（不强行抹平，只如实报「差在哪、是否在容差内」） */
+  resourceCheck: AxisSequenceResourceCheck
   warnings: string[]
 }
 
@@ -319,6 +333,14 @@ async function evaluateSide(
     // 对比口径 = 单窗：N 窗会把一次连携差放大成 N 次，净盈亏不可解释。
     s.config.enemy.stunCountLock = 1
     s.config.enemy.stunClipLock = 0
+    // 操作板窗宽：按「现场窗宽 → 目标」的差值改 Boss stunTime（保留队伍失衡延长的贡献）
+    if (input.windowSeconds !== undefined && input.windowSeconds > 0) {
+      const current = s.calc.windowDuration.value
+      const delta = input.windowSeconds - current
+      if (Math.abs(delta) > 1e-9) {
+        s.config.enemy.stunTime = Math.max(0.1, s.config.enemy.stunTime + delta)
+      }
+    }
     if (input.stunVuln !== undefined) s.config.enemy.stunVuln = Math.max(0, input.stunVuln)
     for (const [slot, cinema] of Object.entries(input.cinemaBySlot ?? {})) {
       const char = s.config.team[Number(slot)]
@@ -390,6 +412,24 @@ async function evaluateSide(
   }, input.source)
 }
 
+/**
+ * 等资源软约束：**软** = 不强行对齐，只判「这次对比是否在资源上可比」。
+ *
+ * 容差口径：能量/闪能 0.5 点（一次施放的舍入噪声）；喧响 1 点；
+ * 连携是**损益项本身**，不做平衡要求（少一次连携正是要比较的收益/代价）。
+ */
+export function checkResourceBalance(
+  diff: AxisSequenceResourceMetrics,
+  time: AxisSequenceTimeBalance,
+): AxisSequenceResourceCheck {
+  const issues: string[] = []
+  if (Math.abs(diff.energySpent) > 0.5) issues.push(`能量/闪能消耗差 ${diff.energySpent.toFixed(1)} 点（超过 ±0.5）`)
+  if (time.fillerSide && time.fillerSeconds > 1e-9) {
+    issues.push(`动作净耗时不等：${time.fillerSide === 'after' ? 'B' : 'A'} 短 ${time.fillerSeconds.toFixed(2)}s，已用平A补时`)
+  }
+  return { balanced: issues.length === 0, issues }
+}
+
 export async function compareAxisSequences(input: AxisSequenceCompareInput): Promise<AxisSequenceComparison> {
   const before = await evaluateSide(input, { ...cloneConfigState(input.beforeAxis), name: 'A 方案', kind: 'fallback', count: undefined, timingMode: 'geometric', disableBasicFiller: true })
   const after = await evaluateSide(input, { ...cloneConfigState(input.afterAxis), name: 'B 方案', kind: 'fallback', count: undefined, timingMode: 'geometric', disableBasicFiller: true })
@@ -419,6 +459,7 @@ export async function compareAxisSequences(input: AxisSequenceCompareInput): Pro
     chainCount: after.resources.chainCount - before.resources.chainCount,
     basicSeconds: after.resources.basicSeconds - before.resources.basicSeconds,
   }
+  const resourceCheck = checkResourceBalance(resourceDifference, timeBalance)
   const warnings: string[] = []
   if (Math.abs(resourceDifference.energySpent) > 0.05) warnings.push(`能量/闪能消耗差 ${resourceDifference.energySpent.toFixed(1)} 点`)
   if (Math.abs(resourceDifference.decibelAvailable) > 1) warnings.push(`可用喧响差 ${resourceDifference.decibelAvailable.toFixed(0)} 点`)
@@ -429,6 +470,7 @@ export async function compareAxisSequences(input: AxisSequenceCompareInput): Pro
     delta,
     timeBalance,
     resourceDifference,
+    resourceCheck,
     warnings,
   }
 }

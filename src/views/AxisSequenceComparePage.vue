@@ -48,6 +48,12 @@
           <div class="metric"><span class="muted">能量/闪能消耗差</span><strong>{{ signed(result.resourceDifference.energySpent) }}</strong></div>
           <div class="metric"><span class="muted">平A秒数差</span><strong>{{ signed(result.resourceDifference.basicSeconds) }} s</strong></div>
         </div>
+        <div class="resource-check" :class="{ ok: result.resourceCheck.balanced }">
+          <n-tag :type="result.resourceCheck.balanced ? 'success' : 'warning'" size="small" round>
+            {{ result.resourceCheck.balanced ? '等资源：可比' : '等资源：有差异（软约束）' }}
+          </n-tag>
+          <span v-for="issue in result.resourceCheck.issues" :key="issue" class="muted">{{ issue }}</span>
+        </div>
         <n-alert v-for="w in result.warnings" :key="w" type="warning" :bordered="false" class="warn">{{ w }}</n-alert>
       </n-card>
 
@@ -325,6 +331,7 @@ async function run(): Promise<void> {
       afterAxis: toAxis('B 方案', drafts.value.after),
       durationOf,
       stunVuln: rules.value.stunVulnPct / 100,
+      windowSeconds: windowDraft.value.duration,
       cinemaBySlot: { 0: rules.value.cinema[0], 1: rules.value.cinema[1], 2: rules.value.cinema[2] },
       ...(demoTeam.value ? { teamPreset: demoTeam.value } : {}),
     })
@@ -355,6 +362,8 @@ if (drafts.value.before.length === 0 && configStore.stunAxes[0]) {
 .metric { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; background: var(--app-inset); border-radius: 6px; }
 .metric strong { font-size: 15px; color: var(--app-text-solid); }
 .warn { margin-top: 8px; }
+.resource-check { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; padding: 8px 10px; border-radius: 6px; background: var(--app-inset); }
+.resource-check.ok { border-left: 3px solid var(--app-accent-gold); }
 .delta-table { display: flex; flex-direction: column; font-size: 12px; }
 .delta-head, .delta-row { display: grid; grid-template-columns: minmax(180px, 2.2fr) repeat(3, minmax(80px, 1fr)); gap: 8px; padding: 5px 6px; align-items: center; }
 .delta-head { color: var(--app-text-dim); border-bottom: 1px solid var(--app-border); }
