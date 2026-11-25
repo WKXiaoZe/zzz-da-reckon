@@ -2972,14 +2972,14 @@
       "field": "SkillExecution 的 count/time/energyConsume，积蓄、喧响和倍率按 moveId 回填",
       "countSource": "能量池与局内滑块 vivian.exChainEnergy",
       "duration": "招式表时长；起手沿用合轴后台，续段占前台",
-      "cap": "默认 80，可选 60/80/100/120；每轮最多三段续招；潜能关 = 恒 60（滑块不生效）",
+      "cap": "默认 60，可选 60/80/100/120 = 每发典型续招段数（60→0 段）；整场按「花得最多」分配，余量必须 < 20 能量；潜能关 = 恒 60（滑块不生效）",
       "assumptions": [
         {
           "premise": "按整场能量折算连段和飞羽转化，续招没有被中途换人或敌人动作打断",
           "falsifier": "实战衔接窗口耗尽仍有能量，或护羽溢出导致追击比模型少"
         }
       ],
-      "decisionEvidence": "当前用户裁定默认 80、四档间隔 20，续招顺序坠袭→翩旋→坠袭；前轮引擎对拍验证能量与前台扣时",
+      "decisionEvidence": "用户 2026-11-24 裁定默认 80 → 60（玩家不爱墨迹战场、实战都放 60 档）；用户 2026-11-25「剩余能量尽量有东西承担，总不能把能量浪费了」⇒ 分配器以花掉能量最多为第一目标（旧「整轮+尾前缀」在 175 能量时只花 120），档位降为形状偏好；续招顺序坠袭→翩旋→坠袭",
       "implementation": {
         "spec": "src/specs/agents/1331.json#/notes/0",
         "consumer": "src/mechanics/agents/vivian.ts#buildVivianExecutions"
@@ -2998,7 +2998,7 @@
           "expected": "60→起手两次；80→起手加坠袭；100→起手加坠袭与翩旋；120→顺序前缀完整，多一次坠袭",
           "test": {
             "file": "src/mechanics/__tests__/vivian.test.ts",
-            "title": "四档默认 80，按能量选择强特链前缀"
+            "title": "四档默认 60；整场能量按「花得最多」分配，档位只挑形状"
           }
         },
         {
@@ -3007,7 +3007,7 @@
           "expected": "不会生成坠袭或翩旋，已删额外爆炸也不生成",
           "test": {
             "file": "src/mechanics/__tests__/vivian.test.ts",
-            "title": "四档默认 80，按能量选择强特链前缀"
+            "title": "四档默认 60；整场能量按「花得最多」分配，档位只挑形状"
           }
         },
         {
@@ -3016,7 +3016,7 @@
           "expected": "仅取前 3 招，消耗恰好 100",
           "test": {
             "file": "src/mechanics/__tests__/vivian.test.ts",
-            "title": "四档默认 80，按能量选择强特链前缀"
+            "title": "四档默认 60；整场能量按「花得最多」分配，档位只挑形状"
           }
         },
         {

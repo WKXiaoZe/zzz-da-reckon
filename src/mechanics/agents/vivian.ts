@@ -57,27 +57,106 @@ const VIVIAN_EX_CHAIN = ['1331021', '1331022', '1331021'] as const
 const VIVIAN_EX_CHAIN_ENERGY = {
   id: 'vivian.exChainEnergy',
   label: '强特连段能量',
-  description: '堇花悼亡消耗 60 能量，之后每 20 能量依次续接裙裾浮游·坠袭 → 淑女礼仪·翩旋 → 裙裾浮游·坠袭。尾轮能量不足时只打够能量的前几段。⚠ 续段来自潜能激发：潜能关闭时只有 60 能量起手，本滑块不生效。',
-  default: 80, min: 60, max: 120, step: 20, suffix: '能量', control: 'slider' as const,
+  description: '堇花悼亡消耗 60 能量，之后每 20 能量依次续接裙裾浮游·坠袭 → 淑女礼仪·翩旋 → 裙裾浮游·坠袭。档位 = 典型的每发接几段续招（60=不接、80=接 1 段…）；整场分配以「能量尽量花完」为先，尾数只够升一两发时会偏离档位（就当那几发是 80 能量）。⚠ 续段来自潜能激发：潜能关闭时只有 60 能量起手，本滑块不生效。',
+  default: 60, min: 60, max: 120, step: 20, suffix: '能量', control: 'slider' as const,
 }
 
 type VivianExStage = { moveId: string; cost: number; seconds: number }
 
-/** 整场先分配完整连段，再用剩余能量顺序打一次短连段。 */
+/** 一次分配结果：每段次数（下标同 stages）、总施放次数、花掉的能量。 */
+interface VivianExAllocation { counts: number[]; casts: number; spent: number }
+
+const VIVIAN_EX_EPS = 1e-9
+
+/**
+ * 强特链能量分配（用户口径 2026-11-25「剩余能量尽量有东西承担，总不能把能量浪费了」）。
+ *
+ * 目标按字典序：① **花掉的能量最多**（余量最小——这就是「别把能量浪费了」）
+ * ② 同能量下取**最接近档位形状**的分配（每发续招段数 ≈ 滑块档位；60 档 = 只打起手）
+ * ③ 再同分取续招更多者（20 能量一段，单位能量伤害更高）。
+ *
+ * 硬约束只有两条：起手必须先付 60；续招按原文段序 坠袭→翩旋→坠袭 顺序接、每发至多 3 段、不跳段。
+ *
+ * ⚠ **档位是形状偏好，不是硬上限**：
+ *  · 旧口径「整轮 + 尾前缀」在尾数凑不出一次 60 起手时前缀永远打不出 ⇒ 实测 120 档 175 能量只花 120、
+ *    白白剩 55。本分配退一段续招换下一次起手，花 160（余 15）——即用户说的「余量总要有人承担」。
+ *  · 60 档也一样：尾数 20–40 会挂成「就当有 1–2 发 80 能的」（用户 2026-11-25 原话）。
+ *  · 能量充足时各候选花掉的能量相同，② 的形状偏好自然把分配选回档位本身。
+ */
+function vivianExAllocate(
+  stages: readonly VivianExStage[],
+  energy: number,
+  allowance: number,
+): VivianExAllocation {
+  const zero = { counts: stages.map(() => 0), casts: 0, spent: 0 }
+  if (!Number.isFinite(energy) || energy <= 0 || stages.length === 0) return zero
+  const starterCost = stages[0].cost
+  if (!(starterCost > 0)) return zero
+  const chains = stages.slice(1)
+  const maxChainsPerCast = chains.length
+  const preferredChainsPerCast = Math.max(0, Math.min(maxChainsPerCast, Math.floor(allowance)))
+  const maxStarters = Math.floor((energy + VIVIAN_EX_EPS) / starterCost)
+  let best = zero
+  let bestChainCasts = -1
+  let bestDistance = Number.POSITIVE_INFINITY
+  for (let starters = 0; starters <= maxStarters; starters++) {
+    const counts = stages.map(() => 0)
+    counts[0] = starters
+    let remaining = energy - starters * starterCost
+    let chainCasts = 0
+    const cap = starters * maxChainsPerCast
+    // 续招按固定顺序（坠袭→翩旋→坠袭）一段段接，够不着就停：段序是原文口径，不许跳段
+    for (let k = 0; k < cap; k++) {
+      const chain = chains[k % maxChainsPerCast]!
+      if (!(chain.cost > 0) || remaining + VIVIAN_EX_EPS < chain.cost) break
+      remaining -= chain.cost
+      counts[k % maxChainsPerCast + 1] += 1
+      chainCasts++
+    }
+    const casts = starters + chainCasts
+    if (casts <= 0) continue
+    const spent = energy - remaining
+    const distance = Math.abs(chainCasts / starters - preferredChainsPerCast)
+    const better = spent > best.spent + VIVIAN_EX_EPS
+      || (Math.abs(spent - best.spent) <= VIVIAN_EX_EPS && (
+        distance < bestDistance - VIVIAN_EX_EPS
+        || (Math.abs(distance - bestDistance) <= VIVIAN_EX_EPS && chainCasts > bestChainCasts)
+      ))
+    if (better) {
+      best = { counts, casts, spent }
+      bestChainCasts = chainCasts
+      bestDistance = distance
+    }
+  }
+  return best
+}
+
+/** 引擎侧的整场强特施放次数（起手 + 续招），由分配器给出，与物化行同源。 */
 function vivianExCount(cfg: CharacterOperationConfig, energy: number): number | undefined {
   const stages = cfg.vivianExStages
   if (!stages) return undefined
-  if (!Number.isFinite(energy) || energy <= 0) return 0
-  const cost = stages.reduce((sum, stage) => sum + stage.cost, 0)
-  const full = Math.floor(energy / cost)
-  let remaining = energy - full * cost
-  let count = full * stages.length
-  for (const stage of stages) {
-    if (remaining < stage.cost) break
-    count++
-    remaining -= stage.cost
+  return vivianExAllocate(stages, energy, cfg.vivianExChainAllowance ?? 0).casts
+}
+
+/**
+ * 每段次数：有能量就按分配器（与 exSpecialCount 同一函数 ⇒ 同一次收敛里同值）；
+ * 迭代期 totalEnergy 可能比引擎已用的次数慢半拍（估时拿的是上一轮 state）：分配结果与传进来的次数
+ * 对不上就回落到「按次数等分回推」——宁可形状略旧，也不能让时间账/飞羽/成行三处各说各话。
+ * 手搭夹具（无 totalEnergy）同样走等分回推。
+ */
+function vivianExCountsFor(
+  cfg: CharacterOperationConfig,
+  state: { totalEnergy?: number; exSpecialCount?: number },
+): number[] | undefined {
+  const stages = cfg.vivianExStages
+  if (!stages) return undefined
+  const count = Number(state.exSpecialCount)
+  const energy = Number(state.totalEnergy)
+  if (Number.isFinite(energy) && energy > 0) {
+    const allocation = vivianExAllocate(stages, energy, cfg.vivianExChainAllowance ?? 0)
+    if (!Number.isFinite(count) || Math.abs(allocation.casts - count) < 1e-9) return allocation.counts
   }
-  return count
+  return vivianExStageCounts(stages, Number.isFinite(count) ? count : 0)
 }
 
 /** 由同一份施放次数还原每段次数，供时间、执行行和飞羽计数共用。 */
@@ -245,11 +324,17 @@ export const VIVIAN_ANOMALY_TRIGGER_CD = 0.5
 function buildVivianCharConfig({ cinemaLevel, potentialLevel, cfg, skills }: AgentCharConfigInput): void {
   cfg.vivianCinemaLevel = cinemaLevel
   const { min, max, step } = VIVIAN_EX_CHAIN_ENERGY
-  // 续段是潜能激发（I 档以上）才有的额外招式：潜能关 ⇒ effective level = 1 ⇒ 只打起手 60。
-  const settingValue = Math.min(potentialLevel >= 2 ? max : min, setting(cfg, VIVIAN_EX_CHAIN_ENERGY.id))
-  const stageCount = Math.round((Math.min(max, Math.max(min, settingValue)) - min) / step)
-  if (stageCount > 0) {
-    const moveIds = [VIVIAN_EX_START, ...VIVIAN_EX_CHAIN.slice(0, stageCount)]
+  // 续段是潜能激发（I 档以上）才有的额外招式：潜能关 ⇒ effective level = 1 ⇒ 只打起手 60、滑块不生效。
+  // 潜能开 ⇒ **每个档位都建链**（含 60 档）：60 档只表示「典型不接续招」，尾数仍要能被分配器吸收。
+  const potentialOn = potentialLevel >= 2
+  const settingValue = potentialOn ? setting(cfg, VIVIAN_EX_CHAIN_ENERGY.id) : min
+  const stageCount = potentialOn
+    ? Math.round((Math.min(max, Math.max(min, settingValue)) - min) / step)
+    : 0
+  if (potentialOn) {
+    // 链体恒为完整四段（起手 + 坠袭/翩旋/坠袭）：档位只决定「典型接几段」，不决定链长——
+    // 尾数吸收需要完整段序可选，否则 60 档永远只能起手、余量全剩在池里（用户 2026-11-25）。
+    const moveIds = [VIVIAN_EX_START, ...VIVIAN_EX_CHAIN]
     const stages = moveIds.map(moveId => {
       const move = findMoveById(skills, moveId)
       return { moveId, cost: parseMoveEnergyCost(move?.energyCost).energyConsume, seconds: cfgMoveActionTime(cfg, moveId) }
@@ -258,6 +343,9 @@ function buildVivianCharConfig({ cinemaLevel, potentialLevel, cfg, skills }: Age
     if (stages.every(stage => stage.cost > 0 && stage.seconds > 0)) {
       cfg.vivianExStages = stages
       cfg.skipGenericExSpecial = true
+      // 档位 → 每发典型续招段数（60→0、80→1…）。分配器只在**花同样能量**的候选间用它挑形状，
+      // 不是硬上限：尾数只够升一两发时会偏离（用户 2026-11-25「就当有1-2次80能的」）。
+      cfg.vivianExChainAllowance = stageCount
     }
   }
   // 落羽生花双源由 useResourceCalc 收敛注入（vivianTeamExTotal / vivianAnomalyTriggerTotal），
@@ -265,16 +353,17 @@ function buildVivianCharConfig({ cinemaLevel, potentialLevel, cfg, skills }: Age
 }
 
 function cycleFromInput({ cfg, state }: Pick<AgentResourceInput, 'cfg' | 'state'>): VivianCycle {
-  const starters = cfg.vivianExStages
-    ? vivianExStageCounts(cfg.vivianExStages, state.exSpecialCount)[0]!
-    : state.exSpecialCount
+  const stageCounts = vivianExCountsFor(cfg, state)
+  // 起手 = 第一段次数；其余段都是续招（每段给 1 飞羽）——与 buildExecutions 同一分配器，防两套账
+  const starters = stageCounts ? stageCounts[0]! : state.exSpecialCount
+  const followUps = stageCounts ? stageCounts.slice(1).reduce((a, b) => a + b, 0) : state.exSpecialCount - starters
   return computeVivianCycle({
     cinemaLevel: cinemaLevelOf(cfg.vivianCinemaLevel),
     // 源1：全队强特命中次数（useResourceCalc 收敛注入 vivianTeamExTotal，含薇薇安自己）
     teamExSpecialCount: Number(cfg.vivianTeamExTotal ?? state.exSpecialCount ?? 0),
     // 自身强特次数（飞羽强特源 + 悬落衔接源）
     selfExSpecialCount: starters,
-    exFollowUpCount: state.exSpecialCount - starters,
+    exFollowUpCount: followUps,
     // 源2：全队异常触发次数（useResourceCalc 收敛注入 vivianAnomalyTriggerTotal）
     teammateAnomalyCount: Number(cfg.vivianAnomalyTriggerTotal ?? 0),
     // 落羽生花源2 的 0.5s CD 封顶按有效战斗时间（扣 boss 无敌，core/effectiveTime.ts）
@@ -293,12 +382,12 @@ function cycleFromInput({ cfg, state }: Pick<AgentResourceInput, 'cfg' | 'state'
   })
 }
 
-// @fact agent:1331/3.4.4强特链 口径: 每轮目标 60/80/100/120 能量（默认 80），堇花悼亡后按坠袭→翩旋→坠袭顺序续接，尾轮只打能量足够的前缀。续段单独计前台、喧响、积蓄、强特命中和 1 点飞羽 | 据 用户@2026-11-19 与 data/recordings/1331.json | 验 src/mechanics/__tests__/vivian.test.ts | 锚 src/mechanics/agents/vivian.ts#buildVivianExecutions | 信 确认
-// ⟳复核: 实战若确认 80 档被环境打断或玩家有既定攒能习惯，改默认档与续招上限 | 到期 2027-03-31
+// @fact agent:1331/3.4.4强特链 口径: 滑块 60/80/100/120（默认 60）= 每发**典型**续招段数（形状偏好，不是硬上限）；整场分配以「花掉的能量最多」为第一目标（余量必 < 20，凑不出一次 60 起手时退一段 20 续招换下一次起手），同能量下才按档位挑形状。续招顺序恒为坠袭→翩旋→坠袭，不跳段。续段单独计前台、喧响、积蓄、强特命中和 1 点飞羽 | 据 用户@2026-11-19·复核@2026-11-24·用户@2026-11-25（剩余能量尽量有东西承担、别浪费） 与 data/recordings/1331.json | 验 src/mechanics/__tests__/vivian.test.ts | 锚 src/mechanics/agents/vivian.ts#vivianExAllocate + src/mechanics/agents/vivian.ts#buildVivianExecutions | 信 确认
+// ⟳复核: 实战若反馈「余量还是浪费」或「尾数多打续招不现实」，复核分配器目标函数（当前 = 花最多能量 → 同能量按档位形状 → 续招更多）| 到期 2027-03-31
 function buildVivianExecutions({ cfg, state, executions }: AgentResourceInput): void {
   const stages = cfg.vivianExStages
   if (stages) {
-    const counts = vivianExStageCounts(stages, state.exSpecialCount)
+    const counts = vivianExCountsFor(cfg, state) ?? vivianExStageCounts(stages, state.exSpecialCount)
     for (const [index, stage] of stages.entries()) {
       const count = counts[index]!
       if (count <= 0) continue
@@ -342,10 +431,17 @@ function buildVivianExecutions({ cfg, state, executions }: AgentResourceInput): 
   }
 }
 
-/** 起手沿用后台合轴，续段预留前台时间。 */
-function vivianEstimateExSpecialTime({ cfg, exSpecialCount }: { cfg: CharacterOperationConfig; exSpecialCount: number }) {
+/**
+ * 起手沿用后台合轴，续段预留前台时间。
+ * 逐段次数与物化行走同一个分配器（vivianExCountsFor）——时间账必须按真实分配计；
+ * 按次数等分回推会少一段续招（实测 120 档 175 能量：分配 2 起手+2 续招，等分回推只有 1 轮）。
+ * state 缺失（外部直调）才回落到旧等分口径。
+ */
+function vivianEstimateExSpecialTime({ cfg, exSpecialCount, state }: { cfg: CharacterOperationConfig; exSpecialCount: number; state?: Readonly<{ totalEnergy?: number; exSpecialCount?: number }> }) {
   const stages = cfg.vivianExStages
-  const counts = stages ? vivianExStageCounts(stages, exSpecialCount) : []
+  const counts = stages
+    ? (vivianExCountsFor(cfg, { totalEnergy: state?.totalEnergy, exSpecialCount }) ?? vivianExStageCounts(stages, exSpecialCount))
+    : []
   const necessaryTime = stages?.reduce((sum, stage, i) => i > 0 ? sum + counts[i]! * stage.seconds : sum, 0) ?? 0
   return { necessaryTime, comboAlignTime: 0 }
 }
@@ -648,6 +744,8 @@ declare module '@/types/resource/config' {
     vivianCinemaLevel?: number
     /** 已选择的前缀，每段的成本和时长来自倍率表。 */
     vivianExStages?: readonly VivianExStage[]
+    /** 滑块档位换算出的**每发典型续招段数**（60→0、80→1…）；只作分配器的形状偏好，不是硬上限。 */
+    vivianExChainAllowance?: number
     /** 薇薇安：队伍强特总数（nextRound 线程化写回；specs/agents/1331.json 按字段名读） */
     vivianTeamExTotal?: number
     /** 薇薇安：异常触发总数（nextRound 线程化写回；specs/agents/1331.json 按字段名读） */

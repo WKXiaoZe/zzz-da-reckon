@@ -311,37 +311,44 @@ describe('薇薇安核心被动异放（releaseRatio 框架）', () => {
 
 
 describe('3.4.4 强特连段能量', () => {
-  it('四档默认 80，按能量选择强特链前缀', async () => {
+  it('四档默认 60；整场能量按「花得最多」分配，档位只挑形状', async () => {
     const { config, catalog } = await setup('1181', 0, true)
     const setting = vivianMechanic.settings!.find(s => s.id === 'vivian.exChainEnergy')!
-    expect(setting).toMatchObject({ min: 60, max: 120, step: 20, default: 80 })
-    expect(buildCharConfig(0, config, catalog)!.vivianExStages?.map(s => s.moveId)).toEqual(['1331010', '1331021'])
+    expect(setting).toMatchObject({ min: 60, max: 120, step: 20, default: 60 })
+    // 潜能开 ⇒ 每个档位都建链（含默认 60 档）：60 档只是「典型不接续招」，尾数仍要被吸收
+    const defaultCfg = buildCharConfig(0, config, catalog)!
+    expect(defaultCfg.vivianExStages?.map(s => s.moveId)).toEqual(['1331010', '1331021', '1331022', '1331021'])
+    expect(defaultCfg.vivianExChainAllowance).toBe(0)
+    expect(defaultCfg.skipGenericExSpecial).toBe(true)
 
-    for (const [dial, energy, expected] of [
-      [60, 120, ['1331010']],
-      [80, 120, ['1331010', '1331021']],
-      [100, 120, ['1331010', '1331021', '1331022']],
-      [120, 100, ['1331010', '1331021', '1331022']],
-      [120, 120, ['1331010', '1331021', '1331022', '1331021']],
-      [120, 59, []],
+    // 每行：[档位, 能量, 期望每段次数(起手/坠袭/翩旋；两次坠袭按同 moveId 合并), 期望花掉的能量]。
+    // 关键口径（用户 2026-11-25「剩余能量尽量有东西承担」）：尾数允许偏离档位形状——
+    // 175 能量时 120 档不再「1 整轮 + 打不出的前缀 = 只花 120」，而是退一段续招换下一次起手。
+    for (const [dial, energy, stages, spent] of [
+      [60, 484, [8, 0, 0], 480],          // 8 发起手刚好花完，尾数 4 不够一段续招
+      [60, 500, [8, 1, 0], 500],          // ★ 60 档余数 20–40：挂成「就当有 1 发 80 能的」，一分不剩
+      [60, 175, [2, 1, 1], 160],          // ★ 60 档余数 55：2 起手 + 2 段续招（= 2 发 80 能），余 15
+      [80, 466, [6, 3, 2], 460],          // 6 起手 + 5 段续招（≈ 档位形状），尾数 6
+      [100, 461, [5, 5, 3], 460],         // 5 起手 + 8 段续招，尾数 1
+      [120, 460, [4, 7, 4], 460],         // 4 起手 + 11 段续招，尾数 0
+      [120, 175, [2, 1, 1], 160],         // 尾数凑不出第 2 整轮 ⇒ 退成 2 发起手 + 2 段续招，只余 15
+      [120, 120, [1, 2, 1], 120],         // 恰好一整轮，尾数 0
+      [120, 59, [0, 0, 0], 0],            // 连一次起手都不够 ⇒ 一发都不打
     ] as const) {
       config.setMechanicSetting(setting.id, dial)
       const cfg = buildCharConfig(0, config, catalog)!
       const count = resolveExSpecialCount(cfg, energy)
-      if (dial === 60) {
-        expect(cfg.skipGenericExSpecial).not.toBe(true)
-        expect(count).toBe(2)
-      } else {
-        expect(count).toBe(expected.length)
-        expect(cfg.vivianExStages?.slice(0, count).map(s => s.moveId)).toEqual(expected)
-      }
       const executions: SkillExecution[] = []
-      vivianMechanic.buildExecutions!({ cfg, state: { exSpecialCount: count } as never, executions, teamFrontlineSeconds: 0 })
+      vivianMechanic.buildExecutions!({ cfg, state: { totalEnergy: energy, exSpecialCount: count } as never, executions, teamFrontlineSeconds: 0 })
       expect(executions.find(e => e.moveId === '1331024')).toBeUndefined()
-      const counts = Object.fromEntries(executions.filter(e => e.category === 'special').map(e => [e.moveId, e.count]))
-      expect(counts).toEqual(dial === 60 ? {} : Object.fromEntries(expected.map(id => [id, expected.filter(x => x === id).length])))
-      const usedEnergy = executions.reduce((sum, e) => sum + e.totalEnergyConsume, 0)
-      expect(usedEnergy).toBe(dial === 60 || expected.length === 0 ? 0 : 60 + (expected.length - 1) * 20)
+      const byMove = (id: string) => executions.filter(e => e.moveId === id).reduce((sum, e) => sum + e.count, 0)
+      // 两次坠袭同 moveId 聚合成一行 ⇒ 直接按 moveId 核对起手/坠袭/翩旋三段次数
+      expect([byMove('1331010'), byMove('1331021'), byMove('1331022')])
+        .toEqual([stages[0], stages[1], stages[2]])
+      expect(executions.reduce((sum, e) => sum + e.totalEnergyConsume, 0)).toBe(spent)
+      // 打了招就要把余量压到一次续招（20）以下——否则说明还有能量没被安排掉。
+      // （连一次起手都凑不齐时余量可以更大：那是物理上花不掉的，见 59 那行）
+      if (spent > 0) expect(energy - spent).toBeLessThan(20)
     }
   })
 
