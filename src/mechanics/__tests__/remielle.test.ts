@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { useResourceCalc } from '@/composables/useResourceCalc'
+import { useConfigStore } from '@/stores/config'
 import { setupHarness } from '@/test/harness'
 import { buildAnomalyVirtualPanel } from '@/composables/resourceCalc/anomalyPanels'
 import { computePanelPhases, computeEntrySnapshotPanel } from '@/composables/resourceCalc/panelPhases'
@@ -411,6 +412,47 @@ describe('CC-19c-2：蕾米埃尔耀变行进伤害池（extraAnomalyRows 派发
       expect(r.type).toBe('耀变')
       expect(r.count).toBeGreaterThan(0)
       expect(r.totalDamage).toBeGreaterThan(0)
+    }
+  })
+})
+
+describe('蕾米相变时流：1581023/24 后台间歇攻击', () => {
+  it('次数=后台相变时长/12.7，剔除25后按0.636/0.364分配；伤害与失衡同时进标准管线', async () => {
+    await setup(0)
+    const calc = useResourceCalc()
+    const char = calc.resourceResult.value!.characters.find(c => c.agentId === '1581')!
+    const rows = char.executions.filter(e => e.moveId === '1581023' || e.moveId === '1581024')
+    expect(rows.map(r => r.moveId), '两个真实招式都必须物化；缺 catalog 或后台行都会在这里红').toEqual(['1581023', '1581024'])
+
+    // 与既有后台自动行同扣 Boss 真无敌时间；首次实测 raw/effective 相差 5.558s，不能混用两本时间账。
+    const effectiveBackstageTime = Math.max(0, char.timeAllocation.backstageTime - useConfigStore().enemy.invincibleTime)
+    const expectedCount = effectiveBackstageTime / 12.7
+    expect(rows.reduce((sum, row) => sum + row.count, 0)).toBeCloseTo(expectedCount, 10)
+    expect(rows[0]).toMatchObject({
+      count: expectedCount * 0.636, actionTime: 0, timeBucket: 'backstage',
+      damageMultiplier: 406.7, dazeMultiplier: 567.4, autoSplitByStun: true,
+    })
+    expect(rows[1]).toMatchObject({
+      count: expectedCount * 0.364, actionTime: 0, timeBucket: 'backstage',
+      damageMultiplier: 325.3, dazeMultiplier: 567.4, autoSplitByStun: true,
+    })
+    // 两条整轮行的加权伤害 = N×377%，加权失衡 = N×567.4%；不是把命中行 65/31 当施放次数。
+    expect(rows.reduce((sum, row) => sum + row.count * (row.damageMultiplier ?? 0), 0)).toBeCloseTo(expectedCount * (0.636 * 406.7 + 0.364 * 325.3), 8)
+    expect(rows.reduce((sum, row) => sum + row.count * (row.dazeMultiplier ?? 0), 0)).toBeCloseTo(expectedCount * 567.4, 8)
+    expect(char.executions.some(e => e.moveId === '1581025')).toBe(false)
+
+    const damageRows = calc.damagePoolRows.value.filter(r => r.moveId === '1581023' || r.moveId === '1581024')
+    expect(damageRows).toHaveLength(2)
+    // B11 两招实际 element 均为 Lumen，对应引擎 lumiflux；不是套用耀变的下一位队友属性口径。
+    for (const row of damageRows) {
+      expect(row.totalDamage).toBeGreaterThan(0)
+      expect(row.element).toBe('lumiflux')
+    }
+    const stunRows = calc.stunPoolResult.value!.contributions.filter(r => r.moveId === '1581023' || r.moveId === '1581024')
+    expect(stunRows, '失衡池必须逐招消费这两条后台行，而不是只写 dazeMultiplier 展示').toHaveLength(2)
+    for (const row of stunRows) {
+      expect(row.baseDaze).toBe(567.4)
+      expect(row.totalStun).toBeGreaterThan(0)
     }
   })
 })

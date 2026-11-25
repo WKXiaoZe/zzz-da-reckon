@@ -11,7 +11,7 @@
     "hashes": {
       "raw": "c620ad9ce90708261e8880a6fa0d93c22b320cc61ec16d9c106220272b9fdeb5",
       "nouns": "d2f9072414a6f886cdd99e4bb7d64f236d1b1c7b5335e8a5c8de10353c3bbf7d",
-      "moves": "753d104825d5209cde81f1be4bb83efab79dcaefb6d9a28a3d7fee25c3bba71e"
+      "moves": "6308e18a72dbc243715001ed906a65defb12eb1714e0c5c0dff0cfefa8270413"
     },
     "moves": [
       {
@@ -933,6 +933,82 @@
                 "energyCost": {
                   "Energy Cost": "60"
                 },
+                "damageElement": "lumiflux"
+              },
+              {
+                "id": "1581023",
+                "name": {
+                  "zhCN": "相变时流攻击（2层·整轮）",
+                  "en": "Phase Flow Attack (2-Stack, whole sequence)"
+                },
+                "skillType": "special",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "label": {
+                      "zhCN": "整轮伤害倍率",
+                      "en": "Whole-sequence Damage Multiplier"
+                    },
+                    "kind": "damageMultiplier",
+                    "values": [
+                      406.7
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "lumiflux"
+                  },
+                  {
+                    "id": "daze",
+                    "label": {
+                      "zhCN": "整轮失衡倍率",
+                      "en": "Whole-sequence Daze Multiplier"
+                    },
+                    "kind": "daze",
+                    "values": [
+                      567.4
+                    ],
+                    "damageBasis": "atk"
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0,
+                "damageElement": "lumiflux"
+              },
+              {
+                "id": "1581024",
+                "name": {
+                  "zhCN": "相变时流攻击（1层·整轮）",
+                  "en": "Phase Flow Attack (1-Stack, whole sequence)"
+                },
+                "skillType": "special",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "label": {
+                      "zhCN": "整轮伤害倍率",
+                      "en": "Whole-sequence Damage Multiplier"
+                    },
+                    "kind": "damageMultiplier",
+                    "values": [
+                      325.3
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "lumiflux"
+                  },
+                  {
+                    "id": "daze",
+                    "label": {
+                      "zhCN": "整轮失衡倍率",
+                      "en": "Whole-sequence Daze Multiplier"
+                    },
+                    "kind": "daze",
+                    "values": [
+                      567.4
+                    ],
+                    "damageBasis": "atk"
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0,
                 "damageElement": "lumiflux"
               }
             ]

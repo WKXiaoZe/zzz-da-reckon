@@ -31,7 +31,7 @@ import { enemyResistanceOf, panelElementStat } from '@/utils/elementStatKeys'
 import { findMoveById, fusedRowReader } from '@/data/moveTableQueries'
 import { channelMetricsOf, type ChannelMoveInfo, type MoveTableLike } from '@/core/resource/moveLookup'
 import { specAdditionalAbilityActive } from '@/mechanics/additionalAbilityGates'
-import { moduleExecRow } from '@/mechanics/moduleExecRow'
+import { moduleExecRow, RECOVERY_OFF } from '@/mechanics/moduleExecRow'
 import { cinemaLevelOf } from '@/data/cinemaLevel'
 
 const REMIELLE_AGENT_ID = '1581'
@@ -1169,8 +1169,11 @@ export function remielleSpecialVoidflareUseCount(cfg: CharacterOperationConfig):
 }
 
 /**
- * 光辉回转后台自动行（CC-26b 自 core/resource/rowBuild.ts#buildExecutions 迁入，计算逐字保留）。
+ * 光辉回转 + 相变时流间歇攻击的后台自动行。
  * `executions` = 构建到派发点为止的执行行（用于数前台动作）；返回新行由构建器 push。
+ *
+ * @fact agent:1581/相变时流间歇攻击 口径: 只录1581023/24整轮聚合行，N=后台相变时长/12.7，剔除1581025后按0.636/0.364归一化分配；整轮伤害406.7%/325.3%、失衡均567.4%，合计约N×377%伤害与N×567.4%失衡；命中行数不是施放次数，1581025不建模 | 据 CONTRACT-remielle-phaseflow.md@2026-11-25 + 用户「我目前用的平均值录的，应该相差不多」 | 验 src/mechanics/__tests__/remielle.test.ts::蕾米相变时流 | 锚 src/mechanics/agents/remielle.ts#remielleRadiantTurnRows | 信 高
+ * ⟳复核: 契约若更新12.7s/0.636:0.364占比、给出非Lv12阶梯或要求录1581025 ⇒ 同步导入脚本与全管线判据 | 到期 2027-05-31
  */
 export function remielleRadiantTurnRows({ cfg, state, executions }: AgentBackstageRowsInput): SkillExecution[] {
   const rows: SkillExecution[] = []
@@ -1185,7 +1188,8 @@ export function remielleRadiantTurnRows({ cfg, state, executions }: AgentBacksta
       5,
     )
     const radiantInterval = phaseDelayedCooldown(5, state.frontlineTime, effectiveBattleTime(cfg), block)
-    const radiantTurnCount = Math.floor(effectiveBackstageTime(state.backstageTime, cfg) / radiantInterval)
+    const backstageTime = effectiveBackstageTime(state.backstageTime, cfg)
+    const radiantTurnCount = Math.floor(backstageTime / radiantInterval)
     if (radiantTurnCount > 0) {
       rows.push(moduleExecRow({
         moveId: cfg.remielleRadiantTurnMoveId,
@@ -1199,6 +1203,25 @@ export function remielleRadiantTurnRows({ cfg, state, executions }: AgentBacksta
         timeBucket: 'backstage',
         autoSplitByStun: true, // CC-391 D1：后台飞行每 5 秒自动释放一次 ⇒ 轴模式按失衡时间占比吃易伤（不靠放置）
       }))
+    }
+
+    const phaseFlowCount = backstageTime / 12.7
+    if (phaseFlowCount > 0) {
+      for (const phase of [
+        { moveId: '1581023', moveName: 'Phase Flow Attack (2-Stack·后台整轮)', share: 0.636 },
+        { moveId: '1581024', moveName: 'Phase Flow Attack (1-Stack·后台整轮)', share: 0.364 },
+      ] as const) {
+        rows.push(moduleExecRow({
+          moveId: phase.moveId,
+          moveName: phase.moveName,
+          category: 'special',
+          count: phaseFlowCount * phase.share,
+          actionTime: 0,
+          ...RECOVERY_OFF,
+          timeBucket: 'backstage',
+          autoSplitByStun: true,
+        }))
+      }
     }
   }
   return rows
