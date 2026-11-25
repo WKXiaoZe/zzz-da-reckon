@@ -10,6 +10,7 @@
             <n-radio-button value="curve">难度曲线</n-radio-button>
             <n-radio-button value="sweep">选第三人</n-radio-button>
             <n-radio-button value="uplift">命座提升率</n-radio-button>
+            <n-radio-button value="impact">Boss 环境分解</n-radio-button>
           </n-radio-group>
         </div>
         <div class="ctl-field">
@@ -377,11 +378,11 @@
         </template>
         <n-button
           type="primary" size="small" :loading="computing"
-          @click="chartMode === 'scatter' ? runCompare() : chartMode === 'curve' ? runCurves() : chartMode === 'sweep' ? runSweep() : runUpliftGrid()"
+          @click="chartMode === 'scatter' ? runCompare() : chartMode === 'curve' ? runCurves() : chartMode === 'sweep' ? runSweep() : chartMode === 'uplift' ? runUpliftGrid() : impactPanel?.run()"
         >
-          {{ chartMode === 'scatter' ? '计算' : chartMode === 'curve' ? '计算曲线' : chartMode === 'sweep' ? '计算第三人' : '计算提升率网格' }}
+          {{ chartMode === 'scatter' ? '计算' : chartMode === 'curve' ? '计算曲线' : chartMode === 'sweep' ? '计算第三人' : chartMode === 'uplift' ? '计算提升率网格' : '计算环境分解' }}
         </n-button>
-        <n-button v-if="(chartMode === 'curve' || chartMode === 'sweep' || chartMode === 'uplift') && computing" size="small" @click="chartMode === 'curve' ? cancelCurrentRun() : chartMode === 'sweep' ? cancelSweep() : cancelUplift()">中止</n-button>
+        <n-button v-if="(chartMode === 'curve' || chartMode === 'sweep' || chartMode === 'uplift' || chartMode === 'impact') && computing" size="small" @click="chartMode === 'curve' ? cancelCurrentRun() : chartMode === 'sweep' ? cancelSweep() : chartMode === 'uplift' ? cancelUplift() : impactPanel?.cancel()">中止</n-button>
       </div>
 
       <!-- 进度 -->
@@ -449,6 +450,18 @@
         不想按期数看的话，把「环境（按期数）」**取消勾选**即可回到单期口径（每队一条曲线）。
       </div>
     </n-card>
+
+    <BossImpactPanel
+      v-if="chartMode === 'impact'"
+      ref="impactPanel"
+      :preset="impactPreset"
+      :slot-overrides="impactOverrides"
+      :bosses="bossPresets"
+      :phase-views="phaseViews"
+      :period-id="selectedPeriodId"
+      @update:computing="computing = $event"
+      @progress="progress = $event"
+    />
 
     <!-- 散点图 -->
     <n-card v-if="chartMode === 'scatter' && points.length > 0" size="small" :bordered="true" class="chart-card">
@@ -1247,6 +1260,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { NCard, NSelect, NInputNumber, NButton, NCheckbox, NInput, NPopover, NRadioGroup, NRadioButton, NSlider } from 'naive-ui'
 import DifficultyCurve3DChart from '@/components/charts/DifficultyCurve3DChart.vue'
+import BossImpactPanel from '@/components/BossImpactPanel.vue'
 import { buildBossHpCurve, buildEnvLanes, deriveVersionAxis, type VersionLane } from '@/composables/difficultyCurve3d'
 import { useConfigStore } from '@/stores/config'
 import { useCatalogStore } from '@/stores/catalog'
@@ -1520,6 +1534,15 @@ const autoEngine = ref(true)
  * 口径 / 判据见 `composables/presetSlotOverrides.ts` 与 `__tests__/presetSlotOverrides.test.ts`。
  */
 const teamSlotCodes = useTeamSlotCodes()
+const impactPreset = computed(() => selectedPresets.value[0] ?? null)
+const impactOverrides = computed(() => {
+  const preset = impactPreset.value
+  if (!preset) return undefined
+  const overrides = teamSlotCodes.overridesFor(preset.id)
+  if (!customTeams.byId(preset.id) || !overrides) return overrides
+  const codes = preset.slotCodes
+  return [codes?.[0] ? null : overrides[0], codes?.[1] ? null : overrides[1], codes?.[2] ? null : overrides[2]] as const
+})
 /** 自动下位默认精炼档：A 级 / 常驻 S（缺省 DOWNGRADE_MODS，与自由对比「无专武」档同一口径） */
 const autoModA = ref(DOWNGRADE_MODS.aRank)
 const autoModStd = ref(DOWNGRADE_MODS.standard)
@@ -1644,8 +1667,10 @@ const points = ref<TeamComparePoint[]>([])
 /**
  * 图型：散点（各队各金档一个点）/ 难度曲线（每队自己的贪心提升路径）/ 第三人海选（固定2队友+全角色扫第三槽）
  * / 命座提升率网格（Boss × 环境buff 的 N×M 格，每格逐级提升率 —— 用户 2026-10-20 裁决「在图表类单独给一个」）
+ * / Boss 环境分解（木桩基线的单因素反事实 DPS；独立面板 components/BossImpactPanel.vue）
  */
-const chartMode = ref<'scatter' | 'curve' | 'sweep' | 'uplift'>('scatter')
+const chartMode = ref<'scatter' | 'curve' | 'sweep' | 'uplift' | 'impact'>('scatter')
+const impactPanel = ref<InstanceType<typeof BossImpactPanel> | null>(null)
 /** 曲线结果（原始阶梯，画图与摘要都从它派生） */
 const curveRows = ref<DifficultyCurveRow[]>([])
 
