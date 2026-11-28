@@ -30,6 +30,7 @@ import { initialCalcRoundThreads } from './roundThreads'
 import { findOuterLongCycleLag, isOuterTwoCycle, moduleFeedbackSignature, outerFeedbackSignature, pickOuterCycleMember } from './outerCycle'
 import { probeFlag, probeKey, probePush } from '@/core/probeTrace'
 import { DOWNSCALE_SCALES, selectDownscaleScale, downscaleTrialAccepted, downscaleTrialFeasible } from './feasibilitySearch'
+import { hasAxisAutoTrimLever, hasDownscaleLever } from './feasibilityLevers'
 // 仅类型：`ReturnType<typeof createRunCalcRound>` 与 `CalcRoundResult` 都用不到运行时值，
 // 故 type-only import（不引入 convergence.ts 的运行时依赖）。
 import type { createRunCalcRound } from './convergence'
@@ -206,6 +207,26 @@ export function stableBandEnabled(): boolean {
 /** 外层不动点 + S3 可行化决策（函数体 = 原 `useResourceCalc.ts:254–652` 外提，CC-10；只读输入、不写 store）。 */
 export function solveTeam(input: SolveTeamInput): SolveTeamResult {
   const { runCalcRound, lockedStunCount, stunWindowDur, stunEffTime, resourceConfig } = input
+  /**
+   * **可行性阶梯的杠杆访问器**（2026-11-28，用户报「均衡（快）也不快」）。
+   *
+   * 三条臂（轴挤压 / 轴态降配 / 非轴降配）的候选都是**完整外层求解**，成本 3~5 轮不动点。
+   * 但它们的杠杆都很窄：挤压臂只对声明 `axisSwaySupply` 的模块（现唯一 = 般岳）有效；
+   * 降配只缩 `DOWNSCALED_INTERACTION_FIELDS` 五个交互字段。杠杆不在时，候选**输入逐位相同**
+   * ⇒ 结果必然与基线一致 ⇒ 整条臂是纯浪费。
+   * ⚠ 读的是**本轮配置**（`resourceConfig.characters` = 用户输入态）而不是试算态 —— 杠杆与试算无关。
+   * 惰性缓存：一次求解内最多各算一遍。
+   */
+  let downscaleLeverCache: boolean | null = null
+  function downscaleLeverAvailable(): boolean {
+    downscaleLeverCache ??= hasDownscaleLever(resourceConfig.characters)
+    return downscaleLeverCache
+  }
+  let axisTrimLeverCache: boolean | null = null
+  function axisTrimLeverAvailable(): boolean {
+    axisTrimLeverCache ??= hasAxisAutoTrimLever(resourceConfig.characters)
+    return axisTrimLeverCache
+  }
   /**
    * T165 挤压臂的削减上限（份）。**为什么是小数字**：每个候选都是一次**完整外层求值**
    * （含外层不动点），且现实里「自动多打」的量级有限（般岳怒相外连段实测 4~10 组）。
@@ -1198,7 +1219,24 @@ export function solveTeam(input: SolveTeamInput): SolveTeamResult {
         }
       }
     }
+    /**
+     * 探针：每次外层求解的**调用结果**（`PROBE_TRACE_OUTER=1` 开，关着零成本）。
+     *
+     * 为什么需要：`__outerRounds` 只记「轮」，看不到「这一次试算是不是可行性阶梯里的某档」。
+     * 而阶梯成本恰恰由「试算次数 × 每次几轮」决定（用户 2026-11-28「均衡（快）也不快呢」）。
+     */
+    probePush('PROBE_TRACE_OUTER', '__outerCalls', () => ({
+      key: probeKey(), forceNoAxis, scale: interactionScale ?? null, trim: axisAutoTrim ?? null,
+      interrupt: interruptTopUp === true, lock: overrideLock ?? null,
+      rounds: outerRounds, exit: outerExit, converged: outerConverged,
+      net: resourceResultSafeNet(out), truncated: out.resourceResult?.convergence.timeTruncatedSeconds ?? 0,
+      resolvedAxes: out.resolvedAxes.length,
+    }))
     return { out, outPrev, outerRounds, outerConverged, outerExit, outerCyclePickedEarlier, capacityResolved }
+  }
+  /** 试算净占用（探针用；`resourceResult` 缺失时 0，与 `frontlineTotalOf` 同口径） */
+  function resourceResultSafeNet(x: CalcRoundResult): number {
+    return x.resourceResult ? netFrontlineOccupation(x.resourceResult) : 0
   }
 
   let r = runOuterLoop(false)
@@ -1436,7 +1474,14 @@ export function solveTeam(input: SolveTeamInput): SolveTeamResult {
       // **保留理由 = 语义一致性而非实测增益**：同一问题（「本轮需求合不合法」）不该在两条臂上
       // 用两把尺——那正是本卡修的「两套账」形态；且采纳条件（`!overBudget && !topUpIllegal`）
       // 一字未动 ⇒ 只会让本臂**有机会尝试**，永不放行装不下的候选。
-      if ((overBudget(r) || topUpIllegal(r.out)) && r.out.resolvedAxes.length && !topUpIllegalNow(r.out)) {
+      /**
+       * **杠杆前置判据**（2026-11-28，用户报「均衡（快）也不快」）：挤压臂只削「模块自动多打」，
+       * 全库唯一读者是般岳 `axisAutoTrim`。队里没有这类模块 ⇒ 12 个 trim 候选**输入逐位相同**、
+       * 结果必然与基线一致 ⇒ 跳过整条臂。**不改落点**（跳过的档本来就只能产出同一个结果）。
+       * 实测该判据在 `sunbringer-roxy-robin` 上省 12 次完整外层求解（w=[2,0,0]：127 → 115 次）。
+       */
+      const trimLever = axisTrimLeverAvailable()
+      if (trimLever && (overBudget(r) || topUpIllegal(r.out)) && r.out.resolvedAxes.length && !topUpIllegalNow(r.out)) {
         hadAxis = true
         for (let trim = 1; trim <= AXIS_AUTO_TRIM_MAX; trim++) {
           const squeezed = runOuterLoop(false, undefined, interrupted, trim)
@@ -1475,7 +1520,11 @@ export function solveTeam(input: SolveTeamInput): SolveTeamResult {
          * 轴态降配搜索：与非轴降配同一个验收口径（三条相对臂），但**保留轴**。
          * 候选 = `runOuterLoop(false, scale)`（false = 不弃轴）。
          */
-        const axisScaleCandidates = [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1]
+        /**
+         * **杠杆前置判据**（同前）：轴态降配缩的是 `DOWNSCALED_INTERACTION_FIELDS`（弹刀/格挡/双反/闪反击数）。
+         * 三槽全 0 ⇒ 每个 scale 都映射到同一份输入 ⇒ 9 档试算必然同结果 ⇒ 整块跳过。
+         */
+        const axisScaleCandidates = downscaleLeverAvailable() ? [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1] : []
         let axisKept = false
         for (const scale of axisScaleCandidates) {
           const trial = runOuterLoop(false, scale)
@@ -1526,7 +1575,11 @@ export function solveTeam(input: SolveTeamInput): SolveTeamResult {
       // @fact engine:降配搜索/手动锁定交互 口径: `ResourceCalcConfig.interactionsLocked === true`（配装页「手动锁定交互」勾选）= 用户在交互栏填的次数是**用户明确意图** ⇒ 非轴降配整块不执行（`downscaleAllowed` 闸门），`interactionScale` 保持 `undefined`，装不下时由 `overflowSeconds`/`truncationCuts` 如实上报截断；缺省 false ⇒ 本条路径逐位不变（全库预设 ×6 场景 zd DIFF 0）。同款先例 = 锁失衡次数（`lockedStunCount < 0`）。**不新增「先提高合轴率」的调用**——合轴吸收（G5）本就在 `core/resource/helpers.ts#iterate` 内、降配之前生效，锁定后自然先跑（实测 ratio 0→缺省→1 截断 93.69→93.61→31.23s）| 据 用户@2026-10-06·复核@2026-10-08 | 验 src/composables/__tests__/interactionsLocked.test.ts | 锚 src/composables/resourceCalc/solveTeam.ts#stageResolveFeasibility | 信 确认
       // ⟳复核: 若降配触发臂（`overBudget`/`truncatedToo`）或合轴吸收在 `iterate` 内的**先后顺序**再动，须重对「锁定态下合轴先跑」与「缺省路径逐位不变」（interactionsLocked.test.ts ①②③ + zd.sh）| 到期 2027-01-31
       const downscaleAllowed = resourceConfig.interactionsLocked !== true
-      if (downscaleAllowed && (overBudget(r) || truncatedToo(r.out)) && !r.out.resolvedAxes.length) {
+      /**
+       * **杠杆前置判据**（同前）：非轴降配同样只缩 `DOWNSCALED_INTERACTION_FIELDS`。
+       * 全 0 ⇒ 8 档枚举必然同结果 ⇒ 跳过（不改落点：原路径最终也只是「不动」）。
+       */
+      if (downscaleAllowed && downscaleLeverAvailable() && (overBudget(r) || truncatedToo(r.out)) && !r.out.resolvedAxes.length) {
         // 搜索策略（2026-09-11 第三版，用户裁决）：**枚举候选 scale + 硬约束「真撑得下」取最大可行**。
         // 前两版教训：① 二分假定"可行域是 scale 的下闭区间"，把「截断 ≤1s」并进验收后会在
         // `yixuan-roxy-lucia` 上把好试算全拒（基线 3.78s 超预算）；② "最小截断优先"会把结构性溢出队压到

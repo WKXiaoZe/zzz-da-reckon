@@ -48,13 +48,22 @@
         </div>
       </div>
 
-      <!-- 动作池 -->
+      <!-- 动作池：**投放目标可切换**（用户 2026-11-28 报「现在加动作只能在最后一个轴里面加，前面的轴动不了」——
+           旧实现写死 `stunAxes[length-1]`，前面几条轴根本收不到点击） -->
       <div class="sap-pool" v-if="useAxes">
-        <div class="sap-section-title">动作池（点击追加到当前轴，按槽位进对应平行道）</div>
+        <div class="sap-section-title sap-pool-title">
+          <span>动作池（点击追加到</span>
+          <n-select v-if="axes.length > 0" :value="activeAxis" @update:value="v => activateAxis(Number(v))"
+            size="tiny" style="width: 160px" :options="axisTargetOptions" title="点哪条轴就投到哪条轴" />
+          <span v-else>当前轴未创建</span>
+          <span>，按槽位进对应平行道）</span>
+          <n-button size="tiny" quaternary type="primary" @click="addAxis">+ 新建轴并投到它</n-button>
+        </div>
         <div v-for="s in [0,1,2]" :key="s" class="sap-slot-row">
           <span class="sap-slot-name">{{ agentName(s) }}</span>
           <span v-for="act in slotMoves(s)" :key="act.key" class="sap-chip" :class="{ dim: act.remaining<=0 }"
-            @click="addToCurrentAxis(s, act.moveId, act.promoteVariant, act.sourceTag)" :title="act.label+' 剩'+fmt(act.remaining, 1)">
+            @click="addToCurrentAxis(s, act.moveId, act.promoteVariant, act.sourceTag)"
+            :title="act.label+' 剩'+fmt(act.remaining, 1) + (axes.length > 0 ? ' · 追加到「' + axisNameOf(activeAxis) + '」' : '')">
             {{ act.label }} ×{{ fmt(Math.max(0, act.remaining), 1) }}
           </span>
         </div>
@@ -65,8 +74,13 @@
       <!-- CC-448：专属窗口 lane 说明条（模块声明 axisWindowLane.banner；原般岳 / 仪玄各一段写死文案） -->
       <div v-for="lane in windowLanes" :key="'banner-' + lane.decl.kind" class="sap-mw-banner">{{ lane.decl.banner(lane.ctx) }}</div>
       <div class="sap-axes" v-if="useAxes">
-        <div v-for="(axis, ai) in axes" :key="ai" class="sap-axis">
-          <div class="sap-axis-head">
+        <div v-for="(axis, ai) in axes" :key="ai" class="sap-axis" :class="{ active: ai === activeAxis }">
+          <div class="sap-axis-head" @pointerdown.self="activateAxis(ai)">
+            <!-- 投放目标（用户 2026-11-28：「加动作只能在最后一个轴里面加，前面的轴动不了，这应该是操作面板没做好」）：
+                 显式一条「当前轴」，动作池的点击落到它；点这条按钮或上方下拉都能切。 -->
+            <n-button size="tiny" :type="ai === activeAxis ? 'primary' : 'default'" :ghost="ai !== activeAxis"
+              :title="ai === activeAxis ? '动作池点击会追加到这条轴' : '设为当前轴：动作池点击就投到这条'"
+              @click="activateAxis(ai)">{{ ai === activeAxis ? '当前轴' : '设为当前' }}</n-button>
             <n-input :value="axis.name" @update:value="v => editAxis(ai, a => { a.name = v })" size="small" style="width:130px" placeholder="轴名" />
             <!-- 轴类型（用户口径 2026-10-14：「加标签吧，不要隐藏逻辑」）：
                  四类语义显式可编辑，不再靠「count 空=兜底」这种隐式约定。
@@ -329,7 +343,8 @@ import { agentCombos, agentAxisBlockActionTime, teamOwnsAxisGash, agentAxisBlock
 import type { AxisEditorBlockMark } from '@/mechanics/types'
 import type { TeamAxisWindowLane } from '@/composables/agentMechanicView'
 import { matchStunAxisPresets, cloneStunAxes, normalizeAxesForExport, prefillPresetGuarantee } from '@/data/stunAxisPresets'
-import { axisWindowCounts } from '@/composables/stunAxisView'
+import { axisWindowCounts, resolveActiveAxisIndex } from '@/composables/stunAxisView'
+import { axisDragStartTime } from '@/composables/axisDrag'
 import { axisEventLaneDefs, buildAnomalyEventMarkers, buildMaimEventMarkers, layoutEventMarkers, type AxisEventMarker } from '@/composables/stunAxisEventLanes'
 // 时间轴共享原语（与资源池·逐窗兑现图同一份几何/换算；见 axisTimeline.ts 头注释）
 import {
@@ -543,6 +558,10 @@ const axisKindOptions: { label: string; value: StunAxisKind }[] = [
 function removeAxis(ai: number) {
   if (!writableAxisAt(ai)) return
   configStore.stunAxes.splice(ai, 1)
+  // 删除后当前轴越界就回落到最后一条（否则动作池的点击会打到不存在的轴上）
+  if (activeAxis.value > configStore.stunAxes.length - 1) {
+    activeAxis.value = Math.max(0, configStore.stunAxes.length - 1)
+  }
 }
 function setEntryAnomaly(ai: number, v: number) {
   editAxis(ai, target => {
@@ -1162,11 +1181,15 @@ function onTimelineMove(e: PointerEvent, ai: number) {
   const axis = configStore.stunAxes[ai]; if (!axis) return
   const act = axis.actions[dragging.value.aii]; if (!act) return
   const el = e.currentTarget as HTMLElement
-  const rect = el.getBoundingClientRect()
-  const pxPerSec = rect.width / maxDur.value
-  const dx = (e.clientX - dragging.value.startX) / pxPerSec
-  const dur = actDuration(act)
-  act.startTime = Math.max(-dur, Math.round((dragging.value.origStart + dx) * 10) / 10)
+  // 像素 → 秒的换算走共享原语（轴对比页的多序列时间带用同一份，两页落点才不会漂移）
+  act.startTime = axisDragStartTime({
+    startX: dragging.value.startX,
+    currentX: e.clientX,
+    trackPx: el.getBoundingClientRect().width,
+    spanSeconds: maxDur.value,
+    origStart: dragging.value.origStart,
+    blockSeconds: actDuration(act),
+  })
 }
 function endDrag() {
   const d = dragging.value
@@ -1215,14 +1238,41 @@ function blockStyle(ai: number, act: StunAxisAction, selected: boolean) {
 }
 
 // ===== 栈操作 =====
+/**
+ * **投放目标轴**（用户 2026-11-28：「现在加动作只能在最后一个轴里面加，前面的轴动不了，
+ * 这应该是操作面板没做好」）。
+ *
+ * 病灶不是「少了个按钮」：旧 `addToCurrentAxis` 直接写 `configStore.stunAxes[length - 1]`，
+ * 于是动作池点击**永远只落在最后一条轴上**，前面几条轴收不到任何输入——用户只能删掉重捏。
+ * 修法 = 显式的「当前轴」状态 + 三个入口都写它：动作池点击 / 每条轴的「设为当前」/
+ * 动作池上方的下拉。越界或轴被删掉时回落到最后一条（保持旧行为的兜底直觉）。
+ */
+const activeAxis = ref(0)
+const axisTargetOptions = computed(() =>
+  axes.value.map((a, i) => ({ label: `${i + 1}. ${a.name || '未命名'}`, value: i })))
+function axisNameOf(ai: number): string {
+  return axes.value[ai]?.name || `轴${ai + 1}`
+}
+/** 把第 `ai` 条轴设为当前轴（动作池点击的落点）；越界值不写，避免状态脏掉 */
+function activateAxis(ai: number) {
+  const ok = resolveActiveAxisIndex(ai, axes.value.length)
+  if (ok < 0 || ok !== Math.floor(ai)) return
+  activeAxis.value = ok
+}
+/** 当前轴下标（夹取口径在编排层 `resolveActiveAxisIndex`，页面不另写一份；空 = -1） */
+const resolvedActiveAxis = computed(() => resolveActiveAxisIndex(activeAxis.value, axes.value.length))
 function addAxis() {
   if (!beginEdit()) return
   configStore.stunAxes.push({ name: `轴${axes.value.length+1}`, actions: [] })
+  // 新建的轴自动成为当前轴（用户点了「+ 新建轴」就是要往它里面放东西）
+  activeAxis.value = configStore.stunAxes.length - 1
 }
 function addToCurrentAxis(s: number, mid: string, promoteVariant?: '60' | '90', sourceTag?: 'gift') {
   if (!beginEdit()) return
   const axs = configStore.stunAxes; if (axs.length === 0) addAxis()
-  const axis = axs[axs.length - 1]
+  // addAxis() 刚补过轴 ⇒ resolvedActiveAxis 必 ≥ 0（computed 同步失效重算）
+  const axis = axs[resolvedActiveAxis.value]
+  if (!axis) return
   const info = slotMoves(s).find(m => m.moveId === mid)
   // 新动作自动接在同槽位现有动作末尾（startTime = 该槽位动作最大结束时刻）
   const endTime = axis.actions
@@ -1262,6 +1312,9 @@ function agentName(s: number) {
 .sap-chip.dim { background: var(--wa-30); color: var(--fg-2); }
 .sap-axes { display: flex; flex-direction: column; gap: 14px; }
 .sap-axis { background: var(--wa-20); border-radius: 8px; padding: 10px; border: 1px solid var(--wa-50); }
+/* 当前投放轴（动作池点击落到哪条）：左侧一道强调条，**不靠颜色单独表达**——按钮文字也写着「当前轴」 */
+.sap-axis.active { border-color: var(--app-accent-gold); box-shadow: inset 3px 0 0 var(--app-accent-gold); }
+.sap-pool-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .sap-axis-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
 .sap-label { font-size: 11px; color: var(--wa-350); }
 .sap-stat { font-size: 11px; color: var(--wa-450); margin-left: auto; }

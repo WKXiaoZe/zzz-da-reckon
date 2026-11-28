@@ -78,3 +78,20 @@ export function layoutBlockLabels(
   })
   return { rows: rowEnds.length, inside, row, need, at }
 }
+
+/**
+ * 「当前轴」解析（用户 2026-11-28：「现在加动作只能在最后一个轴里面加，前面的轴动不了，这应该是操作面板没做好」）。
+ *
+ * 病灶：动作池点击写死 `stunAxes[length - 1]` ⇒ 点击**永远落最后一条**，前面几条收不到任何输入。
+ * 修法是显式的「投放目标」状态；本函数负责把这个状态**夹进合法范围**——轴被删掉、轴表被整体替换
+ * （应用预设 / 从自动轴物化）之后，旧的下标会越界，不夹的话动作会打到不存在的轴上（静默丢失点击）。
+ *
+ * @param active 界面记着的当前轴下标（可能是过期值 / 负数 / NaN）
+ * @param count 现有轴条数
+ * @returns 合法下标；`count <= 0` ⇒ -1（没有可投放的轴）
+ */
+export function resolveActiveAxisIndex(active: number, count: number): number {
+  if (!(count > 0)) return -1
+  const n = Number.isFinite(active) ? Math.floor(active) : 0
+  return Math.min(Math.max(0, n), count - 1)
+}

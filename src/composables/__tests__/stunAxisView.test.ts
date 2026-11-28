@@ -1,6 +1,8 @@
 /** CC-50：axisWindowCounts 口径锁（与 core allocateAxisWindows 一致） */
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { axisWindowCounts, layoutBlockLabels } from '@/composables/stunAxisView'
+import { axisWindowCounts, layoutBlockLabels, resolveActiveAxisIndex } from '@/composables/stunAxisView'
 import { allocateAxisWindows } from '@/core/stunAxisStack'
 
 describe('axisWindowCounts', () => {
@@ -74,5 +76,56 @@ describe('layoutBlockLabels（块标签分行）', () => {
   it('空轴 ⇒ 零行；窗口时长 0 不炸（除零保护）', () => {
     expect(layoutBlockLabels([], DUR).rows).toBe(0)
     expect(() => layoutBlockLabels([{ start: 0, dur: 1, text: 'x' }], 0)).not.toThrow()
+  })
+})
+
+/**
+ * 「当前投放轴」解析（2026-11-28，用户报「加动作只能在最后一个轴里面加」）。
+ *
+ * 判据意义：动作池点击的落点。旧实现写死 `length - 1` ⇒ 本函数不存在、点哪都进最后一条；
+ * 现在它负责把界面记着的下标**夹进合法范围**——轴被删 / 轴表被整体替换（应用预设）后下标会过期，
+ * 不夹就会把点击投到不存在的轴上（用户看到「点了没反应」，最像「操作面板没做好」的那种）。
+ */
+describe('resolveActiveAxisIndex（当前投放轴）', () => {
+  it('合法值原样返回；前面的轴确实能被选中（不是恒返回最后一条）', () => {
+    expect(resolveActiveAxisIndex(0, 3)).toBe(0)
+    expect(resolveActiveAxisIndex(1, 3)).toBe(1)
+    expect(resolveActiveAxisIndex(2, 3)).toBe(2)
+  })
+
+  it('过期 / 越界 / 负数 / NaN 一律夹进范围', () => {
+    expect(resolveActiveAxisIndex(9, 3)).toBe(2)
+    expect(resolveActiveAxisIndex(-4, 3)).toBe(0)
+    expect(resolveActiveAxisIndex(Number.NaN, 3)).toBe(1 - 1)
+    expect(resolveActiveAxisIndex(1.7, 3)).toBe(1)
+  })
+
+  it('没有轴 ⇒ -1（没有可投放的目标，调用方据此先建轴）', () => {
+    expect(resolveActiveAxisIndex(0, 0)).toBe(-1)
+    expect(resolveActiveAxisIndex(5, -2)).toBe(-1)
+  })
+})
+
+/**
+ * 源码锁：动作池点击的落点必须走「当前轴」，不许再写死最后一条
+ * （用户 2026-11-28 报「加动作只能在最后一个轴里面加，前面的轴动不了」）。
+ *
+ * 为什么需要形状锁：`resolveActiveAxisIndex` 的判据只证明**函数**夹取正确，
+ * 页面完全可以不调它、照旧写 `stunAxes[stunAxes.length - 1]` —— 那正是修前的形态。
+ */
+describe('源码锁：捏轴页动作池投放目标', () => {
+  const src = readFileSync(resolve(__dirname, '../../views/StunAxisPage.vue'), 'utf8')
+
+  it('addToCurrentAxis 用「当前轴」而不是恒取最后一条', () => {
+    const body = src.slice(src.indexOf('function addToCurrentAxis'))
+    const head = body.slice(0, body.indexOf('\n}', body.indexOf('{')) + 2)
+    expect(head, '必须读当前轴').toMatch(/resolvedActiveAxis/)
+    expect(head, '不许再写死最后一条（修前形态）').not.toMatch(/axs\[axs\.length\s*-\s*1\]/)
+  })
+
+  it('页面上确实有切换当前轴的入口（每条轴的「设为当前」+ 动作池下拉）', () => {
+    expect(src, '每条轴有「设为当前 / 当前轴」按钮').toMatch(/设为当前/)
+    expect(src, '动作池上方有目标轴下拉').toMatch(/axisTargetOptions/)
+    expect(src, '轴被删后当前轴要回落，不许越界').toMatch(/activeAxis\.value > configStore\.stunAxes\.length - 1/)
   })
 })

@@ -1,5 +1,5 @@
 import type { EvalConfig } from '@/stores/config'
-import type { StunAxis, StunAxisAction } from '@/types/resource'
+import type { StunAxis, StunAxisAction, StunAxisKind } from '@/types/resource'
 import type { AxisSequenceEmberAnalysis } from '@/mechanics/types'
 import type { DamagePoolRow } from '@/composables/resourceCalc/helpers'
 import type { ResourcePoolSnapshot } from '@/composables/resourcePoolView'
@@ -10,9 +10,29 @@ import { cloneConfigState, withAnalysisScenario } from '@/composables/analysisSc
 import { resourcePoolSnapshotFromCalc } from '@/composables/resourcePoolView'
 import { shortMoveLabel } from '@/utils/moveShortLabel'
 
+/**
+ * @fact ui:轴对比/多序列 口径: 对比页支持**任意条**动作序列并排（下标 0 = 基准 A）；每条各自 `withAnalysisScenario` 深拷贝求值互不污染，损益表按 key 桶化成 `values: number[]`（逐列读数 + `bestIndex`/`worstIndex`），逐条净差恒对**基准 A**；等时间补时只补给「比基准短」的那条（两条都补等于没补），补时按差额单列为损益项而非往轴里塞平A块；拖块改起点与捏轴页共用 `composables/axisDrag.ts#axisDragStartTime`（0.1s 取整、下界 −块时长、不设上界） | 据 用户@2026-11-28「希望给多个轴拖动修改的机会，像失衡轴捏轴里面一样，这样捏出两个或多个轴对比就可以比较伤害和其他数值」 | 验 src/composables/__tests__/axisSequenceComparison.test.ts + src/composables/__tests__/axisDrag.test.ts + src/composables/__tests__/axisSequenceComparisonIntegration.test.ts | 锚 src/composables/axisSequenceComparison.ts#buildAxisSequenceDeltaN | 信 确认
+ * ⟳复核: 若「多序列各条独立求值、净差恒对基准 A」被改成同一场景顺序求值（会互相污染资源池），或等时间补时口径改成「相对基准双向补」，重核本条与 buildAxisSequenceDeltaN 的 fillerSeconds 语义 | 到期 2027-06-30
+ */
 export type AxisSequenceSideKey = 'before' | 'after'
 
 /** 操作板上的可编辑条目（比较前只是本地草稿，不进任何 store）。 */
+/**
+ * 一条序列的**轴级设置**（用户在对比页也能改的东西）。
+ *
+ * 为什么不能只存动作：轴预设里真正决定数值的还有轴类型/次数、兜底平A槽、进窗异常条与残痕起手
+ * （全库 18 处 `basicFillerSlot`、1 处 `entryGash`）——只带动作会让「从预设载入」的轴在对比页里
+ * 与捏轴页算出不同数，用户看到的是「对比页不认我捏的轴」。
+ */
+export interface AxisSequenceAxisSettings {
+  kind?: StunAxisKind
+  count?: number
+  basicFillerSlot?: number
+  entryAnomaly?: number
+  entryBars?: Record<string, number>
+  entryGash?: number
+}
+
 export interface AxisSequenceDraft {
   slot: number
   moveId: string
@@ -20,6 +40,10 @@ export interface AxisSequenceDraft {
   startTime: number
   duration?: number
   label?: string
+  /** 转大变体（'60' / '90'）：只有终结技块有，缺省 = 常规 */
+  promoteVariant?: '60' | '90'
+  /** 'gift' = 赠送连携块 */
+  sourceTag?: 'gift'
 }
 
 /** 操作板的窗口/规则草稿：左右留白只影响摆放，窗宽决定易伤覆盖。 */
@@ -94,6 +118,7 @@ export type AxisSequenceEmberAtSlot = AxisSequenceEmberAnalysis & {
   agentId: string
 }
 
+/** 损益表的一行：同一 key 在多条序列上各有一个读数，`min` 为最小者 */
 export interface AxisSequenceDeltaRow {
   key: string
   name: string
@@ -101,6 +126,11 @@ export interface AxisSequenceDeltaRow {
   after: number
   damage: number
   kind: 'move' | 'ember' | 'filler' | 'other'
+  /** 逐序列读数（与比较输入同序；多轴对比用，两条序列时 = [before, after]） */
+  values: number[]
+  /** 哪条序列最高 / 最低（下标；`null` = 全相等 ⇒ 不点名） */
+  bestIndex: number | null
+  worstIndex: number | null
 }
 
 export interface AxisSequenceDelta {
@@ -111,14 +141,134 @@ export interface AxisSequenceDelta {
   emberCorrection: number
 }
 
+export interface AxisSequenceAttributionRow {
+  /** 基准序列下标（`baselineIndex`） */
+  baselineIndex: number
+  /** 与之比较的序列下标（`baselineIndex` 之外的全部） */
+  index: number
+  /** 该序列相对基准的净差（正 = 这条更赚） */
+  netDamage: number
+}
+
 interface EmberLike extends AxisSequenceEmberAnalysis {
   slot?: number
   agentId?: string
 }
 
+/** 一条序列在损益表里的输入（按 `sides` 顺序给，N 条都走同一份桶化逻辑） */
+export interface AxisSequenceDeltaSide {
+  rows: readonly DamagePoolRow[]
+  ember?: readonly EmberLike[]
+  /** 该序列相对**基准序列**的平A补时（秒，正 = 这条需要补；由调用方按净耗时差算） */
+  fillerSeconds?: number
+}
+
+export interface AxisSequenceDeltaInput {
+  sides: readonly AxisSequenceDeltaSide[]
+  /** 基准序列下标（缺省 0）：`fillerSeconds` 的正负号、`after` 兼容字段都相对它 */
+  baselineIndex?: number
+  fillerDamagePerSecond?: number
+}
+
 /**
- * 逐项损益。总伤口径 = 直伤池原始和 + 烬痕源招修正 + 平A补时差额，
+ * 逐项损益（**N 条序列**）。总伤口径 = 直伤池原始和 + 烬痕源招修正 + 平A补时差额，
  * 且**每一项都必须能在 rows 里找到对应行**，保证 Σrows === netDamage（拒绝不可解释的残差）。
+ *
+ * 为什么从「两条」推广成「N 条」（用户 2026-11-28：「捏出两个或多个轴对比就可以比较伤害和其他数值」）：
+ * 内部本来就按 key 桶化，只是把 `before/after` 两个值换成数组——**桶化、剥离旧积蓄、平A补时
+ * 的口径逐字沿用**，两条序列时逐位等于旧实现（`before`/`after` 兼容字段由数组前两项填）。
+ *
+ * 平A补时口径仍是 `fillerSeconds > 0 ⇒ 这条补多少就加多少`：多序列时**相对基准序列**的净耗时差
+ * 为正即补时；基准自己恒不补（只有动作更少的那条补时，否则两条都补等于没补）。
+ */
+export function buildAxisSequenceDeltaN(input: AxisSequenceDeltaInput): AxisSequenceDelta {
+  const sides = input.sides
+  const n = sides.length
+  const perSec = input.fillerDamagePerSecond ?? 0
+  const zeros = () => new Array<number>(n).fill(0)
+
+  const map = new Map<string, { name: string; kind: AxisSequenceDeltaRow['kind']; values: number[] }>()
+  const bucket = (key: string, name: string, kind: AxisSequenceDeltaRow['kind']) => {
+    let row = map.get(key)
+    if (!row) {
+      row = { name, kind, values: zeros() }
+      map.set(key, row)
+    }
+    return row
+  }
+  const correctionOf = (xs: readonly EmberLike[]) =>
+    xs.reduce((sum, x) => sum + x.correctedTotalDamage - x.engineTotalDamage, 0)
+  /** 该序列相对基准的平A补时（秒）：只有动作更少的那条会补，基准恒为 0 */
+  const fillerOf = (i: number) => (perSec > 0 ? Math.abs(sides[i]?.fillerSeconds ?? 0) : 0)
+
+  sides.forEach((side, i) => {
+    for (const r of side.rows) {
+      const isDirect = r.type === '直伤' && r.moveId
+      const name = isDirect ? shortMoveLabel(r.name, r.moveId ?? '') : `${r.type}·${r.name}`
+      const key = isDirect ? `move:${r.slot}:${r.moveId}` : `other:${r.slot}:${r.type}:${r.name}`
+      bucket(key, name, isDirect ? 'move' : 'other').values[i]! += r.totalDamage
+    }
+  })
+
+  // 结算行先剥离旧积蓄伤害，再把修正后的积蓄单列 —— 两者不可同时留在直伤桶。
+  sides.forEach((side, i) => {
+    for (const e of side.ember ?? []) {
+      const slot = e.slot ?? 0
+      for (const [key, row] of map) {
+        if (key === `move:${slot}:${e.settlementMoveId}`) row.values[i]! -= e.engineTotalDamage
+      }
+      bucket('ember', '烬痕（按源招实际伤害重算）', 'ember').values[i]! += e.correctedTotalDamage
+    }
+  })
+
+  for (let i = 0; i < n; i++) {
+    const additive = fillerOf(i) * perSec
+    if (additive > 0) bucket('filler', '平A补时（等时间）', 'filler').values[i]! += additive
+  }
+
+  /** 总伤 = 直伤池原始和 + 烬痕修正 + 本条补时（逐项可定位，拒绝不可解释残差） */
+  const totals = sides.map((side, i) => side.rows.reduce((sum, r) => sum + r.totalDamage, 0)
+    + correctionOf(side.ember ?? []) + fillerOf(i) * perSec)
+
+  const rows: AxisSequenceDeltaRow[] = [...map.entries()]
+    .map(([key, r]) => {
+      const max = Math.max(...r.values)
+      const min = Math.min(...r.values)
+      const equal = max - min <= 1e-6
+      return {
+        key,
+        name: r.name,
+        kind: r.kind,
+        values: r.values,
+        // 兼容字段（两条序列口径）：A 列 / B 列 / B−A
+        before: r.values[0] ?? 0,
+        after: r.values[1] ?? 0,
+        damage: (r.values[n - 1] ?? 0) - (r.values[0] ?? 0),
+        bestIndex: equal ? null : r.values.indexOf(max),
+        worstIndex: equal ? null : r.values.indexOf(min),
+      }
+    })
+    .filter(r => r.values.some(v => Math.abs(v) > 1e-6))
+    // 排序口径：**跨序列极差**大的排前（多序列时「影响」= 换轴能改变多少），同极差按 key 稳定
+    .sort((a, b) => (Math.max(...b.values) - Math.min(...b.values))
+      - (Math.max(...a.values) - Math.min(...a.values)) || a.key.localeCompare(b.key))
+
+  const first = totals[0] ?? 0
+  const last = n >= 2 ? totals[n - 1] ?? 0 : first
+  return {
+    rows,
+    netDamage: last - first,
+    beforeDamage: first,
+    afterDamage: last,
+    emberCorrection: (n >= 2 ? correctionOf(sides[n - 1]!.ember ?? []) : 0) - correctionOf(sides[0]?.ember ?? []),
+  }
+}
+
+/**
+ * 逐项损益（**两条序列**的兼容入口）。
+ *
+ * ⚠ 内部已改成 N 条（`buildAxisSequenceDeltaN`），本条保留是因为「A/B 两支动作序列盈亏」
+ * 是本页最常用形态、且既有判据全按它写（逐位不变）。新代码要三条以上请直接调 N 版。
  */
 export function buildAxisSequenceDelta(input: {
   beforeRows: readonly DamagePoolRow[]
@@ -129,66 +279,15 @@ export function buildAxisSequenceDelta(input: {
   fillerSeconds?: number
   fillerDamagePerSecond?: number
 }): AxisSequenceDelta {
-  const beforeEmber = input.beforeEmber ?? []
-  const afterEmber = input.afterEmber ?? []
-  const correctionOf = (xs: readonly EmberLike[]) =>
-    xs.reduce((sum, x) => sum + x.correctedTotalDamage - x.engineTotalDamage, 0)
-  const rawBefore = input.beforeRows.reduce((sum, r) => sum + r.totalDamage, 0)
-  const rawAfter = input.afterRows.reduce((sum, r) => sum + r.totalDamage, 0)
-  const beforeDamage = rawBefore + correctionOf(beforeEmber)
-  const afterDamage = rawAfter + correctionOf(afterEmber)
-
-  const map = new Map<string, AxisSequenceDeltaRow>()
-  const bucket = (key: string, name: string, kind: AxisSequenceDeltaRow['kind']) => {
-    let row = map.get(key)
-    if (!row) {
-      row = { key, name, before: 0, after: 0, damage: 0, kind }
-      map.set(key, row)
-    }
-    return row
-  }
-  const collect = (rows: readonly DamagePoolRow[], side: 'before' | 'after') => {
-    for (const r of rows) {
-      const isDirect = r.type === '直伤' && r.moveId
-      const name = isDirect ? shortMoveLabel(r.name, r.moveId ?? '') : `${r.type}·${r.name}`
-      const key = isDirect ? `move:${r.slot}:${r.moveId}` : `other:${r.slot}:${r.type}:${r.name}`
-      bucket(key, name, isDirect ? 'move' : 'other')[side] += r.totalDamage
-    }
-  }
-  collect(input.beforeRows, 'before')
-  collect(input.afterRows, 'after')
-
-  // 结算行先剥离旧积蓄伤害，再把修正后的积蓄单列 —— 两者不可同时留在直伤桶。
-  for (const [side, analyses] of [['before', beforeEmber], ['after', afterEmber]] as const) {
-    for (const e of analyses) {
-      const slot = e.slot ?? 0
-      for (const [key, row] of map) {
-        if (key === `move:${slot}:${e.settlementMoveId}`) row[side] -= e.engineTotalDamage
-      }
-      bucket('ember', '烬痕（按源招实际伤害重算）', 'ember')[side] += e.correctedTotalDamage
-    }
-  }
-
   const fillerSeconds = input.fillerSeconds ?? 0
-  const perSec = input.fillerDamagePerSecond ?? 0
-  if (Math.abs(fillerSeconds) > 1e-9 && perSec > 0) {
-    const row = bucket('filler', '平A补时（等时间）', 'filler')
-    if (fillerSeconds > 0) row.after += fillerSeconds * perSec
-    else row.before += -fillerSeconds * perSec
-  }
-
-  const rows = [...map.values()]
-    .filter(r => Math.abs(r.before) > 1e-6 || Math.abs(r.after) > 1e-6)
-    .map(r => ({ ...r, damage: r.after - r.before }))
-    .sort((a, b) => a.damage - b.damage || a.key.localeCompare(b.key))
-  return {
-    rows,
-    beforeDamage: beforeDamage + (fillerSeconds < 0 ? -fillerSeconds * perSec : 0),
-    afterDamage: afterDamage + (fillerSeconds > 0 ? fillerSeconds * perSec : 0),
-    netDamage: (afterDamage + (fillerSeconds > 0 ? fillerSeconds * perSec : 0))
-      - (beforeDamage + (fillerSeconds < 0 ? -fillerSeconds * perSec : 0)),
-    emberCorrection: correctionOf(afterEmber) - correctionOf(beforeEmber),
-  }
+  return buildAxisSequenceDeltaN({
+    sides: [
+      { rows: input.beforeRows, ember: input.beforeEmber ?? [], fillerSeconds: fillerSeconds < 0 ? fillerSeconds : 0 },
+      { rows: input.afterRows, ember: input.afterEmber ?? [], fillerSeconds: fillerSeconds > 0 ? fillerSeconds : 0 },
+    ],
+    baselineIndex: 0,
+    fillerDamagePerSecond: input.fillerDamagePerSecond,
+  })
 }
 
 export interface AxisSequenceResourceMetrics {
@@ -248,8 +347,15 @@ export interface AxisSequenceCompareOptions {
 
 export interface AxisSequenceCompareInput extends AxisSequenceCompareOptions {
   source: EvalConfig
+  /** A 方案轴（= `axes[0]`；保留是为了两条序列的老调用点逐字不变） */
   beforeAxis: StunAxis
+  /** B 方案轴（= `axes[1]`；同上） */
   afterAxis: StunAxis
+  /**
+   * **任意条**序列（用户 2026-11-28：「捏出两个或多个轴对比就可以比较伤害和其他数值」）。
+   * 传了就优先于 `beforeAxis`/`afterAxis`；顺序即展示顺序（0 = 基准 A）。
+   */
+  axes?: StunAxis[]
   durationOf: AxisMoveDurationOf
   /**
    * 目标失衡窗宽（秒）。缺省 = 沿用现场（Boss stunTime + 连携窗 + 全队失衡延长）。
@@ -272,11 +378,23 @@ export interface AxisSequenceResourceCheck {
 }
 
 export interface AxisSequenceComparison {
+  /** 全部序列的结果（与输入 `axes` 同序；两条序列时 = [before, after]） */
+  sides: AxisSequenceSideResult[]
+  /** 第一条（基准） */
   before: AxisSequenceSideResult
+  /** 最后一条 */
   after: AxisSequenceSideResult
   delta: AxisSequenceDelta
+  /** 每条序列相对**基准序列**的净差（下标 = 序列下标；基准自己恒 0） */
+  attribution: AxisSequenceAttributionRow[]
+  /** 每条序列相对基准的等时间补时（正 = 这条要补平A） */
+  timeBalances: AxisSequenceTimeBalance[]
+  /** 两条序列时的等时间读数（多条时 = `timeBalances[last]`，页面按 sides 取） */
   timeBalance: AxisSequenceTimeBalance
+  /** 最后一条相对第一条的资源差（多条时：相对基准） */
   resourceDifference: AxisSequenceResourceMetrics
+  /** 每条序列相对基准的资源差（下标 = 序列下标） */
+  resourceDifferences: AxisSequenceResourceMetrics[]
   /** 等资源软约束的判定结果（不强行抹平，只如实报「差在哪、是否在容差内」） */
   resourceCheck: AxisSequenceResourceCheck
   warnings: string[]
@@ -430,55 +548,113 @@ async function evaluateSide(
 export function checkResourceBalance(
   diff: AxisSequenceResourceMetrics,
   time: AxisSequenceTimeBalance,
+  /** 序列显示名（多轴对比时 `after` 不再是「B」，默认沿用 A/B 文案） */
+  labelOf: { before?: string; after?: string } = {},
 ): AxisSequenceResourceCheck {
   const issues: string[] = []
   if (Math.abs(diff.energySpent) > 0.5) issues.push(`能量/闪能消耗差 ${diff.energySpent.toFixed(1)} 点（超过 ±0.5）`)
   if (time.fillerSide && time.fillerSeconds > 1e-9) {
-    issues.push(`动作净耗时不等：${time.fillerSide === 'after' ? 'B' : 'A'} 短 ${time.fillerSeconds.toFixed(2)}s，已用平A补时`)
+    const who = time.fillerSide === 'after' ? (labelOf.after ?? 'B') : (labelOf.before ?? 'A')
+    issues.push(`动作净耗时不等：${who} 短 ${time.fillerSeconds.toFixed(2)}s，已用平A补时`)
   }
   return { balanced: issues.length === 0, issues }
 }
 
+/** 序列显示名（A/B/C…；26 条以上用序号，页头与结果表共用这一份） */
+export function axisSequenceLabel(index: number): string {
+  return index >= 0 && index < 26 ? String.fromCharCode(65 + index) : `#${index + 1}`
+}
+
+function metricsDiff(after: AxisSequenceResourceMetrics, before: AxisSequenceResourceMetrics): AxisSequenceResourceMetrics {
+  return {
+    energyAvailable: after.energyAvailable - before.energyAvailable,
+    energySpent: after.energySpent - before.energySpent,
+    decibelAvailable: after.decibelAvailable - before.decibelAvailable,
+    chainCount: after.chainCount - before.chainCount,
+    basicSeconds: after.basicSeconds - before.basicSeconds,
+  }
+}
+
+/**
+ * 求值 **N 条动作序列**并给出逐条读数与逐对损益。
+ *
+ * - `axes` 缺省 = `[beforeAxis, afterAxis]` ⇒ 两条序列的老调用点逐字不变（逐位同旧结果）。
+ * - 每条序列各自 `withAnalysisScenario` 深拷贝求值 ⇒ **互不污染**，也不改 UI 现场。
+ * - 等时间口径：基准序列 = 下标 0；其余每条各自与基准比净耗时，**只有动作更少的那条补平A**，
+ *   补时归它名下（多轴对比时用户要问的是「这条比基准少打多久、补了多少伤害」）。
+ */
 export async function compareAxisSequences(input: AxisSequenceCompareInput): Promise<AxisSequenceComparison> {
-  const before = await evaluateSide(input, { ...cloneConfigState(input.beforeAxis), name: 'A 方案', kind: 'fallback', count: undefined, timingMode: 'geometric', disableBasicFiller: true })
-  const after = await evaluateSide(input, { ...cloneConfigState(input.afterAxis), name: 'B 方案', kind: 'fallback', count: undefined, timingMode: 'geometric', disableBasicFiller: true })
-  const timeBalance = balanceAxisSequenceTime(before.axis.actions, after.axis.actions, input.durationOf)
-  // 平A每秒伤害取本队实际平A行（含加成），不另造公式
-  const basicRows = [...before.damageRows, ...after.damageRows].filter(r => r.moveId === 'basic_attack')
-  const basicSeconds = [...before.pool.resourceResult.characters, ...after.pool.resourceResult.characters]
+  const axes = input.axes && input.axes.length > 0 ? input.axes : [input.beforeAxis, input.afterAxis]
+  const sides: AxisSequenceSideResult[] = []
+  for (let i = 0; i < axes.length; i++) {
+    sides.push(await evaluateSide(input, {
+      ...cloneConfigState(axes[i]!),
+      name: `${axisSequenceLabel(i)} 方案`,
+      kind: 'fallback', count: undefined, timingMode: 'geometric', disableBasicFiller: true,
+    }))
+  }
+  const base = sides[0]!
+  const timeBalances = sides.map(s => balanceAxisSequenceTime(base.axis.actions, s.axis.actions, input.durationOf))
+  // 平A每秒伤害取本队实际平A行（含加成），不另造公式；多序列时取全部序列的并集
+  const basicRows = sides.flatMap(s => s.damageRows).filter(r => r.moveId === 'basic_attack')
+  const basicSeconds = sides
+    .flatMap(s => s.pool.resourceResult.characters)
     .flatMap(c => c.executions.filter(e => e.moveId === 'basic_attack').map(e => e.totalTime))
     .reduce((a, b) => a + b, 0)
   const fillerDamagePerSecond = basicSeconds > 0
     ? basicRows.reduce((sum, r) => sum + r.totalDamage, 0) / basicSeconds
     : 0
-  const signedFiller = timeBalance.fillerSide === 'after' ? timeBalance.fillerSeconds
-    : timeBalance.fillerSide === 'before' ? -timeBalance.fillerSeconds : 0
-  const delta = buildAxisSequenceDelta({
-    beforeRows: before.damageRows,
-    afterRows: after.damageRows,
-    beforeEmber: before.ember,
-    afterEmber: after.ember,
-    fillerSeconds: signedFiller,
+  /**
+   * 每条序列的补时秒数（正 = 这条要补）：只有**比基准短**的序列补时——
+   * 两条都补等于没补，且基准本来就该是「不补的那一侧」。
+   */
+  const fillerSecondsOf = sides.map((_, i) => {
+    const tb = timeBalances[i]!
+    return tb.fillerSide === 'after' ? tb.fillerSeconds : 0
+  })
+  const delta = buildAxisSequenceDeltaN({
+    sides: sides.map((s, i) => ({
+      rows: s.damageRows,
+      ember: s.ember,
+      fillerSeconds: fillerSecondsOf[i]!,
+    })),
+    baselineIndex: 0,
     fillerDamagePerSecond,
   })
-  const resourceDifference: AxisSequenceResourceMetrics = {
-    energyAvailable: after.resources.energyAvailable - before.resources.energyAvailable,
-    energySpent: after.resources.energySpent - before.resources.energySpent,
-    decibelAvailable: after.resources.decibelAvailable - before.resources.decibelAvailable,
-    chainCount: after.resources.chainCount - before.resources.chainCount,
-    basicSeconds: after.resources.basicSeconds - before.resources.basicSeconds,
-  }
-  const resourceCheck = checkResourceBalance(resourceDifference, timeBalance)
+  // 逐条总伤 = 损益表该列的合计（**同一份桶化结果**，不另算一遍 ⇒ Σ行 ≡ 该列总伤）
+  const sideTotals = sides.map((_, i) => delta.rows.reduce((sum, r) => sum + (r.values[i] ?? 0), 0))
+  const attribution: AxisSequenceAttributionRow[] = sides.map((_, i) => ({
+    baselineIndex: 0,
+    index: i,
+    netDamage: i === 0 ? 0 : (sideTotals[i] ?? 0) - (sideTotals[0] ?? 0),
+  }))
+  const resourceDifferences = sides.map(s => metricsDiff(s.resources, base.resources))
+  const last = sides.length - 1
+  const resourceDifference = resourceDifferences[last]!
+  const timeBalance = timeBalances[last]!
+  const resourceCheck = checkResourceBalance(resourceDifference, timeBalance, {
+    before: axisSequenceLabel(0),
+    after: axisSequenceLabel(last),
+  })
   const warnings: string[] = []
-  if (Math.abs(resourceDifference.energySpent) > 0.05) warnings.push(`能量/闪能消耗差 ${resourceDifference.energySpent.toFixed(1)} 点`)
-  if (Math.abs(resourceDifference.decibelAvailable) > 1) warnings.push(`可用喧响差 ${resourceDifference.decibelAvailable.toFixed(0)} 点`)
-  if (timeBalance.fillerSide) warnings.push(`等时间：${timeBalance.fillerSide === 'after' ? 'B' : 'A'} 方案动作少 ${timeBalance.fillerSeconds.toFixed(2)}s，已按平A补时计入「平A补时」一行`)
+  for (let i = 1; i < sides.length; i++) {
+    const who = axisSequenceLabel(i)
+    const diff = resourceDifferences[i]!
+    if (Math.abs(diff.energySpent) > 0.05) warnings.push(`${who} 相对 ${axisSequenceLabel(0)}：能量/闪能消耗差 ${diff.energySpent.toFixed(1)} 点`)
+    if (Math.abs(diff.decibelAvailable) > 1) warnings.push(`${who} 相对 ${axisSequenceLabel(0)}：可用喧响差 ${diff.decibelAvailable.toFixed(0)} 点`)
+    const tb = timeBalances[i]!
+    if (tb.fillerSide) warnings.push(`等时间：${who} 动作比 ${axisSequenceLabel(0)} 少 ${tb.fillerSeconds.toFixed(2)}s，已按平A补时计入「平A补时」一行`)
+  }
   return {
-    before,
-    after,
+    sides,
+    before: base,
+    after: sides[last]!,
     delta,
+    attribution,
+    timeBalances,
     timeBalance,
     resourceDifference,
+    resourceDifferences,
     resourceCheck,
     warnings,
   }
