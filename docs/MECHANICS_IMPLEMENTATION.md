@@ -1080,3 +1080,23 @@ elementResReduction= panelElementStat(source, 'enemyRes', element)  // 元素减
 
 **面板管线**：`SourcePanelsByOwner` 已沿 `computePanelPhases → applyPanel/teamPanelEffects` 与 `applyAgentPanelHooks` 两处派发透传，槽位访问器 `core/sourcePanels#panelOfSlot`；接入本身零 delta（`sourcePanelsDispatch.test.ts` 4 例）。
 
+
+### 塞西莉亚（secilia / 1671）—— 风/支援·个人资源与前奏/副歌（3.5.0 首位新角色，2026-11-28 实装）
+
+- **当前实现状态 [已实现·近似 2026-11-28]**（实现位置：`src/mechanics/agents/secilia.ts` + spec `1671.json`；测试 `src/mechanics/__tests__/secilia.test.ts` 6 例 + `seciliaPipeline.test.ts` 4 例）。
+  数据源 nanoka 正式服 `3.5.0+20896750`（`manifest.new.character=[1671]`）+ gachabase beta 缓存作倍率交叉验证；原文证据契约 `data/recordings/1671.json`（53 条逐条处置 / 8 条机制）。
+- **核心被动（Lv.7）**：全队攻击 +400；塞西莉亚**局外暴击率**超 50% 时每超 1% 再加 24 点（全队，含本人）⇒ `teamPanelEffects` 写 `atkFlat`，暴击率取源面板局外（`panelOfSlot`）。判据 `seciliaTeamAtkBonus` 边界 0/50/51/59.9/19.4。
+- **强特 01 的「全队增益」**（Lv.12 = 全队暴伤 30%、她本人再 +15%）按**满覆盖**近似（60 能量/次的唯一付费强特，30 秒窗口被持续刷新）；自身那 15% 靠 `targetSlot === slot` 落本人槽（**不是** `agent.id` 比较——来源角色恒为塞西莉亚）。
+- **额外能力**（门控：队内[强攻]/[击破]/同阵营）：① 失衡易伤 +25%（40 秒刷新 ⇒ 满覆盖，`stunDmgMultiplierBonus`）；② 进场能量兜底到 60（180 秒一次 ⇒ 整局 1 次，`initialEnergyGift`，且只在 `build` 相位写、带 `seciliaEntryEnergyApplied` 防重入）。
+- **强特 02 次数来源（2026-11-28 补，`applyTeamConfig` converge 相位）**：原文两条入口都落成次数——
+  ① 「[个人资源]达到上限时」⇒ `floor(资源总量 / 5)`（资源总量 = 强特01×2 + 连携×1 + 终结×2）；
+  ② 「队友打进失衡后下一次换入时」⇒ `countStun`（**计数投影版**失衡次数，非实数 `stunCount`，G4 取整下才不写半次）。
+  两者相加写 `cfg.seciliaEx2Count`（原文两条入口互不排斥）。次数来源 = `threads.postRoundInput`（上一轮收敛的强特/终结次数，
+  **与 characters 同序**）；缺 `countStun` 时不写（`undefined` = 契约没接上，不是 0 次）。判据 `secilia.test.ts` 三例。
+- **专武 14167「沧心遗珠」已录入**（`import-nanoka-wengine.mjs` 的 `MANUAL_EFFECTS`）：自身 dmgBonus 8%/层×2 层 + 全队 dmgBonus 12%/层×2 层 +
+  2 层时全队 atkPct 10% + 自身风伤无视 15% 风抗（落 `enemyWindResReduction`，走通用减抗通道：直伤与异常都吃，主语是「装备者造成的风属性伤害」）。
+  满 2 层按默认建模（塞西莉亚唯一的付费强特 60 能量/次、25 秒窗口被持续刷新）。基础 713 攻 / 24% 暴击率。
+- **个人资源 / 前奏 / 副歌**：机会池 = 强特 01 次数 × 2，被「前奏追加（1 次/触发）」与「副歌协同普攻（1 次/段）」**按需求比例分配**（原文未给重叠窗口优先级）；资源持有池 / 暂存池双池按原文建，副歌窗口内可消耗的只有进入时持有的 ≤5 点 ⇒ 附伤（200% 攻击力额外风伤，1 秒 CD）次数受持有池约束。
+- **近似点（可观察失败已写进契约 assumptions 与模块文件头）**：① 个人资源上限取 **5**（原文与 `rp_max`/`rp_recover` 均未给；证伪 = 实机副歌时长/协同段数显著高于模型）；② 前奏/副歌不建状态机（窗口位置不区分）；③ `[协同弹刀支援]`(1671024) 未建模（nanoka 3.5.0 assist 分组无该招 param 行、次数来源口径缺失，收益 < 2% 全队伤害）；④ 格挡点/风刃显影纯防御面未建模；⑤ **影画 1~6 未建模**——`talent` 全为 `TestKey_PlaceHolder`、gachabase `mindscapes` 全空，无原文不建（正式文本落地后按 SOP §0.5 重录）。
+- **面板拐力落点**：全队项走 `teamPanelEffects`（规则 6，禁止编排层 agentId 分支）；资源/行走 `buildCharConfig` + `patchExecutions`（后台 `timeBucket: 'backstage'`、`totalTime 0`，实测不挤占前台时间预算）。
+

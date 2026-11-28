@@ -1,0 +1,987 @@
+{
+  "source": "https://zzz.gachabase.net/agents/1671/1671/beta?lang=chs",
+  "fetchedAt": "2026-11-28T05:01:51.622Z",
+  "build": {
+    "version": "3.4.5",
+    "designRevision": 20713015
+  },
+  "dto": {
+    "id": 1671,
+    "name": {
+      "text": "Secilia",
+      "key": "Avatar_Female_Size03_Secilia"
+    },
+    "internal_name": "Secilia",
+    "core_skills": [
+      {
+        "id": 1671501,
+        "level": 1,
+        "skills": [
+          {
+            "id": null,
+            "name": {
+              "text": "(Test1)核心被动",
+              "key": "Secilia_UniqueSkill_Title"
+            },
+            "description": {
+              "text": "(Test1)全队角色的攻击力提升<color=#2BAD00>200</color>点。塞西莉亚的暴击率超过50%时，每超过1%，全队角色的攻击力额外提升<color=#2BAD00>12</color>点。\n塞西莉亚发动<color=#FFFFFF>[强化特殊技01]</color>时获得2点<color=#FFFFFF>[个人资源]</color>，发动<color=#FFFFFF>[追加强化特殊技]</color>时获得1点<color=#FFFFFF>[个人资源]</color>。\n在<color=#FFFFFF>[副歌状态]</color>期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点<color=#FFFFFF>[个人资源]</color>，消耗1点<color=#FFFFFF>[个人资源]</color>，对范围内敌人造成<color=#A6C5FD>风属性伤害</color>和200%代理人攻击力额外<color=#A6C5FD>风属性伤害</color>，1秒内最多触发一次。每次消耗<color=#FFFFFF>[个人资源]</color>时，视为塞西莉亚发动一次<color=#FFFFFF>[强化特殊技]</color>。\n当<color=#FFFFFF>[个人资源]</color>已达持有上限，或塞西莉亚处于<color=#FFFFFF>[副歌状态]</color>时，新获得的<color=#FFFFFF>[个人资源]</color>将被暂存。<color=#FFFFFF>[副歌状态]</color>结束时，清空当前持有的<color=#FFFFFF>[个人资源]</color>，并获得暂存的<color=#FFFFFF>[个人资源]</color>。",
+              "key": "Secilia_UniqueSkill_01_Desc"
+            }
+          },
+          {
+            "id": null,
+            "name": {
+              "text": "(Test1)额外能力",
+              "key": "Secilia_MathSkill_Title"
+            },
+            "description": {
+              "text": "(Test1)队伍中存在<color=#FFFFFF>[强攻]</color>、<color=#FFFFFF>[击破]</color>或与自身阵营相同的角色时触发：\n塞西莉亚进入接战状态且为当前操作角色，或在接战状态下切换为当前操作角色时，若其能量不足60点，则立即回复至60点。该效果180秒内最多触发一次。\n塞西莉亚的<color=#FFFFFF>[强化特殊技02]</color>或<color=#FFFFFF>[强化特殊技01]</color>命中敌人时，使目标的失衡易伤倍率提升<color=#2BAD00>25%</color>，持续40秒，重复触发时刷新持续时间。\n",
+              "key": "Secilia_MathSkill_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "id": 1671502,
+        "level": 2,
+        "skills": [
+          {
+            "id": null,
+            "name": {
+              "text": "(Test1)核心被动",
+              "key": "Secilia_UniqueSkill_Title"
+            },
+            "description": {
+              "text": "(Test1)全队角色的攻击力提升<color=#2BAD00>233</color>点。塞西莉亚的暴击率超过50%时，每超过1%，全队角色的攻击力额外提升<color=#2BAD00>14</color>点。\n塞西莉亚发动<color=#FFFFFF>[强化特殊技01]</color>时获得2点<color=#FFFFFF>[个人资源]</color>，发动<color=#FFFFFF>[追加强化特殊技]</color>时获得1点<color=#FFFFFF>[个人资源]</color>。\n在<color=#FFFFFF>[副歌状态]</color>期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点<color=#FFFFFF>[个人资源]</color>，消耗1点<color=#FFFFFF>[个人资源]</color>，对范围内敌人造成<color=#A6C5FD>风属性伤害</color>和200%代理人攻击力额外<color=#A6C5FD>风属性伤害</color>，1秒内最多触发一次。每次消耗<color=#FFFFFF>[个人资源]</color>时，视为塞西莉亚发动一次<color=#FFFFFF>[强化特殊技]</color>。\n当<color=#FFFFFF>[个人资源]</color>已达持有上限，或塞西莉亚处于<color=#FFFFFF>[副歌状态]</color>时，新获得的<color=#FFFFFF>[个人资源]</color>将被暂存。<color=#FFFFFF>[副歌状态]</color>结束时，清空当前持有的<color=#FFFFFF>[个人资源]</color>，并获得暂存的<color=#FFFFFF>[个人资源]</color>。",
+              "key": "Secilia_UniqueSkill_02_Desc"
+            }
+          },
+          {
+            "id": null,
+            "name": {
+              "text": "(Test1)额外能力",
+              "key": "Secilia_MathSkill_Title"
+            },
+            "description": {
+              "text": "(Test1)队伍中存在<color=#FFFFFF>[强攻]</color>、<color=#FFFFFF>[击破]</color>或与自身阵营相同的角色时触发：\n塞西莉亚进入接战状态且为当前操作角色，或在接战状态下切换为当前操作角色时，若其能量不足60点，则立即回复至60点。该效果180秒内最多触发一次。\n塞西莉亚的<color=#FFFFFF>[强化特殊技02]</color>或<color=#FFFFFF>[强化特殊技01]</color>命中敌人时，使目标的失衡易伤倍率提升<color=#2BAD00>25%</color>，持续40秒，重复触发时刷新持续时间。\n",
+              "key": "Secilia_MathSkill_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "id": 1671503,
+        "level": 3,
+        "skills": [
+          {
+            "id": null,
+            "name": {
+              "text": "(Test1)核心被动",
+              "key": "Secilia_UniqueSkill_Title"
+            },
+            "description": {
+              "text": "(Test1)全队角色的攻击力提升<color=#2BAD00>267</color>点。塞西莉亚的暴击率超过50%时，每超过1%，全队角色的攻击力额外提升<color=#2BAD00>16</color>点。\n塞西莉亚发动<color=#FFFFFF>[强化特殊技01]</color>时获得2点<color=#FFFFFF>[个人资源]</color>，发动<color=#FFFFFF>[追加强化特殊技]</color>时获得1点<color=#FFFFFF>[个人资源]</color>。\n在<color=#FFFFFF>[副歌状态]</color>期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点<color=#FFFFFF>[个人资源]</color>，消耗1点<color=#FFFFFF>[个人资源]</color>，对范围内敌人造成<color=#A6C5FD>风属性伤害</color>和200%代理人攻击力额外<color=#A6C5FD>风属性伤害</color>，1秒内最多触发一次。每次消耗<color=#FFFFFF>[个人资源]</color>时，视为塞西莉亚发动一次<color=#FFFFFF>[强化特殊技]</color>。\n当<color=#FFFFFF>[个人资源]</color>已达持有上限，或塞西莉亚处于<color=#FFFFFF>[副歌状态]</color>时，新获得的<color=#FFFFFF>[个人资源]</color>将被暂存。<color=#FFFFFF>[副歌状态]</color>结束时，清空当前持有的<color=#FFFFFF>[个人资源]</color>，并获得暂存的<color=#FFFFFF>[个人资源]</color>。",
+              "key": "Secilia_UniqueSkill_03_Desc"
+            }
+          },
+          {
+            "id": null,
+            "name": {
+              "text": "(Test1)额外能力",
+              "key": "Secilia_MathSkill_Title"
+            },
+            "description": {
+              "text": "(Test1)队伍中存在<color=#FFFFFF>[强攻]</color>、<color=#FFFFFF>[击破]</color>或与自身阵营相同的角色时触发：\n塞西莉亚进入接战状态且为当前操作角色，或在接战状态下切换为当前操作角色时，若其能量不足60点，则立即回复至60点。该效果180秒内最多触发一次。\n塞西莉亚的<color=#FFFFFF>[强化特殊技02]</color>或<color=#FFFFFF>[强化特殊技01]</color>命中敌人时，使目标的失衡易伤倍率提升<color=#2BAD00>25%</color>，持续40秒，重复触发时刷新持续时间。\n",
+              "key": "Secilia_MathSkill_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "id": 1671504,
+        "level": 4,
+        "skills": [
+          {
+            "id": null,
+            "name": {
+              "text": "(Test1)核心被动",
+              "key": "Secilia_UniqueSkill_Title"
+            },
+            "description": {
+              "text": "(Test1)全队角色的攻击力提升<color=#2BAD00>300</color>点。塞西莉亚的暴击率超过50%时，每超过1%，全队角色的攻击力额外提升<color=#2BAD00>18</color>点。\n塞西莉亚发动<color=#FFFFFF>[强化特殊技01]</color>时获得2点<color=#FFFFFF>[个人资源]</color>，发动<color=#FFFFFF>[追加强化特殊技]</color>时获得1点<color=#FFFFFF>[个人资源]</color>。\n在<color=#FFFFFF>[副歌状态]</color>期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点<color=#FFFFFF>[个人资源]</color>，消耗1点<color=#FFFFFF>[个人资源]</color>，对范围内敌人造成<color=#A6C5FD>风属性伤害</color>和200%代理人攻击力额外<color=#A6C5FD>风属性伤害</color>，1秒内最多触发一次。每次消耗<color=#FFFFFF>[个人资源]</color>时，视为塞西莉亚发动一次<color=#FFFFFF>[强化特殊技]</color>。\n当<color=#FFFFFF>[个人资源]</color>已达持有上限，或塞西莉亚处于<color=#FFFFFF>[副歌状态]</color>时，新获得的<color=#FFFFFF>[个人资源]</color>将被暂存。<color=#FFFFFF>[副歌状态]</color>结束时，清空当前持有的<color=#FFFFFF>[个人资源]</color>，并获得暂存的<color=#FFFFFF>[个人资源]</color>。",
+              "key": "Secilia_UniqueSkill_04_Desc"
+            }
+          },
+          {
+            "id": null,
+            "name": {
+              "text": "(Test1)额外能力",
+              "key": "Secilia_MathSkill_Title"
+            },
+            "description": {
+              "text": "(Test1)队伍中存在<color=#FFFFFF>[强攻]</color>、<color=#FFFFFF>[击破]</color>或与自身阵营相同的角色时触发：\n塞西莉亚进入接战状态且为当前操作角色，或在接战状态下切换为当前操作角色时，若其能量不足60点，则立即回复至60点。该效果180秒内最多触发一次。\n塞西莉亚的<color=#FFFFFF>[强化特殊技02]</color>或<color=#FFFFFF>[强化特殊技01]</color>命中敌人时，使目标的失衡易伤倍率提升<color=#2BAD00>25%</color>，持续40秒，重复触发时刷新持续时间。\n",
+              "key": "Secilia_MathSkill_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "id": 1671505,
+        "level": 5,
+        "skills": [
+          {
+            "id": null,
+            "name": {
+              "text": "(Test1)核心被动",
+              "key": "Secilia_UniqueSkill_Title"
+            },
+            "description": {
+              "text": "(Test1)全队角色的攻击力提升<color=#2BAD00>333</color>点。塞西莉亚的暴击率超过50%时，每超过1%，全队角色的攻击力额外提升<color=#2BAD00>20</color>点。\n塞西莉亚发动<color=#FFFFFF>[强化特殊技01]</color>时获得2点<color=#FFFFFF>[个人资源]</color>，发动<color=#FFFFFF>[追加强化特殊技]</color>时获得1点<color=#FFFFFF>[个人资源]</color>。\n在<color=#FFFFFF>[副歌状态]</color>期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点<color=#FFFFFF>[个人资源]</color>，消耗1点<color=#FFFFFF>[个人资源]</color>，对范围内敌人造成<color=#A6C5FD>风属性伤害</color>和200%代理人攻击力额外<color=#A6C5FD>风属性伤害</color>，1秒内最多触发一次。每次消耗<color=#FFFFFF>[个人资源]</color>时，视为塞西莉亚发动一次<color=#FFFFFF>[强化特殊技]</color>。\n当<color=#FFFFFF>[个人资源]</color>已达持有上限，或塞西莉亚处于<color=#FFFFFF>[副歌状态]</color>时，新获得的<color=#FFFFFF>[个人资源]</color>将被暂存。<color=#FFFFFF>[副歌状态]</color>结束时，清空当前持有的<color=#FFFFFF>[个人资源]</color>，并获得暂存的<color=#FFFFFF>[个人资源]</color>。",
+              "key": "Secilia_UniqueSkill_05_Desc"
+            }
+          },
+          {
+            "id": null,
+            "name": {
+              "text": "(Test1)额外能力",
+              "key": "Secilia_MathSkill_Title"
+            },
+            "description": {
+              "text": "(Test1)队伍中存在<color=#FFFFFF>[强攻]</color>、<color=#FFFFFF>[击破]</color>或与自身阵营相同的角色时触发：\n塞西莉亚进入接战状态且为当前操作角色，或在接战状态下切换为当前操作角色时，若其能量不足60点，则立即回复至60点。该效果180秒内最多触发一次。\n塞西莉亚的<color=#FFFFFF>[强化特殊技02]</color>或<color=#FFFFFF>[强化特殊技01]</color>命中敌人时，使目标的失衡易伤倍率提升<color=#2BAD00>25%</color>，持续40秒，重复触发时刷新持续时间。\n",
+              "key": "Secilia_MathSkill_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "id": 1671506,
+        "level": 6,
+        "skills": [
+          {
+            "id": null,
+            "name": {
+              "text": "(Test1)核心被动",
+              "key": "Secilia_UniqueSkill_Title"
+            },
+            "description": {
+              "text": "(Test1)全队角色的攻击力提升<color=#2BAD00>367</color>点。塞西莉亚的暴击率超过50%时，每超过1%，全队角色的攻击力额外提升<color=#2BAD00>22</color>点。\n塞西莉亚发动<color=#FFFFFF>[强化特殊技01]</color>时获得2点<color=#FFFFFF>[个人资源]</color>，发动<color=#FFFFFF>[追加强化特殊技]</color>时获得1点<color=#FFFFFF>[个人资源]</color>。\n在<color=#FFFFFF>[副歌状态]</color>期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点<color=#FFFFFF>[个人资源]</color>，消耗1点<color=#FFFFFF>[个人资源]</color>，对范围内敌人造成<color=#A6C5FD>风属性伤害</color>和200%代理人攻击力额外<color=#A6C5FD>风属性伤害</color>，1秒内最多触发一次。每次消耗<color=#FFFFFF>[个人资源]</color>时，视为塞西莉亚发动一次<color=#FFFFFF>[强化特殊技]</color>。\n当<color=#FFFFFF>[个人资源]</color>已达持有上限，或塞西莉亚处于<color=#FFFFFF>[副歌状态]</color>时，新获得的<color=#FFFFFF>[个人资源]</color>将被暂存。<color=#FFFFFF>[副歌状态]</color>结束时，清空当前持有的<color=#FFFFFF>[个人资源]</color>，并获得暂存的<color=#FFFFFF>[个人资源]</color>。",
+              "key": "Secilia_UniqueSkill_06_Desc"
+            }
+          },
+          {
+            "id": null,
+            "name": {
+              "text": "(Test1)额外能力",
+              "key": "Secilia_MathSkill_Title"
+            },
+            "description": {
+              "text": "(Test1)队伍中存在<color=#FFFFFF>[强攻]</color>、<color=#FFFFFF>[击破]</color>或与自身阵营相同的角色时触发：\n塞西莉亚进入接战状态且为当前操作角色，或在接战状态下切换为当前操作角色时，若其能量不足60点，则立即回复至60点。该效果180秒内最多触发一次。\n塞西莉亚的<color=#FFFFFF>[强化特殊技02]</color>或<color=#FFFFFF>[强化特殊技01]</color>命中敌人时，使目标的失衡易伤倍率提升<color=#2BAD00>25%</color>，持续40秒，重复触发时刷新持续时间。\n",
+              "key": "Secilia_MathSkill_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "id": 1671507,
+        "level": 7,
+        "skills": [
+          {
+            "id": null,
+            "name": {
+              "text": "(Test1)核心被动",
+              "key": "Secilia_UniqueSkill_Title"
+            },
+            "description": {
+              "text": "(Test1)全队角色的攻击力提升<color=#2BAD00>400</color>点。塞西莉亚的暴击率超过50%时，每超过1%，全队角色的攻击力额外提升<color=#2BAD00>24</color>点。\n塞西莉亚发动<color=#FFFFFF>[强化特殊技01]</color>时获得2点<color=#FFFFFF>[个人资源]</color>，发动<color=#FFFFFF>[追加强化特殊技]</color>时获得1点<color=#FFFFFF>[个人资源]</color>。\n在<color=#FFFFFF>[副歌状态]</color>期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点<color=#FFFFFF>[个人资源]</color>，消耗1点<color=#FFFFFF>[个人资源]</color>，对范围内敌人造成<color=#A6C5FD>风属性伤害</color>和200%代理人攻击力额外<color=#A6C5FD>风属性伤害</color>，1秒内最多触发一次。每次消耗<color=#FFFFFF>[个人资源]</color>时，视为塞西莉亚发动一次<color=#FFFFFF>[强化特殊技]</color>。\n当<color=#FFFFFF>[个人资源]</color>已达持有上限，或塞西莉亚处于<color=#FFFFFF>[副歌状态]</color>时，新获得的<color=#FFFFFF>[个人资源]</color>将被暂存。<color=#FFFFFF>[副歌状态]</color>结束时，清空当前持有的<color=#FFFFFF>[个人资源]</color>，并获得暂存的<color=#FFFFFF>[个人资源]</color>。",
+              "key": "Secilia_UniqueSkill_07_Desc"
+            }
+          },
+          {
+            "id": null,
+            "name": {
+              "text": "(Test1)额外能力",
+              "key": "Secilia_MathSkill_Title"
+            },
+            "description": {
+              "text": "(Test1)队伍中存在<color=#FFFFFF>[强攻]</color>、<color=#FFFFFF>[击破]</color>或与自身阵营相同的角色时触发：\n塞西莉亚进入接战状态且为当前操作角色，或在接战状态下切换为当前操作角色时，若其能量不足60点，则立即回复至60点。该效果180秒内最多触发一次。\n塞西莉亚的<color=#FFFFFF>[强化特殊技02]</color>或<color=#FFFFFF>[强化特殊技01]</color>命中敌人时，使目标的失衡易伤倍率提升<color=#2BAD00>25%</color>，持续40秒，重复触发时刷新持续时间。\n",
+              "key": "Secilia_MathSkill_Desc"
+            }
+          }
+        ]
+      }
+    ],
+    "skills": [
+      {
+        "agent_skill_type_id": 0,
+        "descriptions": [
+          {
+            "id": 167100001,
+            "name": {
+              "text": "(Test1)普通攻击",
+              "key": "Secilia_Skill_Normal_Title"
+            },
+            "description": {
+              "text": "(Test1)连续点按 <IconMap:Icon_Normal> 发动：操纵风刃进行至多五段攻击，造成<color=#A6C5FD>风属性伤害</color>。",
+              "key": "Secilia_Skill_Normal_Desc"
+            }
+          },
+          {
+            "id": 167100002,
+            "name": {
+              "text": "(Test1)协同普通攻击",
+              "key": "Secilia_Skill_CoAttack_Normal_Title"
+            },
+            "description": {
+              "text": "(Test1)协同攻击触发后，塞西莉亚入场发动至多五段协同普通攻击，对敌人造成<color=#A6C5FD>风属性伤害</color>。",
+              "key": "Secilia_Skill_CoAttack_Normal_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "agent_skill_type_id": 1,
+        "descriptions": [
+          {
+            "id": 167100003,
+            "name": {
+              "text": "(Test1)特殊技",
+              "key": "Secilia_Skill_Special_Title"
+            },
+            "description": {
+              "text": "(Test1)点按 <IconMap:Icon_Special> 发动：操纵风刃攻击敌人，造成<color=#A6C5FD>风属性伤害</color>。",
+              "key": "Secilia_Skill_Special_Desc"
+            }
+          },
+          {
+            "id": 167100004,
+            "name": {
+              "text": "(Test1)强化特殊技01",
+              "key": "Secilia_Skill_ExSpecial_01_Title"
+            },
+            "description": {
+              "text": "(Test1)能量足够时，点按 <IconMap:Icon_SpecialReady> 发动：\n攻击敌人并造成<color=#A6C5FD>风属性伤害</color>，随后开启<color=#FFFFFF>[前奏状态]</color>；每次发动本招式获得2次追加攻击机会。\n<color=#FFFFFF>[前奏状态]</color>期间，在后台停留并响应主控角色的行动：主控角色触发<color=#FFFFFF>[极限闪避]</color>、发动<color=#FFFFFF>[支援突击]</color>或攻击命中敌人时，塞西莉亚入场发动<color=#FFFFFF>[追加强化特殊技]</color>。\n每次触发消耗1次追加攻击机会。由<color=#FFFFFF>[极限闪避]</color>或<color=#FFFFFF>[支援突击]</color>触发后，需间隔5秒再次触发追加攻击。由攻击命中触发后，间隔为8秒。\n发动本招式时，全队角色获得<color=#FFFFFF>[全队增益]</color>效果：暴击伤害提升{CAL:0.18+AvatarSkillLevel(1)*0.01,100,2}%，塞西莉亚的暴击伤害额外提升{CAL:0.09+AvatarSkillLevel(1)*0.005,100,2}%。<color=#FFFFFF>[全队增益]</color>持续30秒，重复触发时刷新持续时间，脱战期间暂停计时。",
+              "key": "Secilia_Skill_ExSpecial_01_Desc"
+            }
+          },
+          {
+            "id": 167100005,
+            "name": {
+              "text": "(Test1)强化特殊技02",
+              "key": "Secilia_Skill_ExSpecial_02_Title"
+            },
+            "description": {
+              "text": "(Test1)<color=#FFFFFF>[个人资源]</color>达到上限时，或塞西莉亚在队伍中任意角色攻击命中精英及以上敌人并使其进入失衡后下一次换入时，点按 <IconMap:Icon_SpecialReady> 发动：\n卷起风场，造成<color=#A6C5FD>风属性伤害</color>，并开启<color=#FFFFFF>[副歌状态]</color>。<color=#FFFFFF>[副歌状态]</color>的基础持续时间为5秒；进入时，塞西莉亚每拥有1点<color=#FFFFFF>[个人资源]</color>，此次状态的持续时间额外增加2.5秒。\n<color=#FFFFFF>[副歌状态]</color>期间，队友发动攻击时，塞西莉亚会入场发动<color=#FFFFFF>[协同普通攻击]</color>。\n塞西莉亚在后台发动<color=#FFFFFF>[协同普通攻击]</color>命中敌人时，会消耗1次追加攻击机会，并获得1点<color=#FFFFFF>[个人资源]</color>。\n发动本招式时，全队角色获得<color=#FFFFFF>[全队增益]</color>效果，重复触发时刷新持续时间。",
+              "key": "Secilia_Skill_ExSpecial_02_Desc"
+            }
+          },
+          {
+            "id": 167100006,
+            "name": {
+              "text": "(Test1)追加强化特殊技",
+              "key": "Secilia_Skill_CoAttack_ExSpecial_Title"
+            },
+            "description": {
+              "text": "(Test1)满足协同触发条件时，塞西莉亚入场发动追加攻击，对敌人造成<color=#A6C5FD>风属性伤害</color>，并触发快速支援。",
+              "key": "Secilia_Skill_CoAttack_ExSpecial_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "agent_skill_type_id": 2,
+        "descriptions": [
+          {
+            "id": 167100007,
+            "name": {
+              "text": "(Test1)闪避",
+              "key": "Secilia_Skill_Evade_Title"
+            },
+            "description": {
+              "text": "(Test1)点按 <IconMap:Icon_Evade> 发动：进行快速闪避。",
+              "key": "Secilia_Skill_Evade_Desc"
+            }
+          },
+          {
+            "id": 167100008,
+            "name": {
+              "text": "(Test1)闪避格挡",
+              "key": "Secilia_Skill_Evade_Block_Title"
+            },
+            "description": {
+              "text": "(Test1)前向闪避奔跑期间，若剩余格挡点大于0，可以格挡敌人可格挡的攻击；每次成功格挡消耗1点格挡点，并改变对应风刃的显影效果。格挡点最多4点，每7.5秒恢复1点，离开该动作后仍会恢复。",
+              "key": "Secilia_Skill_Evade_Block_Desc"
+            }
+          },
+          {
+            "id": 167100009,
+            "name": {
+              "text": "(Test1)冲刺攻击",
+              "key": "Secilia_Skill_Rush_Title"
+            },
+            "description": {
+              "text": "(Test1)闪避时，点按 <IconMap:Icon_Normal> 发动：向前方攻击敌人，造成<color=#A6C5FD>风属性伤害</color>。",
+              "key": "Secilia_Skill_Rush_Desc"
+            }
+          },
+          {
+            "id": 167100010,
+            "name": {
+              "text": "(Test1)闪避反击",
+              "key": "Secilia_Skill_Counter_Title"
+            },
+            "description": {
+              "text": "(Test1)触发<color=#FFFFFF>[极限闪避]</color>后，点按 <IconMap:Icon_Normal> 发动：对敌人进行反击，造成<color=#A6C5FD>风属性伤害</color>。",
+              "key": "Secilia_Skill_Counter_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "agent_skill_type_id": 3,
+        "descriptions": [
+          {
+            "id": 167100011,
+            "name": {
+              "text": "(Test1)连携技",
+              "key": "Secilia_Skill_QTE_Title"
+            },
+            "description": {
+              "text": "(Test1)触发<color=#FFFFFF>[连携技]</color>时，选择对应角色发动：操纵风刃连续攻击敌人，造成<color=#A6C5FD>风属性伤害</color>。\n发动时，塞西莉亚获得1点<color=#FFFFFF>[个人资源]</color>。",
+              "key": "Secilia_Skill_QTE_Desc"
+            }
+          },
+          {
+            "id": 167100012,
+            "name": {
+              "text": "(Test1)终结技",
+              "key": "Secilia_Skill_ExQTE_Title"
+            },
+            "description": {
+              "text": "(Test1)喧响等级达到<color=#FFFFFF>[极]</color>时，点按 <IconMap:Icon_UltimateReady> 发动：操纵风刃连续攻击敌人并引发爆炸，造成<color=#A6C5FD>风属性伤害</color>；招式过程中触发快速支援。\n发动时，塞西莉亚获得2点<color=#FFFFFF>[个人资源]</color>；若当前未处于<color=#FFFFFF>[副歌状态]</color>，则进入<color=#FFFFFF>[副歌状态]</color>。",
+              "key": "Secilia_Skill_ExQTE_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "agent_skill_type_id": 6,
+        "descriptions": [
+          {
+            "id": 167100013,
+            "name": {
+              "text": "(Test1)快速支援",
+              "key": "Secilia_Skill_BeHitAid_Title"
+            },
+            "description": {
+              "text": "(Test1)前台角色被击飞时，点按 <IconMap:Icon_Switch> 发动：入场反击敌人，造成<color=#A6C5FD>风属性伤害</color>。",
+              "key": "Secilia_Skill_BeHitAid_Desc"
+            }
+          },
+          {
+            "id": 167100014,
+            "name": {
+              "text": "(Test1)招架支援",
+              "key": "Secilia_Skill_ParryAid_Title"
+            },
+            "description": {
+              "text": "(Test1)前台角色即将受到可招架的攻击时，点按 <IconMap:Icon_Switch> 发动：招架敌人的攻击，对敌人施加失衡值。",
+              "key": "Secilia_Skill_ParryAid_Desc"
+            }
+          },
+          {
+            "id": 167100015,
+            "name": {
+              "text": "(Test1)支援突击",
+              "key": "Secilia_Skill_AssaultAid_Title"
+            },
+            "description": {
+              "text": "(Test1)发动<color=#FFFFFF>[招架支援]</color>后，点按 <IconMap:Icon_Normal> 发动：向敌人发起支援突击，造成<color=#A6C5FD>风属性伤害</color>。",
+              "key": "Secilia_Skill_AssaultAid_Desc"
+            }
+          },
+          {
+            "id": 167100016,
+            "name": {
+              "text": "(Test1)协同弹刀支援",
+              "key": "Secilia_Skill_CoAttack_ParryAid_Title"
+            },
+            "description": {
+              "text": "(Test1)协同攻击机制开启时，前台队友成功招架并命中敌人，满足剩余协同次数、冷却和动作条件后，塞西莉亚入场发动协同招架，随后衔接协同反击。",
+              "key": "Secilia_Skill_CoAttack_ParryAid_Desc"
+            }
+          }
+        ]
+      }
+    ],
+    "mindscapes": [
+      {
+        "level": 1,
+        "name": {
+          "text": null,
+          "key": "TestKey_PlaceHolder"
+        },
+        "description": {
+          "text": null,
+          "key": "TestKey_PlaceHolder"
+        }
+      },
+      {
+        "level": 2,
+        "name": {
+          "text": null,
+          "key": "TestKey_PlaceHolder"
+        },
+        "description": {
+          "text": null,
+          "key": "TestKey_PlaceHolder"
+        }
+      },
+      {
+        "level": 3,
+        "name": {
+          "text": null,
+          "key": "TestKey_PlaceHolder"
+        },
+        "description": {
+          "text": null,
+          "key": "TestKey_PlaceHolder"
+        }
+      },
+      {
+        "level": 4,
+        "name": {
+          "text": null,
+          "key": "TestKey_PlaceHolder"
+        },
+        "description": {
+          "text": null,
+          "key": "TestKey_PlaceHolder"
+        }
+      },
+      {
+        "level": 5,
+        "name": {
+          "text": null,
+          "key": "TestKey_PlaceHolder"
+        },
+        "description": {
+          "text": null,
+          "key": "TestKey_PlaceHolder"
+        }
+      },
+      {
+        "level": 6,
+        "name": {
+          "text": null,
+          "key": "TestKey_PlaceHolder"
+        },
+        "description": {
+          "text": null,
+          "key": "TestKey_PlaceHolder"
+        }
+      }
+    ]
+  },
+  "skill_data": [
+    {
+      "id": 1671001,
+      "damage_multiplier_base": 3840,
+      "damage_multiplier_step": 350,
+      "daze_multiplier_base": 2600,
+      "daze_multiplier_step": 120,
+      "energy_gain_base": 15360,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 1409,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 117425,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 4267,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": []
+    },
+    {
+      "id": 1671002,
+      "damage_multiplier_base": 4950,
+      "damage_multiplier_step": 450,
+      "daze_multiplier_base": 3190,
+      "daze_multiplier_step": 150,
+      "energy_gain_base": 17280,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 1942,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 132000,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 4800,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": []
+    },
+    {
+      "id": 1671003,
+      "damage_multiplier_base": 9970,
+      "damage_multiplier_step": 910,
+      "daze_multiplier_base": 6460,
+      "daze_multiplier_step": 300,
+      "energy_gain_base": 33780,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 4115,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 258225,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 9384,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": []
+    },
+    {
+      "id": 1671004,
+      "damage_multiplier_base": 10110,
+      "damage_multiplier_step": 920,
+      "daze_multiplier_base": 6240,
+      "daze_multiplier_step": 290,
+      "energy_gain_base": 30470,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 4268,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 232925,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 8464,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": []
+    },
+    {
+      "id": 1671005,
+      "damage_multiplier_base": 19230,
+      "damage_multiplier_step": 1750,
+      "daze_multiplier_base": 12170,
+      "daze_multiplier_step": 560,
+      "energy_gain_base": 59120,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 8382,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 451550,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 16420,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": []
+    },
+    {
+      "id": 1671006,
+      "damage_multiplier_base": 1420,
+      "damage_multiplier_step": 130,
+      "daze_multiplier_base": 0,
+      "daze_multiplier_step": 0,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 1090,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 0,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 0,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": []
+    },
+    {
+      "id": 1671007,
+      "damage_multiplier_base": 1420,
+      "damage_multiplier_step": 130,
+      "daze_multiplier_base": 0,
+      "daze_multiplier_step": 0,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 1090,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 0,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 0,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": []
+    },
+    {
+      "id": 1671008,
+      "damage_multiplier_base": 2800,
+      "damage_multiplier_step": 260,
+      "daze_multiplier_base": 0,
+      "daze_multiplier_step": 0,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 2147,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 0,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 0,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": []
+    },
+    {
+      "id": 1671009,
+      "damage_multiplier_base": 2000,
+      "damage_multiplier_step": 190,
+      "daze_multiplier_base": 0,
+      "daze_multiplier_step": 0,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 1534,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 0,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 0,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": []
+    },
+    {
+      "id": 1671010,
+      "damage_multiplier_base": 6290,
+      "damage_multiplier_step": 580,
+      "daze_multiplier_base": 5320,
+      "daze_multiplier_step": 250,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 4833,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 133100,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 4834,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": []
+    },
+    {
+      "id": 1671011,
+      "damage_multiplier_base": 41690,
+      "damage_multiplier_step": 3790,
+      "daze_multiplier_base": 29480,
+      "daze_multiplier_step": 1340,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 29428,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 1026575,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 10997,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": []
+    },
+    {
+      "id": 1671012,
+      "damage_multiplier_base": 37280,
+      "damage_multiplier_step": 3390,
+      "daze_multiplier_base": 68580,
+      "daze_multiplier_step": 3120,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 66337,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 2154350,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 38337,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": []
+    },
+    {
+      "id": 1671013,
+      "damage_multiplier_base": 0,
+      "damage_multiplier_step": 0,
+      "daze_multiplier_base": 0,
+      "daze_multiplier_step": 0,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 0,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 0,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 0,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": []
+    },
+    {
+      "id": 1671014,
+      "damage_multiplier_base": 18060,
+      "damage_multiplier_step": 1650,
+      "daze_multiplier_base": 15280,
+      "daze_multiplier_step": 700,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 20833,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 0,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 0,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": []
+    },
+    {
+      "id": 1671015,
+      "damage_multiplier_base": 28170,
+      "damage_multiplier_step": 2570,
+      "daze_multiplier_base": 11920,
+      "daze_multiplier_step": 550,
+      "energy_gain_base": 39000,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 10833,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 298100,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 10834,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": []
+    },
+    {
+      "id": 1671016,
+      "damage_multiplier_base": 26810,
+      "damage_multiplier_step": 2440,
+      "daze_multiplier_base": 19990,
+      "daze_multiplier_step": 910,
+      "energy_gain_base": 29420,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 8169,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 224675,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 23170,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": []
+    },
+    {
+      "id": 1671017,
+      "damage_multiplier_base": 72970,
+      "damage_multiplier_step": 6640,
+      "daze_multiplier_base": 47120,
+      "daze_multiplier_step": 2150,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 62779,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 3006575,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 42830,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": []
+    },
+    {
+      "id": 1671018,
+      "damage_multiplier_base": 91210,
+      "damage_multiplier_step": 8300,
+      "daze_multiplier_base": 17060,
+      "daze_multiplier_step": 780,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 15503,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 0,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 65504,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": []
+    },
+    {
+      "id": 1671019,
+      "damage_multiplier_base": 5320,
+      "damage_multiplier_step": 490,
+      "daze_multiplier_base": 4500,
+      "daze_multiplier_step": 210,
+      "energy_gain_base": 14710,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 4084,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 112475,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 4085,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": []
+    },
+    {
+      "id": 1671020,
+      "damage_multiplier_base": 0,
+      "damage_multiplier_step": 0,
+      "daze_multiplier_base": 27130,
+      "daze_multiplier_step": 1240,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 0,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 0,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 36664,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": []
+    },
+    {
+      "id": 1671021,
+      "damage_multiplier_base": 0,
+      "damage_multiplier_step": 0,
+      "daze_multiplier_base": 34280,
+      "daze_multiplier_step": 1560,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 0,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 0,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 41664,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": []
+    },
+    {
+      "id": 1671022,
+      "damage_multiplier_base": 0,
+      "damage_multiplier_step": 0,
+      "daze_multiplier_base": 16680,
+      "daze_multiplier_step": 760,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 0,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 0,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 11664,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": []
+    },
+    {
+      "id": 1671023,
+      "damage_multiplier_base": 36890,
+      "damage_multiplier_step": 3360,
+      "daze_multiplier_base": 26800,
+      "daze_multiplier_step": 1220,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 26367,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 890725,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 12331,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": []
+    },
+    {
+      "id": 1671025,
+      "damage_multiplier_base": 5320,
+      "damage_multiplier_step": 490,
+      "daze_multiplier_base": 0,
+      "daze_multiplier_step": 0,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 3068,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 0,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 0,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": []
+    },
+    {
+      "id": 1671024,
+      "damage_multiplier_base": 9210,
+      "damage_multiplier_step": 840,
+      "daze_multiplier_base": 3900,
+      "daze_multiplier_step": 180,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 0,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 0,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 7084,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": []
+    }
+  ]
+}

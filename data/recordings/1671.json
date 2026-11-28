@@ -1,0 +1,2498 @@
+{
+  "version": 1,
+  "packet": {
+    "version": 1,
+    "agentId": "1671",
+    "source": {
+      "raw": "data/raw/nanoka_missing/full/1671.json",
+      "nouns": "data/raw/nanoka_missing/noun_3.4.5.json"
+    },
+    "passiveLevel": 7,
+    "hashes": {
+      "raw": "4575e203719bd3d8ce012ed0ed60609ba4a10b3ea52cc44ab9e490003266d53b",
+      "nouns": "6c0d7243dfcea52bc9cf22c2af8b980737a466c809dec42235d3550fa04d580e",
+      "moves": "664b10451563326631b4e4e49d88de775410131e1cc1e5b0fe4b4f61fb8c3494"
+    },
+    "moves": [
+      {
+        "id": "1671",
+        "agentId": "1671",
+        "name": {
+          "zhCN": "塞西莉亚",
+          "en": "Secilia"
+        },
+        "categories": [
+          {
+            "id": "basic",
+            "name": {
+              "zhCN": "basic",
+              "en": "basic"
+            },
+            "levelRange": {
+              "min": 1,
+              "max": 12,
+              "default": 12
+            },
+            "moves": [
+              {
+                "id": "1671001",
+                "name": {
+                  "zhCN": "普通攻击",
+                  "en": "Basic Attack"
+                },
+                "damageElement": "wind",
+                "skillType": "basic",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      76.9
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      39.2
+                    ]
+                  },
+                  {
+                    "id": "energy_recovery",
+                    "kind": "energy",
+                    "values": [
+                      1.536
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      11.7425
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      14.09
+                    ],
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      42.67
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.427
+              },
+              {
+                "id": "1671002",
+                "name": {
+                  "zhCN": "普通攻击",
+                  "en": "Basic Attack"
+                },
+                "damageElement": "wind",
+                "skillType": "basic",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      99
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      48.4
+                    ]
+                  },
+                  {
+                    "id": "energy_recovery",
+                    "kind": "energy",
+                    "values": [
+                      1.728
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      13.2
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      19.42
+                    ],
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      48
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.48
+              },
+              {
+                "id": "1671003",
+                "name": {
+                  "zhCN": "普通攻击",
+                  "en": "Basic Attack"
+                },
+                "damageElement": "wind",
+                "skillType": "basic",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      199.8
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      97.6
+                    ]
+                  },
+                  {
+                    "id": "energy_recovery",
+                    "kind": "energy",
+                    "values": [
+                      3.378
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      25.8225
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      41.15
+                    ],
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      93.84
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.938
+              },
+              {
+                "id": "1671004",
+                "name": {
+                  "zhCN": "普通攻击",
+                  "en": "Basic Attack"
+                },
+                "damageElement": "wind",
+                "skillType": "basic",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      202.3
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      94.3
+                    ]
+                  },
+                  {
+                    "id": "energy_recovery",
+                    "kind": "energy",
+                    "values": [
+                      3.047
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      23.2925
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      42.68
+                    ],
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      84.64
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.846
+              },
+              {
+                "id": "1671005",
+                "name": {
+                  "zhCN": "普通攻击",
+                  "en": "Basic Attack"
+                },
+                "damageElement": "wind",
+                "skillType": "basic",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      384.8
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      183.3
+                    ]
+                  },
+                  {
+                    "id": "energy_recovery",
+                    "kind": "energy",
+                    "values": [
+                      5.912
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      45.155
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      83.82
+                    ],
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      164.2
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.642
+              },
+              {
+                "id": "1671006",
+                "name": {
+                  "zhCN": "协同普通攻击·一段伤害倍率",
+                  "en": "Synergy Basic Attack"
+                },
+                "damageElement": "wind",
+                "skillType": "basic",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      28.5
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      10.9
+                    ],
+                    "damageElement": "wind"
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0
+              },
+              {
+                "id": "1671007",
+                "name": {
+                  "zhCN": "协同普通攻击·二段伤害倍率",
+                  "en": "Synergy Basic Attack"
+                },
+                "damageElement": "wind",
+                "skillType": "basic",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      28.5
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      10.9
+                    ],
+                    "damageElement": "wind"
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0
+              },
+              {
+                "id": "1671008",
+                "name": {
+                  "zhCN": "协同普通攻击·三段伤害倍率",
+                  "en": "Synergy Basic Attack"
+                },
+                "damageElement": "wind",
+                "skillType": "basic",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      56.6
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      21.47
+                    ],
+                    "damageElement": "wind"
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0
+              },
+              {
+                "id": "1671009",
+                "name": {
+                  "zhCN": "协同普通攻击·四段伤害倍率",
+                  "en": "Synergy Basic Attack"
+                },
+                "damageElement": "wind",
+                "skillType": "basic",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      40.9
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      15.34
+                    ],
+                    "damageElement": "wind"
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0
+              },
+              {
+                "id": "1671025",
+                "name": {
+                  "zhCN": "协同普通攻击·五段伤害倍率",
+                  "en": "Synergy Basic Attack"
+                },
+                "damageElement": "wind",
+                "skillType": "basic",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      107.1
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      30.68
+                    ],
+                    "damageElement": "wind"
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0
+              }
+            ]
+          },
+          {
+            "id": "dodge",
+            "name": {
+              "zhCN": "dodge",
+              "en": "dodge"
+            },
+            "levelRange": {
+              "min": 1,
+              "max": 12,
+              "default": 12
+            },
+            "moves": [
+              {
+                "id": "1671015",
+                "name": {
+                  "zhCN": "冲刺攻击",
+                  "en": "Dash Attack"
+                },
+                "damageElement": "wind",
+                "skillType": "dodge",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      564.4
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      179.7
+                    ]
+                  },
+                  {
+                    "id": "energy_recovery",
+                    "kind": "energy",
+                    "values": [
+                      3.9
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      29.81
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      108.33
+                    ],
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      108.34
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.083
+              },
+              {
+                "id": "1671016",
+                "name": {
+                  "zhCN": "闪避反击",
+                  "en": "Dodge Counter"
+                },
+                "damageElement": "wind",
+                "skillType": "dodge",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      536.5
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      300
+                    ]
+                  },
+                  {
+                    "id": "energy_recovery",
+                    "kind": "energy",
+                    "values": [
+                      2.942
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      22.4675
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      81.69
+                    ],
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      231.7
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.817
+              }
+            ]
+          },
+          {
+            "id": "special",
+            "name": {
+              "zhCN": "special",
+              "en": "special"
+            },
+            "levelRange": {
+              "min": 1,
+              "max": 12,
+              "default": 12
+            },
+            "moves": [
+              {
+                "id": "1671010",
+                "name": {
+                  "zhCN": "特殊技",
+                  "en": "Special Attack"
+                },
+                "damageElement": "wind",
+                "skillType": "special",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      126.7
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      80.7
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      13.31
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      48.33
+                    ],
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      48.34
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.483
+              },
+              {
+                "id": "1671011",
+                "name": {
+                  "zhCN": "强化特殊技01",
+                  "en": "EX Special Attack 01"
+                },
+                "damageElement": "wind",
+                "skillType": "special",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      833.8
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      442.2
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      102.6575
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      294.28
+                    ],
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      109.97
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.1,
+                "energyCost": {
+                  "Energy Cost": "60"
+                }
+              },
+              {
+                "id": "1671012",
+                "name": {
+                  "zhCN": "强化特殊技02",
+                  "en": "EX Special Attack 02"
+                },
+                "damageElement": "wind",
+                "skillType": "special",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      745.7
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      1029
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      215.435
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      663.37
+                    ],
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      383.37
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 3.834
+              },
+              {
+                "id": "1671013",
+                "name": {
+                  "zhCN": "强化特殊技02",
+                  "en": "EX Special Attack 02"
+                },
+                "damageElement": "wind",
+                "skillType": "special",
+                "rows": [],
+                "timeType": "normal",
+                "actionTime": 0
+              },
+              {
+                "id": "1671014",
+                "name": {
+                  "zhCN": "追加强化特殊技",
+                  "en": "Follow-Up EX Special Attack"
+                },
+                "damageElement": "wind",
+                "skillType": "special",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      362.1
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      229.8
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      208.33
+                    ],
+                    "damageElement": "wind"
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0
+              }
+            ]
+          },
+          {
+            "id": "chain",
+            "name": {
+              "zhCN": "chain",
+              "en": "chain"
+            },
+            "levelRange": {
+              "min": 1,
+              "max": 12,
+              "default": 12
+            },
+            "moves": [
+              {
+                "id": "1671017",
+                "name": {
+                  "zhCN": "连携技",
+                  "en": "Chain Attack"
+                },
+                "damageElement": "wind",
+                "skillType": "chain",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      1460.1
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      707.7
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      300.6575
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      627.79
+                    ],
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      428.3
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 4.283
+              },
+              {
+                "id": "1671018",
+                "name": {
+                  "zhCN": "终结技",
+                  "en": "Ultimate"
+                },
+                "damageElement": "wind",
+                "skillType": "chain",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      1825.1
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      256.4
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      155.03
+                    ],
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      655.04
+                    ]
+                  }
+                ],
+                "timeType": "ultimate",
+                "actionTime": 1.55
+              }
+            ]
+          },
+          {
+            "id": "assist",
+            "name": {
+              "zhCN": "assist",
+              "en": "assist"
+            },
+            "levelRange": {
+              "min": 1,
+              "max": 12,
+              "default": 12
+            },
+            "moves": [
+              {
+                "id": "1671019",
+                "name": {
+                  "zhCN": "快速支援",
+                  "en": "Quick Assist"
+                },
+                "damageElement": "wind",
+                "skillType": "assist",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      107.1
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      68.1
+                    ]
+                  },
+                  {
+                    "id": "energy_recovery",
+                    "kind": "energy",
+                    "values": [
+                      1.471
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      11.2475
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      40.84
+                    ],
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      40.85
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.409
+              },
+              {
+                "id": "1671020",
+                "name": {
+                  "zhCN": "招架支援·轻招架失衡倍率",
+                  "en": "Defensive Assist"
+                },
+                "damageElement": "wind",
+                "skillType": "assist",
+                "rows": [
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      407.7
+                    ]
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      366.64
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.166
+              },
+              {
+                "id": "1671021",
+                "name": {
+                  "zhCN": "招架支援·重招架失衡倍率",
+                  "en": "Defensive Assist"
+                },
+                "damageElement": "wind",
+                "skillType": "assist",
+                "rows": [
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      514.4
+                    ]
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      416.64
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.666
+              },
+              {
+                "id": "1671022",
+                "name": {
+                  "zhCN": "招架支援·连续招架失衡倍率",
+                  "en": "Defensive Assist"
+                },
+                "damageElement": "wind",
+                "skillType": "assist",
+                "rows": [
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      250.4
+                    ]
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      116.64
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.166
+              },
+              {
+                "id": "1671023",
+                "name": {
+                  "zhCN": "支援突击",
+                  "en": "Assist Follow-Up"
+                },
+                "damageElement": "wind",
+                "skillType": "assist",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      738.5
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      402.2
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      89.0725
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      263.67
+                    ],
+                    "damageElement": "wind"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      123.31
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.233
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "units": [
+      {
+        "id": "/skill/assist/description/0/desc:0",
+        "pointer": "/skill/assist/description/0/desc",
+        "title": "(Test1)快速支援",
+        "category": "assist",
+        "quote": "(Test1)前台角色被击飞时，点按 [Icon_Switch] 发动：入场反击敌人，造成风属性伤害。",
+        "context": "(Test1)前台角色被击飞时，点按 [Icon_Switch] 发动：入场反击敌人，造成风属性伤害。"
+      },
+      {
+        "id": "/skill/assist/description/1/desc:0",
+        "pointer": "/skill/assist/description/1/desc",
+        "title": "(Test1)招架支援",
+        "category": "assist",
+        "quote": "(Test1)前台角色即将受到可招架的攻击时，点按 [Icon_Switch] 发动：招架敌人的攻击，对敌人施加失衡值。",
+        "context": "(Test1)前台角色即将受到可招架的攻击时，点按 [Icon_Switch] 发动：招架敌人的攻击，对敌人施加失衡值。"
+      },
+      {
+        "id": "/skill/assist/description/2/desc:0",
+        "pointer": "/skill/assist/description/2/desc",
+        "title": "(Test1)支援突击",
+        "category": "assist",
+        "quote": "(Test1)发动[招架支援]后，点按 [普攻键] 发动：向敌人发起支援突击，造成风属性伤害。",
+        "context": "(Test1)发动[招架支援]后，点按 [普攻键] 发动：向敌人发起支援突击，造成风属性伤害。"
+      },
+      {
+        "id": "/skill/assist/description/3/desc:0",
+        "pointer": "/skill/assist/description/3/desc",
+        "title": "(Test1)协同弹刀支援",
+        "category": "assist",
+        "quote": "(Test1)协同攻击机制开启时，前台队友成功招架并命中敌人，满足剩余协同次数、冷却和动作条件后，塞西莉亚入场发动协同招架，随后衔接协同反击。",
+        "context": "(Test1)协同攻击机制开启时，前台队友成功招架并命中敌人，满足剩余协同次数、冷却和动作条件后，塞西莉亚入场发动协同招架，随后衔接协同反击。"
+      },
+      {
+        "id": "/skill/basic/description/0/desc:0",
+        "pointer": "/skill/basic/description/0/desc",
+        "title": "(Test1)普通攻击",
+        "category": "basic",
+        "quote": "(Test1)连续点按 [普攻键] 发动：操纵风刃进行至多五段攻击，造成风属性伤害。",
+        "context": "(Test1)连续点按 [普攻键] 发动：操纵风刃进行至多五段攻击，造成风属性伤害。"
+      },
+      {
+        "id": "/skill/basic/description/1/desc:0",
+        "pointer": "/skill/basic/description/1/desc",
+        "title": "(Test1)协同普通攻击",
+        "category": "basic",
+        "quote": "(Test1)协同攻击触发后，塞西莉亚入场发动至多五段协同普通攻击，对敌人造成风属性伤害。",
+        "context": "(Test1)协同攻击触发后，塞西莉亚入场发动至多五段协同普通攻击，对敌人造成风属性伤害。"
+      },
+      {
+        "id": "/skill/chain/description/0/desc:0",
+        "pointer": "/skill/chain/description/0/desc",
+        "title": "(Test1)连携技",
+        "category": "chain",
+        "quote": "(Test1)触发[连携技]时，选择对应角色发动：操纵风刃连续攻击敌人，造成风属性伤害。",
+        "context": "(Test1)触发[连携技]时，选择对应角色发动：操纵风刃连续攻击敌人，造成风属性伤害。\n发动时，塞西莉亚获得1点[个人资源]。"
+      },
+      {
+        "id": "/skill/chain/description/0/desc:1",
+        "pointer": "/skill/chain/description/0/desc",
+        "title": "(Test1)连携技",
+        "category": "chain",
+        "quote": "发动时，塞西莉亚获得1点[个人资源]。",
+        "context": "(Test1)触发[连携技]时，选择对应角色发动：操纵风刃连续攻击敌人，造成风属性伤害。\n发动时，塞西莉亚获得1点[个人资源]。"
+      },
+      {
+        "id": "/skill/chain/description/1/desc:0",
+        "pointer": "/skill/chain/description/1/desc",
+        "title": "(Test1)终结技",
+        "category": "chain",
+        "quote": "(Test1)喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：操纵风刃连续攻击敌人并引发爆炸，造成风属性伤害；",
+        "context": "(Test1)喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：操纵风刃连续攻击敌人并引发爆炸，造成风属性伤害；招式过程中触发快速支援。\n发动时，塞西莉亚获得2点[个人资源]；若当前未处于[副歌状态]，则进入[副歌状态]。"
+      },
+      {
+        "id": "/skill/chain/description/1/desc:1",
+        "pointer": "/skill/chain/description/1/desc",
+        "title": "(Test1)终结技",
+        "category": "chain",
+        "quote": "招式过程中触发快速支援。",
+        "context": "(Test1)喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：操纵风刃连续攻击敌人并引发爆炸，造成风属性伤害；招式过程中触发快速支援。\n发动时，塞西莉亚获得2点[个人资源]；若当前未处于[副歌状态]，则进入[副歌状态]。"
+      },
+      {
+        "id": "/skill/chain/description/1/desc:2",
+        "pointer": "/skill/chain/description/1/desc",
+        "title": "(Test1)终结技",
+        "category": "chain",
+        "quote": "发动时，塞西莉亚获得2点[个人资源]；",
+        "context": "(Test1)喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：操纵风刃连续攻击敌人并引发爆炸，造成风属性伤害；招式过程中触发快速支援。\n发动时，塞西莉亚获得2点[个人资源]；若当前未处于[副歌状态]，则进入[副歌状态]。"
+      },
+      {
+        "id": "/skill/chain/description/1/desc:3",
+        "pointer": "/skill/chain/description/1/desc",
+        "title": "(Test1)终结技",
+        "category": "chain",
+        "quote": "若当前未处于[副歌状态]，则进入[副歌状态]。",
+        "context": "(Test1)喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：操纵风刃连续攻击敌人并引发爆炸，造成风属性伤害；招式过程中触发快速支援。\n发动时，塞西莉亚获得2点[个人资源]；若当前未处于[副歌状态]，则进入[副歌状态]。"
+      },
+      {
+        "id": "/skill/dodge/description/0/desc:0",
+        "pointer": "/skill/dodge/description/0/desc",
+        "title": "(Test1)闪避",
+        "category": "dodge",
+        "quote": "(Test1)点按 [Icon_Evade] 发动：进行快速闪避。",
+        "context": "(Test1)点按 [Icon_Evade] 发动：进行快速闪避。"
+      },
+      {
+        "id": "/skill/dodge/description/1/desc:0",
+        "pointer": "/skill/dodge/description/1/desc",
+        "title": "(Test1)闪避格挡",
+        "category": "dodge",
+        "quote": "(Test1)前向闪避奔跑期间，若剩余格挡点大于0，可以格挡敌人可格挡的攻击；",
+        "context": "(Test1)前向闪避奔跑期间，若剩余格挡点大于0，可以格挡敌人可格挡的攻击；每次成功格挡消耗1点格挡点，并改变对应风刃的显影效果。格挡点最多4点，每7.5秒恢复1点，离开该动作后仍会恢复。"
+      },
+      {
+        "id": "/skill/dodge/description/1/desc:1",
+        "pointer": "/skill/dodge/description/1/desc",
+        "title": "(Test1)闪避格挡",
+        "category": "dodge",
+        "quote": "每次成功格挡消耗1点格挡点，并改变对应风刃的显影效果。",
+        "context": "(Test1)前向闪避奔跑期间，若剩余格挡点大于0，可以格挡敌人可格挡的攻击；每次成功格挡消耗1点格挡点，并改变对应风刃的显影效果。格挡点最多4点，每7.5秒恢复1点，离开该动作后仍会恢复。"
+      },
+      {
+        "id": "/skill/dodge/description/1/desc:2",
+        "pointer": "/skill/dodge/description/1/desc",
+        "title": "(Test1)闪避格挡",
+        "category": "dodge",
+        "quote": "格挡点最多4点，每7.5秒恢复1点，离开该动作后仍会恢复。",
+        "context": "(Test1)前向闪避奔跑期间，若剩余格挡点大于0，可以格挡敌人可格挡的攻击；每次成功格挡消耗1点格挡点，并改变对应风刃的显影效果。格挡点最多4点，每7.5秒恢复1点，离开该动作后仍会恢复。"
+      },
+      {
+        "id": "/skill/dodge/description/2/desc:0",
+        "pointer": "/skill/dodge/description/2/desc",
+        "title": "(Test1)冲刺攻击",
+        "category": "dodge",
+        "quote": "(Test1)闪避时，点按 [普攻键] 发动：向前方攻击敌人，造成风属性伤害。",
+        "context": "(Test1)闪避时，点按 [普攻键] 发动：向前方攻击敌人，造成风属性伤害。"
+      },
+      {
+        "id": "/skill/dodge/description/3/desc:0",
+        "pointer": "/skill/dodge/description/3/desc",
+        "title": "(Test1)闪避反击",
+        "category": "dodge",
+        "quote": "(Test1)触发[极限闪避]后，点按 [普攻键] 发动：对敌人进行反击，造成风属性伤害。",
+        "context": "(Test1)触发[极限闪避]后，点按 [普攻键] 发动：对敌人进行反击，造成风属性伤害。"
+      },
+      {
+        "id": "/skill/special/description/0/desc:0",
+        "pointer": "/skill/special/description/0/desc",
+        "title": "(Test1)特殊技",
+        "category": "special",
+        "quote": "(Test1)点按 [特技键] 发动：操纵风刃攻击敌人，造成风属性伤害。",
+        "context": "(Test1)点按 [特技键] 发动：操纵风刃攻击敌人，造成风属性伤害。"
+      },
+      {
+        "id": "/skill/special/description/1/desc:0",
+        "pointer": "/skill/special/description/1/desc",
+        "title": "(Test1)强化特殊技01",
+        "category": "special",
+        "quote": "(Test1)能量足够时，点按 [Icon_SpecialReady] 发动：",
+        "context": "(Test1)能量足够时，点按 [Icon_SpecialReady] 发动：\n攻击敌人并造成风属性伤害，随后开启[前奏状态]；每次发动本招式获得2次追加攻击机会。\n[前奏状态]期间，在后台停留并响应主控角色的行动：主控角色触发[极限闪避]、发动[支援突击]或攻击命中敌人时，塞西莉亚入场发动[追加强化特殊技]。\n每次触发消耗1次追加攻击机会。由[极限闪避]或[支援突击]触发后，需间隔5秒再次触发追加攻击。由攻击命中触发后，间隔为8秒。\n发动本招式时，全队角色获得[全队增益]效果：暴击伤害提升{CAL:0.18+AvatarSkillLevel(1)*0.01,100,2}%，塞西莉亚的暴击伤害额外提升{CAL:0.09+AvatarSkillLevel(1)*0.005,100,2}%。[全队增益]持续30秒，重复触发时刷新持续时间，脱战期间暂停计时。"
+      },
+      {
+        "id": "/skill/special/description/1/desc:1",
+        "pointer": "/skill/special/description/1/desc",
+        "title": "(Test1)强化特殊技01",
+        "category": "special",
+        "quote": "攻击敌人并造成风属性伤害，随后开启[前奏状态]；",
+        "context": "(Test1)能量足够时，点按 [Icon_SpecialReady] 发动：\n攻击敌人并造成风属性伤害，随后开启[前奏状态]；每次发动本招式获得2次追加攻击机会。\n[前奏状态]期间，在后台停留并响应主控角色的行动：主控角色触发[极限闪避]、发动[支援突击]或攻击命中敌人时，塞西莉亚入场发动[追加强化特殊技]。\n每次触发消耗1次追加攻击机会。由[极限闪避]或[支援突击]触发后，需间隔5秒再次触发追加攻击。由攻击命中触发后，间隔为8秒。\n发动本招式时，全队角色获得[全队增益]效果：暴击伤害提升{CAL:0.18+AvatarSkillLevel(1)*0.01,100,2}%，塞西莉亚的暴击伤害额外提升{CAL:0.09+AvatarSkillLevel(1)*0.005,100,2}%。[全队增益]持续30秒，重复触发时刷新持续时间，脱战期间暂停计时。"
+      },
+      {
+        "id": "/skill/special/description/1/desc:2",
+        "pointer": "/skill/special/description/1/desc",
+        "title": "(Test1)强化特殊技01",
+        "category": "special",
+        "quote": "每次发动本招式获得2次追加攻击机会。",
+        "context": "(Test1)能量足够时，点按 [Icon_SpecialReady] 发动：\n攻击敌人并造成风属性伤害，随后开启[前奏状态]；每次发动本招式获得2次追加攻击机会。\n[前奏状态]期间，在后台停留并响应主控角色的行动：主控角色触发[极限闪避]、发动[支援突击]或攻击命中敌人时，塞西莉亚入场发动[追加强化特殊技]。\n每次触发消耗1次追加攻击机会。由[极限闪避]或[支援突击]触发后，需间隔5秒再次触发追加攻击。由攻击命中触发后，间隔为8秒。\n发动本招式时，全队角色获得[全队增益]效果：暴击伤害提升{CAL:0.18+AvatarSkillLevel(1)*0.01,100,2}%，塞西莉亚的暴击伤害额外提升{CAL:0.09+AvatarSkillLevel(1)*0.005,100,2}%。[全队增益]持续30秒，重复触发时刷新持续时间，脱战期间暂停计时。"
+      },
+      {
+        "id": "/skill/special/description/1/desc:3",
+        "pointer": "/skill/special/description/1/desc",
+        "title": "(Test1)强化特殊技01",
+        "category": "special",
+        "quote": "[前奏状态]期间，在后台停留并响应主控角色的行动：主控角色触发[极限闪避]、发动[支援突击]或攻击命中敌人时，塞西莉亚入场发动[追加强化特殊技]。",
+        "context": "(Test1)能量足够时，点按 [Icon_SpecialReady] 发动：\n攻击敌人并造成风属性伤害，随后开启[前奏状态]；每次发动本招式获得2次追加攻击机会。\n[前奏状态]期间，在后台停留并响应主控角色的行动：主控角色触发[极限闪避]、发动[支援突击]或攻击命中敌人时，塞西莉亚入场发动[追加强化特殊技]。\n每次触发消耗1次追加攻击机会。由[极限闪避]或[支援突击]触发后，需间隔5秒再次触发追加攻击。由攻击命中触发后，间隔为8秒。\n发动本招式时，全队角色获得[全队增益]效果：暴击伤害提升{CAL:0.18+AvatarSkillLevel(1)*0.01,100,2}%，塞西莉亚的暴击伤害额外提升{CAL:0.09+AvatarSkillLevel(1)*0.005,100,2}%。[全队增益]持续30秒，重复触发时刷新持续时间，脱战期间暂停计时。"
+      },
+      {
+        "id": "/skill/special/description/1/desc:4",
+        "pointer": "/skill/special/description/1/desc",
+        "title": "(Test1)强化特殊技01",
+        "category": "special",
+        "quote": "每次触发消耗1次追加攻击机会。",
+        "context": "(Test1)能量足够时，点按 [Icon_SpecialReady] 发动：\n攻击敌人并造成风属性伤害，随后开启[前奏状态]；每次发动本招式获得2次追加攻击机会。\n[前奏状态]期间，在后台停留并响应主控角色的行动：主控角色触发[极限闪避]、发动[支援突击]或攻击命中敌人时，塞西莉亚入场发动[追加强化特殊技]。\n每次触发消耗1次追加攻击机会。由[极限闪避]或[支援突击]触发后，需间隔5秒再次触发追加攻击。由攻击命中触发后，间隔为8秒。\n发动本招式时，全队角色获得[全队增益]效果：暴击伤害提升{CAL:0.18+AvatarSkillLevel(1)*0.01,100,2}%，塞西莉亚的暴击伤害额外提升{CAL:0.09+AvatarSkillLevel(1)*0.005,100,2}%。[全队增益]持续30秒，重复触发时刷新持续时间，脱战期间暂停计时。"
+      },
+      {
+        "id": "/skill/special/description/1/desc:5",
+        "pointer": "/skill/special/description/1/desc",
+        "title": "(Test1)强化特殊技01",
+        "category": "special",
+        "quote": "由[极限闪避]或[支援突击]触发后，需间隔5秒再次触发追加攻击。",
+        "context": "(Test1)能量足够时，点按 [Icon_SpecialReady] 发动：\n攻击敌人并造成风属性伤害，随后开启[前奏状态]；每次发动本招式获得2次追加攻击机会。\n[前奏状态]期间，在后台停留并响应主控角色的行动：主控角色触发[极限闪避]、发动[支援突击]或攻击命中敌人时，塞西莉亚入场发动[追加强化特殊技]。\n每次触发消耗1次追加攻击机会。由[极限闪避]或[支援突击]触发后，需间隔5秒再次触发追加攻击。由攻击命中触发后，间隔为8秒。\n发动本招式时，全队角色获得[全队增益]效果：暴击伤害提升{CAL:0.18+AvatarSkillLevel(1)*0.01,100,2}%，塞西莉亚的暴击伤害额外提升{CAL:0.09+AvatarSkillLevel(1)*0.005,100,2}%。[全队增益]持续30秒，重复触发时刷新持续时间，脱战期间暂停计时。"
+      },
+      {
+        "id": "/skill/special/description/1/desc:6",
+        "pointer": "/skill/special/description/1/desc",
+        "title": "(Test1)强化特殊技01",
+        "category": "special",
+        "quote": "由攻击命中触发后，间隔为8秒。",
+        "context": "(Test1)能量足够时，点按 [Icon_SpecialReady] 发动：\n攻击敌人并造成风属性伤害，随后开启[前奏状态]；每次发动本招式获得2次追加攻击机会。\n[前奏状态]期间，在后台停留并响应主控角色的行动：主控角色触发[极限闪避]、发动[支援突击]或攻击命中敌人时，塞西莉亚入场发动[追加强化特殊技]。\n每次触发消耗1次追加攻击机会。由[极限闪避]或[支援突击]触发后，需间隔5秒再次触发追加攻击。由攻击命中触发后，间隔为8秒。\n发动本招式时，全队角色获得[全队增益]效果：暴击伤害提升{CAL:0.18+AvatarSkillLevel(1)*0.01,100,2}%，塞西莉亚的暴击伤害额外提升{CAL:0.09+AvatarSkillLevel(1)*0.005,100,2}%。[全队增益]持续30秒，重复触发时刷新持续时间，脱战期间暂停计时。"
+      },
+      {
+        "id": "/skill/special/description/1/desc:7",
+        "pointer": "/skill/special/description/1/desc",
+        "title": "(Test1)强化特殊技01",
+        "category": "special",
+        "quote": "发动本招式时，全队角色获得[全队增益]效果：暴击伤害提升{CAL:0.18+AvatarSkillLevel(1)*0.01,100,2}%，塞西莉亚的暴击伤害额外提升{CAL:0.09+AvatarSkillLevel(1)*0.005,100,2}%。",
+        "context": "(Test1)能量足够时，点按 [Icon_SpecialReady] 发动：\n攻击敌人并造成风属性伤害，随后开启[前奏状态]；每次发动本招式获得2次追加攻击机会。\n[前奏状态]期间，在后台停留并响应主控角色的行动：主控角色触发[极限闪避]、发动[支援突击]或攻击命中敌人时，塞西莉亚入场发动[追加强化特殊技]。\n每次触发消耗1次追加攻击机会。由[极限闪避]或[支援突击]触发后，需间隔5秒再次触发追加攻击。由攻击命中触发后，间隔为8秒。\n发动本招式时，全队角色获得[全队增益]效果：暴击伤害提升{CAL:0.18+AvatarSkillLevel(1)*0.01,100,2}%，塞西莉亚的暴击伤害额外提升{CAL:0.09+AvatarSkillLevel(1)*0.005,100,2}%。[全队增益]持续30秒，重复触发时刷新持续时间，脱战期间暂停计时。"
+      },
+      {
+        "id": "/skill/special/description/1/desc:8",
+        "pointer": "/skill/special/description/1/desc",
+        "title": "(Test1)强化特殊技01",
+        "category": "special",
+        "quote": "[全队增益]持续30秒，重复触发时刷新持续时间，脱战期间暂停计时。",
+        "context": "(Test1)能量足够时，点按 [Icon_SpecialReady] 发动：\n攻击敌人并造成风属性伤害，随后开启[前奏状态]；每次发动本招式获得2次追加攻击机会。\n[前奏状态]期间，在后台停留并响应主控角色的行动：主控角色触发[极限闪避]、发动[支援突击]或攻击命中敌人时，塞西莉亚入场发动[追加强化特殊技]。\n每次触发消耗1次追加攻击机会。由[极限闪避]或[支援突击]触发后，需间隔5秒再次触发追加攻击。由攻击命中触发后，间隔为8秒。\n发动本招式时，全队角色获得[全队增益]效果：暴击伤害提升{CAL:0.18+AvatarSkillLevel(1)*0.01,100,2}%，塞西莉亚的暴击伤害额外提升{CAL:0.09+AvatarSkillLevel(1)*0.005,100,2}%。[全队增益]持续30秒，重复触发时刷新持续时间，脱战期间暂停计时。"
+      },
+      {
+        "id": "/skill/special/description/2/desc:0",
+        "pointer": "/skill/special/description/2/desc",
+        "title": "(Test1)强化特殊技02",
+        "category": "special",
+        "quote": "(Test1)[个人资源]达到上限时，或塞西莉亚在队伍中任意角色攻击命中精英及以上敌人并使其进入失衡后下一次换入时，点按 [Icon_SpecialReady] 发动：",
+        "context": "(Test1)[个人资源]达到上限时，或塞西莉亚在队伍中任意角色攻击命中精英及以上敌人并使其进入失衡后下一次换入时，点按 [Icon_SpecialReady] 发动：\n卷起风场，造成风属性伤害，并开启[副歌状态]。[副歌状态]的基础持续时间为5秒；进入时，塞西莉亚每拥有1点[个人资源]，此次状态的持续时间额外增加2.5秒。\n[副歌状态]期间，队友发动攻击时，塞西莉亚会入场发动[协同普通攻击]。\n塞西莉亚在后台发动[协同普通攻击]命中敌人时，会消耗1次追加攻击机会，并获得1点[个人资源]。\n发动本招式时，全队角色获得[全队增益]效果，重复触发时刷新持续时间。"
+      },
+      {
+        "id": "/skill/special/description/2/desc:1",
+        "pointer": "/skill/special/description/2/desc",
+        "title": "(Test1)强化特殊技02",
+        "category": "special",
+        "quote": "卷起风场，造成风属性伤害，并开启[副歌状态]。",
+        "context": "(Test1)[个人资源]达到上限时，或塞西莉亚在队伍中任意角色攻击命中精英及以上敌人并使其进入失衡后下一次换入时，点按 [Icon_SpecialReady] 发动：\n卷起风场，造成风属性伤害，并开启[副歌状态]。[副歌状态]的基础持续时间为5秒；进入时，塞西莉亚每拥有1点[个人资源]，此次状态的持续时间额外增加2.5秒。\n[副歌状态]期间，队友发动攻击时，塞西莉亚会入场发动[协同普通攻击]。\n塞西莉亚在后台发动[协同普通攻击]命中敌人时，会消耗1次追加攻击机会，并获得1点[个人资源]。\n发动本招式时，全队角色获得[全队增益]效果，重复触发时刷新持续时间。"
+      },
+      {
+        "id": "/skill/special/description/2/desc:2",
+        "pointer": "/skill/special/description/2/desc",
+        "title": "(Test1)强化特殊技02",
+        "category": "special",
+        "quote": "[副歌状态]的基础持续时间为5秒；",
+        "context": "(Test1)[个人资源]达到上限时，或塞西莉亚在队伍中任意角色攻击命中精英及以上敌人并使其进入失衡后下一次换入时，点按 [Icon_SpecialReady] 发动：\n卷起风场，造成风属性伤害，并开启[副歌状态]。[副歌状态]的基础持续时间为5秒；进入时，塞西莉亚每拥有1点[个人资源]，此次状态的持续时间额外增加2.5秒。\n[副歌状态]期间，队友发动攻击时，塞西莉亚会入场发动[协同普通攻击]。\n塞西莉亚在后台发动[协同普通攻击]命中敌人时，会消耗1次追加攻击机会，并获得1点[个人资源]。\n发动本招式时，全队角色获得[全队增益]效果，重复触发时刷新持续时间。"
+      },
+      {
+        "id": "/skill/special/description/2/desc:3",
+        "pointer": "/skill/special/description/2/desc",
+        "title": "(Test1)强化特殊技02",
+        "category": "special",
+        "quote": "进入时，塞西莉亚每拥有1点[个人资源]，此次状态的持续时间额外增加2.5秒。",
+        "context": "(Test1)[个人资源]达到上限时，或塞西莉亚在队伍中任意角色攻击命中精英及以上敌人并使其进入失衡后下一次换入时，点按 [Icon_SpecialReady] 发动：\n卷起风场，造成风属性伤害，并开启[副歌状态]。[副歌状态]的基础持续时间为5秒；进入时，塞西莉亚每拥有1点[个人资源]，此次状态的持续时间额外增加2.5秒。\n[副歌状态]期间，队友发动攻击时，塞西莉亚会入场发动[协同普通攻击]。\n塞西莉亚在后台发动[协同普通攻击]命中敌人时，会消耗1次追加攻击机会，并获得1点[个人资源]。\n发动本招式时，全队角色获得[全队增益]效果，重复触发时刷新持续时间。"
+      },
+      {
+        "id": "/skill/special/description/2/desc:4",
+        "pointer": "/skill/special/description/2/desc",
+        "title": "(Test1)强化特殊技02",
+        "category": "special",
+        "quote": "[副歌状态]期间，队友发动攻击时，塞西莉亚会入场发动[协同普通攻击]。",
+        "context": "(Test1)[个人资源]达到上限时，或塞西莉亚在队伍中任意角色攻击命中精英及以上敌人并使其进入失衡后下一次换入时，点按 [Icon_SpecialReady] 发动：\n卷起风场，造成风属性伤害，并开启[副歌状态]。[副歌状态]的基础持续时间为5秒；进入时，塞西莉亚每拥有1点[个人资源]，此次状态的持续时间额外增加2.5秒。\n[副歌状态]期间，队友发动攻击时，塞西莉亚会入场发动[协同普通攻击]。\n塞西莉亚在后台发动[协同普通攻击]命中敌人时，会消耗1次追加攻击机会，并获得1点[个人资源]。\n发动本招式时，全队角色获得[全队增益]效果，重复触发时刷新持续时间。"
+      },
+      {
+        "id": "/skill/special/description/2/desc:5",
+        "pointer": "/skill/special/description/2/desc",
+        "title": "(Test1)强化特殊技02",
+        "category": "special",
+        "quote": "塞西莉亚在后台发动[协同普通攻击]命中敌人时，会消耗1次追加攻击机会，并获得1点[个人资源]。",
+        "context": "(Test1)[个人资源]达到上限时，或塞西莉亚在队伍中任意角色攻击命中精英及以上敌人并使其进入失衡后下一次换入时，点按 [Icon_SpecialReady] 发动：\n卷起风场，造成风属性伤害，并开启[副歌状态]。[副歌状态]的基础持续时间为5秒；进入时，塞西莉亚每拥有1点[个人资源]，此次状态的持续时间额外增加2.5秒。\n[副歌状态]期间，队友发动攻击时，塞西莉亚会入场发动[协同普通攻击]。\n塞西莉亚在后台发动[协同普通攻击]命中敌人时，会消耗1次追加攻击机会，并获得1点[个人资源]。\n发动本招式时，全队角色获得[全队增益]效果，重复触发时刷新持续时间。"
+      },
+      {
+        "id": "/skill/special/description/2/desc:6",
+        "pointer": "/skill/special/description/2/desc",
+        "title": "(Test1)强化特殊技02",
+        "category": "special",
+        "quote": "发动本招式时，全队角色获得[全队增益]效果，重复触发时刷新持续时间。",
+        "context": "(Test1)[个人资源]达到上限时，或塞西莉亚在队伍中任意角色攻击命中精英及以上敌人并使其进入失衡后下一次换入时，点按 [Icon_SpecialReady] 发动：\n卷起风场，造成风属性伤害，并开启[副歌状态]。[副歌状态]的基础持续时间为5秒；进入时，塞西莉亚每拥有1点[个人资源]，此次状态的持续时间额外增加2.5秒。\n[副歌状态]期间，队友发动攻击时，塞西莉亚会入场发动[协同普通攻击]。\n塞西莉亚在后台发动[协同普通攻击]命中敌人时，会消耗1次追加攻击机会，并获得1点[个人资源]。\n发动本招式时，全队角色获得[全队增益]效果，重复触发时刷新持续时间。"
+      },
+      {
+        "id": "/skill/special/description/3/desc:0",
+        "pointer": "/skill/special/description/3/desc",
+        "title": "(Test1)追加强化特殊技",
+        "category": "special",
+        "quote": "(Test1)满足协同触发条件时，塞西莉亚入场发动追加攻击，对敌人造成风属性伤害，并触发快速支援。",
+        "context": "(Test1)满足协同触发条件时，塞西莉亚入场发动追加攻击，对敌人造成风属性伤害，并触发快速支援。"
+      },
+      {
+        "id": "/passive/level/1671507/desc/0:0",
+        "pointer": "/passive/level/1671507/desc/0",
+        "title": "(Test1)核心被动",
+        "category": "passive",
+        "quote": "(Test1)全队角色的攻击力提升400点。",
+        "context": "(Test1)全队角色的攻击力提升400点。塞西莉亚的暴击率超过50%时，每超过1%，全队角色的攻击力额外提升24点。\n塞西莉亚发动[强化特殊技01]时获得2点[个人资源]，发动[追加强化特殊技]时获得1点[个人资源]。\n在[副歌状态]期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点[个人资源]，消耗1点[个人资源]，对范围内敌人造成风属性伤害和200%代理人攻击力额外风属性伤害，1秒内最多触发一次。每次消耗[个人资源]时，视为塞西莉亚发动一次[强化特殊技]。\n当[个人资源]已达持有上限，或塞西莉亚处于[副歌状态]时，新获得的[个人资源]将被暂存。[副歌状态]结束时，清空当前持有的[个人资源]，并获得暂存的[个人资源]。"
+      },
+      {
+        "id": "/passive/level/1671507/desc/0:1",
+        "pointer": "/passive/level/1671507/desc/0",
+        "title": "(Test1)核心被动",
+        "category": "passive",
+        "quote": "塞西莉亚的暴击率超过50%时，每超过1%，全队角色的攻击力额外提升24点。",
+        "context": "(Test1)全队角色的攻击力提升400点。塞西莉亚的暴击率超过50%时，每超过1%，全队角色的攻击力额外提升24点。\n塞西莉亚发动[强化特殊技01]时获得2点[个人资源]，发动[追加强化特殊技]时获得1点[个人资源]。\n在[副歌状态]期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点[个人资源]，消耗1点[个人资源]，对范围内敌人造成风属性伤害和200%代理人攻击力额外风属性伤害，1秒内最多触发一次。每次消耗[个人资源]时，视为塞西莉亚发动一次[强化特殊技]。\n当[个人资源]已达持有上限，或塞西莉亚处于[副歌状态]时，新获得的[个人资源]将被暂存。[副歌状态]结束时，清空当前持有的[个人资源]，并获得暂存的[个人资源]。"
+      },
+      {
+        "id": "/passive/level/1671507/desc/0:2",
+        "pointer": "/passive/level/1671507/desc/0",
+        "title": "(Test1)核心被动",
+        "category": "passive",
+        "quote": "塞西莉亚发动[强化特殊技01]时获得2点[个人资源]，发动[追加强化特殊技]时获得1点[个人资源]。",
+        "context": "(Test1)全队角色的攻击力提升400点。塞西莉亚的暴击率超过50%时，每超过1%，全队角色的攻击力额外提升24点。\n塞西莉亚发动[强化特殊技01]时获得2点[个人资源]，发动[追加强化特殊技]时获得1点[个人资源]。\n在[副歌状态]期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点[个人资源]，消耗1点[个人资源]，对范围内敌人造成风属性伤害和200%代理人攻击力额外风属性伤害，1秒内最多触发一次。每次消耗[个人资源]时，视为塞西莉亚发动一次[强化特殊技]。\n当[个人资源]已达持有上限，或塞西莉亚处于[副歌状态]时，新获得的[个人资源]将被暂存。[副歌状态]结束时，清空当前持有的[个人资源]，并获得暂存的[个人资源]。"
+      },
+      {
+        "id": "/passive/level/1671507/desc/0:3",
+        "pointer": "/passive/level/1671507/desc/0",
+        "title": "(Test1)核心被动",
+        "category": "passive",
+        "quote": "在[副歌状态]期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点[个人资源]，消耗1点[个人资源]，对范围内敌人造成风属性伤害和200%代理人攻击力额外风属性伤害，1秒内最多触发一次。",
+        "context": "(Test1)全队角色的攻击力提升400点。塞西莉亚的暴击率超过50%时，每超过1%，全队角色的攻击力额外提升24点。\n塞西莉亚发动[强化特殊技01]时获得2点[个人资源]，发动[追加强化特殊技]时获得1点[个人资源]。\n在[副歌状态]期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点[个人资源]，消耗1点[个人资源]，对范围内敌人造成风属性伤害和200%代理人攻击力额外风属性伤害，1秒内最多触发一次。每次消耗[个人资源]时，视为塞西莉亚发动一次[强化特殊技]。\n当[个人资源]已达持有上限，或塞西莉亚处于[副歌状态]时，新获得的[个人资源]将被暂存。[副歌状态]结束时，清空当前持有的[个人资源]，并获得暂存的[个人资源]。"
+      },
+      {
+        "id": "/passive/level/1671507/desc/0:4",
+        "pointer": "/passive/level/1671507/desc/0",
+        "title": "(Test1)核心被动",
+        "category": "passive",
+        "quote": "每次消耗[个人资源]时，视为塞西莉亚发动一次[强化特殊技]。",
+        "context": "(Test1)全队角色的攻击力提升400点。塞西莉亚的暴击率超过50%时，每超过1%，全队角色的攻击力额外提升24点。\n塞西莉亚发动[强化特殊技01]时获得2点[个人资源]，发动[追加强化特殊技]时获得1点[个人资源]。\n在[副歌状态]期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点[个人资源]，消耗1点[个人资源]，对范围内敌人造成风属性伤害和200%代理人攻击力额外风属性伤害，1秒内最多触发一次。每次消耗[个人资源]时，视为塞西莉亚发动一次[强化特殊技]。\n当[个人资源]已达持有上限，或塞西莉亚处于[副歌状态]时，新获得的[个人资源]将被暂存。[副歌状态]结束时，清空当前持有的[个人资源]，并获得暂存的[个人资源]。"
+      },
+      {
+        "id": "/passive/level/1671507/desc/0:5",
+        "pointer": "/passive/level/1671507/desc/0",
+        "title": "(Test1)核心被动",
+        "category": "passive",
+        "quote": "当[个人资源]已达持有上限，或塞西莉亚处于[副歌状态]时，新获得的[个人资源]将被暂存。",
+        "context": "(Test1)全队角色的攻击力提升400点。塞西莉亚的暴击率超过50%时，每超过1%，全队角色的攻击力额外提升24点。\n塞西莉亚发动[强化特殊技01]时获得2点[个人资源]，发动[追加强化特殊技]时获得1点[个人资源]。\n在[副歌状态]期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点[个人资源]，消耗1点[个人资源]，对范围内敌人造成风属性伤害和200%代理人攻击力额外风属性伤害，1秒内最多触发一次。每次消耗[个人资源]时，视为塞西莉亚发动一次[强化特殊技]。\n当[个人资源]已达持有上限，或塞西莉亚处于[副歌状态]时，新获得的[个人资源]将被暂存。[副歌状态]结束时，清空当前持有的[个人资源]，并获得暂存的[个人资源]。"
+      },
+      {
+        "id": "/passive/level/1671507/desc/0:6",
+        "pointer": "/passive/level/1671507/desc/0",
+        "title": "(Test1)核心被动",
+        "category": "passive",
+        "quote": "[副歌状态]结束时，清空当前持有的[个人资源]，并获得暂存的[个人资源]。",
+        "context": "(Test1)全队角色的攻击力提升400点。塞西莉亚的暴击率超过50%时，每超过1%，全队角色的攻击力额外提升24点。\n塞西莉亚发动[强化特殊技01]时获得2点[个人资源]，发动[追加强化特殊技]时获得1点[个人资源]。\n在[副歌状态]期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点[个人资源]，消耗1点[个人资源]，对范围内敌人造成风属性伤害和200%代理人攻击力额外风属性伤害，1秒内最多触发一次。每次消耗[个人资源]时，视为塞西莉亚发动一次[强化特殊技]。\n当[个人资源]已达持有上限，或塞西莉亚处于[副歌状态]时，新获得的[个人资源]将被暂存。[副歌状态]结束时，清空当前持有的[个人资源]，并获得暂存的[个人资源]。"
+      },
+      {
+        "id": "/passive/level/1671507/desc/1:0",
+        "pointer": "/passive/level/1671507/desc/1",
+        "title": "(Test1)额外能力",
+        "category": "passive",
+        "quote": "(Test1)队伍中存在[强攻]、[击破]或与自身阵营相同的角色时触发：",
+        "context": "(Test1)队伍中存在[强攻]、[击破]或与自身阵营相同的角色时触发：\n塞西莉亚进入接战状态且为当前操作角色，或在接战状态下切换为当前操作角色时，若其能量不足60点，则立即回复至60点。该效果180秒内最多触发一次。\n塞西莉亚的[强化特殊技02]或[强化特殊技01]命中敌人时，使目标的失衡易伤倍率提升25%，持续40秒，重复触发时刷新持续时间。"
+      },
+      {
+        "id": "/passive/level/1671507/desc/1:1",
+        "pointer": "/passive/level/1671507/desc/1",
+        "title": "(Test1)额外能力",
+        "category": "passive",
+        "quote": "塞西莉亚进入接战状态且为当前操作角色，或在接战状态下切换为当前操作角色时，若其能量不足60点，则立即回复至60点。",
+        "context": "(Test1)队伍中存在[强攻]、[击破]或与自身阵营相同的角色时触发：\n塞西莉亚进入接战状态且为当前操作角色，或在接战状态下切换为当前操作角色时，若其能量不足60点，则立即回复至60点。该效果180秒内最多触发一次。\n塞西莉亚的[强化特殊技02]或[强化特殊技01]命中敌人时，使目标的失衡易伤倍率提升25%，持续40秒，重复触发时刷新持续时间。"
+      },
+      {
+        "id": "/passive/level/1671507/desc/1:2",
+        "pointer": "/passive/level/1671507/desc/1",
+        "title": "(Test1)额外能力",
+        "category": "passive",
+        "quote": "该效果180秒内最多触发一次。",
+        "context": "(Test1)队伍中存在[强攻]、[击破]或与自身阵营相同的角色时触发：\n塞西莉亚进入接战状态且为当前操作角色，或在接战状态下切换为当前操作角色时，若其能量不足60点，则立即回复至60点。该效果180秒内最多触发一次。\n塞西莉亚的[强化特殊技02]或[强化特殊技01]命中敌人时，使目标的失衡易伤倍率提升25%，持续40秒，重复触发时刷新持续时间。"
+      },
+      {
+        "id": "/passive/level/1671507/desc/1:3",
+        "pointer": "/passive/level/1671507/desc/1",
+        "title": "(Test1)额外能力",
+        "category": "passive",
+        "quote": "塞西莉亚的[强化特殊技02]或[强化特殊技01]命中敌人时，使目标的失衡易伤倍率提升25%，持续40秒，重复触发时刷新持续时间。",
+        "context": "(Test1)队伍中存在[强攻]、[击破]或与自身阵营相同的角色时触发：\n塞西莉亚进入接战状态且为当前操作角色，或在接战状态下切换为当前操作角色时，若其能量不足60点，则立即回复至60点。该效果180秒内最多触发一次。\n塞西莉亚的[强化特殊技02]或[强化特殊技01]命中敌人时，使目标的失衡易伤倍率提升25%，持续40秒，重复触发时刷新持续时间。"
+      },
+      {
+        "id": "/talent/1/desc:0",
+        "pointer": "/talent/1/desc",
+        "title": "TestKey_PlaceHolder",
+        "category": "talent",
+        "quote": "TestKey_PlaceHolder",
+        "context": "TestKey_PlaceHolder"
+      },
+      {
+        "id": "/talent/2/desc:0",
+        "pointer": "/talent/2/desc",
+        "title": "TestKey_PlaceHolder",
+        "category": "talent",
+        "quote": "TestKey_PlaceHolder",
+        "context": "TestKey_PlaceHolder"
+      },
+      {
+        "id": "/talent/3/desc:0",
+        "pointer": "/talent/3/desc",
+        "title": "TestKey_PlaceHolder",
+        "category": "talent",
+        "quote": "TestKey_PlaceHolder",
+        "context": "TestKey_PlaceHolder"
+      },
+      {
+        "id": "/talent/4/desc:0",
+        "pointer": "/talent/4/desc",
+        "title": "TestKey_PlaceHolder",
+        "category": "talent",
+        "quote": "TestKey_PlaceHolder",
+        "context": "TestKey_PlaceHolder"
+      },
+      {
+        "id": "/talent/5/desc:0",
+        "pointer": "/talent/5/desc",
+        "title": "TestKey_PlaceHolder",
+        "category": "talent",
+        "quote": "TestKey_PlaceHolder",
+        "context": "TestKey_PlaceHolder"
+      },
+      {
+        "id": "/talent/6/desc:0",
+        "pointer": "/talent/6/desc",
+        "title": "TestKey_PlaceHolder",
+        "category": "talent",
+        "quote": "TestKey_PlaceHolder",
+        "context": "TestKey_PlaceHolder"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "sourceId": "/skill/assist/description/0/desc:0",
+      "status": "out_of_scope",
+      "reason": "快速支援伤害 = 招式表 1671019，catalog 倍率行已覆盖（规则 3：执行行按 moveId，不重复录文本）。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/1/desc:0",
+      "status": "out_of_scope",
+      "reason": "招架支援「对敌人施加失衡值」= 招式表 daze 行 1671020/21/22，catalog 已覆盖。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/2/desc:0",
+      "status": "out_of_scope",
+      "reason": "支援突击伤害 = 招式表 1671023（738.5% / 402.2 失衡），catalog 已覆盖。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/3/desc:0",
+      "status": "out_of_scope",
+      "reason": "协同弹刀支援（1671024）：nanoka 3.5.0 的 assist 分组没有该招 param 行（gachabase 只有 921% 倍率、无积蓄/失衡说明），原文也未给「剩余协同次数/冷却」的口径 ⇒ 属引擎缺通道。收益评估：按 ≤3 次/局计 < 2% 全队伤害。升级路径 = nanoka 放出 param 行并给次数口径。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/basic/description/0/desc:0",
+      "status": "out_of_scope",
+      "reason": "普通攻击五段伤害 = 招式表 1671001..1671005，catalog 已覆盖。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/basic/description/1/desc:0",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "chorus_coop"
+      ]
+    },
+    {
+      "sourceId": "/skill/chain/description/0/desc:0",
+      "status": "out_of_scope",
+      "reason": "连携技伤害 = 招式表 1671017，catalog 已覆盖。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/chain/description/0/desc:1",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "resource_cycle"
+      ]
+    },
+    {
+      "sourceId": "/skill/chain/description/1/desc:0",
+      "status": "out_of_scope",
+      "reason": "终结技伤害 = 招式表 1671018，catalog 已覆盖。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/chain/description/1/desc:1",
+      "status": "out_of_scope",
+      "reason": "「招式过程中触发快速支援」属换人操作面连续性（快速支援 1671019 本体已录），不新增伤害通道。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/chain/description/1/desc:2",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "resource_cycle"
+      ]
+    },
+    {
+      "sourceId": "/skill/chain/description/1/desc:3",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "spend_bonus"
+      ]
+    },
+    {
+      "sourceId": "/skill/dodge/description/0/desc:0",
+      "status": "out_of_scope",
+      "reason": "闪避本身无伤害/资源通道（纯操作动作）。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/1/desc:0",
+      "status": "out_of_scope",
+      "reason": "闪避格挡为纯防御面（无敌/格挡判定），无伤害或失衡通道。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/1/desc:1",
+      "status": "out_of_scope",
+      "reason": "「消耗 1 点格挡点并改变风刃显影」：显影的数值效果原文未给（无倍率、无增减益数值）⇒ 无法建模，纯视觉/防御面。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/1/desc:2",
+      "status": "out_of_scope",
+      "reason": "格挡点 4 点 / 7.5 秒恢复 1 点：纯防御资源，不进伤害或失衡通道；显影效果无数值（同上条）。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/2/desc:0",
+      "status": "out_of_scope",
+      "reason": "冲刺攻击伤害 = 招式表 1671015，catalog 已覆盖。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/3/desc:0",
+      "status": "out_of_scope",
+      "reason": "闪避反击伤害 = 招式表 1671016，catalog 已覆盖。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/0/desc:0",
+      "status": "out_of_scope",
+      "reason": "特殊技伤害 = 招式表 1671010，catalog 已覆盖。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/1/desc:0",
+      "status": "out_of_scope",
+      "reason": "「能量足够时点按发动」是操作说明；60 点耗能由 catalog 1671011 energyCost 承载。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/1/desc:1",
+      "status": "out_of_scope",
+      "reason": "强特 01 伤害 = 招式表 1671011（833.8%），catalog 已覆盖。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/1/desc:2",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "follow_strike_chances"
+      ]
+    },
+    {
+      "sourceId": "/skill/special/description/1/desc:3",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "follow_strike_chances"
+      ]
+    },
+    {
+      "sourceId": "/skill/special/description/1/desc:4",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "follow_strike_chances"
+      ]
+    },
+    {
+      "sourceId": "/skill/special/description/1/desc:5",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "follow_strike_chances"
+      ]
+    },
+    {
+      "sourceId": "/skill/special/description/1/desc:6",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "follow_strike_chances"
+      ]
+    },
+    {
+      "sourceId": "/skill/special/description/1/desc:7",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "ex1_team_crit_dmg"
+      ]
+    },
+    {
+      "sourceId": "/skill/special/description/1/desc:8",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "ex1_team_crit_dmg"
+      ]
+    },
+    {
+      "sourceId": "/skill/special/description/2/desc:0",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "chorus_coop",
+        "ex2_count_source"
+      ]
+    },
+    {
+      "sourceId": "/skill/special/description/2/desc:1",
+      "status": "out_of_scope",
+      "reason": "强特 02 伤害 = 招式表 1671012（745.7% / 1029 失衡），catalog 倍率行已覆盖；本句不含附加机制。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/2/desc:2",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "chorus_coop"
+      ]
+    },
+    {
+      "sourceId": "/skill/special/description/2/desc:3",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "chorus_coop"
+      ]
+    },
+    {
+      "sourceId": "/skill/special/description/2/desc:4",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "chorus_coop"
+      ]
+    },
+    {
+      "sourceId": "/skill/special/description/2/desc:5",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "resource_cycle",
+        "chorus_coop"
+      ]
+    },
+    {
+      "sourceId": "/skill/special/description/2/desc:6",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "ex1_team_crit_dmg"
+      ]
+    },
+    {
+      "sourceId": "/skill/special/description/3/desc:0",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "follow_strike_chances"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1671507/desc/0:0",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "core_team_atk"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1671507/desc/0:1",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "core_team_atk"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1671507/desc/0:2",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "resource_cycle"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1671507/desc/0:3",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "spend_bonus"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1671507/desc/0:4",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "spend_bonus"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1671507/desc/0:5",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "spend_bonus"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1671507/desc/0:6",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "spend_bonus"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1671507/desc/1:0",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "additional_stun_vuln"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1671507/desc/1:1",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "additional_entry_energy"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1671507/desc/1:2",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "additional_entry_energy"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1671507/desc/1:3",
+      "status": "modeled",
+      "reason": "",
+      "mechanics": [
+        "additional_stun_vuln"
+      ]
+    },
+    {
+      "sourceId": "/talent/1/desc:0",
+      "status": "out_of_scope",
+      "reason": "影画1：nanoka 3.5.0 与 gachabase 的影画文本均为占位（TestKey_PlaceHolder / mindscapes 空数组）——没有原文就没有机制（SOP §0.5 禁止凭联想补录）。正式文本放出后按 §0.5 第 5 步重录 packet 并补实现；当前命座提升率为 0 属数据缺失而非设计如此。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/talent/2/desc:0",
+      "status": "out_of_scope",
+      "reason": "影画2：nanoka 3.5.0 与 gachabase 的影画文本均为占位（TestKey_PlaceHolder / mindscapes 空数组）——没有原文就没有机制（SOP §0.5 禁止凭联想补录）。正式文本放出后按 §0.5 第 5 步重录 packet 并补实现；当前命座提升率为 0 属数据缺失而非设计如此。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/talent/3/desc:0",
+      "status": "out_of_scope",
+      "reason": "影画3：nanoka 3.5.0 与 gachabase 的影画文本均为占位（TestKey_PlaceHolder / mindscapes 空数组）——没有原文就没有机制（SOP §0.5 禁止凭联想补录）。正式文本放出后按 §0.5 第 5 步重录 packet 并补实现；当前命座提升率为 0 属数据缺失而非设计如此。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/talent/4/desc:0",
+      "status": "out_of_scope",
+      "reason": "影画4：nanoka 3.5.0 与 gachabase 的影画文本均为占位（TestKey_PlaceHolder / mindscapes 空数组）——没有原文就没有机制（SOP §0.5 禁止凭联想补录）。正式文本放出后按 §0.5 第 5 步重录 packet 并补实现；当前命座提升率为 0 属数据缺失而非设计如此。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/talent/5/desc:0",
+      "status": "out_of_scope",
+      "reason": "影画5：nanoka 3.5.0 与 gachabase 的影画文本均为占位（TestKey_PlaceHolder / mindscapes 空数组）——没有原文就没有机制（SOP §0.5 禁止凭联想补录）。正式文本放出后按 §0.5 第 5 步重录 packet 并补实现；当前命座提升率为 0 属数据缺失而非设计如此。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/talent/6/desc:0",
+      "status": "out_of_scope",
+      "reason": "影画6：nanoka 3.5.0 与 gachabase 的影画文本均为占位（TestKey_PlaceHolder / mindscapes 空数组）——没有原文就没有机制（SOP §0.5 禁止凭联想补录）。正式文本放出后按 §0.5 第 5 步重录 packet 并补实现；当前命座提升率为 0 属数据缺失而非设计如此。",
+      "mechanics": []
+    }
+  ],
+  "mechanics": [
+    {
+      "id": "core_team_atk",
+      "sources": [
+        "/passive/level/1671507/desc/0:0",
+        "/passive/level/1671507/desc/0:1"
+      ],
+      "dimension": "D7",
+      "certainty": "L1",
+      "trigger": "塞西莉亚在队（核心被动常驻，无队友条件）",
+      "target": "全队每个槽位（含她本人）",
+      "gate": "无门控（核心被动原文没有「队伍存在…」条件）",
+      "formula": "攻击 = 400 + floor(max(0, 她自己的局外暴击率 − 50)) × 24（点）",
+      "field": "atkFlat（teamPanelEffects → applyStat flat）",
+      "countSource": "常驻（不随次数变化）",
+      "duration": "常驻",
+      "cap": "无上限（暴击率可超 100%，floor 线性递增）",
+      "assumptions": [
+        {
+          "premise": "「其暴击率」= 她自己源面板的局外暴击率，不含战斗中吃到的暴击拐",
+          "falsifier": "若口径是局内面板，她吃到队友暴击拐后全队 atkFlat 应随之上涨；可用两套配装对比同一队伍的 atkFlat 是否变化来证伪"
+        }
+      ],
+      "decisionEvidence": "sourcePanels 读源面板局外用于「初始 X」类判定是仓库既有口径（知更鸟防御、丽娜穿透同款），见 core/sourcePanels.ts 头注释",
+      "implementation": {
+        "spec": "src/specs/agents/1671.json#/teamBuffs",
+        "consumer": "src/mechanics/agents/secilia.ts#applySeciliaTeamPanelEffects"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "局外暴击率 51，队友在队",
+          "expected": "全队（含本人）atkFlat = 400 + 24 = 424",
+          "test": {
+            "file": "src/mechanics/__tests__/secilia.test.ts",
+            "title": "核心被动攻击公式：<50% 只有 400；每超 1% +24（floor，边界 50/51/59.9）"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "局外暴击率 19.4（默认配装）",
+          "expected": "400（不到阈值不分步）",
+          "test": {
+            "file": "src/mechanics/__tests__/secilia.test.ts",
+            "title": "核心被动攻击公式：<50% 只有 400；每超 1% +24（floor，边界 50/51/59.9）"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "局外暴击率 59.9",
+          "expected": "400 + 9 × 24 = 616（floor 到 9 步）",
+          "test": {
+            "file": "src/mechanics/__tests__/secilia.test.ts",
+            "title": "核心被动攻击公式：<50% 只有 400；每超 1% +24（floor，边界 50/51/59.9）"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ex1_team_crit_dmg",
+      "sources": [
+        "/skill/special/description/1/desc:7",
+        "/skill/special/description/1/desc:8",
+        "/skill/special/description/2/desc:6"
+      ],
+      "dimension": "D3",
+      "certainty": "L2",
+      "trigger": "强化特殊技01 发动（每次发动刷新）",
+      "target": "全队每个槽位；塞西莉亚本人额外 +15%",
+      "gate": "无队友门控（招式自带增益）",
+      "formula": "全队暴伤 +{CAL:0.18+LV×0.01}%（Lv.12 = 30%）；自身额外 +{CAL:0.09+LV×0.005}%（15%）",
+      "field": "critDmg（teamPanelEffects → applyStat flat）",
+      "countSource": "强特 01 发动次数（满覆盖）",
+      "duration": "30 秒，重复触发刷新；脱战暂停计时",
+      "cap": "不叠层，只刷新",
+      "assumptions": [
+        {
+          "premise": "30 秒窗口被强特 01 的发动节奏持续刷新 ⇒ 面板按满覆盖常驻",
+          "falsifier": "若实战强特 01 间隔 > 30 秒，覆盖率应不足；可观察失败 = 队友面板暴伤高出实机一截（逐窗对拍即可证伪）"
+        }
+      ],
+      "decisionEvidence": "满覆盖是仓库既有近似口径（知更鸟/耀嘉音同类 40 秒刷新 buff 均按满覆盖）",
+      "implementation": {
+        "spec": "src/specs/agents/1671.json#/teamBuffs",
+        "consumer": "src/mechanics/agents/secilia.ts#applySeciliaTeamPanelEffects"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "塞西莉亚 + 强攻队友（1081）",
+          "expected": "队友 critDmg 相对局外 +30；她本人 +45",
+          "test": {
+            "file": "src/mechanics/__tests__/secilia.test.ts",
+            "title": "正例：强攻队友在队 ⇒ 额外能力激活，全队失衡易伤 +25%、攻击 +atkFlat、暴伤 +30%/+45%"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "无强攻/击破/同阵营队友",
+          "expected": "额外能力项为 0（核心被动攻击仍生效）",
+          "test": {
+            "file": "src/mechanics/__tests__/secilia.test.ts",
+            "title": "负例：没有[强攻]/[击破]/同阵营队友 ⇒ 额外能力不激活，失衡易伤为 0"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "目标槽 = 她自己的槽",
+          "expected": "自身额外 15% 只落该槽（用 targetSlot === slot 判，不是 agent.id）",
+          "test": {
+            "file": "src/mechanics/__tests__/secilia.test.ts",
+            "title": "正例：强攻队友在队 ⇒ 额外能力激活，全队失衡易伤 +25%、攻击 +atkFlat、暴伤 +30%/+45%"
+          }
+        }
+      ]
+    },
+    {
+      "id": "additional_stun_vuln",
+      "sources": [
+        "/passive/level/1671507/desc/1:0",
+        "/passive/level/1671507/desc/1:3"
+      ],
+      "dimension": "D2",
+      "certainty": "L1",
+      "trigger": "强特 01 或 强特 02 命中敌人",
+      "target": "敌人（失衡易伤倍率）",
+      "gate": "额外能力触发条件（队内[强攻]/[击破]/同阵营）—— spec additionalAbility 声明式门控 → panel.additionalAbilityActive",
+      "formula": "+25%（固定值，不随等级变化）",
+      "field": "stunDmgMultiplierBonus",
+      "countSource": "满覆盖（40 秒刷新）",
+      "duration": "40 秒，重复触发刷新",
+      "cap": "与其它来源加算",
+      "assumptions": [
+        {
+          "premise": "强特 01/02 的发动间隔远小于 40 秒 ⇒ 满覆盖",
+          "falsifier": "若断档超过 40 秒，易伤应掉；可观察失败 = 失衡窗口内模型伤害高于实机"
+        }
+      ],
+      "decisionEvidence": "同族来源（千夏 buff_23620b7000 失衡易伤 +30%/40 秒）在 teammate-buffs 里就是 fixed + 满覆盖；本角色走 spec additionalAbility 门控同款",
+      "implementation": {
+        "spec": "src/specs/agents/1671.json#/additionalAbility",
+        "consumer": "src/mechanics/agents/secilia.ts#applySeciliaTeamPanelEffects"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "强攻队友（1081）在队",
+          "expected": "additionalAbilityActive = 1 且 stunDmgMultiplierBonus = 25",
+          "test": {
+            "file": "src/mechanics/__tests__/secilia.test.ts",
+            "title": "正例：强攻队友在队 ⇒ 额外能力激活，全队失衡易伤 +25%、攻击 +atkFlat、暴伤 +30%/+45%"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "队内只有 1211（支援·维多利亚家政）",
+          "expected": "additionalAbilityActive = 0，易伤 0",
+          "test": {
+            "file": "src/mechanics/__tests__/secilia.test.ts",
+            "title": "负例：没有[强攻]/[击破]/同阵营队友 ⇒ 额外能力不激活，失衡易伤为 0"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "同阵营队友（妄想天使 1491 千夏）",
+          "expected": "sameFactionAsSelf 条件成立 ⇒ 同样触发",
+          "test": {
+            "file": "src/mechanics/__tests__/secilia.test.ts",
+            "title": "正例：强攻队友在队 ⇒ 额外能力激活，全队失衡易伤 +25%、攻击 +atkFlat、暴伤 +30%/+45%"
+          }
+        }
+      ]
+    },
+    {
+      "id": "additional_entry_energy",
+      "sources": [
+        "/passive/level/1671507/desc/1:1",
+        "/passive/level/1671507/desc/1:2"
+      ],
+      "dimension": "D6",
+      "certainty": "L1",
+      "trigger": "进入接战状态且为当前操作角色（或接战中切换为当前操作角色）时能量不足 60",
+      "target": "她自己",
+      "gate": "额外能力触发条件；180 秒内最多一次 ⇒ 整局 1 次",
+      "formula": "能量补到 60（「不足 60 ⇒ 回到 60」，她开局能量 0 ⇒ 记作 +60）",
+      "field": "initialEnergyGift += 60",
+      "countSource": "整局 1 次（180s CD ≥ 战斗时长）",
+      "duration": "即时",
+      "cap": "180 秒 1 次",
+      "assumptions": [
+        {
+          "premise": "整局只触发 1 次，且按「补到 60」记作 +60（开局能量 0）",
+          "falsifier": "若她入场自带能量，则 +60 会高估；可观察失败 = 资源卡能量池虚高、强特次数多出"
+        }
+      ],
+      "decisionEvidence": "千夏/柚叶的「进场回能」整局近似同款（qianxia.ts QIANXIA_FIELD_ENTRY_ENERGY）",
+      "implementation": {
+        "spec": "src/specs/agents/1671.json#/additionalAbility",
+        "consumer": "src/mechanics/agents/secilia.ts#applySeciliaTeamConfig"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "额外能力激活",
+          "expected": "initialEnergyGift = 60",
+          "test": {
+            "file": "src/mechanics/__tests__/secilia.test.ts",
+            "title": "正例：额外能力激活 ⇒ initialEnergyGift +60；未激活 ⇒ 0（且 build 相位之外不写）"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "额外能力未激活",
+          "expected": "initialEnergyGift = 0",
+          "test": {
+            "file": "src/mechanics/__tests__/secilia.test.ts",
+            "title": "正例：额外能力激活 ⇒ initialEnergyGift +60；未激活 ⇒ 0（且 build 相位之外不写）"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "同一 cfg 连续三次 build 派发 + 一次 converge 派发",
+          "expected": "仍为 60（防重入）；converge 相位不写",
+          "test": {
+            "file": "src/mechanics/__tests__/secilia.test.ts",
+            "title": "边界：重复调用不累加（seciliaEntryEnergyApplied 防重入），converge 相位不写"
+          }
+        }
+      ]
+    },
+    {
+      "id": "resource_cycle",
+      "sources": [
+        "/passive/level/1671507/desc/0:2",
+        "/skill/special/description/2/desc:5",
+        "/skill/chain/description/0/desc:1",
+        "/skill/chain/description/1/desc:2"
+      ],
+      "dimension": "D4",
+      "certainty": "L2",
+      "trigger": "强特01 / 前奏追加 / 协同普攻 / 连携 / 终结",
+      "target": "她自己（个人资源）",
+      "gate": "无门控",
+      "formula": "获取 = 强特01×2 + 前奏追加×1 + 协同每段×1 + 连携×1 + 终结×2；持有上限 5；副歌期间新资源进暂存池",
+      "field": "cfg.seciliaFollowDamage / seciliaCoopDamage（表值）+ 循环读数 seciliaCycle",
+      "countSource": "state.exSpecialCount / chainCountTotal / ultimateCount（收敛态）",
+      "duration": "整局总量口径",
+      "cap": "持有上限 5（原文未给，显式假设）",
+      "assumptions": [
+        {
+          "premise": "个人资源上限 = 5（原文与 rp_max/rp_recover 均未给）",
+          "falsifier": "若上限更高 ⇒ 副歌时长与协同段数应更高；可观察失败 = 实机副歌时长/协同段数显著高于模型（对实机日志数段数即证伪）"
+        },
+        {
+          "premise": "前奏追加与协同普攻共用同一追加攻击机会池，重叠窗口按需求比例分配",
+          "falsifier": "若实机存在固定优先级（如协同优先），同配置下两种窗口的段数分布会不同；逐段对拍实机步进日志即证伪"
+        }
+      ],
+      "decisionEvidence": "原文 `/skill/special/description/2/desc:5`「协同普通攻击命中敌人时会消耗 1 次追加攻击机会」⇒ 两消费者共用机会池；优先级原文未给，比例分配是不引入额外假设的中性做法",
+      "implementation": {
+        "spec": "src/specs/agents/1671.json#/resources/0",
+        "consumer": "src/mechanics/agents/secilia.ts#computeSeciliaCycle"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "强特01 8 / 强特02 2 / 连携 4 / 终结 3（前奏、协同覆盖率均 100%）",
+          "expected": "机会池 16；资源总量 41；副歌 2 窗 × 17.5s；附伤 10",
+          "test": {
+            "file": "src/mechanics/__tests__/secilia.test.ts",
+            "title": "正例：8 次强特01 + 2 次强特02 ⇒ 机会 16 被前奏吃光，副歌 2 窗 × (5s + 2.5s×持有5) = 35s，附伤受持有池约束"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "强特01 5，前奏覆盖率 0，协同覆盖率 0",
+          "expected": "机会池 10 不花；资源 10；协同 0；附伤 5",
+          "test": {
+            "file": "src/mechanics/__tests__/secilia.test.ts",
+            "title": "负控：前奏覆盖率 0 ⇒ 追加行消失，副歌与附伤仍按强特/连携/终结获得的资源成立"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "全部次数为 0",
+          "expected": "所有输出 0（无负值、无 NaN）",
+          "test": {
+            "file": "src/mechanics/__tests__/secilia.test.ts",
+            "title": "边界：零强特 ⇒ 无追加机会、无副歌、无附伤、无协同"
+          }
+        }
+      ]
+    },
+    {
+      "id": "follow_strike_chances",
+      "sources": [
+        "/skill/special/description/1/desc:2",
+        "/skill/special/description/1/desc:3",
+        "/skill/special/description/1/desc:4",
+        "/skill/special/description/1/desc:5",
+        "/skill/special/description/1/desc:6",
+        "/skill/special/description/3/desc:0"
+      ],
+      "dimension": "D5",
+      "certainty": "L2",
+      "trigger": "前奏状态期间主控触发极限闪避 / 支援突击 / 攻击命中敌人",
+      "target": "追加强化特殊技（1671014，后台入场）",
+      "gate": "追加攻击机会（强特01 每次 +2）；闪避/突击触发后 5 秒、命中触发后 8 秒 CD",
+      "formula": "触发次数 = 机会池按需求比例分配后的份额 × 覆盖率滑块（secilia.frontGlanceCoverage，默认 100%）",
+      "field": "执行行 moveId 1671014（damageMultiplierOverride = catalog 表值 362.1%）",
+      "countSource": "强特 01 次数 × 2 × 覆盖滑块",
+      "duration": "前奏状态（原文未给时长 ⇒ 不建窗口）",
+      "cap": "追加攻击机会池",
+      "assumptions": [
+        {
+          "premise": "5 秒 / 8 秒触发间隔不成为整局瓶颈（主控行动密度足够）",
+          "falsifier": "若实战间隔卡死，触发数会远低于机会池份额；可观察失败 = 实机追加次数 < 模型"
+        }
+      ],
+      "decisionEvidence": "覆盖率类近似在本仓库一贯用滑块上限（用户口径 2026-10-19「次数滑块 = 上限」），不写死 CD",
+      "implementation": {
+        "spec": "src/specs/agents/1671.json#/notes/3",
+        "consumer": "src/mechanics/agents/secilia.ts#patchSeciliaExecutions"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "强特01 6 次 + 前奏覆盖 100%",
+          "expected": "执行行 1671014 出现且 count > 0",
+          "test": {
+            "file": "src/mechanics/__tests__/seciliaPipeline.test.ts",
+            "title": "① 执行行：协同普攻/追加/附伤出现在执行计划，且与资源卡读数一致"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "前奏覆盖率 0",
+          "expected": "无 1671014 行",
+          "test": {
+            "file": "src/mechanics/__tests__/secilia.test.ts",
+            "title": "负控：前奏覆盖率 0 ⇒ 追加行消失，副歌与附伤仍按强特/连携/终结获得的资源成立"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "模块自造行产物",
+          "expected": "timeBucket = backstage、totalTime = 0（不占前台）",
+          "test": {
+            "file": "src/mechanics/__tests__/seciliaPipeline.test.ts",
+            "title": "② 后台不占前台：三类模块行的 totalTime 均为 0、timeBucket 为 backstage"
+          }
+        }
+      ]
+    },
+    {
+      "id": "chorus_coop",
+      "sources": [
+        "/skill/special/description/2/desc:0",
+        "/skill/special/description/2/desc:2",
+        "/skill/special/description/2/desc:3",
+        "/skill/special/description/2/desc:4",
+        "/skill/special/description/2/desc:5",
+        "/skill/basic/description/1/desc:0"
+      ],
+      "dimension": "D5",
+      "certainty": "L2",
+      "trigger": "副歌状态期间队友攻击",
+      "target": "协同普通攻击 5 段（1671006..1671009 + 1671025，后台入场）",
+      "gate": "副歌入口 = 强特 02（或首次终结）；每段消耗 1 次追加机会",
+      "formula": "副歌时长 = 5s + 2.5s × min(持有资源, 5)；协同段数 = floor(窗口/5s × 覆盖 × 5)，且 ≤ 机会池份额",
+      "field": "执行行 moveId 1671006（damageMultiplierOverride = 5 段合计 261.9%）",
+      "countSource": "副歌入口次数（cfg.seciliaEx2Count）",
+      "duration": "5s + 2.5s/点",
+      "cap": "追加攻击机会池",
+      "assumptions": [
+        {
+          "premise": "副歌窗口内队友攻击密度足以让每 5 秒一次入场都成立",
+          "falsifier": "若队友攻击稀疏，协同段数应低于上限；可观察失败 = 实机协同段数 < 模型"
+        }
+      ],
+      "decisionEvidence": "与追加强特共用机会池按比例分配（理由见 resource_cycle）；原文本条只给「队友攻击时入场」不给次数",
+      "implementation": {
+        "spec": "src/specs/agents/1671.json#/notes/4",
+        "consumer": "src/mechanics/agents/secilia.ts#patchSeciliaExecutions"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "强特02 2 次 + 副歌覆盖 100%",
+          "expected": "出现 1671006 行且 count > 0",
+          "test": {
+            "file": "src/mechanics/__tests__/seciliaPipeline.test.ts",
+            "title": "① 执行行：协同普攻/追加/附伤出现在执行计划，且与资源卡读数一致"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "副歌覆盖 0",
+          "expected": "协同段数 0（不产行）",
+          "test": {
+            "file": "src/mechanics/__tests__/secilia.test.ts",
+            "title": "负控：前奏覆盖率 0 ⇒ 追加行消失，副歌与附伤仍按强特/连携/终结获得的资源成立"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "无副歌入口（0 强特02 且 0 终结）",
+          "expected": "副歌时长 0、协同 0",
+          "test": {
+            "file": "src/mechanics/__tests__/secilia.test.ts",
+            "title": "边界：零强特 ⇒ 无追加机会、无副歌、无附伤、无协同"
+          }
+        }
+      ]
+    },
+    {
+      "id": "spend_bonus",
+      "sources": [
+        "/passive/level/1671507/desc/0:3",
+        "/passive/level/1671507/desc/0:4",
+        "/passive/level/1671507/desc/0:5",
+        "/passive/level/1671507/desc/0:6",
+        "/skill/chain/description/1/desc:3"
+      ],
+      "dimension": "D8",
+      "certainty": "L2",
+      "trigger": "副歌状态期间前台角色重击命中（1 秒内最多一次）",
+      "target": "敌人（她自己的面板结算）",
+      "gate": "持有 ≥1 点个人资源；副歌状态内",
+      "formula": "每消耗 1 点 ⇒ 200% 代理人攻击力额外风属性伤害（按单行 200% 建模）",
+      "field": "执行行 1671_spend_bonus（damageMultiplier = 200，override）",
+      "countSource": "min(floor(副歌秒数/1s), 进入副歌时持有的资源 ≤5)",
+      "duration": "瞬时",
+      "cap": "每窗 ≤5 次 × 1s CD",
+      "assumptions": [
+        {
+          "premise": "「造成风属性伤害和 200% 代理人攻击力额外风属性伤害」按 200% 单行建模（本体那段未给倍率）",
+          "falsifier": "若本体那段有独立倍率（catalog 1671013 类 0 行），单行会低估；可观察失败 = 该行对拍实机伤害偏低"
+        },
+        {
+          "premise": "「视为发动一次强化特殊技」只影响判定标签、不产额外行",
+          "falsifier": "若引擎对「视为强特」有额外通道（强特次数反哺），能量/次数会少算；可观察失败 = 强特次数与实机不符"
+        }
+      ],
+      "decisionEvidence": "catalog 1671013「强化特殊技02·额外爆炸」在 nanoka 与 gachabase 都是 0 倍率行 ⇒ 原文未给该段数值，不能凭空补",
+      "implementation": {
+        "spec": "src/specs/agents/1671.json#/resources/0/spendRules/0",
+        "consumer": "src/mechanics/agents/secilia.ts#patchSeciliaExecutions"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "副歌 2 窗、每窗进入持有 5 点",
+          "expected": "附伤 10 次（受持有池约束，不是 35 次）",
+          "test": {
+            "file": "src/mechanics/__tests__/secilia.test.ts",
+            "title": "正例：8 次强特01 + 2 次强特02 ⇒ 机会 16 被前奏吃光，副歌 2 窗 × (5s + 2.5s×持有5) = 35s，附伤受持有池约束"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "无副歌入口",
+          "expected": "附伤 0",
+          "test": {
+            "file": "src/mechanics/__tests__/secilia.test.ts",
+            "title": "边界：零强特 ⇒ 无追加机会、无副歌、无附伤、无协同"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "真管线产物",
+          "expected": "行 count = 资源卡 spendBonusCount",
+          "test": {
+            "file": "src/mechanics/__tests__/seciliaPipeline.test.ts",
+            "title": "① 执行行：协同普攻/追加/附伤出现在执行计划，且与资源卡读数一致"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ex2_count_source",
+      "sources": [
+        "/skill/special/description/2/desc:0"
+      ],
+      "dimension": "D5",
+      "certainty": "L2",
+      "trigger": "① [个人资源]达到上限时；② 队友攻击命中精英及以上敌人使其失衡后下一次换入时",
+      "target": "强化特殊技02 的发动次数（= 副歌状态入口次数）",
+      "gate": "两条入口互不排斥，次数相加",
+      "formula": "① floor(资源总量 / 上限 5)，资源总量 = 强特01×2 + 连携×1 + 终结×2；② countStun（计数投影版失衡次数，每次失衡 1 次）",
+      "field": "cfg.seciliaEx2Count（applyTeamConfig converge 相位写）",
+      "countSource": "threads.postRoundInput（上一轮收敛强特/终结次数，与 characters 同序）+ countStun",
+      "duration": "整局",
+      "cap": "无（两条入口各自独立）",
+      "assumptions": [
+        {
+          "premise": "两条入口的次数按**相加**处理（资源满与失衡换入互不排斥）",
+          "falsifier": "若实机两条入口共享同一冷却/次数上限，模型会高估副歌次数；可观察失败 = 副歌次数显著多于实机"
+        },
+        {
+          "premise": "「资源达到上限时」= 每攒满一次上限即多一次入口（按 floor(总量/上限) 计）",
+          "falsifier": "若实机要求「必须是瞬时满 5 点才给 1 次、且溢出作废」，则 floor 会高估；可观察失败 = 强特02 次数高于实机步进日志"
+        }
+      ],
+      "decisionEvidence": "原文 `/skill/special/description/2/desc:0` 两条入口用「或」连接、后文各自描述回报 ⇒ 按相加建模；countStun 而非 stunCount 的纪律见 types.ts#countStun",
+      "implementation": {
+        "spec": "src/specs/agents/1671.json#/resources/0",
+        "consumer": "src/mechanics/agents/secilia.ts#applySeciliaTeamConfig"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "强特01 6 次 + 连携 2 + 终结 1 + 失衡 2",
+          "expected": "资源 16 ⇒ 满额 3 次；失衡 2 次 ⇒ 合计 5",
+          "test": {
+            "file": "src/mechanics/__tests__/secilia.test.ts",
+            "title": "正例：资源每满 5 点 ⇒ 1 次强特02；每次失衡再给 1 次换入机会（两者相加）"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "converge 相位缺 countStun",
+          "expected": "不写 cfg.seciliaEx2Count（契约没接上 ≠ 0 次）",
+          "test": {
+            "file": "src/mechanics/__tests__/secilia.test.ts",
+            "title": "负控：build 相位不写次数（只写能量兜底）；converge 缺 countStun ⇒ 不写（契约没接上 ≠ 0 次）"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "全零",
+          "expected": "强特02 = 0 ⇒ 副歌/协同/附伤全归零",
+          "test": {
+            "file": "src/mechanics/__tests__/secilia.test.ts",
+            "title": "边界：零次数 ⇒ 强特02 = 0（副歌、协同、附伤全归零）"
+          }
+        }
+      ]
+    }
+  ],
+  "driftLog": [
+    {
+      "at": "2026-11-28",
+      "what": "packet 重新生成（nanoka 3.5.0+20896750）",
+      "why": "catalog 中 1671 名字由 nanoka 占位串 Avatar_Female_Size03_Secilia 订正为「塞西莉亚」（validate:specs 要求 spec.name 与 catalog 同源）；units 逐字相同（53 条）、categories 逐字相同，只有 moves 指纹里的 name 字段变化 ⇒ 不构成原文漂移，无需重判 decisions。"
+    }
+  ]
+}

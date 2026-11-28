@@ -1,0 +1,1947 @@
+{
+  "id": 1671,
+  "icon": "IconRole1671",
+  "name": "Avatar_Female_Size03_Secilia",
+  "code_name": "Avatar_Female_Size03_Secilia_En",
+  "rarity": 4,
+  "weapon_type": {
+    "4": "支援"
+  },
+  "element_type": {
+    "204": "风属性"
+  },
+  "special_element_type": {},
+  "hit_type": {
+    "101": "斩击",
+    "103": "穿透"
+  },
+  "camp": {
+    "13": "妄想天使"
+  },
+  "gender": 2,
+  "partner_info": {},
+  "skin": {
+    "3116710": {
+      "name": "AvatarSkin_Secilia_Name_000",
+      "desc": "AvatarSkin_Secilia_Desc_000",
+      "obtain_desc": "",
+      "image": "IconRole1671"
+    }
+  },
+  "stats": {
+    "armor": 0,
+    "armor_growth": 0,
+    "attack": 109,
+    "attack_growth": 64272,
+    "avatar_piece_id": 5671,
+    "break_stun": 83,
+    "crit": 500,
+    "crit_damage": 5000,
+    "crit_dmg_res": 0,
+    "crit_res": 0,
+    "defence": 48,
+    "defence_growth": 64845,
+    "element_abnormal_power": 93,
+    "element_mystery": 92,
+    "endurance": 0,
+    "hp_growth": 939358,
+    "hp_max": 692,
+    "pen_delta": 0,
+    "pen_rate": 0,
+    "rbl": 1,
+    "rbl_correction_factor": 10000,
+    "rbl_probability": 0,
+    "shield": 0,
+    "shield_growth": 0,
+    "sp_bar_point": 120,
+    "sp_recover": 120,
+    "stun": 0,
+    "tags": [
+      "Secilia",
+      "Cut",
+      "Pierce",
+      "Wind",
+      "Female",
+      "Camp13",
+      "Size03",
+      "AidTypeParry",
+      "Secilia",
+      "EtherEyesSize3"
+    ],
+    "rp_max": 0,
+    "rp_recover": 0,
+    "ep_max": 0,
+    "ep_recover": 0,
+    "sharp_critical_damage": 0
+  },
+  "level": {
+    "1": {
+      "hp_max": 0,
+      "attack": 0,
+      "defence": 0,
+      "level_max": 10,
+      "level_min": 0,
+      "materials": {
+        "10": 24000,
+        "100214": 4
+      }
+    },
+    "2": {
+      "hp_max": 475,
+      "attack": 39,
+      "defence": 33,
+      "level_max": 20,
+      "level_min": 10,
+      "materials": {
+        "10": 56000,
+        "100224": 12
+      }
+    },
+    "3": {
+      "hp_max": 950,
+      "attack": 78,
+      "defence": 66,
+      "level_max": 30,
+      "level_min": 20,
+      "materials": {
+        "10": 120000,
+        "100224": 20
+      }
+    },
+    "4": {
+      "hp_max": 1425,
+      "attack": 117,
+      "defence": 98,
+      "level_max": 40,
+      "level_min": 30,
+      "materials": {
+        "10": 200000,
+        "100234": 10
+      }
+    },
+    "5": {
+      "hp_max": 1900,
+      "attack": 156,
+      "defence": 131,
+      "level_max": 50,
+      "level_min": 40,
+      "materials": {
+        "10": 400000,
+        "100234": 20
+      }
+    },
+    "6": {
+      "hp_max": 2375,
+      "attack": 195,
+      "defence": 164,
+      "level_max": 60,
+      "level_min": 50,
+      "materials": {}
+    }
+  },
+  "extra_level": {
+    "1": {
+      "max_level": 15,
+      "extra": {
+        "12101": {
+          "prop": 12101,
+          "name": "基础攻击力",
+          "format": "{0:0.#}",
+          "value": 0
+        },
+        "20101": {
+          "prop": 20101,
+          "name": "暴击率",
+          "format": "{0:0.#%}",
+          "value": 480
+        }
+      }
+    },
+    "2": {
+      "max_level": 25,
+      "extra": {
+        "12101": {
+          "prop": 12101,
+          "name": "基础攻击力",
+          "format": "{0:0.#}",
+          "value": 25
+        },
+        "20101": {
+          "prop": 20101,
+          "name": "暴击率",
+          "format": "{0:0.#%}",
+          "value": 480
+        }
+      }
+    },
+    "3": {
+      "max_level": 35,
+      "extra": {
+        "12101": {
+          "prop": 12101,
+          "name": "基础攻击力",
+          "format": "{0:0.#}",
+          "value": 25
+        },
+        "20101": {
+          "prop": 20101,
+          "name": "暴击率",
+          "format": "{0:0.#%}",
+          "value": 960
+        }
+      }
+    },
+    "4": {
+      "max_level": 45,
+      "extra": {
+        "12101": {
+          "prop": 12101,
+          "name": "基础攻击力",
+          "format": "{0:0.#}",
+          "value": 50
+        },
+        "20101": {
+          "prop": 20101,
+          "name": "暴击率",
+          "format": "{0:0.#%}",
+          "value": 960
+        }
+      }
+    },
+    "5": {
+      "max_level": 55,
+      "extra": {
+        "12101": {
+          "prop": 12101,
+          "name": "基础攻击力",
+          "format": "{0:0.#}",
+          "value": 50
+        },
+        "20101": {
+          "prop": 20101,
+          "name": "暴击率",
+          "format": "{0:0.#%}",
+          "value": 1440
+        }
+      }
+    },
+    "6": {
+      "max_level": 60,
+      "extra": {
+        "12101": {
+          "prop": 12101,
+          "name": "基础攻击力",
+          "format": "{0:0.#}",
+          "value": 75
+        },
+        "20101": {
+          "prop": 20101,
+          "name": "暴击率",
+          "format": "{0:0.#%}",
+          "value": 1440
+        }
+      }
+    }
+  },
+  "level_exp": [
+    50,
+    150,
+    250,
+    400,
+    600,
+    800,
+    1000,
+    1250,
+    1500,
+    1800,
+    1935,
+    2065,
+    2200,
+    2335,
+    2465,
+    2600,
+    2735,
+    2865,
+    3000,
+    4680,
+    4975,
+    5265,
+    5560,
+    5855,
+    6145,
+    6440,
+    6735,
+    7025,
+    7320,
+    10800,
+    11400,
+    12000,
+    12600,
+    13200,
+    13800,
+    14400,
+    15000,
+    15600,
+    16200,
+    17100,
+    18300,
+    19500,
+    20700,
+    21900,
+    23100,
+    24300,
+    25500,
+    26700,
+    27900,
+    34200,
+    36600,
+    39000,
+    41400,
+    43800,
+    46200,
+    48600,
+    51000,
+    53400,
+    55800,
+    0
+  ],
+  "skill": {
+    "basic": {
+      "description": [
+        {
+          "name": "(Test1)普通攻击",
+          "desc": "(Test1)连续点按 <IconMap:Icon_Normal> 发动：操纵风刃进行至多五段攻击，造成<color=#A6C5FD>风属性伤害</color>。",
+          "potential": []
+        },
+        {
+          "name": "(Test1)协同普通攻击",
+          "desc": "(Test1)协同攻击触发后，塞西莉亚入场发动至多五段协同普通攻击，对敌人造成<color=#A6C5FD>风属性伤害</color>。",
+          "potential": []
+        },
+        {
+          "name": "(Test1)普通攻击",
+          "param": [
+            {
+              "name": "一段伤害倍率",
+              "desc": "{Skill:1671001, Prop:1001}",
+              "param": {
+                "1671001": {
+                  "main": 3840,
+                  "growth": 350,
+                  "format": "%",
+                  "damage_percentage": 3840,
+                  "damage_percentage_growth": 350,
+                  "stun_ratio": 2600,
+                  "stun_ratio_growth": 120,
+                  "sp_recovery": 15360,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 117425,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 1409,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 4267
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "二段伤害倍率",
+              "desc": "{Skill:1671002, Prop:1001}",
+              "param": {
+                "1671002": {
+                  "main": 4950,
+                  "growth": 450,
+                  "format": "%",
+                  "damage_percentage": 4950,
+                  "damage_percentage_growth": 450,
+                  "stun_ratio": 3190,
+                  "stun_ratio_growth": 150,
+                  "sp_recovery": 17280,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 132000,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 1942,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 4800
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "三段伤害倍率",
+              "desc": "{Skill:1671003, Prop:1001}",
+              "param": {
+                "1671003": {
+                  "main": 9970,
+                  "growth": 910,
+                  "format": "%",
+                  "damage_percentage": 9970,
+                  "damage_percentage_growth": 910,
+                  "stun_ratio": 6460,
+                  "stun_ratio_growth": 300,
+                  "sp_recovery": 33780,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 258225,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 4115,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 9384
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "四段伤害倍率",
+              "desc": "{Skill:1671004, Prop:1001}",
+              "param": {
+                "1671004": {
+                  "main": 10110,
+                  "growth": 920,
+                  "format": "%",
+                  "damage_percentage": 10110,
+                  "damage_percentage_growth": 920,
+                  "stun_ratio": 6240,
+                  "stun_ratio_growth": 290,
+                  "sp_recovery": 30470,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 232925,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 4268,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 8464
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "五段伤害倍率",
+              "desc": "{Skill:1671005, Prop:1001}",
+              "param": {
+                "1671005": {
+                  "main": 19230,
+                  "growth": 1750,
+                  "format": "%",
+                  "damage_percentage": 19230,
+                  "damage_percentage_growth": 1750,
+                  "stun_ratio": 12170,
+                  "stun_ratio_growth": 560,
+                  "sp_recovery": 59120,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 451550,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 8382,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 16420
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "一段失衡倍率",
+              "desc": "{Skill:1671001, Prop:1002}",
+              "param": {
+                "1671001": {
+                  "main": 2600,
+                  "growth": 120,
+                  "format": "%",
+                  "damage_percentage": 3840,
+                  "damage_percentage_growth": 350,
+                  "stun_ratio": 2600,
+                  "stun_ratio_growth": 120,
+                  "sp_recovery": 15360,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 117425,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 1409,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 4267
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "二段失衡倍率",
+              "desc": "{Skill:1671002, Prop:1002}",
+              "param": {
+                "1671002": {
+                  "main": 3190,
+                  "growth": 150,
+                  "format": "%",
+                  "damage_percentage": 4950,
+                  "damage_percentage_growth": 450,
+                  "stun_ratio": 3190,
+                  "stun_ratio_growth": 150,
+                  "sp_recovery": 17280,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 132000,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 1942,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 4800
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "三段失衡倍率",
+              "desc": "{Skill:1671003, Prop:1002}",
+              "param": {
+                "1671003": {
+                  "main": 6460,
+                  "growth": 300,
+                  "format": "%",
+                  "damage_percentage": 9970,
+                  "damage_percentage_growth": 910,
+                  "stun_ratio": 6460,
+                  "stun_ratio_growth": 300,
+                  "sp_recovery": 33780,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 258225,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 4115,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 9384
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "四段失衡倍率",
+              "desc": "{Skill:1671004, Prop:1002}",
+              "param": {
+                "1671004": {
+                  "main": 6240,
+                  "growth": 290,
+                  "format": "%",
+                  "damage_percentage": 10110,
+                  "damage_percentage_growth": 920,
+                  "stun_ratio": 6240,
+                  "stun_ratio_growth": 290,
+                  "sp_recovery": 30470,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 232925,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 4268,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 8464
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "五段失衡倍率",
+              "desc": "{Skill:1671005, Prop:1002}",
+              "param": {
+                "1671005": {
+                  "main": 12170,
+                  "growth": 560,
+                  "format": "%",
+                  "damage_percentage": 19230,
+                  "damage_percentage_growth": 1750,
+                  "stun_ratio": 12170,
+                  "stun_ratio_growth": 560,
+                  "sp_recovery": 59120,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 451550,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 8382,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 16420
+                }
+              },
+              "potential": []
+            }
+          ],
+          "potential": []
+        },
+        {
+          "name": "(Test1)协同普通攻击",
+          "param": [
+            {
+              "name": "一段伤害倍率",
+              "desc": "{Skill:1671006, Prop:1001}",
+              "param": {
+                "1671006": {
+                  "main": 1420,
+                  "growth": 130,
+                  "format": "%",
+                  "damage_percentage": 1420,
+                  "damage_percentage_growth": 130,
+                  "stun_ratio": 0,
+                  "stun_ratio_growth": 0,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 0,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 1090,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 0
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "二段伤害倍率",
+              "desc": "{Skill:1671007, Prop:1001}",
+              "param": {
+                "1671007": {
+                  "main": 1420,
+                  "growth": 130,
+                  "format": "%",
+                  "damage_percentage": 1420,
+                  "damage_percentage_growth": 130,
+                  "stun_ratio": 0,
+                  "stun_ratio_growth": 0,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 0,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 1090,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 0
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "三段伤害倍率",
+              "desc": "{Skill:1671008, Prop:1001}",
+              "param": {
+                "1671008": {
+                  "main": 2800,
+                  "growth": 260,
+                  "format": "%",
+                  "damage_percentage": 2800,
+                  "damage_percentage_growth": 260,
+                  "stun_ratio": 0,
+                  "stun_ratio_growth": 0,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 0,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 2147,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 0
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "四段伤害倍率",
+              "desc": "{Skill:1671009, Prop:1001}",
+              "param": {
+                "1671009": {
+                  "main": 2000,
+                  "growth": 190,
+                  "format": "%",
+                  "damage_percentage": 2000,
+                  "damage_percentage_growth": 190,
+                  "stun_ratio": 0,
+                  "stun_ratio_growth": 0,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 0,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 1534,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 0
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "五段伤害倍率",
+              "desc": "{Skill:1671025, Prop:1001}",
+              "param": {
+                "1671025": {
+                  "main": 5320,
+                  "growth": 490,
+                  "format": "%",
+                  "damage_percentage": 5320,
+                  "damage_percentage_growth": 490,
+                  "stun_ratio": 0,
+                  "stun_ratio_growth": 0,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 0,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 3068,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 0
+                }
+              },
+              "potential": []
+            }
+          ],
+          "potential": []
+        }
+      ],
+      "material": {
+        "1": {
+          "10": 2000,
+          "100116": 2
+        },
+        "2": {
+          "10": 3000,
+          "100116": 3
+        },
+        "3": {
+          "10": 6000,
+          "100126": 2
+        },
+        "4": {
+          "10": 9000,
+          "100126": 3
+        },
+        "5": {
+          "10": 12000,
+          "100126": 4
+        },
+        "6": {
+          "10": 18000,
+          "100126": 6
+        },
+        "7": {
+          "10": 45000,
+          "100136": 5
+        },
+        "8": {
+          "10": 67500,
+          "100136": 8
+        },
+        "9": {
+          "10": 90000,
+          "100136": 10
+        },
+        "10": {
+          "10": 112500,
+          "100136": 12
+        },
+        "11": {
+          "10": 135000,
+          "100136": 15,
+          "100941": 1
+        },
+        "12": {}
+      }
+    },
+    "dodge": {
+      "description": [
+        {
+          "name": "(Test1)闪避",
+          "desc": "(Test1)点按 <IconMap:Icon_Evade> 发动：进行快速闪避。",
+          "potential": []
+        },
+        {
+          "name": "(Test1)闪避格挡",
+          "desc": "(Test1)前向闪避奔跑期间，若剩余格挡点大于0，可以格挡敌人可格挡的攻击；每次成功格挡消耗1点格挡点，并改变对应风刃的显影效果。格挡点最多4点，每7.5秒恢复1点，离开该动作后仍会恢复。",
+          "potential": []
+        },
+        {
+          "name": "(Test1)冲刺攻击",
+          "desc": "(Test1)闪避时，点按 <IconMap:Icon_Normal> 发动：向前方攻击敌人，造成<color=#A6C5FD>风属性伤害</color>。",
+          "potential": []
+        },
+        {
+          "name": "(Test1)闪避反击",
+          "desc": "(Test1)触发<color=#FFFFFF>[极限闪避]</color>后，点按 <IconMap:Icon_Normal> 发动：对敌人进行反击，造成<color=#A6C5FD>风属性伤害</color>。",
+          "potential": []
+        },
+        {
+          "name": "(Test1)冲刺攻击",
+          "param": [
+            {
+              "name": "伤害倍率",
+              "desc": "{Skill:1671015, Prop:1001}",
+              "param": {
+                "1671015": {
+                  "main": 28170,
+                  "growth": 2570,
+                  "format": "%",
+                  "damage_percentage": 28170,
+                  "damage_percentage_growth": 2570,
+                  "stun_ratio": 11920,
+                  "stun_ratio_growth": 550,
+                  "sp_recovery": 39000,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 298100,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 10833,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 10834
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "失衡倍率",
+              "desc": "{Skill:1671015, Prop:1002}",
+              "param": {
+                "1671015": {
+                  "main": 11920,
+                  "growth": 550,
+                  "format": "%",
+                  "damage_percentage": 28170,
+                  "damage_percentage_growth": 2570,
+                  "stun_ratio": 11920,
+                  "stun_ratio_growth": 550,
+                  "sp_recovery": 39000,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 298100,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 10833,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 10834
+                }
+              },
+              "potential": []
+            }
+          ],
+          "potential": []
+        },
+        {
+          "name": "(Test1)闪避反击",
+          "param": [
+            {
+              "name": "伤害倍率",
+              "desc": "{Skill:1671016, Prop:1001}",
+              "param": {
+                "1671016": {
+                  "main": 26810,
+                  "growth": 2440,
+                  "format": "%",
+                  "damage_percentage": 26810,
+                  "damage_percentage_growth": 2440,
+                  "stun_ratio": 19990,
+                  "stun_ratio_growth": 910,
+                  "sp_recovery": 29420,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 224675,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 8169,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 23170
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "失衡倍率",
+              "desc": "{Skill:1671016, Prop:1002}",
+              "param": {
+                "1671016": {
+                  "main": 19990,
+                  "growth": 910,
+                  "format": "%",
+                  "damage_percentage": 26810,
+                  "damage_percentage_growth": 2440,
+                  "stun_ratio": 19990,
+                  "stun_ratio_growth": 910,
+                  "sp_recovery": 29420,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 224675,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 8169,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 23170
+                }
+              },
+              "potential": []
+            }
+          ],
+          "potential": []
+        }
+      ],
+      "material": {
+        "1": {
+          "10": 2000,
+          "100116": 2
+        },
+        "2": {
+          "10": 3000,
+          "100116": 3
+        },
+        "3": {
+          "10": 6000,
+          "100126": 2
+        },
+        "4": {
+          "10": 9000,
+          "100126": 3
+        },
+        "5": {
+          "10": 12000,
+          "100126": 4
+        },
+        "6": {
+          "10": 18000,
+          "100126": 6
+        },
+        "7": {
+          "10": 45000,
+          "100136": 5
+        },
+        "8": {
+          "10": 67500,
+          "100136": 8
+        },
+        "9": {
+          "10": 90000,
+          "100136": 10
+        },
+        "10": {
+          "10": 112500,
+          "100136": 12
+        },
+        "11": {
+          "10": 135000,
+          "100136": 15,
+          "100941": 1
+        },
+        "12": {}
+      }
+    },
+    "special": {
+      "description": [
+        {
+          "name": "(Test1)特殊技",
+          "desc": "(Test1)点按 <IconMap:Icon_Special> 发动：操纵风刃攻击敌人，造成<color=#A6C5FD>风属性伤害</color>。",
+          "potential": []
+        },
+        {
+          "name": "(Test1)强化特殊技01",
+          "desc": "(Test1)能量足够时，点按 <IconMap:Icon_SpecialReady> 发动：\n攻击敌人并造成<color=#A6C5FD>风属性伤害</color>，随后开启<color=#FFFFFF>[前奏状态]</color>；每次发动本招式获得2次追加攻击机会。\n<color=#FFFFFF>[前奏状态]</color>期间，在后台停留并响应主控角色的行动：主控角色触发<color=#FFFFFF>[极限闪避]</color>、发动<color=#FFFFFF>[支援突击]</color>或攻击命中敌人时，塞西莉亚入场发动<color=#FFFFFF>[追加强化特殊技]</color>。\n每次触发消耗1次追加攻击机会。由<color=#FFFFFF>[极限闪避]</color>或<color=#FFFFFF>[支援突击]</color>触发后，需间隔5秒再次触发追加攻击。由攻击命中触发后，间隔为8秒。\n发动本招式时，全队角色获得<color=#FFFFFF>[全队增益]</color>效果：暴击伤害提升{CAL:0.18+AvatarSkillLevel(1)*0.01,100,2}%，塞西莉亚的暴击伤害额外提升{CAL:0.09+AvatarSkillLevel(1)*0.005,100,2}%。<color=#FFFFFF>[全队增益]</color>持续30秒，重复触发时刷新持续时间，脱战期间暂停计时。",
+          "potential": []
+        },
+        {
+          "name": "(Test1)强化特殊技02",
+          "desc": "(Test1)<color=#FFFFFF>[个人资源]</color>达到上限时，或塞西莉亚在队伍中任意角色攻击命中精英及以上敌人并使其进入失衡后下一次换入时，点按 <IconMap:Icon_SpecialReady> 发动：\n卷起风场，造成<color=#A6C5FD>风属性伤害</color>，并开启<color=#FFFFFF>[副歌状态]</color>。<color=#FFFFFF>[副歌状态]</color>的基础持续时间为5秒；进入时，塞西莉亚每拥有1点<color=#FFFFFF>[个人资源]</color>，此次状态的持续时间额外增加2.5秒。\n<color=#FFFFFF>[副歌状态]</color>期间，队友发动攻击时，塞西莉亚会入场发动<color=#FFFFFF>[协同普通攻击]</color>。\n塞西莉亚在后台发动<color=#FFFFFF>[协同普通攻击]</color>命中敌人时，会消耗1次追加攻击机会，并获得1点<color=#FFFFFF>[个人资源]</color>。\n发动本招式时，全队角色获得<color=#FFFFFF>[全队增益]</color>效果，重复触发时刷新持续时间。",
+          "potential": []
+        },
+        {
+          "name": "(Test1)追加强化特殊技",
+          "desc": "(Test1)满足协同触发条件时，塞西莉亚入场发动追加攻击，对敌人造成<color=#A6C5FD>风属性伤害</color>，并触发快速支援。",
+          "potential": []
+        },
+        {
+          "name": "(Test1)特殊技",
+          "param": [
+            {
+              "name": "伤害倍率",
+              "desc": "{Skill:1671010, Prop:1001}",
+              "param": {
+                "1671010": {
+                  "main": 6290,
+                  "growth": 580,
+                  "format": "%",
+                  "damage_percentage": 6290,
+                  "damage_percentage_growth": 580,
+                  "stun_ratio": 5320,
+                  "stun_ratio_growth": 250,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 133100,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 4833,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 4834
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "失衡倍率",
+              "desc": "{Skill:1671010, Prop:1002}",
+              "param": {
+                "1671010": {
+                  "main": 5320,
+                  "growth": 250,
+                  "format": "%",
+                  "damage_percentage": 6290,
+                  "damage_percentage_growth": 580,
+                  "stun_ratio": 5320,
+                  "stun_ratio_growth": 250,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 133100,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 4833,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 4834
+                }
+              },
+              "potential": []
+            }
+          ],
+          "potential": []
+        },
+        {
+          "name": "(Test1)强化特殊技01",
+          "param": [
+            {
+              "name": "伤害倍率",
+              "desc": "{Skill:1671011, Prop:1001}",
+              "param": {
+                "1671011": {
+                  "main": 41690,
+                  "growth": 3790,
+                  "format": "%",
+                  "damage_percentage": 41690,
+                  "damage_percentage_growth": 3790,
+                  "stun_ratio": 29480,
+                  "stun_ratio_growth": 1340,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 1026575,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 29428,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 10997
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "失衡倍率",
+              "desc": "{Skill:1671011, Prop:1002}",
+              "param": {
+                "1671011": {
+                  "main": 29480,
+                  "growth": 1340,
+                  "format": "%",
+                  "damage_percentage": 41690,
+                  "damage_percentage_growth": 3790,
+                  "stun_ratio": 29480,
+                  "stun_ratio_growth": 1340,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 1026575,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 29428,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 10997
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "能量消耗",
+              "desc": "(Test1)60点",
+              "potential": []
+            }
+          ],
+          "potential": []
+        },
+        {
+          "name": "(Test1)强化特殊技02",
+          "param": [
+            {
+              "name": "伤害倍率",
+              "desc": "{Skill:1671012, Prop:1001}",
+              "param": {
+                "1671012": {
+                  "main": 37280,
+                  "growth": 3390,
+                  "format": "%",
+                  "damage_percentage": 37280,
+                  "damage_percentage_growth": 3390,
+                  "stun_ratio": 68580,
+                  "stun_ratio_growth": 3120,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 2154350,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 66337,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 38337
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "额外爆炸伤害倍率",
+              "desc": "{Skill:1671013, Prop:1001}",
+              "param": {
+                "1671013": {
+                  "main": 0,
+                  "growth": 0,
+                  "format": "%",
+                  "damage_percentage": 0,
+                  "damage_percentage_growth": 0,
+                  "stun_ratio": 0,
+                  "stun_ratio_growth": 0,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 0,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 0,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 0
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "失衡倍率",
+              "desc": "{Skill:1671012, Prop:1002}",
+              "param": {
+                "1671012": {
+                  "main": 68580,
+                  "growth": 3120,
+                  "format": "%",
+                  "damage_percentage": 37280,
+                  "damage_percentage_growth": 3390,
+                  "stun_ratio": 68580,
+                  "stun_ratio_growth": 3120,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 2154350,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 66337,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 38337
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "额外爆炸失衡倍率",
+              "desc": "{Skill:1671013, Prop:1002}",
+              "param": {
+                "1671013": {
+                  "main": 0,
+                  "growth": 0,
+                  "format": "%",
+                  "damage_percentage": 0,
+                  "damage_percentage_growth": 0,
+                  "stun_ratio": 0,
+                  "stun_ratio_growth": 0,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 0,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 0,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 0
+                }
+              },
+              "potential": []
+            }
+          ],
+          "potential": []
+        },
+        {
+          "name": "(Test1)追加强化特殊技",
+          "param": [
+            {
+              "name": "伤害倍率",
+              "desc": "{Skill:1671014, Prop:1001}",
+              "param": {
+                "1671014": {
+                  "main": 18060,
+                  "growth": 1650,
+                  "format": "%",
+                  "damage_percentage": 18060,
+                  "damage_percentage_growth": 1650,
+                  "stun_ratio": 15280,
+                  "stun_ratio_growth": 700,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 0,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 20833,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 0
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "失衡倍率",
+              "desc": "{Skill:1671014, Prop:1002}",
+              "param": {
+                "1671014": {
+                  "main": 15280,
+                  "growth": 700,
+                  "format": "%",
+                  "damage_percentage": 18060,
+                  "damage_percentage_growth": 1650,
+                  "stun_ratio": 15280,
+                  "stun_ratio_growth": 700,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 0,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 20833,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 0
+                }
+              },
+              "potential": []
+            }
+          ],
+          "potential": []
+        }
+      ],
+      "material": {
+        "1": {
+          "10": 2000,
+          "100116": 2
+        },
+        "2": {
+          "10": 3000,
+          "100116": 3
+        },
+        "3": {
+          "10": 6000,
+          "100126": 2
+        },
+        "4": {
+          "10": 9000,
+          "100126": 3
+        },
+        "5": {
+          "10": 12000,
+          "100126": 4
+        },
+        "6": {
+          "10": 18000,
+          "100126": 6
+        },
+        "7": {
+          "10": 45000,
+          "100136": 5
+        },
+        "8": {
+          "10": 67500,
+          "100136": 8
+        },
+        "9": {
+          "10": 90000,
+          "100136": 10
+        },
+        "10": {
+          "10": 112500,
+          "100136": 12
+        },
+        "11": {
+          "10": 135000,
+          "100136": 15,
+          "100941": 1
+        },
+        "12": {}
+      }
+    },
+    "chain": {
+      "description": [
+        {
+          "name": "(Test1)连携技",
+          "desc": "(Test1)触发<color=#FFFFFF>[连携技]</color>时，选择对应角色发动：操纵风刃连续攻击敌人，造成<color=#A6C5FD>风属性伤害</color>。\n发动时，塞西莉亚获得1点<color=#FFFFFF>[个人资源]</color>。",
+          "potential": []
+        },
+        {
+          "name": "(Test1)终结技",
+          "desc": "(Test1)喧响等级达到<color=#FFFFFF>[极]</color>时，点按 <IconMap:Icon_UltimateReady> 发动：操纵风刃连续攻击敌人并引发爆炸，造成<color=#A6C5FD>风属性伤害</color>；招式过程中触发快速支援。\n发动时，塞西莉亚获得2点<color=#FFFFFF>[个人资源]</color>；若当前未处于<color=#FFFFFF>[副歌状态]</color>，则进入<color=#FFFFFF>[副歌状态]</color>。",
+          "potential": []
+        },
+        {
+          "name": "(Test1)连携技",
+          "param": [
+            {
+              "name": "伤害倍率",
+              "desc": "{Skill:1671017, Prop:1001}",
+              "param": {
+                "1671017": {
+                  "main": 72970,
+                  "growth": 6640,
+                  "format": "%",
+                  "damage_percentage": 72970,
+                  "damage_percentage_growth": 6640,
+                  "stun_ratio": 47120,
+                  "stun_ratio_growth": 2150,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 3006575,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 62779,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 42830
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "失衡倍率",
+              "desc": "{Skill:1671017, Prop:1002}",
+              "param": {
+                "1671017": {
+                  "main": 47120,
+                  "growth": 2150,
+                  "format": "%",
+                  "damage_percentage": 72970,
+                  "damage_percentage_growth": 6640,
+                  "stun_ratio": 47120,
+                  "stun_ratio_growth": 2150,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 3006575,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 62779,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 42830
+                }
+              },
+              "potential": []
+            }
+          ],
+          "potential": []
+        },
+        {
+          "name": "(Test1)终结技",
+          "param": [
+            {
+              "name": "伤害倍率",
+              "desc": "{Skill:1671018, Prop:1001}",
+              "param": {
+                "1671018": {
+                  "main": 91210,
+                  "growth": 8300,
+                  "format": "%",
+                  "damage_percentage": 91210,
+                  "damage_percentage_growth": 8300,
+                  "stun_ratio": 17060,
+                  "stun_ratio_growth": 780,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 0,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 15503,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 65504
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "失衡倍率",
+              "desc": "{Skill:1671018, Prop:1002}",
+              "param": {
+                "1671018": {
+                  "main": 17060,
+                  "growth": 780,
+                  "format": "%",
+                  "damage_percentage": 91210,
+                  "damage_percentage_growth": 8300,
+                  "stun_ratio": 17060,
+                  "stun_ratio_growth": 780,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 0,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 15503,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 65504
+                }
+              },
+              "potential": []
+            }
+          ],
+          "potential": []
+        }
+      ],
+      "material": {
+        "1": {
+          "10": 2000,
+          "100116": 2
+        },
+        "2": {
+          "10": 3000,
+          "100116": 3
+        },
+        "3": {
+          "10": 6000,
+          "100126": 2
+        },
+        "4": {
+          "10": 9000,
+          "100126": 3
+        },
+        "5": {
+          "10": 12000,
+          "100126": 4
+        },
+        "6": {
+          "10": 18000,
+          "100126": 6
+        },
+        "7": {
+          "10": 45000,
+          "100136": 5
+        },
+        "8": {
+          "10": 67500,
+          "100136": 8
+        },
+        "9": {
+          "10": 90000,
+          "100136": 10
+        },
+        "10": {
+          "10": 112500,
+          "100136": 12
+        },
+        "11": {
+          "10": 135000,
+          "100136": 15,
+          "100941": 1
+        },
+        "12": {}
+      }
+    },
+    "assist": {
+      "description": [
+        {
+          "name": "(Test1)快速支援",
+          "desc": "(Test1)前台角色被击飞时，点按 <IconMap:Icon_Switch> 发动：入场反击敌人，造成<color=#A6C5FD>风属性伤害</color>。",
+          "potential": []
+        },
+        {
+          "name": "(Test1)招架支援",
+          "desc": "(Test1)前台角色即将受到可招架的攻击时，点按 <IconMap:Icon_Switch> 发动：招架敌人的攻击，对敌人施加失衡值。",
+          "potential": []
+        },
+        {
+          "name": "(Test1)支援突击",
+          "desc": "(Test1)发动<color=#FFFFFF>[招架支援]</color>后，点按 <IconMap:Icon_Normal> 发动：向敌人发起支援突击，造成<color=#A6C5FD>风属性伤害</color>。",
+          "potential": []
+        },
+        {
+          "name": "(Test1)协同弹刀支援",
+          "desc": "(Test1)协同攻击机制开启时，前台队友成功招架并命中敌人，满足剩余协同次数、冷却和动作条件后，塞西莉亚入场发动协同招架，随后衔接协同反击。",
+          "potential": []
+        },
+        {
+          "name": "(Test1)快速支援",
+          "param": [
+            {
+              "name": "伤害倍率",
+              "desc": "{Skill:1671019, Prop:1001}",
+              "param": {
+                "1671019": {
+                  "main": 5320,
+                  "growth": 490,
+                  "format": "%",
+                  "damage_percentage": 5320,
+                  "damage_percentage_growth": 490,
+                  "stun_ratio": 4500,
+                  "stun_ratio_growth": 210,
+                  "sp_recovery": 14710,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 112475,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 4084,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 4085
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "失衡倍率",
+              "desc": "{Skill:1671019, Prop:1002}",
+              "param": {
+                "1671019": {
+                  "main": 4500,
+                  "growth": 210,
+                  "format": "%",
+                  "damage_percentage": 5320,
+                  "damage_percentage_growth": 490,
+                  "stun_ratio": 4500,
+                  "stun_ratio_growth": 210,
+                  "sp_recovery": 14710,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 112475,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 4084,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 4085
+                }
+              },
+              "potential": []
+            }
+          ],
+          "potential": []
+        },
+        {
+          "name": "(Test1)招架支援",
+          "param": [
+            {
+              "name": "轻招架失衡倍率",
+              "desc": "{Skill:1671020, Prop:1002}",
+              "param": {
+                "1671020": {
+                  "main": 27130,
+                  "growth": 1240,
+                  "format": "%",
+                  "damage_percentage": 0,
+                  "damage_percentage_growth": 0,
+                  "stun_ratio": 27130,
+                  "stun_ratio_growth": 1240,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 0,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 0,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 36664
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "重招架失衡倍率",
+              "desc": "{Skill:1671021, Prop:1002}",
+              "param": {
+                "1671021": {
+                  "main": 34280,
+                  "growth": 1560,
+                  "format": "%",
+                  "damage_percentage": 0,
+                  "damage_percentage_growth": 0,
+                  "stun_ratio": 34280,
+                  "stun_ratio_growth": 1560,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 0,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 0,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 41664
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "连续招架失衡倍率",
+              "desc": "{Skill:1671022, Prop:1002}",
+              "param": {
+                "1671022": {
+                  "main": 16680,
+                  "growth": 760,
+                  "format": "%",
+                  "damage_percentage": 0,
+                  "damage_percentage_growth": 0,
+                  "stun_ratio": 16680,
+                  "stun_ratio_growth": 760,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 0,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 0,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 11664
+                }
+              },
+              "potential": []
+            }
+          ],
+          "potential": []
+        },
+        {
+          "name": "(Test1)支援突击",
+          "param": [
+            {
+              "name": "伤害倍率",
+              "desc": "{Skill:1671023, Prop:1001}",
+              "param": {
+                "1671023": {
+                  "main": 36890,
+                  "growth": 3360,
+                  "format": "%",
+                  "damage_percentage": 36890,
+                  "damage_percentage_growth": 3360,
+                  "stun_ratio": 26800,
+                  "stun_ratio_growth": 1220,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 890725,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 26367,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 12331
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "失衡倍率",
+              "desc": "{Skill:1671023, Prop:1002}",
+              "param": {
+                "1671023": {
+                  "main": 26800,
+                  "growth": 1220,
+                  "format": "%",
+                  "damage_percentage": 36890,
+                  "damage_percentage_growth": 3360,
+                  "stun_ratio": 26800,
+                  "stun_ratio_growth": 1220,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 890725,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 26367,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 12331
+                }
+              },
+              "potential": []
+            }
+          ],
+          "potential": []
+        }
+      ],
+      "material": {
+        "1": {
+          "10": 2000,
+          "100116": 2
+        },
+        "2": {
+          "10": 3000,
+          "100116": 3
+        },
+        "3": {
+          "10": 6000,
+          "100126": 2
+        },
+        "4": {
+          "10": 9000,
+          "100126": 3
+        },
+        "5": {
+          "10": 12000,
+          "100126": 4
+        },
+        "6": {
+          "10": 18000,
+          "100126": 6
+        },
+        "7": {
+          "10": 45000,
+          "100136": 5
+        },
+        "8": {
+          "10": 67500,
+          "100136": 8
+        },
+        "9": {
+          "10": 90000,
+          "100136": 10
+        },
+        "10": {
+          "10": 112500,
+          "100136": 12
+        },
+        "11": {
+          "10": 135000,
+          "100136": 15,
+          "100941": 1
+        },
+        "12": {}
+      }
+    }
+  },
+  "skill_priority": [],
+  "skill_list": {},
+  "passive": {
+    "level": {
+      "1671501": {
+        "level": 1,
+        "id": 1671501,
+        "name": [
+          "(Test1)核心被动",
+          "(Test1)额外能力"
+        ],
+        "desc": [
+          "(Test1)全队角色的攻击力提升<color=#2BAD00>200</color>点。塞西莉亚的暴击率超过50%时，每超过1%，全队角色的攻击力额外提升<color=#2BAD00>12</color>点。\n塞西莉亚发动<color=#FFFFFF>[强化特殊技01]</color>时获得2点<color=#FFFFFF>[个人资源]</color>，发动<color=#FFFFFF>[追加强化特殊技]</color>时获得1点<color=#FFFFFF>[个人资源]</color>。\n在<color=#FFFFFF>[副歌状态]</color>期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点<color=#FFFFFF>[个人资源]</color>，消耗1点<color=#FFFFFF>[个人资源]</color>，对范围内敌人造成<color=#A6C5FD>风属性伤害</color>和200%代理人攻击力额外<color=#A6C5FD>风属性伤害</color>，1秒内最多触发一次。每次消耗<color=#FFFFFF>[个人资源]</color>时，视为塞西莉亚发动一次<color=#FFFFFF>[强化特殊技]</color>。\n当<color=#FFFFFF>[个人资源]</color>已达持有上限，或塞西莉亚处于<color=#FFFFFF>[副歌状态]</color>时，新获得的<color=#FFFFFF>[个人资源]</color>将被暂存。<color=#FFFFFF>[副歌状态]</color>结束时，清空当前持有的<color=#FFFFFF>[个人资源]</color>，并获得暂存的<color=#FFFFFF>[个人资源]</color>。",
+          "(Test1)队伍中存在<color=#FFFFFF>[强攻]</color>、<color=#FFFFFF>[击破]</color>或与自身阵营相同的角色时触发：\n塞西莉亚进入接战状态且为当前操作角色，或在接战状态下切换为当前操作角色时，若其能量不足60点，则立即回复至60点。该效果180秒内最多触发一次。\n塞西莉亚的<color=#FFFFFF>[强化特殊技02]</color>或<color=#FFFFFF>[强化特殊技01]</color>命中敌人时，使目标的失衡易伤倍率提升<color=#2BAD00>25%</color>，持续40秒，重复触发时刷新持续时间。\n"
+        ],
+        "extra_property": {},
+        "potential": []
+      },
+      "1671502": {
+        "level": 2,
+        "id": 1671502,
+        "name": [
+          "(Test1)核心被动",
+          "(Test1)额外能力"
+        ],
+        "desc": [
+          "(Test1)全队角色的攻击力提升<color=#2BAD00>233</color>点。塞西莉亚的暴击率超过50%时，每超过1%，全队角色的攻击力额外提升<color=#2BAD00>14</color>点。\n塞西莉亚发动<color=#FFFFFF>[强化特殊技01]</color>时获得2点<color=#FFFFFF>[个人资源]</color>，发动<color=#FFFFFF>[追加强化特殊技]</color>时获得1点<color=#FFFFFF>[个人资源]</color>。\n在<color=#FFFFFF>[副歌状态]</color>期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点<color=#FFFFFF>[个人资源]</color>，消耗1点<color=#FFFFFF>[个人资源]</color>，对范围内敌人造成<color=#A6C5FD>风属性伤害</color>和200%代理人攻击力额外<color=#A6C5FD>风属性伤害</color>，1秒内最多触发一次。每次消耗<color=#FFFFFF>[个人资源]</color>时，视为塞西莉亚发动一次<color=#FFFFFF>[强化特殊技]</color>。\n当<color=#FFFFFF>[个人资源]</color>已达持有上限，或塞西莉亚处于<color=#FFFFFF>[副歌状态]</color>时，新获得的<color=#FFFFFF>[个人资源]</color>将被暂存。<color=#FFFFFF>[副歌状态]</color>结束时，清空当前持有的<color=#FFFFFF>[个人资源]</color>，并获得暂存的<color=#FFFFFF>[个人资源]</color>。",
+          "(Test1)队伍中存在<color=#FFFFFF>[强攻]</color>、<color=#FFFFFF>[击破]</color>或与自身阵营相同的角色时触发：\n塞西莉亚进入接战状态且为当前操作角色，或在接战状态下切换为当前操作角色时，若其能量不足60点，则立即回复至60点。该效果180秒内最多触发一次。\n塞西莉亚的<color=#FFFFFF>[强化特殊技02]</color>或<color=#FFFFFF>[强化特殊技01]</color>命中敌人时，使目标的失衡易伤倍率提升<color=#2BAD00>25%</color>，持续40秒，重复触发时刷新持续时间。\n"
+        ],
+        "extra_property": {},
+        "potential": []
+      },
+      "1671503": {
+        "level": 3,
+        "id": 1671503,
+        "name": [
+          "(Test1)核心被动",
+          "(Test1)额外能力"
+        ],
+        "desc": [
+          "(Test1)全队角色的攻击力提升<color=#2BAD00>267</color>点。塞西莉亚的暴击率超过50%时，每超过1%，全队角色的攻击力额外提升<color=#2BAD00>16</color>点。\n塞西莉亚发动<color=#FFFFFF>[强化特殊技01]</color>时获得2点<color=#FFFFFF>[个人资源]</color>，发动<color=#FFFFFF>[追加强化特殊技]</color>时获得1点<color=#FFFFFF>[个人资源]</color>。\n在<color=#FFFFFF>[副歌状态]</color>期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点<color=#FFFFFF>[个人资源]</color>，消耗1点<color=#FFFFFF>[个人资源]</color>，对范围内敌人造成<color=#A6C5FD>风属性伤害</color>和200%代理人攻击力额外<color=#A6C5FD>风属性伤害</color>，1秒内最多触发一次。每次消耗<color=#FFFFFF>[个人资源]</color>时，视为塞西莉亚发动一次<color=#FFFFFF>[强化特殊技]</color>。\n当<color=#FFFFFF>[个人资源]</color>已达持有上限，或塞西莉亚处于<color=#FFFFFF>[副歌状态]</color>时，新获得的<color=#FFFFFF>[个人资源]</color>将被暂存。<color=#FFFFFF>[副歌状态]</color>结束时，清空当前持有的<color=#FFFFFF>[个人资源]</color>，并获得暂存的<color=#FFFFFF>[个人资源]</color>。",
+          "(Test1)队伍中存在<color=#FFFFFF>[强攻]</color>、<color=#FFFFFF>[击破]</color>或与自身阵营相同的角色时触发：\n塞西莉亚进入接战状态且为当前操作角色，或在接战状态下切换为当前操作角色时，若其能量不足60点，则立即回复至60点。该效果180秒内最多触发一次。\n塞西莉亚的<color=#FFFFFF>[强化特殊技02]</color>或<color=#FFFFFF>[强化特殊技01]</color>命中敌人时，使目标的失衡易伤倍率提升<color=#2BAD00>25%</color>，持续40秒，重复触发时刷新持续时间。\n"
+        ],
+        "extra_property": {},
+        "potential": []
+      },
+      "1671504": {
+        "level": 4,
+        "id": 1671504,
+        "name": [
+          "(Test1)核心被动",
+          "(Test1)额外能力"
+        ],
+        "desc": [
+          "(Test1)全队角色的攻击力提升<color=#2BAD00>300</color>点。塞西莉亚的暴击率超过50%时，每超过1%，全队角色的攻击力额外提升<color=#2BAD00>18</color>点。\n塞西莉亚发动<color=#FFFFFF>[强化特殊技01]</color>时获得2点<color=#FFFFFF>[个人资源]</color>，发动<color=#FFFFFF>[追加强化特殊技]</color>时获得1点<color=#FFFFFF>[个人资源]</color>。\n在<color=#FFFFFF>[副歌状态]</color>期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点<color=#FFFFFF>[个人资源]</color>，消耗1点<color=#FFFFFF>[个人资源]</color>，对范围内敌人造成<color=#A6C5FD>风属性伤害</color>和200%代理人攻击力额外<color=#A6C5FD>风属性伤害</color>，1秒内最多触发一次。每次消耗<color=#FFFFFF>[个人资源]</color>时，视为塞西莉亚发动一次<color=#FFFFFF>[强化特殊技]</color>。\n当<color=#FFFFFF>[个人资源]</color>已达持有上限，或塞西莉亚处于<color=#FFFFFF>[副歌状态]</color>时，新获得的<color=#FFFFFF>[个人资源]</color>将被暂存。<color=#FFFFFF>[副歌状态]</color>结束时，清空当前持有的<color=#FFFFFF>[个人资源]</color>，并获得暂存的<color=#FFFFFF>[个人资源]</color>。",
+          "(Test1)队伍中存在<color=#FFFFFF>[强攻]</color>、<color=#FFFFFF>[击破]</color>或与自身阵营相同的角色时触发：\n塞西莉亚进入接战状态且为当前操作角色，或在接战状态下切换为当前操作角色时，若其能量不足60点，则立即回复至60点。该效果180秒内最多触发一次。\n塞西莉亚的<color=#FFFFFF>[强化特殊技02]</color>或<color=#FFFFFF>[强化特殊技01]</color>命中敌人时，使目标的失衡易伤倍率提升<color=#2BAD00>25%</color>，持续40秒，重复触发时刷新持续时间。\n"
+        ],
+        "extra_property": {},
+        "potential": []
+      },
+      "1671505": {
+        "level": 5,
+        "id": 1671505,
+        "name": [
+          "(Test1)核心被动",
+          "(Test1)额外能力"
+        ],
+        "desc": [
+          "(Test1)全队角色的攻击力提升<color=#2BAD00>333</color>点。塞西莉亚的暴击率超过50%时，每超过1%，全队角色的攻击力额外提升<color=#2BAD00>20</color>点。\n塞西莉亚发动<color=#FFFFFF>[强化特殊技01]</color>时获得2点<color=#FFFFFF>[个人资源]</color>，发动<color=#FFFFFF>[追加强化特殊技]</color>时获得1点<color=#FFFFFF>[个人资源]</color>。\n在<color=#FFFFFF>[副歌状态]</color>期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点<color=#FFFFFF>[个人资源]</color>，消耗1点<color=#FFFFFF>[个人资源]</color>，对范围内敌人造成<color=#A6C5FD>风属性伤害</color>和200%代理人攻击力额外<color=#A6C5FD>风属性伤害</color>，1秒内最多触发一次。每次消耗<color=#FFFFFF>[个人资源]</color>时，视为塞西莉亚发动一次<color=#FFFFFF>[强化特殊技]</color>。\n当<color=#FFFFFF>[个人资源]</color>已达持有上限，或塞西莉亚处于<color=#FFFFFF>[副歌状态]</color>时，新获得的<color=#FFFFFF>[个人资源]</color>将被暂存。<color=#FFFFFF>[副歌状态]</color>结束时，清空当前持有的<color=#FFFFFF>[个人资源]</color>，并获得暂存的<color=#FFFFFF>[个人资源]</color>。",
+          "(Test1)队伍中存在<color=#FFFFFF>[强攻]</color>、<color=#FFFFFF>[击破]</color>或与自身阵营相同的角色时触发：\n塞西莉亚进入接战状态且为当前操作角色，或在接战状态下切换为当前操作角色时，若其能量不足60点，则立即回复至60点。该效果180秒内最多触发一次。\n塞西莉亚的<color=#FFFFFF>[强化特殊技02]</color>或<color=#FFFFFF>[强化特殊技01]</color>命中敌人时，使目标的失衡易伤倍率提升<color=#2BAD00>25%</color>，持续40秒，重复触发时刷新持续时间。\n"
+        ],
+        "extra_property": {},
+        "potential": []
+      },
+      "1671506": {
+        "level": 6,
+        "id": 1671506,
+        "name": [
+          "(Test1)核心被动",
+          "(Test1)额外能力"
+        ],
+        "desc": [
+          "(Test1)全队角色的攻击力提升<color=#2BAD00>367</color>点。塞西莉亚的暴击率超过50%时，每超过1%，全队角色的攻击力额外提升<color=#2BAD00>22</color>点。\n塞西莉亚发动<color=#FFFFFF>[强化特殊技01]</color>时获得2点<color=#FFFFFF>[个人资源]</color>，发动<color=#FFFFFF>[追加强化特殊技]</color>时获得1点<color=#FFFFFF>[个人资源]</color>。\n在<color=#FFFFFF>[副歌状态]</color>期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点<color=#FFFFFF>[个人资源]</color>，消耗1点<color=#FFFFFF>[个人资源]</color>，对范围内敌人造成<color=#A6C5FD>风属性伤害</color>和200%代理人攻击力额外<color=#A6C5FD>风属性伤害</color>，1秒内最多触发一次。每次消耗<color=#FFFFFF>[个人资源]</color>时，视为塞西莉亚发动一次<color=#FFFFFF>[强化特殊技]</color>。\n当<color=#FFFFFF>[个人资源]</color>已达持有上限，或塞西莉亚处于<color=#FFFFFF>[副歌状态]</color>时，新获得的<color=#FFFFFF>[个人资源]</color>将被暂存。<color=#FFFFFF>[副歌状态]</color>结束时，清空当前持有的<color=#FFFFFF>[个人资源]</color>，并获得暂存的<color=#FFFFFF>[个人资源]</color>。",
+          "(Test1)队伍中存在<color=#FFFFFF>[强攻]</color>、<color=#FFFFFF>[击破]</color>或与自身阵营相同的角色时触发：\n塞西莉亚进入接战状态且为当前操作角色，或在接战状态下切换为当前操作角色时，若其能量不足60点，则立即回复至60点。该效果180秒内最多触发一次。\n塞西莉亚的<color=#FFFFFF>[强化特殊技02]</color>或<color=#FFFFFF>[强化特殊技01]</color>命中敌人时，使目标的失衡易伤倍率提升<color=#2BAD00>25%</color>，持续40秒，重复触发时刷新持续时间。\n"
+        ],
+        "extra_property": {},
+        "potential": []
+      },
+      "1671507": {
+        "level": 7,
+        "id": 1671507,
+        "name": [
+          "(Test1)核心被动",
+          "(Test1)额外能力"
+        ],
+        "desc": [
+          "(Test1)全队角色的攻击力提升<color=#2BAD00>400</color>点。塞西莉亚的暴击率超过50%时，每超过1%，全队角色的攻击力额外提升<color=#2BAD00>24</color>点。\n塞西莉亚发动<color=#FFFFFF>[强化特殊技01]</color>时获得2点<color=#FFFFFF>[个人资源]</color>，发动<color=#FFFFFF>[追加强化特殊技]</color>时获得1点<color=#FFFFFF>[个人资源]</color>。\n在<color=#FFFFFF>[副歌状态]</color>期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点<color=#FFFFFF>[个人资源]</color>，消耗1点<color=#FFFFFF>[个人资源]</color>，对范围内敌人造成<color=#A6C5FD>风属性伤害</color>和200%代理人攻击力额外<color=#A6C5FD>风属性伤害</color>，1秒内最多触发一次。每次消耗<color=#FFFFFF>[个人资源]</color>时，视为塞西莉亚发动一次<color=#FFFFFF>[强化特殊技]</color>。\n当<color=#FFFFFF>[个人资源]</color>已达持有上限，或塞西莉亚处于<color=#FFFFFF>[副歌状态]</color>时，新获得的<color=#FFFFFF>[个人资源]</color>将被暂存。<color=#FFFFFF>[副歌状态]</color>结束时，清空当前持有的<color=#FFFFFF>[个人资源]</color>，并获得暂存的<color=#FFFFFF>[个人资源]</color>。",
+          "(Test1)队伍中存在<color=#FFFFFF>[强攻]</color>、<color=#FFFFFF>[击破]</color>或与自身阵营相同的角色时触发：\n塞西莉亚进入接战状态且为当前操作角色，或在接战状态下切换为当前操作角色时，若其能量不足60点，则立即回复至60点。该效果180秒内最多触发一次。\n塞西莉亚的<color=#FFFFFF>[强化特殊技02]</color>或<color=#FFFFFF>[强化特殊技01]</color>命中敌人时，使目标的失衡易伤倍率提升<color=#2BAD00>25%</color>，持续40秒，重复触发时刷新持续时间。\n"
+        ],
+        "extra_property": {},
+        "potential": []
+      }
+    },
+    "materials": {
+      "1": {
+        "10": 5000
+      },
+      "2": {
+        "10": 12000,
+        "110513": 2
+      },
+      "3": {
+        "10": 28000,
+        "110513": 4
+      },
+      "4": {
+        "10": 60000,
+        "110008": 2,
+        "110513": 9
+      },
+      "5": {
+        "10": 100000,
+        "110008": 3,
+        "110513": 15
+      },
+      "6": {
+        "10": 200000,
+        "110008": 4,
+        "110513": 30
+      }
+    }
+  },
+  "talent": {
+    "1": {
+      "level": 1,
+      "name": "TestKey_PlaceHolder",
+      "desc": "TestKey_PlaceHolder",
+      "desc2": "TestKey_PlaceHolder"
+    },
+    "2": {
+      "level": 2,
+      "name": "TestKey_PlaceHolder",
+      "desc": "TestKey_PlaceHolder",
+      "desc2": "TestKey_PlaceHolder"
+    },
+    "3": {
+      "level": 3,
+      "name": "TestKey_PlaceHolder",
+      "desc": "TestKey_PlaceHolder",
+      "desc2": "TestKey_PlaceHolder"
+    },
+    "4": {
+      "level": 4,
+      "name": "TestKey_PlaceHolder",
+      "desc": "TestKey_PlaceHolder",
+      "desc2": "TestKey_PlaceHolder"
+    },
+    "5": {
+      "level": 5,
+      "name": "TestKey_PlaceHolder",
+      "desc": "TestKey_PlaceHolder",
+      "desc2": "TestKey_PlaceHolder"
+    },
+    "6": {
+      "level": 6,
+      "name": "TestKey_PlaceHolder",
+      "desc": "TestKey_PlaceHolder",
+      "desc2": "TestKey_PlaceHolder"
+    }
+  },
+  "fairy_recommend": {},
+  "strategy": {},
+  "potential": [],
+  "potential_detail": {}
+}

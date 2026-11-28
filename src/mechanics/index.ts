@@ -7,6 +7,7 @@ import { roxyMechanic } from './agents/roxy'
 import { claretMechanic } from './agents/claret'
 import { sunbringerMechanic } from './agents/sunbringer'
 import { robinMechanic } from './agents/robin'
+import { seciliaMechanic } from './agents/secilia'
 import { janeMechanic } from './agents/jane'
 import { burniceMechanic } from './agents/burnice'
 import { yuzuhaMechanic } from './agents/yuzuha'
@@ -107,6 +108,7 @@ registerWithSpecSettings(roxyMechanic)
 registerWithSpecSettings(claretMechanic)
 registerWithSpecSettings(sunbringerMechanic)
 registerWithSpecSettings(robinMechanic)
+registerWithSpecSettings(seciliaMechanic)
 registerWithSpecSettings(janeMechanic)
 registerWithSpecSettings(burniceMechanic)
 registerWithSpecSettings(yuzuhaMechanic)
@@ -192,7 +194,11 @@ for (const [path, mod] of Object.entries(betaModules)) {
 
 for (const spec of agentSpecs) {
   if (spec.agentIds.every(id => !getAgentMechanic(id))) {
-    registerWithSpecSettings(specToMechanicModule(spec))
+    const module = specToMechanicModule(spec)
+    // 只有兜底注册才带此证明：手写 TS 模块可能另读命座改资源/执行，即使它也调用 specToMechanicModule。
+    // 3/5 命由通用技能等级通道改倍率，永远不在静态级集合内。
+    if (!/cinema/i.test(JSON.stringify(spec))) module.declarativeCinemaLevels = [1, 2, 4, 6]
+    registerWithSpecSettings(module)
   }
 }
 
