@@ -145,6 +145,19 @@ export function emitAnomalyRows(env: AnomalyRowsEnv): void {
   // 乱流行归属 = 引擎乱流结算槽 `damageInputs.turbulence.windSlot`（`calcTurbulenceDamage` 用它取结算面板）——
   // 行归属与结算面板同源，本层不再另判风槽（r712）。有乱流明细 ⇒ 必有该入参，`?? 0` 只为类型收窄。
   const turbulenceSlot = anomalyPoolResult?.damageInputs.turbulence?.windSlot ?? 0
+  // @fact engine:anomaly/乱流·失衡易伤 口径: 乱流是**非风异常触发**的伴随事件，轴模式按「轴内非风触发 / 全局非风触发」结算失衡易伤（nonWindInAxisFractionOf，分子整场口径 triggerCountTotal），非轴保持池级时间覆盖率 stunCoverage；风化覆盖率在分子分母约掉 ⇒ 不准把 wind 触发算进任一边 | 据 用户@2026-11-28「乱流 = 标准异常触发的伴随事件」·用户@2026-11-28「要接线前面说的失衡轴模式的异常计算」 | 验 src/composables/__tests__/anomalyAxisStunVuln.test.ts | 锚 src/composables/resourceCalc/damagePoolAnomaly.ts#emitAnomalyRows | 信 确认
+  // ⟳复核: 若后续给乱流建立逐事件时点模型（而非按非风触发占比摊），改本条口径并重跑 6 场对拍 | 到期 2027-06-30
+  /**
+   * 乱流的失衡易伤覆盖：乱流 = **非风异常触发**的伴随事件（用户 2026-11-28 口径），
+   * 轴模式按「非风触发在轴内占比」结算（`core/anomalyPool/axisFraction#nonWindInAxisFractionOf`），
+   * 非轴保持池级时间覆盖率（均匀分布假设）。
+   *
+   * ⚠ 这里必须是**结算时真正用的那个值**：引擎侧 `calcAnomalyPoolDamage` 由调用方传
+   * `turbulenceStunned` 覆写（`useResourceCalc#anomalyPoolResult`），本行盖章与它同源同值。
+   */
+  const turbulenceStunCoverage = isAxis && inStunAnomalyState
+    ? nonWindInAxisFraction()
+    : stunCoverage
   const turbulenceAgentId = configStore.team[turbulenceSlot]?.agentId ?? ''
   for (const detail of anomalyPoolResult?.turbulenceDamage?.details ?? []) {
     const applierAgentId = configStore.team[detail.applierSlot]?.agentId ?? ''
@@ -161,9 +174,10 @@ export function emitAnomalyRows(env: AnomalyRowsEnv): void {
       perDamage: detail.count > 0 ? detail.damage / detail.count : detail.damage,
       totalDamage: detail.damage,
       multiplier: detail.turbulenceMultiplier,
-      // 乱流 / 紊乱 / 标准异常都按池级 `stunned`（= 同一 stunCoverage）结算；盖到行上供「属性区有/无失衡」反算
-      stunWindowCoverage: stunCoverage,
-      note: `T=${detail.remainingTime}s，倍率=${detail.turbulenceMultiplier}%${detail.boostedCount ? `，其中${detail.boostedCount}次吃风蚀+150%倍率` : ''}`,
+      // 乱流按 `turbulenceStunCoverage` 结算（轴内占比 / 非轴池级覆盖率）；盖到行上供「属性区有/无失衡」反算
+      stunWindowCoverage: turbulenceStunCoverage,
+      note: `T=${detail.remainingTime}s，倍率=${detail.turbulenceMultiplier}%${detail.boostedCount ? `，其中${detail.boostedCount}次吃风蚀+150%倍率` : ''}`
+        + (isAxis ? ` · 失衡易伤按非风触发轴内占比 ${fmt(turbulenceStunCoverage, 3)}` : ''),
       // 乱流明细只留最终量（详情在 core）：公式链按「异常质量 × 结算区」如实拼（单次口径，
       // 次数与总数走行上的「次数 / 单次 / 总伤」列；风蚀强化的额外倍率已折进 anomalyMass 的注记里）
       formula: `异常质量(${detail.anomalyMass}) × 结算区(${detail.settlementMultiplier})`

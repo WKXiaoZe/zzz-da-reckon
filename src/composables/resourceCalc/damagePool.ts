@@ -20,7 +20,7 @@ import { stunPanelBonusOf, stunRowWindowAppliedMultOf, stunRowWindowCoverageOf, 
 // 行级公式链（展示字段；单一事实源 = 引擎 breakdown，展示层不重算乘区）
 import { damageFormulaText } from '@/utils/damageFormulaText'
 import { ANOMALY_SINGLE_HIT_MULTIPLIER } from '@/core/anomalyPool/helpers'
-import { getBaseElement } from '@/data/anomalyElement'
+import { inWindowFractionOf, nonWindInAxisFractionOf } from '@/core/anomalyPool/axisFraction'
 import { findModuleSlot, getAgentMechanic } from '@/mechanics'
 import type { AgentMechanicModule, ReleaseModifier, ReleaseModifierInput } from '@/mechanics'
 import type { AgentAxisOverlay } from '@/mechanics'
@@ -356,40 +356,22 @@ export function buildDamagePoolRows(ctx: DamagePoolContext): DamagePoolRow[] {
      * 时间线轴内触发数 / 全局池触发数（基础元素归并）。池无该元素数据 → 0（全部视为轴外）。
      * 非轴场景不建逐事件状态机——轴外 = 总量 − 失衡内（用户裁决，平凡减法）。
      *
-     * ⚠ 分子必须用 **`triggerCountTotal`（整场口径）**，不能用 `triggerCount`（代表窗口径）：
-     * `inStunAnomalyState` 是「每条生效轴条目模拟一个代表窗」的产物（v3.2 用户裁决），
-     * 条目 `count=3` 时只跑 1 个窗 ⇒ 拿 `triggerCount` 当分子会把占比压到 1/3。
-     * 2026-11-28 实测：1 条目 count=3 → 0.133；拆成 3 条目 count=1 → 0.400（差 3 倍）。
+     * 算式单源 = `core/anomalyPool/axisFraction#inWindowFractionOf`（乱流/风异放/耀变共用同一份，
+     * 别在这里再写一遍分子）。⚠ 分子必须用整场口径 `triggerCountTotal`——理由见该模块头注释。
      */
-    const inWindowFraction = (element: string): number => {
-      const base = getBaseElement(element)
-      let total = 0
-      for (const p of anomalyPoolResult?.perElement ?? []) {
-        if (getBaseElement(p.element) === base) total += p.triggerCount
-      }
-      if (total <= 0) return 0
-      const entry = inStunAnomalyState?.elements.find(e => e.element === base)
-      const inside = entry?.triggerCountTotal ?? entry?.triggerCount ?? 0
-      return Math.max(0, Math.min(1, inside / total))
-    }
+    const inWindowFraction = (element: string): number =>
+      inWindowFractionOf(inStunAnomalyState, anomalyPoolResult?.perElement, element)
 
     /**
-     * 轴内非风异常触发占比（维琳娜风异放）：乱流 = 风化窗口内非风异常触发，
+     * 轴内非风异常触发占比（维琳娜风异放 + 乱流）：乱流 = 风化窗口内**非风异常触发**，
      * 风异放随乱流触发 → 轴内占比 = 轴内非风触发 / 全局非风触发（风化覆盖率约掉）。
      * 非轴回落全局覆盖率（现状口径）。
+     *
+     * 算式单源 = `core/anomalyPool/axisFraction#nonWindInAxisFractionOf`（整场口径 `triggerCountTotal`）。
      */
-    const nonWindInAxisFraction = (): number => {
-      if (!isAxis) return stunCoverage
-      const inNonWind = (inStunAnomalyState?.elements ?? [])
-        .filter(e => getBaseElement(e.element) !== 'wind')
-        .reduce((s, e) => s + e.triggerCount, 0)
-      let globalNonWind = 0
-      for (const p of anomalyPoolResult?.perElement ?? []) {
-        if (getBaseElement(p.element) !== 'wind') globalNonWind += p.triggerCount
-      }
-      if (globalNonWind <= 0) return 0
-      return Math.max(0, Math.min(1, inNonWind / globalNonWind))
-    }
+    const nonWindInAxisFraction = (): number => isAxis
+      ? nonWindInAxisFractionOf(inStunAnomalyState, anomalyPoolResult?.perElement)
+      : stunCoverage
 
     /**
      * 终极技轴内占比（琉音6命余音/爱丽丝6命附伤等「终结技驱动附伤」）：指定槽位时只算该槽

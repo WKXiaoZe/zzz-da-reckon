@@ -17,6 +17,7 @@ import type { StunAxis } from '@/types/resource'
 import { BossAnomalyStateResult } from '@/core/stunAxis/inStunAnomaly'
 import { findInteractionTopUpSlot, getAgentMechanic, teamMechanicSlots } from '@/mechanics'
 import { calcAnomalyPoolDamage } from '@/core/anomalyPool'
+import { nonWindInAxisFractionOf } from '@/core/anomalyPool/axisFraction'
 import { buildDamagePoolRows, type DamagePoolContext } from './resourceCalc/damagePool'
 // R14 订正（2026-10-19）：非轴不再自动估算易伤，改为用户自填贡献率 φ
 import { DEFAULT_NO_AXIS_VULN_SHARE, NO_AXIS_VULN_SHARE_SETTING } from './resourceCalc/noAxisVulnShare'
@@ -65,6 +66,7 @@ import { conditionCoverageOf, countTriggerSource, occupiedSecondsOf } from '@/da
 import { elementLabel, buildCharConfig, computeDamageSourceBreakdown, computeDamageSourceTotals } from './resourceCalc/helpers'
 import { computePanel, computePanelPhases, computeEntrySnapshotPanel, applyTeamMechanics, collectAxisWindowOverlays } from './resourceCalc/panelPhases'
 import { getTeamAnomalyDurationBonus, getWindInfectionCoverage, findWindSlot, buildAnomalyVirtualPanel } from './resourceCalc/anomalyPanels'
+import { applyDamagePanelCoverage } from './resourceCalc/damagePanels'
 import { buildAttributeLedger } from '@/core/attributeLedger'
 import type { DamagePoolRow, DamageSourceBreakdown } from './resourceCalc/helpers'
 import type { AnomalyVirtualPanelBuild } from './resourceCalc/anomalyPanels'
@@ -567,13 +569,20 @@ export function createResourceCalc(
    * 结算侧的全队异常乘区补齐（r701，T10 第③步：资源侧只出次数，面板相关伤害全在结算侧；docs/mcp-wengine-coverage-timing.md §6）。
    */
   const anomalyPoolResult = computed<AnomalyPoolResult | null>(() => {
-    const pool = calcOutput.value?.anomalyPool
-    if (!pool) return null
+    const out = calcOutput.value
+    const pool = out?.anomalyPool
+    if (!out || !pool) return null
     return {
       ...pool,
       ...calcAnomalyPoolDamage(pool.damageInputs, panels.value, {
         globalAnomalyMultiplier: globalAnomalyMultiplier.value,
         teamMechanics: teamMechanicSlots(configStore.team),
+        // 乱流 = 非风异常触发的伴随事件（用户 2026-11-28）：轴模式按「非风触发轴内占比」结算失衡易伤，
+        // 非轴不传 ⇒ 回落池级时间覆盖率（既定口径）。
+        // ⚠ 只读 calcOutput（引擎产物）的两个字段，不读任何结算侧 computed ⇒ 不成环（同上一条注记）。
+        turbulenceStunned: out.axisActive
+          ? nonWindInAxisFractionOf(out.inStunAnomalyState, pool.perElement)
+          : undefined,
       }),
     }
   })
@@ -638,14 +647,8 @@ export function createResourceCalc(
     const hasWindChar = findWindSlot(configStore, catalogStore) >= 0
     // windInfectionRate：风化侵染覆盖率原值盖章（队伍无风角色时 0）——角色模块按自身口径消费（如希格莉德浸染增伤 15%×覆盖率）
     // 注：`panels` 已在自己那份 producer 里盖过槽位章，`.map` 保序展开 ⇒ 印章自然带到 damagePanels。
-    return panels.value.map(p => ({
-      ...p,
-      enemyCritDmgTakenBonus: p.enemyCritDmgTakenBonus + frostBonus,
-      // 侵染区 = 面板值（通用基础 10% + 角色额外，如洛克茜额外能力 +8% ⇒ 18%）× 风化侵染覆盖率。
-      // ⚠ 不能写死 10：那会把模块/采集侧写进面板的角色额外加成静默丢掉（2026-10-26 用户报「洛克茜 18% 没算」）。
-      infectionZoneBonus: hasWindChar ? Math.max(0, p.infectionZoneBonus) * infectionCoverage : 0,
-      windInfectionRate: hasWindChar ? infectionCoverage : 0,
-    }))
+    // 侵染区保留面板内的通用基础与角色额外加成；公式单源与纯属性静态帧共用。
+    return applyDamagePanelCoverage(panels.value, frostBonus, infectionCoverage, hasWindChar)
   })
 
   /** 单次失衡窗口时长（秒）= stunTime + 连携窗口(4) + 全队角色级失衡持续时间延长（琉音+2/般岳C1+2等） */
@@ -1312,6 +1315,11 @@ export function createResourceCalc(
         ...calcAnomalyPoolDamage(pool.damageInputs, panels, {
           globalAnomalyMultiplier: ctx.globalAnomalyMultiplier,
           teamMechanics: teamMechanicSlots(configStore.team),
+          // 乱流覆写与主路径同源同值（从**本快照**的 isAxis / inStunAnomalyState 推，
+          // 不读活现场——否则命座分解的反事实里会混进当前轴的读数）
+          turbulenceStunned: ctx.isAxis
+            ? nonWindInAxisFractionOf(ctx.inStunAnomalyState, pool.perElement)
+            : undefined,
         }),
       },
     }

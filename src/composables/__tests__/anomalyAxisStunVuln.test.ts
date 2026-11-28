@@ -117,3 +117,138 @@ describe('标准异常行的失衡易伤口径（轴模式 = 轴内触发占比 
     expect(a.total, '不得停在代表窗口径').toBeGreaterThan(a.rep)
   }, 120_000)
 })
+
+/**
+ * 伴随异常族（乱流 / 耀变）的失衡易伤口径 —— 用户 2026-11-28 裁决：
+ * 「乱流 = 标准异常触发的伴随事件」「耀变 = 挂在蕾米招式末尾的伴随事件」。
+ *
+ * ⇒ 轴模式按**触发它的事件**在轴内的占比结算，非轴保持池级时间覆盖率（均匀分布假设）。
+ * 反证面：把 damagePoolAnomaly / remielle 的覆盖值改回 `stunCoverage`，下列「≠ 池级覆盖率」断言即红。
+ */
+describe('伴随异常族的失衡易伤口径（乱流 / 耀变）', () => {
+  // 轴里塞 30 次火强特（1641008）⇒ 火积蓄几乎全落轴内；蕾米三个载体各放一次
+  const COMPANION_TEAM = [
+    { agentId: '1641', cinemaLevel: 2, chainCountPerStun: 2, basicAttackTimeWeight: 1, wEngineId: '14164',
+      driveDisc: { fourPieceSetId: '31300', twoPieceSetId: '33000', mainStats: { '4': 'anomalyProficiency', '5': 'fireDmg', '6': 'anomalyMastery' },
+        subStatAllocation: { atkPct: 13, defPct: 1, anomalyProficiency: 21, penFlat: 5 } } },
+    { agentId: '1561', cinemaLevel: 0, chainCountPerStun: 2, basicAttackTimeWeight: 0, wEngineId: '14156',
+      driveDisc: { fourPieceSetId: '33900', twoPieceSetId: '33400', mainStats: { '4': 'anomalyProficiency', '5': 'penRatio', '6': 'energyRegen' },
+        subStatAllocation: { atkPct: 16, anomalyProficiency: 18 } } },
+    { agentId: '1581', cinemaLevel: 0, chainCountPerStun: 2, basicAttackTimeWeight: 1, wEngineId: '14158',
+      driveDisc: { fourPieceSetId: '34100', twoPieceSetId: '31300', mainStats: { '4': 'anomalyProficiency', '5': 'atkPct', '6': 'atkPct' },
+        subStatAllocation: { anomalyProficiency: 21, atkPct: 9 } } },
+  ] as any
+  const CARRIERS = [
+    ['remielle-luminize-assist', '1581015'],
+    ['remielle-luminize-ultimate', '1581016'],
+    ['remielle-luminize-basic', '1581008'],
+  ] as const
+  const axisOf = (windowCount: number): any[] =>
+    Array.from({ length: windowCount }, (_, i) => ({
+      name: 'W' + i, kind: 'fixed', count: 1, basicFillerSlot: 0,
+      actions: [
+        { slot: 0, moveId: '1641008', count: 30 },
+        ...CARRIERS.map(([, moveId]) => ({ slot: 2, moveId, count: 1 })),
+      ],
+    }))
+
+  const run = async (axes: any[], useAxis = true) => {
+    const { config } = await setupHarness(COMPANION_TEAM, { productionBasicWeights: true,
+      fixtures: { enemy: { ...TRAINING_DUMMY_ENEMY }, globalBuffs: [] } } as any)
+    config.setAxisState({ stunAxes: axes as any, stunAxisPlans: [], useStunAxis: useAxis })
+    await new Promise(r => setTimeout(r, 250))
+    return useResourceCalc() as any
+  }
+  const rowsOf = (calc: any, type: string) =>
+    (calc.damagePoolRows.value as any[]).filter(r => String(r.type) === type)
+
+  it('乱流：轴模式按「非风异常触发轴内占比」结算，且不等于池级覆盖率', async () => {
+    const calc = await run(axisOf(1))
+    const ctx = calc.damagePoolContext.value as any
+    const poolCov = Number(ctx.stunCoverage)
+    const rows = rowsOf(calc, '乱流')
+    expect(rows.length, '轴模式下应有乱流行').toBeGreaterThan(0)
+
+    const is = ctx.inStunAnomalyState
+    expect(is, '轴模式下必须有 inStunAnomalyState').toBeTruthy()
+    const nonWindIn = (is.elements as any[])
+      .filter(e => e.element !== 'wind')
+      .reduce((s, e) => s + (e.triggerCountTotal ?? e.triggerCount), 0)
+    const nonWindPool = (ctx.anomalyPoolResult.perElement as any[])
+      .filter(p => p.element !== 'wind')
+      .reduce((s, p) => s + p.triggerCount, 0)
+    expect(nonWindPool, '反空洞：确有非风触发').toBeGreaterThan(0)
+    const expected = Math.max(0, Math.min(1, nonWindIn / nonWindPool))
+
+    for (const r of rows) {
+      expect(Number(r.stunWindowCoverage), `行 ${r.id} 的易伤覆盖应为非风轴内占比 ${expected}`)
+        .toBeCloseTo(expected, 6)
+    }
+    expect(Math.abs(Number(rows[0].stunWindowCoverage) - poolCov),
+      '乱流的易伤覆盖必须区别于池级覆盖率（接线生效的反证面）').toBeGreaterThan(1e-6)
+  }, 120_000)
+
+  it('耀变：轴模式按**载体招式**的轴内占比结算，不同载体读数不同', async () => {
+    const calc = await run(axisOf(1))
+    const ctx = calc.damagePoolContext.value as any
+    const poolCov = Number(ctx.stunCoverage)
+    const rows = rowsOf(calc, '耀变')
+    expect(rows.length, '轴模式下应有耀变行').toBeGreaterThan(0)
+
+    const alloc = ctx.axisAllocation as Record<string, any>
+    const rem = (ctx.adjustedResourceResult?.characters ?? []).find((c: any) => c.slot === 2)
+    const covs: number[] = []
+    for (const [rowPrefix, moveId] of CARRIERS) {
+      const units = alloc[`2:${moveId}`]?.inAxisUnits ?? 0
+      const total = ((rem?.executions ?? []) as any[])
+        .filter(e => e.moveId === moveId).reduce((s, e) => s + e.count, 0)
+      const expected = total > 0 ? Math.max(0, Math.min(1, units / total)) : poolCov
+      const hit = rows.filter(r => String(r.id).startsWith(rowPrefix))
+      expect(hit.length, `${rowPrefix} 应有耀变行`).toBeGreaterThan(0)
+      for (const r of hit) {
+        expect(Number(r.stunWindowCoverage), `行 ${r.id} 应跟随载体 ${moveId} 的轴内占比 ${expected}`)
+          .toBeCloseTo(expected, 6)
+      }
+      covs.push(expected)
+    }
+    expect(covs.some(c => Math.abs(c - poolCov) > 1e-6), '耀变必须区别于池级覆盖率').toBe(true)
+    expect(new Set(covs.map(c => c.toFixed(6))).size, '不同载体的轴内占比应互不相同').toBeGreaterThan(1)
+  }, 120_000)
+
+  it('非轴模式：乱流与耀变都回落池级覆盖率', async () => {
+    const calc = await run([], false)
+    const ctx = calc.damagePoolContext.value as any
+    const poolCov = Number(ctx.stunCoverage)
+    for (const type of ['乱流', '耀变']) {
+      const rows = rowsOf(calc, type)
+      expect(rows.length, `非轴模式应有${type}行`).toBeGreaterThan(0)
+      for (const r of rows) {
+        expect(Number(r.stunWindowCoverage), `非轴行 ${r.id} 应回落池级覆盖率`).toBeCloseTo(poolCov, 6)
+      }
+    }
+  }, 120_000)
+
+  /**
+   * windowAlloc 锁（与非风占比同族）：条目 `count=3` 只跑一个代表窗，整场口径必须按 windowAlloc 乘回。
+   * 反证：把 `inAxisTriggerCountOf` 的分子改回 `triggerCount`，count=3 的占比会退化成 1/3。
+   */
+  it('多代表窗的乱流占比按整场口径放大（不得停在单窗口径）', async () => {
+    const read = async (windows: number) => {
+      const calc = await run(axisOf(windows))
+      const ctx = calc.damagePoolContext.value as any
+      const rows = rowsOf(calc, '乱流')
+      const fire = (ctx.inStunAnomalyState?.elements ?? []).find((e: any) => e.element === 'fire')
+      return { cov: Number(rows[0]?.stunWindowCoverage ?? 0), windows: ctx.inStunAnomalyState?.windows, fire }
+    }
+    const one = await read(1)
+    const three = await read(3)
+    expect(one.windows, '1 条 count=1 的轴 = 1 个代表窗').toBe(1)
+    expect(one.fire?.triggerCountTotal, 'count=1 ⇒ 整场口径 == 代表窗口径').toBe(one.fire?.triggerCount)
+    // 代表窗只模拟一遍，整场口径必须按 windowAlloc 乘回（反证：改回 triggerCount 时这里恒等）
+    expect(three.fire?.triggerCountTotal, '3 个代表窗的整场口径必须大于单窗')
+      .toBeGreaterThan(one.fire?.triggerCountTotal ?? 0)
+    // 覆盖率随之单调不减，且夹在 [0,1]（3 窗时本夹具会到顶 = 1，属正确行为不是 bug）
+    expect(three.cov, '覆盖率不得低于单窗').toBeGreaterThanOrEqual(one.cov)
+    expect(three.cov, '覆盖率必须夹到 1 以内').toBeLessThanOrEqual(1)
+  }, 180_000)
+})

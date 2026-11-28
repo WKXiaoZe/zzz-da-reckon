@@ -921,6 +921,7 @@ export const remielleMechanic: AgentMechanicModule = {
   extraAnomalyRows: ({
     slot, panel, entryPanel, skills, panelOf, teamElement, nextTeammateElement,
     enemy, enemyDamageRes, stunCoverage, anomalyPool, teamAgentId, agentName, elementLabel, charResult,
+    isAxis, axisStunFor, axisInUnits,
   }: ExtraAnomalyRowsInput): ExtraAnomalyRowGroup[] => {
     const rows: DamagePoolRow[] = []
     const remielleSlot = slot
@@ -1075,6 +1076,28 @@ export const remielleMechanic: AgentMechanicModule = {
           const actionCount = Object.values(action.countsBySlot).reduce((a, b) => a + b, 0)
           if (actionCount <= 0) continue
 
+          // @fact agent:1581/耀变·失衡易伤 口径: 耀变是挂在蕾米招式末尾的伴随事件，轴模式跟随**载体招式**的轴内占比（axisStunFor(载体) 优先，回落 axisInUnits(槽:载体)/该载体实际施放次数），非轴保持池级时间覆盖率；不同载体各自算，不共用一个常数 | 据 用户@2026-11-28「耀变 = 挂在蕾米招式末尾的伴随事件」·用户@2026-11-28「要接线前面说的失衡轴模式的异常计算」 | 验 src/composables/__tests__/anomalyAxisStunVuln.test.ts | 锚 src/mechanics/agents/remielle.ts#remielleMechanic | 信 确认
+          // ⟳复核: 若 audited 数据给出「耀变结算时点 ≠ 载体施放时点」的原文证据，改为按该时点归窗 | 到期 2027-06-30
+          /**
+           * 耀变的失衡易伤覆盖（用户 2026-11-28 口径「耀变 = 挂在蕾米招式末尾的伴随事件」）：
+           * 轴模式跟随**载体招式**自己的轴内占比（挑一个载体就有几个耀变 ⇒ 载体在轴内打的那几次才吃易伤），
+           * 非轴保持池级时间覆盖率。
+           *
+           * 取值链（与直伤/伴随行同一套语义，不再新造口径）：
+           *  ① `attachedEvents` 登记过的子事件 ⇒ `axisStunFor(childMoveId)`；
+           *  ② 否则按轴分配 `axisInUnits(载体)` / 载体总数（= `axisSplitFor` 的同一份账）；
+           *  ③ 载体总数为 0 / 非轴 ⇒ 池级覆盖率 `stunCoverage`。
+           */
+          const carrierStunCoverage = (() => {
+            if (!isAxis) return stunCoverage
+            const attached = axisStunFor(action.moveId)
+            if (attached > 0) return attached
+            const units = axisInUnits(`${remielleSlot}:${action.moveId}`)
+            // 分母必须是**载体的实际施放次数**（执行行），不是 `actionCount`：后者含 C6 耀变翻倍
+            // （`scaleCounts(…, fleetingGraceMultiplier)`）⇒ 拿它当分母会把占比压到 1/倍率。
+            const total = actionCountOf(action.moveId) || actionCount
+            return total > 0 ? Math.max(0, Math.min(1, units / total)) : stunCoverage
+          })()
           for (const item of voidflareBySlot) {
             const count = action.countsBySlot[String(item.slot)] ?? 0
             if (count <= 0 || !item.panel) continue
@@ -1086,7 +1109,7 @@ export const remielleMechanic: AgentMechanicModule = {
               enemyDefense: enemy.defense,
               enemyResistances: enemyDamageRes,
               stunMultiplier: enemy.stunVuln,
-              stunned: stunCoverage,
+              stunned: carrierStunCoverage,
               cinema1ResIgnore: c1ResIgnore,
             })
             rows.push({
@@ -1101,9 +1124,10 @@ export const remielleMechanic: AgentMechanicModule = {
               count,
               perDamage: result.damage,
               totalDamage: result.damage * count,
-              // 本行实际用的失衡覆盖率（= 上面传给 calcVoidflareDamage 的 stunCoverage）
-              stunWindowCoverage: stunCoverage,
-              note: `来源虚耀 ${count} 次 · ${result.formula}`,
+              // 本行实际用的失衡覆盖率（= 上面传给 calcVoidflareDamage 的 carrierStunCoverage）
+              stunWindowCoverage: carrierStunCoverage,
+              note: `来源虚耀 ${count} 次 · ${result.formula}`
+                + (isAxis ? ` · 失衡易伤按载体 ${action.moveId} 轴内占比 ${fmt(carrierStunCoverage, 3)}` : ''),
             })
           }
         }
@@ -1119,6 +1143,19 @@ export const remielleMechanic: AgentMechanicModule = {
         const rainbowMultiplier = getRemielleLevelValue(rainbowLuminizeRow, skillLevelBonus)
         const specialMultiplier = rainbowMultiplier * 2.5
         if (specialMultiplier > 0) {
+          /**
+           * 特殊虚耀的失衡易伤覆盖：载体固定 = 「普通攻击：垂虹」(1581007)，与普通耀变同一套取值链——
+           * ① `attachedEvents` 登记的 `axisStunFor`；② 轴分配 `axisInUnits(槽:1581007)` / 垂虹次数；
+           * ③ 非轴 / 无数据 ⇒ 池级覆盖率。
+           */
+          const specialVoidflareStun = (() => {
+            if (!isAxis) return stunCoverage
+            const attached = axisStunFor('1581007')
+            if (attached > 0) return attached
+            const units = axisInUnits(`${remielleSlot}:1581007`)
+            const total = actionCountOf('1581007')
+            return total > 0 ? Math.max(0, Math.min(1, units / total)) : stunCoverage
+          })()
           const result = calcVoidflareDamage({
             sourcePanel: remielleEntryPanel,
             remiellePanel: remielleEntryPanel,
@@ -1136,7 +1173,9 @@ export const remielleMechanic: AgentMechanicModule = {
             enemyDefense: enemy.defense,
             enemyResistances: enemyDamageRes,
             stunMultiplier: enemy.stunVuln,
-            stunned: stunCoverage,
+            // 特殊虚耀的载体固定是「普通攻击：垂虹」(1581007)：轴模式跟随垂虹的轴内占比，
+            // 非轴保持池级覆盖率（与普通耀变同一套载体口径）
+            stunned: specialVoidflareStun,
             cinema1ResIgnore: c1ResIgnore,
           })
           rows.push({
@@ -1151,9 +1190,10 @@ export const remielleMechanic: AgentMechanicModule = {
             count: specialCount,
             perDamage: result.damage,
             totalDamage: result.damage * specialCount,
-            // 本行实际用的失衡覆盖率（= 上面传给 calcVoidflareDamage 的 stunCoverage）
-            stunWindowCoverage: stunCoverage,
-            note: `垂虹倍率 ${fmt(rainbowMultiplier)}% × 2.5 · ${result.formula}`,
+            // 本行实际用的失衡覆盖率（= 上面传给 calcVoidflareDamage 的 specialVoidflareStun）
+            stunWindowCoverage: specialVoidflareStun,
+            note: `垂虹倍率 ${fmt(rainbowMultiplier)}% × 2.5 · ${result.formula}`
+              + (isAxis ? ` · 失衡易伤按载体 1581007 轴内占比 ${fmt(specialVoidflareStun, 3)}` : ''),
           })
         }
       }

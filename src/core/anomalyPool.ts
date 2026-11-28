@@ -432,15 +432,31 @@ export function calcAnomalyPool(input: AnomalyPoolInput): AnomalyPoolResult {
 export function calcAnomalyPoolDamage(
   inputs: AnomalyPoolDamageInputs,
   panels: PanelValues[],
-  env: { globalAnomalyMultiplier: number; teamMechanics: readonly TeamMechanic[] },
+  env: {
+    globalAnomalyMultiplier: number
+    teamMechanics: readonly TeamMechanic[]
+    /**
+     * **乱流的失衡易伤覆盖率覆写**（缺省 ⇒ 乱流沿用 `dmgConfig.stunned`，即池级时间覆盖率）。
+     *
+     * 轴模式下由调用侧传「非风异常触发的轴内占比」
+     * （`core/anomalyPool/axisFraction#nonWindInAxisFractionOf`）：乱流是**非风异常触发**的
+     * 伴随事件（用户 2026-11-28 口径「乱流 = 标准异常触发的伴随事件」），分子分母都只算非风元素，
+     * 风化覆盖率在两边约掉。非轴模式**不传** —— 那里没有逐事件状态机，回落池级覆盖率是既定口径。
+     */
+    turbulenceStunned?: number
+  },
 ): Pick<AnomalyPoolResult, 'disorderDamage' | 'turbulenceDamage' | 'coweringDot'> {
   const { disorder, turbulence, cowering } = inputs
   const damagePanels = panels
   const config: DamageCalcConfig = { ...inputs.dmgConfig, globalAnomalyMultiplier: env.globalAnomalyMultiplier }
+  // 紊乱 / 畏缩 DoT 不在本次覆写范围内（口径见 env.turbulenceStunned）：只换乱流那一份 config
+  const turbulenceConfig: DamageCalcConfig = env.turbulenceStunned === undefined
+    ? config
+    : { ...config, stunned: Math.max(0, Math.min(1, env.turbulenceStunned)) }
   return {
     disorderDamage: disorder && calcDisorderDamage(disorder.elements, disorder.count, damagePanels, config),
     turbulenceDamage: turbulence && calcTurbulenceDamage(
-      turbulence.elements, turbulence.windSlot, damagePanels, config, turbulence.windTriggerCount, turbulence.cap, env.teamMechanics),
+      turbulence.elements, turbulence.windSlot, damagePanels, turbulenceConfig, turbulence.windTriggerCount, turbulence.cap, env.teamMechanics),
     coweringDot: cowering && calcCoweringDot(cowering.contribs, damagePanels, cowering.dotCoverageTime, config),
   }
 }
