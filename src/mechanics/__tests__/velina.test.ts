@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { useResourceCalc } from '@/composables/useResourceCalc'
 import { simulateVelinaCorrosionState, velinaMechanic } from '@/mechanics/agents/velina'
+import { requireAgentAttributeConversion, specConversionAmount } from '@/specs/runtime'
 import { setupHarness } from '@/test/harness'
 
 /** 维琳娜（风）+ 格莉丝（电异常，触发额外能力 + 提供非风异常触发 → 乱流） */
@@ -116,3 +117,111 @@ describe('维琳娜 CC-36b：乱流抗性无视面板字段 / 风化事件加成
     expect(velinaMechanic.windAnomalyBonus!({ panel: undefined, triggerCount: 5 })).toBeNull()
   })
 })
+
+describe('维琳娜·初始能量自动回复转模（分段口径锁定）', () => {
+  const mastery = requireAgentAttributeConversion('1561', 'velina_regen_to_mastery')
+  const dmg = requireAgentAttributeConversion('1561', 'velina_regen_to_dmg')
+  it('≤1.2/s 不转；1.2~2.88 按 0.01 步进线性；≥2.88 满额', () => {
+    expect(specConversionAmount(mastery, 1.0)).toBe(0)
+    expect(specConversionAmount(mastery, 1.2)).toBe(0)
+    expect(specConversionAmount(mastery, 1.21)).toBeCloseTo(0.5, 10)
+    expect(specConversionAmount(mastery, 1.5)).toBeCloseTo(15, 10)
+    expect(specConversionAmount(mastery, 2.0)).toBeCloseTo(40, 10)
+    expect(specConversionAmount(mastery, 2.16)).toBeCloseTo(48, 10)
+    expect(specConversionAmount(mastery, 2.87)).toBeCloseTo(83.5, 10)
+    expect(specConversionAmount(mastery, 2.88)).toBeCloseTo(84, 10)
+    expect(specConversionAmount(mastery, 3.5)).toBeCloseTo(84, 10)
+  })
+  it('伤害那条同形：上限 35 在 2.87 附近吃满', () => {
+    expect(specConversionAmount(dmg, 1.2)).toBe(0)
+    expect(specConversionAmount(dmg, 2.0)).toBeCloseTo(16.8, 10)
+    expect(specConversionAmount(dmg, 2.87)).toBeCloseTo(35, 10)
+    expect(specConversionAmount(dmg, 3.0)).toBeCloseTo(35, 10)
+  })
+})
+
+/**
+ * 风华盈袖「风/赋彩属性异常积蓄抗性 −7%（额外能力 −14%）」**必须落在抗性区、且全场生效**（2026-11-28）。
+ *
+ * 修前它是 `velinaBuildUpMultiplier` 里的 `(1 + 14/100)`，乘进 `baseBuildUp` ⇒ 只有维琳娜自己那几条积蓄行吃到，
+ * 队友（菲欧妮）的火异常积蓄完全吃不到；而原文写的是「目标异常积蓄抗性降低」= 敌人身上的 debuff。
+ *
+ * 判据两部分：① 面板字段写进**每个槽位**（不是只写自己）；② `calcPerHitBuildUp` 真的消费它（同 base 下 34% 减抗 = ×1.34）。
+ * 实测锚：B43 逐击 z = anomaly_buildup/(base×mastery×bm) 恒为 1.14（风）/ 1.34（火，含自由蓝调 20），
+ * 且 201/201 落在 `Velina_WindRegion_ResistDown_Wind` 时间窗内 ⇒ 该 debuff 真实且全场生效。
+ */
+
+/**
+ * 风华盈袖「风/赋彩属性异常积蓄抗性 −7%（额外能力 −14%）」**必须落在抗性区、且全场生效**（2026-11-28）。
+ *
+ * 修前它是 `velinaBuildUpMultiplier` 里的 `(1 + 14/100)`，乘进 `baseBuildUp` ⇒ 只有维琳娜自己那几条积蓄行吃到，
+ * 队友（菲欧妮）的火异常积蓄完全吃不到；而原文写的是「目标异常积蓄抗性降低」= 敌人身上的 debuff。
+ *
+ * 实测锚（B43）：逐击 z = anomaly_buildup/(base×mastery×bm) 恒为 1.14（风）/ 1.34（火，含自由蓝调 20），
+ * 且 201/201 落在 `Velina_WindRegion_ResistDown_Wind` 时间窗内 ⇒ 该 debuff 真实且全场生效。
+ */
+
+/**
+ * 风华盈袖「风/赋彩属性异常积蓄抗性 −7%（额外能力 −14%）」**必须落在抗性区、且全场生效**（2026-11-28）。
+ *
+ * 修前它是 `velinaBuildUpMultiplier` 里的 `(1 + 14/100)`，乘进 `baseBuildUp` ⇒ 只有维琳娜自己那几条积蓄行吃到，
+ * 队友（菲欧妮）的火异常积蓄完全吃不到；而原文写的是「目标异常积蓄抗性降低」= 敌人身上的 debuff。
+ *
+ * 实测锚（B43）：逐击 z = anomaly_buildup/(base×mastery×bm) 恒为 1.14（风）/ 1.34（火，含自由蓝调 20），
+ * 且 201/201 落在 `Velina_WindRegion_ResistDown_Wind` 时间窗内 ⇒ 该 debuff 真实且全场生效。
+ *
+ * 队伍 = 菲维丹（维琳娜 + 菲欧妮火 ⇒ 赋彩属性 = 火），这样才有「队友属性」可验。
+ */
+
+/**
+ * 风华盈袖「风/赋彩属性异常积蓄抗性 −7%（额外能力 −14%）」**必须落在抗性区、且全场生效**（2026-11-28）。
+ *
+ * 修前它是 `velinaBuildUpMultiplier` 里的 `(1 + 14/100)`，乘进 `baseBuildUp` ⇒ 只有维琳娜自己那几条积蓄行吃到，
+ * 队友（菲欧妮）的火异常积蓄完全吃不到；而原文写的是「目标异常积蓄抗性降低」= 敌人身上的 debuff。
+ *
+ * 实测锚（B43，见 docs/COMBAT_RECONCILE.md §2.4）：逐击 z = anomaly_buildup/(base×mastery×bm)
+ * 恒为 1.14（风）/ 1.34（火，含自由蓝调 20），且 201/201 落在 `Velina_WindRegion_ResistDown_Wind` 时间窗内。
+ *
+ * 本文件只锁**结构**（字段落点 + 抗性区消费 + base 不被污染），不锚具体日志数字——那依赖配装与额外能力门控，
+ * 由 `.zc/perf/verifyFix.probe.test.ts` 这类探针在真实夹具上验。
+ */
+describe('风华盈袖·异常积蓄抗性 debuff（敌方状态，全场生效）', () => {
+  const TEAM = [
+    { agentId: '1641', cinemaLevel: 2, parryCount: 0, dodgeCounterCount: 0 },
+    { agentId: '1561', cinemaLevel: 2, parryCount: 0, dodgeCounterCount: 0 },
+    { agentId: '1581', cinemaLevel: 0, parryCount: 0, dodgeCounterCount: 0 },
+  ]
+  async function fiw() {
+    const r = await setupHarness(TEAM)
+    for (const buff of r.config.globalBuffs) buff.enabled = false
+    return r
+  }
+
+  it('风 −14 落在**每个槽位**的面板上（敌方状态，不是只写自己）', async () => {
+    await fiw()
+    const withField = useResourceCalc().panels.value.filter(p => p && p.enemyWindAnomalyResReduction === 14)
+    expect(withField.length, '三个槽位都应拿到风 −14').toBe(3)
+  })
+
+  it('抗性区真的消费它：同 base 下多 14% 减抗 = ×1.14（证明不是乘进 baseBuildUp）', async () => {
+    await fiw()
+    const { calcPerHitBuildUp } = await import('@/core/anomalyPool/helpers')
+    const panel = useResourceCalc().panels.value.find(p => p && p.enemyWindAnomalyResReduction === 14)!
+    const withDebuff = calcPerHitBuildUp(100, panel, 0, 'wind')
+    const noDebuff = calcPerHitBuildUp(100, { ...panel, enemyWindAnomalyResReduction: 0 } as never, 0, 'wind')
+    expect(withDebuff / noDebuff).toBeCloseTo(1.14, 6)
+  })
+
+  it('广域气旋 +15% 走效率区加算：base 保持 catalog 原值 45（不被 +15% 污染）', async () => {
+    await fiw()
+    const apr = useResourceCalc().anomalyPoolResult.value
+    if (!apr) return
+    const wind = apr.perElement.find(p => p.element === 'wind')
+    if (!wind) return
+    const broad = wind.contributions.find(c => String(c.moveId).includes('1561007'))
+    if (!broad) return
+    // 修前是 45 × 1.15 = 51.75；修后必须是 45，+15% 走效率区
+    expect(broad.baseBuildUp, 'base 必须是 catalog 原值 45，不含 +15%').toBeCloseTo(45, 6)
+  })
+})
+

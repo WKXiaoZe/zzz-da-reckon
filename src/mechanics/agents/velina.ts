@@ -6,6 +6,7 @@ import type {
   AgentEventInput,
   AgentMechanicModule,
   AgentPanelInput,
+  AgentTeamPanelEffectInput,
   AgentResourceInput,
   AgentResourceResultInput,
   AgentResourceSectionsInput,
@@ -52,26 +53,74 @@ const VELINA_SWEEPING_CYCLONE_2_MOVE_ID = '1561020' // Sweeping Cyclone #2
 export const VELINA_BROAD_CYCLONE_1_BASE_BUILDUP = 45
 
 /**
- * 维琳娜**积蓄区**（招式限定）的单一事实源：额外能力减抗 7%/14% + 广域气旋积蓄 15% + 6 命风属性积蓄 20%。
+ * 维琳娜**积蓄效率区**（招式限定）的单一事实源：广域气旋积蓄 15% + 6 命风属性积蓄 20%。
+ *
+ * @fact agent:1561/积蓄效率区与抗性区分工 口径: 风华盈袖的「广域气旋积蓄 +15%」「6 命风属性积蓄 +20%」是**积蓄效率区**（与 Prismatic 15% 加算进同一个 `buildup_multiplier`，实测该列只有 1/1.15/1.30 三档）；而「风/赋彩属性异常积蓄抗性 −7%/−14%」是**敌方抗性区的 debuff**，走面板 `enemy*AnomalyResReduction`（见 `applyVelinaAnomalyResDebuff`），**不得**乘进 baseBuildUp。二者是完全不同的区 | 据 用户@2026-11-28（「buildup 是积蓄效率，和抗性完全不同」）+ 日志实测 B43（逐击 z=anomaly_buildup/(base×mastery×bm) 恒为 1.14，且 201/201 落在 `Velina_WindRegion_ResistDown_Wind` 窗口内；火 z=1.34=1.14×自由蓝调1.20 证明赋彩属性同样被降抗） | 验 src/mechanics/__tests__/velina.test.ts + src/scripts/__tests__/buildupZone.test.ts | 锚 src/mechanics/agents/velina.ts#velinaBuildUpMultiplier | 信 确认
  *
  * ⚠ 用户 2026-10-18：「他为什么计算不走标准公式呢，基础积蓄×积蓄区，非要自己单独用 45 干什么」——
  * 修前 `transformVelinaAnomalyPool`（风蚀替换广域的注入行）**绕过了本函数**，把 baseBuildUp 写死 45，
  * 而同一条物理招式在 `transformSkillExecutions` 的主行里是 45 × 本乘数（实测 45→59）。
  * 两条路径两套基数 = 同一招式两种积蓄，现共用本函数。
  *
- * 口径：这三项都乘在**基础积蓄**上（与主行既有写法一致），再进标准公式
+ * 口径：这两项乘在**基础积蓄**上，再进标准公式
  * `calcPerHitBuildUp` = 基础 × 异常掌控区 × 积蓄效率区 × 抗性区（`data/anomalyElement`）。
+ *
+ * ⟳复核: 若原文把「广域气旋积蓄 +15%」也改写成抗性口径（或 6 命改为抗性），复核本函数与 applyVelinaAnomalyResDebuff 的分工 | 到期 2027-06-30
  */
 function velinaBuildUpMultiplier(
-  panel: PanelValues | null | undefined,
+  _panel: PanelValues | null | undefined,
   element: string | undefined,
-  isBroadCyclone: boolean,
+  _isBroadCyclone: boolean,
   hasCinema6: boolean,
 ): number {
-  const additionalAbilityActive = additionalAbilityActiveOf(panel)
-  return (1 + (additionalAbilityActive ? 14 : 7) / 100)
-    * (isBroadCyclone && additionalAbilityActive ? 1.15 : 1)
-    * (hasCinema6 && element === 'wind' ? 1.2 : 1)
+  return hasCinema6 && element === 'wind' ? 1.2 : 1
+}
+
+/**
+ * 广域气旋「积蓄 +15%」的**行级效率加成**（额外能力触发时）。
+ *
+ * 走 `AnomalySkillExecution.buildUpEfficiencyBonusPct`（`core/anomalyPool.ts:55` 消费），与 Prismatic 的
+ * 15% **在效率区内加算** ⇒ 日志 `buildup_multiplier` 实测 1.30 = 1.15 + 0.15。
+ *
+ * ⚠ 修前它被乘进 `baseBuildUp`（`45 × 1.15`），与 Prismatic 的 15% 变成**乘算** 1.3225，
+ * 比实测 1.30 高 1.73%（`1561007` 引擎 132.97 vs 日志 130.71）。同款先例：格莉丝 1171 积蓄 +130%、
+ * 卡芙卡 1651 影画6、薇薇安 1331 潜能——一律走本通道，不进 base。
+ */
+const VELINA_BROAD_BUILDUP_EFFICIENCY_PCT = 15
+
+/**
+ * 风华盈袖的**敌方异常积蓄抗性 debuff**（7% 基准 / 额外能力触发时 14%）。
+ *
+ * 原文：「广域气旋命中时，风属性异常积蓄抗性降低 7%；赋彩广域气旋命中时，相应属性异常积蓄抗性降低 7%；
+ *        额外能力触发时，抗性削减从 7% 提升到 14%」。
+ *
+ * ⚠ **这是敌人身上的 debuff，不是维琳娜自己的积蓄乘数**（用户 2026-11-28：「buildup 是积蓄效率，
+ * 和抗性完全不同」）。修前它被乘进 `baseBuildUp`（`velinaBuildUpMultiplier`），后果有两个：
+ *   ① 队友（菲欧妮）打出的火异常积蓄吃不到这条减抗 —— 实测 B43 菲欧妮逐招 per-cast 恒定偏 1.1167
+ *      = 1.34/1.20（少的就是这个 1.14 底数）；
+ *   ② 面板上根本看不到这条 debuff，而队友异常实际吃得到 ⇒ 面板与结算分叉（与普罗米娅「有罪推定」同型）。
+ *
+ * 落点 = `teamPanelEffects` 写进**每个槽位**的 `enemy{Element}AnomalyResReduction`，由
+ * `core/anomalyPool/helpers.ts#calcPerHitBuildUp` 的 `1 − effectiveRes/100` 消费 ⇒ 全场同属性异常都吃。
+ * 按元素：风 + 赋彩属性（= 队伍第一个非风属性，本队即火）。
+ *
+ * ⚠ 覆盖率：按满覆盖折算（B43 风属性 301/312 命中 = 96%；与自由蓝调 4pc 同款处理）。
+ */
+function applyVelinaTeamPanelEffects({ slot, team, panel, report }: AgentTeamPanelEffectInput): void {
+  // 双维琳娜队：只让槽位最小的那个认领（与 promia / remielle 同款「光环不是每人各加一次」纪律）
+  const first = [...team].sort((a, b) => a.slot - b.slot).find(m => m.agent && String(m.agent.id) === VELINA_AGENT_ID)
+  if (!first || first.slot !== slot) return
+  const pct = additionalAbilityActiveOf(panel) ? 14 : 7
+  panel.enemyWindAnomalyResReduction = panel.enemyWindAnomalyResReduction + pct
+  report?.({ stat: 'enemyWindAnomalyResReduction', value: pct, mode: 'flat' })
+  // 赋彩属性（队伍第一个非风属性）同样被降抗；与风同属性时不重复扣
+  const color = velinaColorElement(team, slot)
+  if (color && color !== 'wind') {
+    const key = `enemy${color[0].toUpperCase()}${color.slice(1)}AnomalyResReduction`
+    const bag = panel as unknown as Record<string, number>
+    bag[key] = (bag[key] ?? 0) + pct
+    report?.({ stat: key, value: pct, mode: 'flat' })
+  }
 }
 
 function velinaColorElement(team: ReadonlyTeam, _slot: number): string {
@@ -321,7 +370,9 @@ function transformVelinaAnomalyPool(input: AgentAnomalyTransformInput): void {
   const velinaPanel = input.self.panel ?? emptyPanel()
   const windRes = enemyResistanceOf(input.enemyAnomalyResistances, 'wind')
   const baseBuildUp = VELINA_BROAD_CYCLONE_1_BASE_BUILDUP * velinaBuildUpMultiplier(velinaPanel, 'wind', true, (velinaPanel.velinaCinema6 ?? 0) > 0)
-  const perHit = input.calcPerHitBuildUp(baseBuildUp, velinaPanel, windRes, 'wind')
+  // 广域「积蓄 +15%」走效率区加算（额外能力触发时），不进 base
+  const effBonus = additionalAbilityActiveOf(velinaPanel) ? VELINA_BROAD_BUILDUP_EFFICIENCY_PCT : 0
+  const perHit = input.calcPerHitBuildUp(baseBuildUp, velinaPanel, windRes, 'wind', effBonus)
   const totalCount = bcCount * 10
   const contrib = {
     moveId: 'velina_corrosion_broad',
@@ -379,6 +430,8 @@ function transformVelinaSkillExecutions(input: AgentSkillTransformInput): void {
     const velinaCinema6 = cinemaLevel >= 6
     // 积蓄区单一事实源（2026-10-18）：风蚀替换广域的注入行共用同一个函数，别再各写一份
     const velinaBuildUpMult = velinaBuildUpMultiplier(panel, foundElement, isVelinaBroadCyclone, velinaCinema6)
+    // 广域气旋「积蓄 +15%」走效率区加算（额外能力触发时），与 Prismatic 15% 同区；不进 base
+    const velinaBroadEffBonus = isVelinaBroadCyclone && additionalAbilityActive ? VELINA_BROAD_BUILDUP_EFFICIENCY_PCT : 0
     const velinaDazeMult = isVelinaBroadCyclone
       ? (additionalAbilityActive ? 1.3 : 1) * (velinaCinema1 ? 1.2 : 1)
       : 1
@@ -407,6 +460,7 @@ function transformVelinaSkillExecutions(input: AgentSkillTransformInput): void {
             count,
             baseBuildUp,
             element: velinaColorElementValue,
+            buildUpEfficiencyBonusPct: velinaBroadEffBonus,
           })
         }
       } else {
@@ -418,6 +472,7 @@ function transformVelinaSkillExecutions(input: AgentSkillTransformInput): void {
           count,
           baseBuildUp,
           element: foundElement,
+          buildUpEfficiencyBonusPct: velinaBroadEffBonus,
         })
         // 影画2「赋彩属性广域气旋的异常积蓄效果」的对象是**赋彩属性广域气旋（Sweeping Cyclone #2）**，
         // 即 #2 拿到与广域气旋同等的积蓄列（见上面 isSweepingCyclone2 分支）。
@@ -528,6 +583,7 @@ export const velinaMechanic: AgentMechanicModule = {
   resultCardCorrosion: { poolReleaseEventMarker: CORROSION_CYCLONE_RELEASE_ID_PREFIX, broadCycloneMoveId: VELINA_SWEEPING_CYCLONE_1_MOVE_ID },
   description: '风华/风蚀专属资源、广域/微域气旋、赋彩属性与风化乱流命座机制。',
   applyPanel: applyVelinaPanel,
+  teamPanelEffects: applyVelinaTeamPanelEffects,
   buildCharConfig: buildVelinaCharConfig,
   buildExecutions: buildVelinaExecutions,
   buildAnomalyEvents: buildVelinaAnomalyEvents,

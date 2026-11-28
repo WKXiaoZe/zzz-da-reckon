@@ -300,7 +300,7 @@ export interface AgentAnomalyTransformInput {
   /** 引擎预算的风元素触发次数（供风蚀状态机 windTriggerCount 参数） */
   preWindTriggerCount: number
   /** 单次积蓄计算函数（引擎注入，避免模块反向 import 引擎形成循环依赖） */
-  calcPerHitBuildUp(baseBuildUp: number, panel: PanelValues, elementRes: number, element: string): number
+  calcPerHitBuildUp(baseBuildUp: number, panel: PanelValues, elementRes: number, element: string, rowEfficiencyBonusPct?: number): number
 }
 
 /**
