@@ -76,7 +76,7 @@ data/raw/          nanoka 原始数据（含 nanoka_missing/）
 | 实战归档（**只作单条部署对照，不作误差判据**，用户裁决 2026-09） | `public/static/run-archive.json` ← `scripts/{fetch,import}-zzz-run-archive.mjs` | `docs/FEATURES_GUIDE.md` §7 |
 | 动作时间公式 / 合轴率 / 失衡轴 | 招式时间口径在 `scripts/import-nanoka-missing.mjs`（真源，勿在文档抄公式）· `comboAlignRatio` 进 catalog · `src/data/stunAxisPresets/` | `docs/ENGINE_PIPELINE_GUIDE.md` §1 与 §4 坑 21 |
 
-## 6. 文档（94 份，其余知识在代码注释 / spec / 测试里）
+## 6. 文档（95 份，其余知识在代码注释 / spec / 测试里）
 
 | 文档 | 定位 |
 | --- | --- |
@@ -88,6 +88,7 @@ data/raw/          nanoka 原始数据（含 nanoka_missing/）
 | `docs/STUN_WINDOW_DURATION.md` | **失衡窗口时长口径与缺口普查**：`stunDurationBonusSeconds` 怎么加总成窗口 W、为什么「原文有 +N 秒但没生效」这类漏检逃得过面板测试（全队加总量 + 无专属显示位 + 原文 5 种措辞）、10 个提到该词的角色逐条实现状态（**2026-10-20 已全部落地**：1511 走采集侧 buff / 1551 按块延长 / 1581 已补）；改窗口/补角色失衡时长前必读 |
 | `docs/STUN_TIMELINE_PROJECT.md` | **大工程：失衡窗口「时间轴级」建模**（从聚合近似 → 逐窗口可推演）——四期施工图（时间轴数据结构 / 替换聚合口径 / 修量纲错配 / 窗口剩余时间给队友填充）、用户口径逐字、纪律与起点指针；**期 1 已落地**（`core/stunTimeline.ts` + 轴栈逐窗轨迹 `windowTrace`，零 delta），期 2 从这里接 |
 | `docs/AGENT_RECORDING_SOP.md` | **角色录入 SOP（AI 快速上手）**：spec 字段→消费者→生效测试清单、防死数据铁律、踩坑清单 |
+| `docs/COMBAT_RECONCILE.md` | **「虚实对账」工作流（AI 必读）**：用户去「打几把」后怎么用本机原始战斗日志（`/mnt/f/3.2/Combat Logs`）核对计算器读数——两个目录各是什么、五步流程、10 张关键表与字典化解引用、已踩过的坑、失衡覆盖率唯一口径（`stun_multiplier` 非空）、**夹具必须从日志取（§2.4）**、**异常族逐击闭式（§2.5）**。固定工具：`reconcile-reality.mjs`（单场一页）/ `anomaly-closure.mjs`（闭式校验）/ `export-falsifiers.mjs`（假设出口，A3） |
 | `docs/MECHANIC_PATTERNS.md` | **机制模式目录**：游戏文本 → 计算逻辑的翻译词典——九个计算维度、确定性四级（L0 直读/L1 直译/L2 近似/L3 凹分拍板）、凹分思想提炼路径（录新角色先做模式匹配） |
 | `docs/GAME_TERM_TO_CODE_FIELD.md` | 中文游戏术语 → 计算器字段映射（AI 录入时查字段用） |
 | `docs/MECHANICS_IMPLEMENTATION.md` | **逐角色机制档案**（录角色前先 grep 该角色段）：当前实现状态行 + 只有档案知道的用户裁决与未建模项 + 实现指针；§0 特化中英映射表、§3.05 名词缺口挂账。机制细节以 `src/specs/agents/<id>.json` notes 与模块头注释为唯一事实源，档案不复述它们 |
@@ -179,6 +180,6 @@ data/raw/          nanoka 原始数据（含 nanoka_missing/）
 > 归档只放**确认已完成、且不含现役口径**的报告；口径还在用的先搬进活手册再归档。找历史结论用 `git log` / 归档目录，别从头重建。
 >
 > 项目知识以代码为唯一事实来源：角色口径在 spec `notes` + 模块头注释，用户确认数值在 `verifications`（测试固化），引擎规则在 core/ 注释与测试。删掉的文档不再重建（2026-09-14 删 `architecture-review-2026-09-11.md` 点时间快照：已落地结论长在代码与护栏里，未落地 4 条曾迁账本 Open 段，现随账本瘦身统一收在 `.claude/OPEN-ITEMS.md`）。
-> 文档数量以本表为准（94 份，与节标题一致），新增文档需同步本表。
+> 文档数量以本表为准（95 份，与节标题一致），新增文档需同步本表。
 > **判据 9 已递归到子目录**（`docs/**/*.md`）：子目录里的文档同样必须登记，路径按 `docs/<相对路径>` 写
 > （2026-10-06 修：`docs/proposals/pull-value-optimization.md` 曾因 glob 只扫顶层而长期不在表内 = agent 找不到）。

@@ -894,6 +894,36 @@ export function windEffectiveTriggerCount(element: string, triggerCount: number,
 }
 
 /**
+ * 风化覆盖率（**单一事实源**，2026-11-28）。
+ *
+ * 语义：min(风化次数 × 风化时长, 有效时间) / 有效时间 —— **封顶 1**。
+ * 消费者两条，必须同一份值：
+ *   ① calcCoverage 的 windCoverageRate（→ 伤害池标准异常行的 windEffectiveTriggerCount）
+ *   ② core/anomalyPool.ts 的乱流次数（turbulenceCount = Σ非风×rate 与 turbulenceCap）
+ *
+ * 2026-11-28 前 ② 自己抄了一份同样的算式（两处各算一次）。改成一处后仍有隐患：**它读的是
+ * 「次数 × 默认时长」**，而实测（逆向侧 6 场）风化状态是「挂上后只刷新不重挂」，实测时间占比
+ * 0.810–0.920，而本式代入 6 场会得 1.064–1.255（封顶后恒 1）⇒ 量纲本身偏大。
+ * 该偏差已登记为待裁决（不要在没重跑端到端前单方面改小，它会同时压低乱流次数与非风窗口）。
+ *
+ * ⟳复核: 用「状态窗实测覆盖率」（AbnormalBuff 连续链 / windswept_taken_multiplier 不回落）替换本式的
+ * 「次数×30s」后，端到端重跑 6 场：若乱流次数与非风窗口折算同向下降且总量更贴实战，则把本式改成状态窗口径 |
+ * 到期 2026-12-31
+ */
+export function windCoverageRateOf(
+  elementTriggerCounts: Record<string, number>,
+  totalTime: number,
+  invincibleTime: number,
+  elementDurations: Record<string, number> = {},
+): number {
+  const effectiveTime = Math.max(0, totalTime - invincibleTime)
+  if (effectiveTime <= 0) return 0
+  const windCount = elementTriggerCounts['wind'] ?? 0
+  const windDuration = elementDurations['wind'] ?? ANOMALY_DURATION.wind
+  return Math.min(windCount * windDuration, effectiveTime) / effectiveTime
+}
+
+/**
  * 计算异常状态覆盖率
  *
  * 公式：
@@ -919,12 +949,8 @@ export function calcCoverage(
    */
   dotTimeLostPerElement: Record<string, number> = {},
 ): AnomalyCoverageResult {
-  const effectiveTime = Math.max(0, totalTime - invincibleTime)
-  // 风化实际覆盖率：风异常总时长 / 有效战斗时间，最高 1
-  const windCount = elementTriggerCounts['wind'] ?? 0
-  const windDuration = elementDurations['wind'] ?? ANOMALY_DURATION.wind
-  const windTotalTime = Math.min(windCount * windDuration, effectiveTime)
-  const windCoverageRate = effectiveTime > 0 ? windTotalTime / effectiveTime : 0
+  // 风化实际覆盖率：风异常总时长 / 有效战斗时间，最高 1（单源 = windCoverageRateOf）
+  const windCoverageRate = windCoverageRateOf(elementTriggerCounts, totalTime, invincibleTime, elementDurations)
 
   const perElementDoTTime: Record<string, number> = {}
   let totalDoTTime = 0

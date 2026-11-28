@@ -123,6 +123,11 @@ export const DOCS_READING_TESTS = [
   'src/scripts/__tests__/jsonDupKeys.test.ts',
   'src/scripts/__tests__/layerInversion.test.ts',
   'src/scripts/__tests__/moveElementReconcile.test.ts',
+  // 2026-11-28 虚实对账（规则 ①）：闭包经 scripts/reconcile-reality.mjs / scripts/anomaly-closure.mjs /
+  // scripts/export-falsifiers.mjs 命中 docs/ 信号（头注释都引 COMBAT_RECONCILE 口径）。
+  'src/scripts/__tests__/reconcileReality.test.ts',
+  'src/scripts/__tests__/exportFalsifiers.test.ts',
+  'src/scripts/__tests__/anomalyClosure.test.ts',
   'src/scripts/__tests__/recordKeyDeadReads.test.ts',
   'src/scripts/__tests__/recording.test.ts',
   'src/scripts/__tests__/scopedStyleReach.test.ts',

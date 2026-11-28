@@ -13,7 +13,7 @@ import type { TeamMechanic } from '@/mechanics/types'
 import { resolveAnomalyCorrosion, resolveAnomalyCorrosionEvents } from './anomalyPool/corrosion'
 
 import { panelAt, emptyPanel } from './panel'
-import { TURBULENCE_CD_SECONDS, ANOMALY_DURATION, distributeIntegerByWeight, calcPerSlotAnomalyTriggers, calcPerSlotDisorderTriggers, calcPerSlotAnomalyOwnDecibel, calcPerHitBuildUp, simulateTriggerCount, round, getAnomalyDuration, getMainApplierSlot, calcCoverage, calcDisorderDamage, calcTurbulenceDamage, calcCoweringDot, planDisorderEvents, disorderRemainingFraction, defaultAnomalyDuration } from './anomalyPool/helpers'
+import { TURBULENCE_CD_SECONDS, ANOMALY_DURATION, distributeIntegerByWeight, calcPerSlotAnomalyTriggers, calcPerSlotDisorderTriggers, calcPerSlotAnomalyOwnDecibel, calcPerHitBuildUp, simulateTriggerCount, round, getAnomalyDuration, getMainApplierSlot, calcCoverage, calcDisorderDamage, calcTurbulenceDamage, calcCoweringDot, planDisorderEvents, disorderRemainingFraction, defaultAnomalyDuration, windCoverageRateOf } from './anomalyPool/helpers'
 import { enemyResistanceOf } from '@/utils/elementStatKeys'
 import type { AnomalyPoolInput } from './anomalyPool/helpers'
 import { withCompanionShare } from '@/data/decibelCompanion'
@@ -231,9 +231,22 @@ export function calcAnomalyPool(input: AnomalyPoolInput): AnomalyPoolResult {
   // 按风化实际覆盖率把非风异常时间窗拆成两段：
   //   (1 - windCoverageRate) 为非风窗口：正常异常/紊乱
   //   windCoverageRate 为风化窗口：非风触发改走乱流
+  //
+  // ⚠ 单一事实源（2026-11-28）：这里**不再自己算一份**。风化覆盖率与风化总时长一律取
+  // `calcCoverage`（下方 ---- 4 ---- 的 `coverage`）的产出——它同时喂伤害池标准异常行
+  // （`damagePoolAnomaly` 的 `windEffectiveTriggerCount`）。两处各算一次会在「时长加成 /
+  // 元素时长通道」变化时分叉（同一量两个值），乱流次数用一份、非风窗口折算用另一份。
+  // 乱流次数依赖覆盖率，而覆盖率本身只读触发次数与时长 ⇒ 无循环依赖。
+  // 元素时长表（面板时长 + 团队级时长通道）——覆盖率的输入之一，必须先于覆盖率算
+  const elementDurations: Record<string, number> = {}
+  for (const { element, applierSlot } of activeElements) {
+    // 面板时长 + 团队级时长（模块能力通道）——两条通道互补，DoT 跳数侧读的是后者
+    elementDurations[element] = getAnomalyDuration(panelAt(panels, applierSlot) ?? emptyPanel(), element)
+      + (input.elementDurationBonus?.[element] ?? 0)
+  }
   const windTriggerCount = elementTriggerCounts['wind'] ?? 0
-  const windTime = Math.min(windTriggerCount * ANOMALY_DURATION.wind, effectiveTime)
-  const windCoverageRate = effectiveTime > 0 ? windTime / effectiveTime : 0
+  const windCoverageRate = windCoverageRateOf(elementTriggerCounts, totalTime, invincibleTime, elementDurations)
+  const windTime = windCoverageRate * effectiveTime
   const turbulenceCap = Math.floor(windTime / TURBULENCE_CD_SECONDS)
 
   const normalNonWindElements = activeNonWindElements
@@ -278,12 +291,6 @@ export function calcAnomalyPool(input: AnomalyPoolInput): AnomalyPoolResult {
   const coverageTriggerCounts: Record<string, number> = {}
   for (const [elem, count] of Object.entries(elementTriggerCounts)) {
     coverageTriggerCounts[elem] = (coverageTriggerCounts[elem] ?? 0) + count
-  }
-  const elementDurations: Record<string, number> = {}
-  for (const { element, applierSlot } of activeElements) {
-    // 面板时长 + 团队级时长（模块能力通道）——两条通道互补，DoT 跳数侧读的是后者
-    elementDurations[element] = getAnomalyDuration(panelAt(panels, applierSlot) ?? emptyPanel(), element)
-      + (input.elementDurationBonus?.[element] ?? 0)
   }
   // 被紊乱覆盖掉的 DoT 时间（不变式：已跳 DoT + α·d = d）——与 calcDisorderDamage 的 T 互补
   const dotTimeLostPerElement: Record<string, number> = {}
