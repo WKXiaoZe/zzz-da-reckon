@@ -252,3 +252,155 @@ describe('伴随异常族的失衡易伤口径（乱流 / 耀变）', () => {
     expect(three.cov, '覆盖率必须夹到 1 以内').toBeLessThanOrEqual(1)
   }, 180_000)
 })
+
+/**
+ * 紊乱 / 极性紊乱 / 掣电 的失衡易伤口径 —— 用户 2026-11-29 裁决：
+ * 「**紊乱可以接啊，失衡轴内有异常状态计算，覆盖就是失衡了**」
+ * 「**极性紊乱跟随招式事件，也可以计数**」
+ * 「**掣电也是跟随 e 的动作块**，原来事先决定了总的内容，接入失衡轴后轴内可以先决定一部分内容，
+ *   剩下的自动计算模块再算 out 的」
+ */
+describe('紊乱 / 极性紊乱 / 掣电 的失衡易伤口径', () => {
+  /**
+   * 火（菲欧妮）+ 电（格莉丝）+ 以太（妮可）三元素：轴内足够次数就能造出「替换型紊乱点」。
+   *
+   * ⚠ 夹具刻意**只给 agentId / 命座 / 连携数**，不加音擎与驱动盘：实测加了之后
+   * 格莉丝的积蓄效率变高、火先被电覆盖的顺序翻转，窗内只剩一种元素 ⇒ 紊乱点归零
+   * （夹具前提失效，不是判据坏）。要改配装先重跑「轴内紊乱点 > 0」这条反空洞断言。
+   */
+  const TRIO = [
+    { agentId: '1641', cinemaLevel: 2, chainCountPerStun: 2 },
+    { agentId: '1181', cinemaLevel: 0, chainCountPerStun: 2 },
+    { agentId: '1031', cinemaLevel: 0, chainCountPerStun: 2 },
+  ] as any
+  // 火强特 1641008 与格莉丝强特 1181006 交替投放 ⇒ 窗内先挂电、再被火覆盖 = 一个替换型紊乱点
+  const TRIO_AXIS = [{ name: 'W1', kind: 'fixed', count: 1, basicFillerSlot: 0, actions: [
+    { slot: 0, moveId: '1641008', count: 10 },
+    { slot: 1, moveId: '1181006', count: 8 },
+    { slot: 2, moveId: '1031010', count: 10 },
+  ] }]
+
+  const runTrio = async (useAxis = true) => {
+    const { config } = await setupHarness(TRIO, { productionBasicWeights: true,
+      fixtures: { enemy: { ...TRAINING_DUMMY_ENEMY }, globalBuffs: [] } } as any)
+    config.setAxisState({ stunAxes: (useAxis ? TRIO_AXIS : []) as any, stunAxisPlans: [], useStunAxis: useAxis })
+    await new Promise(r => setTimeout(r, 300))
+    return useResourceCalc() as any
+  }
+
+  it('紊乱：轴模式按 Boss 异常状态轴的紊乱点切成 in/out 两段，总次数守恒', async () => {
+    const calc = await runTrio()
+    const ctx = calc.damagePoolContext.value as any
+    const boss = ctx.bossAnomalyState
+    const is = ctx.inStunAnomalyState
+    expect(boss, '轴模式下必须有 bossAnomalyState').toBeTruthy()
+    expect(is, '轴模式下必须有 inStunAnomalyState').toBeTruthy()
+    expect(boss.disorders.length, '反空洞：轴内确实造出了紊乱点').toBeGreaterThan(0)
+
+    const rows = (calc.damagePoolRows.value as any[]).filter(r => String(r.type) === '紊乱')
+    expect(rows.length, '应有紊乱行').toBeGreaterThan(0)
+    // 每个池内 detail 的 events 必须被它的 in + out 两段完整覆盖（守恒）
+    const poolDetails = (ctx.anomalyPoolResult?.disorderDamage?.details ?? []) as any[]
+    for (const d of poolDetails) {
+      const segs = rows.filter(r => String(r.element) === d.element && Number(r.count) > 0)
+      const sum = segs.reduce((s, r) => s + Number(r.count), 0)
+      expect(sum, `元素 ${d.element} 的 in+out 次数必须等于池内 events ${d.events}`).toBe(d.events)
+    }
+    // 轴内段必须存在且 stunWindowCoverage = 1；轴外段 = 0（反证面：改回 stunCoverage 时两段都变池级值）
+    const inSegs = rows.filter(r => Number(r.stunWindowCoverage) === 1)
+    expect(inSegs.length, '反空洞：应有轴内紊乱段').toBeGreaterThan(0)
+    for (const r of rows) {
+      expect([0, 1], `轴模式紊乱段的覆盖只能是 0 或 1（行 ${r.id}）`).toContain(Number(r.stunWindowCoverage))
+    }
+  }, 120_000)
+
+  it('紊乱：count>1 的轴条目按 windowAlloc 放大整场次数', async () => {
+    const read = async (count: number) => {
+      const axes = [{ name: 'W1', kind: 'fixed', count, basicFillerSlot: 0, actions: [
+        { slot: 0, moveId: '1641008', count: 10 },
+        { slot: 1, moveId: '1181006', count: 8 },
+        { slot: 2, moveId: '1031010', count: 10 },
+      ] }]
+      const { config } = await setupHarness(TRIO, { productionBasicWeights: true,
+        fixtures: { enemy: { ...TRAINING_DUMMY_ENEMY }, globalBuffs: [] } } as any)
+      config.setAxisState({ stunAxes: axes as any, stunAxisPlans: [], useStunAxis: true })
+      await new Promise(r => setTimeout(r, 300))
+      const calc = useResourceCalc() as any
+      const ctx = calc.damagePoolContext.value as any
+      const rows = (calc.damagePoolRows.value as any[]).filter(r => String(r.type) === '紊乱')
+      const inCount = rows.filter(r => Number(r.stunWindowCoverage) === 1).reduce((s, r) => s + Number(r.count), 0)
+      return { inCount, alloc: ctx.inStunAnomalyState?.windowAlloc, points: ctx.bossAnomalyState?.disorders?.length ?? 0 }
+    }
+    const one = await read(1)
+    const three = await read(3)
+    expect(one.points, '反空洞：单窗轴也能造出紊乱点').toBeGreaterThan(0)
+    // 整场口径 = 代表窗紊乱点数 × windowAlloc；不乘时 3 倍轴与 1 倍轴读数相同（反证面）
+    expect(three.inCount, 'count=3 的轴内紊乱次数必须大于 count=1（按 windowAlloc 放大）')
+      .toBeGreaterThan(one.inCount)
+  }, 180_000)
+
+  it('紊乱：非轴模式只有一段，覆盖率回落池级', async () => {
+    const calc = await runTrio(false)
+    const ctx = calc.damagePoolContext.value as any
+    const poolCov = Number(ctx.stunCoverage)
+    const rows = (calc.damagePoolRows.value as any[]).filter(r => String(r.type) === '紊乱')
+    expect(rows.length, '非轴模式应有紊乱行').toBeGreaterThan(0)
+    for (const r of rows) {
+      expect(String(r.id)).not.toMatch(/-in$|-out$/)
+      expect(Number(r.stunWindowCoverage), `非轴行 ${r.id} 应回落池级覆盖率`).toBeCloseTo(poolCov, 6)
+    }
+  }, 120_000)
+
+  it('极性紊乱 / 掣电：轴模式跟随载体招式的轴内占比', async () => {
+    // 卡芙卡（1651）：极性紊乱三支载体 + 掣电 EX 支载体 = 1651008 宣叙
+    const KAFKA_TEAM = [
+      { agentId: '1641', cinemaLevel: 2, chainCountPerStun: 2, basicAttackTimeWeight: 1, wEngineId: '14164',
+        driveDisc: { fourPieceSetId: '31300', twoPieceSetId: '33000', mainStats: { '4': 'anomalyProficiency', '5': 'fireDmg', '6': 'anomalyMastery' },
+          subStatAllocation: { atkPct: 13, anomalyProficiency: 21 } } },
+      { agentId: '1651', cinemaLevel: 2, chainCountPerStun: 2, basicAttackTimeWeight: 0, wEngineId: '14165',
+        driveDisc: { fourPieceSetId: '31300', twoPieceSetId: '33000', mainStats: { '4': 'anomalyProficiency', '5': 'electricDmg', '6': 'anomalyMastery' },
+          subStatAllocation: { atkPct: 12, anomalyProficiency: 20 } } },
+      { agentId: '1031', cinemaLevel: 0, chainCountPerStun: 2, basicAttackTimeWeight: 0, wEngineId: '14103',
+        driveDisc: { fourPieceSetId: '31300', twoPieceSetId: '33000', mainStats: { '4': 'anomalyProficiency', '5': 'etherDmg', '6': 'anomalyMastery' },
+          subStatAllocation: { atkPct: 12, anomalyProficiency: 20 } } },
+    ] as any
+    const axes = [{ name: 'W1', kind: 'fixed', count: 1, basicFillerSlot: 0, actions: [
+      { slot: 0, moveId: '1641008', count: 10 },
+      { slot: 1, moveId: '1651008', count: 4 },   // 宣叙：只把 4 次放进轴（整场 20+ 次）
+      { slot: 2, moveId: '1031010', count: 10 },
+    ] }]
+    const { config } = await setupHarness(KAFKA_TEAM, { productionBasicWeights: true,
+      fixtures: { enemy: { ...TRAINING_DUMMY_ENEMY }, globalBuffs: [] } } as any)
+    config.setAxisState({ stunAxes: axes as any, stunAxisPlans: [], useStunAxis: true })
+    await new Promise(r => setTimeout(r, 350))
+    const calc = useResourceCalc() as any
+    const ctx = calc.damagePoolContext.value as any
+    const poolCov = Number(ctx.stunCoverage)
+    const alloc = ctx.axisAllocation as Record<string, any>
+    const kafka = (ctx.adjustedResourceResult?.characters ?? []).find((c: any) => c.slot === 1)
+    const sincereTotal = ((kafka?.executions ?? []) as any[])
+      .filter(e => e.moveId === '1651008').reduce((s, e) => s + e.count, 0)
+    expect(sincereTotal, '反空洞：宣叙有执行行').toBeGreaterThan(0)
+    const expected = Math.max(0, Math.min(1, (alloc['1:1651008']?.inAxisUnits ?? 0) / sincereTotal))
+
+    const thunder = (calc.damagePoolRows.value as any[]).filter(r => String(r.type) === '掣电' && String(r.id) === 'kafka-thunderclap-ex')
+    expect(thunder.length, '反空洞：应产出掣电 EX 行').toBeGreaterThan(0)
+    for (const r of thunder) {
+      expect(Number(r.stunWindowCoverage), `掣电 EX 行应跟随 1651008 的轴内占比 ${expected}`).toBeCloseTo(expected, 6)
+    }
+    // 反证面：必须区别于池级覆盖率（否则等于没接）
+    if (Math.abs(expected - poolCov) > 1e-6) {
+      expect(Math.abs(Number(thunder[0].stunWindowCoverage) - poolCov)).toBeGreaterThan(1e-6)
+    }
+
+    // 极性紊乱：载体各自不同（普攻第四段 / 失序回响 / 终结技），至少要有一行 ≠ 池级覆盖率
+    const polar = (calc.damagePoolRows.value as any[]).filter(r => String(r.type) === '极性紊乱')
+    expect(polar.length, '反空洞：应产出极性紊乱行').toBeGreaterThan(0)
+    for (const r of polar) {
+      expect(Number(r.stunWindowCoverage)).toBeGreaterThanOrEqual(0)
+      expect(Number(r.stunWindowCoverage)).toBeLessThanOrEqual(1)
+    }
+    const distinct = polar.some(r => Math.abs(Number(r.stunWindowCoverage) - poolCov) > 1e-6)
+    expect(distinct, '极性紊乱的易伤覆盖必须区别于池级覆盖率（载体接线生效的反证面）').toBe(true)
+  }, 180_000)
+})

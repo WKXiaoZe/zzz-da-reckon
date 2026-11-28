@@ -296,6 +296,9 @@ function buildKafkaAnomalyEvents({ cfg, state, events }: AgentEventInput): void 
       eventName: '卡芙卡·极性紊乱（普攻第四段）',
       eventType: 'polar_disorder',
       element: 'dominant',
+      // 载体 moveId：极性紊乱「跟随招式事件」计数（用户 2026-11-29）——失衡轴模式按载体轴内占比
+      // 结算失衡易伤，所以必须能查到载体的执行行；只写名字的话取值链拿不到轴内单位。
+      carrierMoveId: '1651004',
       carrierMoveName: '普通攻击：折磨 第四段最后一击',
       count: basicRounds,
       polarDisorderRatio: KAFKA_POLAR_BASIC_RATIO,
@@ -311,6 +314,7 @@ function buildKafkaAnomalyEvents({ cfg, state, events }: AgentEventInput): void 
       eventName: '卡芙卡·极性紊乱（失序回响）',
       eventType: 'polar_disorder',
       element: 'dominant',
+      carrierMoveId: '1651005',
       carrierMoveName: '普通攻击：失序回响 最后一击',
       count: chaosEchoCount,
       polarDisorderRatio: KAFKA_POLAR_COMMON_RATIO,
@@ -326,6 +330,7 @@ function buildKafkaAnomalyEvents({ cfg, state, events }: AgentEventInput): void 
       eventName: '卡芙卡·极性紊乱（终结技）',
       eventType: 'polar_disorder',
       element: 'dominant',
+      carrierMoveId: '1651013',
       carrierMoveName: '终结技：致昨日的挽歌 最后一击',
       count: ultCount,
       polarDisorderRatio: KAFKA_POLAR_COMMON_RATIO,
@@ -522,6 +527,7 @@ export function buildKafkaResourceResult({ cfg }: AgentResourceResultInput): Par
 
 export function buildKafkaExtraAnomalyRows({
   slot, panel, enemy, enemyDamageRes, stunCoverage, cinemaLevel, stunCount, anomalyPool, charResult, teamAgentId, agentName,
+  isAxis, axisInUnits,
 }: ExtraAnomalyRowsInput): ExtraAnomalyRowGroup[] {
   const count = Math.max(0, Math.floor(charResult?.kafkaThunderCount ?? 0))
   const exCount = Math.max(0, Math.floor(charResult?.kafkaSincereCount ?? 0))
@@ -530,6 +536,22 @@ export function buildKafkaExtraAnomalyRows({
 
   const stunMultiplier = Number(enemy.stunVuln)
   const stunCov = Math.min(1, Math.max(0, stunCoverage))
+  /**
+   * 掣电的失衡易伤覆盖（用户 2026-11-29「**掣电也是跟随 e 的动作块**，原来事先决定了总的内容，
+   * 接入失衡轴后轴内可以先决定一部分内容，剩下的自动计算模块再算 out 的」）。
+   *
+   * 三支载体各不相同，各算各的：
+   *  · EX 支（每次**宣叙**触发 1 次）⇒ `axisInUnits(槽:1651008) / 宣叙整场施放次数`；
+   *  · 敌攻支（敌人处于异常状态时攻击触发）⇒ 没有载体招式，保持池级覆盖率（诚实口径，不猜）；
+   *  · 影画4 支（每次**失衡**一次）⇒ **恒为 1**（定义就是失衡内事件，行上原本就写 1）。
+   *
+   * ⚠ 分母必须用**宣叙的施放次数**（`exCount`），不是掣电次数：量纲错配会把占比压到 1/N
+   * （耀变那边踩过：C6 翻倍时 0.143 → 0.071）。
+   */
+  const sincereInAxis = isAxis
+    ? Math.max(0, Math.min(1, axisInUnits(`${slot}:${KAFKA_EX_SINCERE_MOVE_ID}`) / Math.max(1, exCount)))
+    : stunCov
+  const exStunCov = isAxis ? sincereInAxis : stunCov
   /**
    * 掣电 = **紊乱伤害**（原文「卡芙卡[掣电]造成的伤害均视为[紊乱]伤害」）⇒ 走紊乱结算区。
    * 单次 = 3% × 原本[紊乱]效果（池紊乱均伤）+ 460% 异常精通（以 atk 倍率表达的等价基数：
@@ -557,6 +579,10 @@ export function buildKafkaExtraAnomalyRows({
     return ap + share
   }
   const perDamage = stunCov * perTrigger(true) + (1 - stunCov) * perTrigger(false)
+  // EX 支专用单发：按宣叙的轴内占比加权（与敌攻支的 `perDamage` 同一算式，只是覆盖率不同）
+  const exPerDamage = isAxis
+    ? exStunCov * perTrigger(true) + (1 - exStunCov) * perTrigger(false)
+    : perDamage
   if (!(perDamage > 0)) return []
 
   const rows: DamagePoolRow[] = []
@@ -591,10 +617,11 @@ export function buildKafkaExtraAnomalyRows({
       element: 'electric',
       source: '强化特殊技：暮夜猎曲·宣叙 命中（每次宣叙触发一次；咏叹不触发）',
       count: exCount,
-      perDamage,
-      totalDamage: perDamage * exCount,
-      stunWindowCoverage: stunCov,
-      note: '触发 ' + exCount + ' 次（= 宣叙次数）；单次 = 460% 异常精通 + 3% × 紊乱均伤（' + disorderAvg.toFixed(0) + '），按紊乱结算区',
+      perDamage: exPerDamage,
+      totalDamage: exPerDamage * exCount,
+      stunWindowCoverage: exStunCov,
+      note: '触发 ' + exCount + ' 次（= 宣叙次数）；单次 = 460% 异常精通 + 3% × 紊乱均伤（' + disorderAvg.toFixed(0) + '），按紊乱结算区'
+        + (isAxis ? '；失衡易伤按载体 1651008 轴内占比 ' + exStunCov.toFixed(3) : ''),
       formula: '460% × 异常精通 + 3% × 紊乱均伤；次数 = 宣叙次数（强特总数 ×(1−咏叹占比)）',
     })
   }

@@ -1059,6 +1059,79 @@ export function disorderRemainingFraction(elements: DisorderElementInput[], elem
   return Math.min(1, Math.max(0, 1 - mine / total))
 }
 
+interface DisorderEventSettlement {
+  anomalyMass: number
+  settlementMultiplier: number
+  disorderMultiplier: number
+  damage: number
+}
+
+/** 单次紊乱的完整公式；不含全局异化乘子，也不依赖普通紊乱发生次数。 */
+function calcDisorderEventSettlement(
+  element: string,
+  applierPanel: PanelValues,
+  triggerPanel: PanelValues,
+  remainingTime: number,
+  config: DamageCalcConfig,
+): DisorderEventSettlement {
+  const baseElement = getBaseElement(element)
+  let disorderMultiplier =
+    (DISORDER_BASE_MULTIPLIER[baseElement] ?? DISORDER_BASE_MULTIPLIER.ice) +
+    applierPanel.disorderBaseMultiplierBonus +
+    remainingTickMultiplier(baseElement, remainingTime)
+  if (baseElement === 'physical' && config.coweringConfig) {
+    disorderMultiplier += Math.min(
+      remainingTime * config.coweringConfig.disorderBonusPerSec,
+      config.coweringConfig.disorderBonusMax,
+    )
+  }
+  const anomalyMass = calcAnomalyMass(
+    applierPanel,
+    disorderMultiplier,
+    element,
+    config.enemyDefense,
+    config.enemyDefReduction,
+    false,
+  )
+  const settlementMultiplier = calcDisorderSettlement(
+    triggerPanel,
+    element,
+    config.enemyResistances,
+    config.enemyResReduction,
+    config.stunned,
+    config.stunMultiplier,
+  )
+  return {
+    anomalyMass,
+    settlementMultiplier,
+    disorderMultiplier,
+    damage: anomalyMass * settlementMultiplier,
+  }
+}
+
+/**
+ * **单次**紊乱伤害，按调用方指定的失衡覆盖率结算（不含全局异化乘区 —— 与
+ * `calcDisorderDamage` 的 `perEventDamage` 同口径，调用方自己乘）。
+ *
+ * 用途 = 失衡轴模式下的 in/out 拆段：紊乱是**瞬时事件**，只有落在失衡窗内那几次吃满易伤，
+ * 轴外那几次不吃（用户 2026-11-29「失衡轴内有异常状态计算，覆盖就是失衡了」）。
+ * 拆段必须用同一个 settlement 重算两遍，不能拿池级加权值按比例缩放——失衡易伤是乘区，
+ * 加权平均会漏掉 `max()` 与 Always 通道的非线性（`calcStunMultiplier` 见 helpers 上方）。
+ */
+export function calcDisorderPerEventDamage(input: {
+  element: string
+  applierPanel: PanelValues
+  triggerPanel: PanelValues
+  remainingTime: number
+  stunned: boolean | number
+  config: DamageCalcConfig
+}): number {
+  return calcDisorderEventSettlement(
+    input.element, input.applierPanel, input.triggerPanel, input.remainingTime,
+    { ...input.config, stunned: input.stunned },
+  ).damage
+}
+
 export function calcDisorderDamage(
   elements: DisorderElementInput[],
   disorderCount: number,
@@ -1080,46 +1153,9 @@ export function calcDisorderDamage(
     // 异常持续时间加成只影响这里的完整时长，不影响积蓄
     const T = getAnomalyDuration(applierPanel, element) * disorderRemainingFraction(elements, element)
 
-    // 紊乱倍率 = (基础倍率 + 基础倍率提升) + 剩余 T 秒按跳折算
-    const baseElement = getBaseElement(element)
-    let disorderMultiplier =
-      (DISORDER_BASE_MULTIPLIER[baseElement] ?? DISORDER_BASE_MULTIPLIER.ice) +
-      applierPanel.disorderBaseMultiplierBonus +
-      remainingTickMultiplier(baseElement, T)
-
-    // 爱丽丝畏缩机制：紊乱覆盖物理异常时，每剩余1秒物理异常时长 +bonusPerSec%，上限 bonusMax%
-    if (baseElement === 'physical' && config.coweringConfig) {
-      const coweringBonus = Math.min(
-        T * config.coweringConfig.disorderBonusPerSec,
-        config.coweringConfig.disorderBonusMax,
-      )
-      disorderMultiplier += coweringBonus
-    }
-
-    // 异常质量（紊乱不继承异常增伤，使用 disorderDamageBonus 替代）
-    const anomalyMass = calcAnomalyMass(
-      applierPanel,
-      disorderMultiplier,
-      element,
-      config.enemyDefense,
-      config.enemyDefReduction,
-      false, // 紊乱使用 disorderDamageBonus，不继承 anomalyDmgBonus
-    )
-
-    // 结算区（来自触发者 + 全局debuff + 按元素抗性，不继承异常增伤和异常暴击）
-    const settlementMultiplier = calcDisorderSettlement(
-      triggerPanel,
-      element,
-      config.enemyResistances,
-      config.enemyResReduction,
-      config.stunned,
-      config.stunMultiplier,
-    )
-
-    // 单次紊乱伤害 = 异常质量 × 结算区
-    const perEventDamage = anomalyMass * settlementMultiplier
-
-
+    const settled = calcDisorderEventSettlement(element, applierPanel, triggerPanel, T, config)
+    const { anomalyMass, settlementMultiplier, disorderMultiplier } = settled
+    const perEventDamage = settled.damage
     const damage = perEventDamage * events * config.globalAnomalyMultiplier
 
     details.push({
@@ -1143,6 +1179,68 @@ export function calcDisorderDamage(
     totalDamage: round(totalDamage),
     count: disorderCount,
     avgDamage: round(disorderCount > 0 ? totalDamage / disorderCount : 0),
+  }
+}
+
+export interface PolarDisorderDamageInput {
+  /** 被极性紊乱引用的当前异常元素 */
+  element: string
+  /** 当前异常的主施加者：提供攻击、精通、增伤与防御区 */
+  applierPanel: PanelValues
+  /** 极性紊乱触发者：提供紊乱增伤、紊乱暴击、抗性与失衡结算区，以及额外精通附伤 */
+  triggerPanel: PanelValues
+  /** 当前异常在触发时的剩余秒数 */
+  remainingTime: number
+  /** 原本紊乱效果的伤害比例（1 = 100%） */
+  pulseRatio: number
+  /** 额外附伤 = 触发者异常精通 × apPctBonus% */
+  apPctBonus?: number
+  /** 额外精通附伤的元素；缺省跟当前异常元素 */
+  apBonusElement?: string
+  config: DamageCalcConfig
+}
+
+/**
+ * 极性紊乱单次伤害。它与普通紊乱共用完整结算公式，但不读取普通紊乱的次数或均伤；
+ * 额外精通附伤按原文不乘 pulseRatio，并与基底只应用一次 globalAnomalyMultiplier。
+ *
+ * @fact engine:polar_disorder/伤害 口径: 独立伤害 = 当前异常完整紊乱公式×pulseRatio + 触发者精通附伤；不读普通紊乱次数或均伤，附伤不乘 pulseRatio，全局异化只乘一次 | 据 gachabase原文 + B11对账交接@2026-11-24 | 验 src/core/__tests__/polarDisorderDamage.test.ts + src/mechanics/__tests__/kafka.test.ts | 锚 src/core/anomalyPool/helpers.ts#calcPolarDisorderDamage | 信 高
+ * ⟳复核: 极性紊乱是否产紊乱事件需月城柳落地样本；现有B11数据不能回答，不能用Vortex顶替 | 到期 2027-05-31
+ */
+export function calcPolarDisorderDamage(input: PolarDisorderDamageInput) {
+  const { element, applierPanel, triggerPanel, remainingTime, config } = input
+  const settled = calcDisorderEventSettlement(element, applierPanel, triggerPanel, remainingTime, config)
+  const globalMultiplier = config.globalAnomalyMultiplier
+  const pulseRatio = Math.max(0, input.pulseRatio)
+  const baseDamage = settled.damage * pulseRatio * globalMultiplier
+  const apPctBonus = Math.max(0, input.apPctBonus ?? 0)
+  let apBonusDamage = 0
+  if (apPctBonus > 0) {
+    const apElement = input.apBonusElement ?? element
+    const apMass = calcAnomalyMass(
+      triggerPanel,
+      apPctBonus * 100 / Math.max(1, triggerPanel.atk),
+      apElement,
+      config.enemyDefense,
+      config.enemyDefReduction,
+      true,
+    )
+    const apSettlement = calcDisorderSettlement(
+      triggerPanel,
+      apElement,
+      config.enemyResistances,
+      config.enemyResReduction,
+      config.stunned,
+      config.stunMultiplier,
+    )
+    apBonusDamage = apMass * apSettlement * globalMultiplier
+  }
+  return {
+    damage: baseDamage + apBonusDamage,
+    baseDamage,
+    apBonusDamage,
+    fullDisorderDamage: settled.damage * globalMultiplier,
+    disorderMultiplier: settled.disorderMultiplier,
   }
 }
 

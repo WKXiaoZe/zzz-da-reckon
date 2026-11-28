@@ -17,6 +17,7 @@
  * 同一条轴两种写法读数不一致）。
  */
 import { getBaseElement } from '@/data/anomalyElement'
+import { distributeIntegerByWeight } from '@/core/anomalyPool/helpers'
 import type { AnomalyProgress, InStunAnomalySummary } from '@/types/resource'
 
 /**
@@ -82,4 +83,91 @@ export function nonWindInAxisFractionOf(
   }
   if (total <= 0) return 0
   return Math.max(0, Math.min(1, inside / total))
+}
+
+/** 轴内紊乱点（`bossAnomalyState.disorders` 的最小形状；只读 `windowIndex`/`element`） */
+export interface AxisDisorderPointLike {
+  windowIndex: number
+  element: string
+}
+
+/**
+ * **轴内紊乱次数**（整场口径）：`bossAnomalyState.disorders` 是**代表窗**内的替换型紊乱点，
+ * 每个代表窗代表 `windowAlloc[w]` 个真实失衡窗 ⇒ 整场 = Σ(该窗紊乱点数 × windowAlloc)。
+ *
+ * ⚠ 与 `triggerCount` 同一个坑：代表窗只模拟一遍，不乘 `windowAlloc` 会少算 N 倍。
+ *
+ * @param element 给了就只数该（基础）元素被覆盖的那些点；缺省数全部
+ */
+export function inAxisDisorderCountOf(
+  boss: { disorders: readonly AxisDisorderPointLike[] } | null | undefined,
+  windowAlloc: readonly number[] | null | undefined,
+  element?: string,
+): number {
+  let inside = 0
+  for (const d of boss?.disorders ?? []) {
+    if (element !== undefined && getBaseElement(d.element) !== getBaseElement(element)) continue
+    inside += Math.max(1, Math.floor(windowAlloc?.[d.windowIndex] ?? 1))
+  }
+  return inside
+}
+
+/**
+ * 紊乱的**轴内次数分摊**：把每个元素的事件数按「该元素在轴内的紊乱点数」切成轴内/轴外，
+ * 总量守恒（Σ in ≤ Σ events，轴内多了按权重整分回来）。
+ *
+ * 用户 2026-11-29 裁决：「紊乱可以接啊，**失衡轴内有异常状态计算，覆盖就是失衡了**」
+ * ⇒ 轴模式用 `bossAnomalyState` 逐窗状态链推出的替换型紊乱点计数，不再用池级时间覆盖率。
+ * 「剩下的自动计算模块再算 out」= 总次数（池 `disorderCount`）减去轴内那部分。
+ *
+ * ⚠ 已知近似（写在明面上，别当 bug 追）：轴内模拟未建模风化覆盖对非风触发的吸收，
+ * 所以轴内点数之和可能大于池 `disorderCount` ⇒ 这里按权重整分压回总量，不让它超发。
+ *
+ * @param items 与紊乱 plan 同序的 `{ element, events }`（`calcDisorderDamage` 的 detail 就够用）
+ * @returns 与 items 索引对齐的**轴内事件数**
+ */
+export function disorderInAxisSplitOf(
+  boss: { disorders: readonly AxisDisorderPointLike[] } | null | undefined,
+  windowAlloc: readonly number[] | null | undefined,
+  items: ReadonlyArray<{ element: string; events: number }>,
+): number[] {
+  const raw = items.map(it => Math.min(
+    Math.max(0, Math.floor(it.events)),
+    inAxisDisorderCountOf(boss, windowAlloc, it.element),
+  ))
+  const rawSum = raw.reduce((a, b) => a + b, 0)
+  const cap = items.reduce((s, it) => s + Math.max(0, Math.floor(it.events)), 0)
+  if (rawSum <= 0 || cap <= 0) return items.map(() => 0)
+  if (rawSum <= cap) return raw
+  return distributeIntegerByWeight(cap, raw)
+}
+
+/**
+ * 紊乱的轴内次数占比（= Σ 轴内 / Σ 事件数）。池里没有紊乱 ⇒ 0。
+ * 非轴没有逐窗状态机 ⇒ 调用方不要走这里（回落 `stunCoverage`）。
+ */
+export function disorderInAxisFractionOf(
+  boss: { disorders: readonly AxisDisorderPointLike[] } | null | undefined,
+  windowAlloc: readonly number[] | null | undefined,
+  items: ReadonlyArray<{ element: string; events: number }>,
+): number {
+  const cap = items.reduce((s, it) => s + Math.max(0, Math.floor(it.events)), 0)
+  if (cap <= 0) return 0
+  const inside = disorderInAxisSplitOf(boss, windowAlloc, items).reduce((a, b) => a + b, 0)
+  return Math.max(0, Math.min(1, inside / cap))
+}
+
+/**
+ * **招式载体的轴内占比**（极性紊乱 / 掣电等「某个招式每次带一发」的伴随事件）：
+ * `轴内单位 / 该招式的整场施放次数`，夹到 [0, 1]。
+ *
+ * 分母必须是**执行行里的施放次数**（不是事件次数、不是行数）——量纲错配会把占比压到 1/倍率，
+ * 耀变那边就踩过（C6 翻倍时 0.143 → 0.071）。载体次数为 0 ⇒ 0（无可归属的载体）。
+ *
+ * @param inAxisUnits  `axisAllocation["${slot}:${moveId}"].inAxisUnits`
+ * @param totalCount   该 moveId 的整场施放次数
+ */
+export function moveCarrierInAxisFractionOf(inAxisUnits: number, totalCount: number): number {
+  if (!(totalCount > 0)) return 0
+  return Math.max(0, Math.min(1, inAxisUnits / totalCount))
 }

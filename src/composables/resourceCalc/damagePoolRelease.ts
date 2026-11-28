@@ -15,10 +15,10 @@
  */
 import { panelAt } from '@/core/panel'
 import { bossAxisStateShares, hasBossAxisSegments } from '@/core/stunAxis/inStunAnomaly'
-import { getMainApplierSlot, distributeIntegerByWeight } from '@/core/anomalyPool/helpers'
+import { calcPolarDisorderDamage, getAnomalyDuration, getMainApplierSlot, distributeIntegerByWeight } from '@/core/anomalyPool/helpers'
+import { moveCarrierInAxisFractionOf } from '@/core/anomalyPool/axisFraction'
 import { getBaseElement } from '@/data/anomalyElement'
 import { safeElement } from './helpers'
-import { calcAnomalyDamage } from '@/core/damage'
 import type { CharRowsEnv, CharLocals } from './damagePoolDirect'
 
 /**
@@ -31,7 +31,7 @@ export function emitCharReleaseRows(env: CharRowsEnv, cl: CharLocals): void {
     configStore,
     damagePanels, stunCoverage, axisAllocation: allocMap,
     anomalyPoolResult, bossAnomalyState, stunPoolResult, effectiveStunAxes,
-    computeWindowDuration,
+    computeWindowDuration, globalAnomalyMultiplier,
   } = env.ctx
   const {
     rows, isAxis, pushDirect, pushRelease, releaseMultiplierFor,
@@ -156,61 +156,107 @@ export function emitCharReleaseRows(env: CharRowsEnv, cl: CharLocals): void {
         })
       }
     } else if (event.eventType === 'polar_disorder') {
-      // 极性紊乱 = 原本[紊乱]效果的25%伤害（池收敛后取紊乱均伤），不清除目标异常状态；
-      // C2 门控在模块侧。归因（用户口径 2026-08-24「看当前时间点是什么属性异常状态」）：
-      // 轴模式 dominant 走 Boss 异常状态轴——事件次数按代表窗内均匀取样时刻查当时状态链
-      // 分摊到元素（标准链优先、风化覆盖层补空档）；无状态轴数据时 dominant 回落覆盖率最高者。
-      const dd = anomalyPoolResult?.disorderDamage
+      // 极性紊乱是独立伤害：复用当前元素的完整紊乱公式，但不读取普通紊乱次数或均伤。
+      // 元素归因不变（用户 2026-08-24「看当前时间点是什么属性异常状态」）；是否产紊乱事件仍待月城柳样本。
       const polarRatio = event.polarDisorderRatio ?? 0.25
-      /**
-       * 额外附伤：「并额外附加 X% 异常精通的伤害」（卡芙卡）。原文把它写在「原本[紊乱]效果 N%」之后，
-       * 是**同一段极性紊乱伤害的另一截**，所以直接加到单次伤害上、走同一个结算区（紊乱结算区，
-       * 吃紊乱增伤/暴击/失衡易伤/防御/抗性 与掣电同口径），不另开一条平行行 —— 另开行会让
-       * 「极性紊乱」这一行与原文的一招两截错位。
-       * 换算口径与掣电一致：atk × (apPct×100/atk)% × (精通/100) = apPct% × 异常精通。
-       */
       const polarApPct = Math.max(0, Number(event.polarDisorderApPct ?? 0))
-      /**
-       * 附伤**与掣电完全同构**（原文逐字同句：「并额外附加卡芙卡 N% 异常精通的伤害」），
-       * ⇒ 走同一个紊乱结算区、同一套换算：atk × (apPct×100/atk)% × (精通/100) = apPct% × 精通。
-       * 此前一版把它当裸数值直接相加 ⇒ 只吃到 0 个乘区（不吃防御/抗性/紊乱增伤/暴击/失衡易伤），
-       * 实测单次 29648 里附伤只贡献 71（应为同乘区下的 ~81 再乘各乘区）。**否决**：裸数值相加。
-       */
       const polarPanel = panelAt(damagePanels, slot)
-      let polarApBonus = 0
-      if (polarApPct > 0 && polarPanel) {
-        const polarEnemy = configStore.enemy
-        polarApBonus = calcAnomalyDamage({
-          panel: polarPanel,
-          baseMultiplier: polarApPct * 100 / Math.max(1, Number(polarPanel.atk) || 1),
-          element: 'electric',
-          enemyDefense: Number(polarEnemy.defense) || 0,
-          enemyDefReduction: 0,
-          enemyDefFlatReduction: 0,
-          enemyResistance: Number(polarEnemy.damageResistances.electric ?? 0),
-          enemyResReduction: 0,
-          damageKind: 'disorder',
-          stunned: stunCoverage >= 0.5,
-          stunMultiplier: Number(polarEnemy.stunVuln),
-        }).damage
+      /**
+       * @param stunned 失衡易伤覆盖率（轴模式内/外两段各算一遍 —— 错不了把 `stunCoverage` 当默认）：
+       * 极性紊乱的失衡易伤走 `calcStunMultiplier`（含 `max()` 与 Always 通道，非线性），
+       * 所以「轴内段 + 轴外段」必须分别用 stunned=1 / stunned=0 重算，不能对单发做比例缩放。
+       */
+      const calculatePolar = (element: string, stunned: number = stunCoverage) => {
+        // 风化不被覆盖、没有原本紊乱效果，不能借极性紊乱凭空造出风基底。
+        const source = anomalyPoolResult?.perElement.find(p =>
+          p.triggerCount > 0 && p.element !== 'wind' && getBaseElement(p.element) === getBaseElement(element))
+        const damageConfig = anomalyPoolResult?.damageInputs.dmgConfig
+        if (!source || !damageConfig || !polarPanel) return null
+        const applierPanel = panelAt(damagePanels, getMainApplierSlot(source.contributions))
+        if (!applierPanel) return null
+        return calcPolarDisorderDamage({
+          element,
+          applierPanel,
+          triggerPanel: polarPanel,
+          // L2 近似：没有逐击剩余时间时，以当前异常的完整时长估计原本紊乱倍率。
+          remainingTime: getAnomalyDuration(applierPanel, element),
+          pulseRatio: polarRatio,
+          apPctBonus: polarApPct,
+          apBonusElement: agent?.damageElement ?? element,
+          config: { ...damageConfig, stunned, globalAnomalyMultiplier },
+        })
       }
-      const perEvent = (dd?.avgDamage ?? 0) * polarRatio + polarApBonus
+      const polarFormula = (damage: NonNullable<ReturnType<typeof calculatePolar>>) =>
+        `完整紊乱(${damage.fullDisorderDamage.toFixed(2)}) × 极性比例(${polarRatio}) + 精通附伤(${damage.apBonusDamage.toFixed(2)})`
+      /**
+       * 极性紊乱的失衡易伤覆盖（用户 2026-11-29「**极性紊乱跟随招式事件，也可以计数**」）：
+       * 它每次都由一个具体招式带出（普攻第四段 / 失序回响 / 终结技）⇒ 载体在轴内打了几次就吃几次易伤。
+       *
+       * 取值链（同异放 `followCarrierInStun` / 耀变的载体口径）：
+       *  ① 轴分配 `axisInUnits(槽:载体) / 该载体的整场施放次数`；
+       *  ② 载体没有执行行 / 非轴 ⇒ 池级覆盖率 `stunCoverage`（极性紊乱定义在模块侧，部分载体
+       *     如「失序回响」由即兴宣奏换发、不单独物化执行行）。
+       */
+      const polarCarrierStun = (() => {
+        if (!isAxis) return stunCoverage
+        const moveId = event.carrierMoveId
+        if (!moveId) return stunCoverage
+        const units = allocMap[`${slot}:${moveId}`]?.inAxisUnits ?? 0
+        const total = charResult.executions.find(e => e.moveId === moveId)?.count ?? 0
+        return moveCarrierInAxisFractionOf(units, total) || stunCoverage
+      })()
       const boss = isAxis ? bossAnomalyState : null
-      if (perEvent > 0 && event.count > 0 && event.element === 'dominant' && hasBossAxisSegments(boss)) {
+      if (event.count > 0 && event.element === 'dominant' && hasBossAxisSegments(boss)) {
         // 事件总次数按各条目的失衡数加权分配到代表窗，逐窗按状态链取样归因（CC-494 `bossAxisStateShares`，与异放 dominant 同一份）
         const shares = bossAxisStateShares(
           boss, event.count, effectiveStunAxes, stunPoolResult?.stunCount ?? 0, computeWindowDuration, agent?.damageElement ?? 'ether',
         )
+        // 轴模式：极性紊乱是**瞬时事件**，按载体轴内占比切成 in/out 两段（次数守恒，单发各算一遍）
+        const polarSegs = isAxis
+          ? (() => {
+              const inCount = Math.min(Math.max(0, Math.floor(event.count * polarCarrierStun)), event.count)
+              return [
+                { n: inCount, stunned: 1, suffix: '-in', tag: '失衡内·全额失衡易伤' },
+                { n: event.count - inCount, stunned: 0, suffix: '-out', tag: '轴外·无易伤' },
+              ].filter(s => s.n > 0)
+            })()
+          : [{ n: 0, stunned: stunCoverage, suffix: '', tag: '' }]
+        if (isAxis) {
+          for (const p of shares) {
+            const el = p.element
+            for (const seg of polarSegs) {
+              // 份额按段次数比例拆分（Σ 两段 = p.count，守恒）
+              const segShare = Math.round(p.count * (seg.n / Math.max(1, event.count)))
+              if (segShare <= 0) continue
+              const polar = calculatePolar(el, seg.stunned)
+              if (!polar || polar.damage <= 0) continue
+              rows.push({
+                id: `polar-${slot}-${event.eventId}-${el}${seg.suffix}`,
+                slot,
+                agentId: charResult.agentId,
+                agentName: agentName(charResult.agentId, slot),
+                type: '极性紊乱',
+                name: event.eventName,
+                element: safeElement(el),
+                source: event.carrierMoveName || event.carrierMoveId || event.eventId,
+                count: segShare,
+                perDamage: polar.damage,
+                totalDamage: polar.damage * segShare,
+                stunWindowCoverage: seg.stunned,
+                note: `${event.note ?? ''}；${el}·Boss异常状态轴·按触发时刻状态归因·完整紊乱公式独立结算`
+                  + `；${seg.tag}`
+                  + ` · 失衡易伤按载体 ${event.carrierMoveId ?? '?'} 轴内占比 ${polarCarrierStun.toFixed(3)}`,
+                formula: polarFormula(polar),
+              })
+            }
+          }
+          continue
+        }
         for (const p of shares) {
           const shareCount = p.count
-          // 极性基数用「现在的基础值」（用户口径）：当前状态元素的紊乱明细均摊；
-          // 池无该元素明细时回落全池均摊
           const el = p.element
-          const elDetails = (dd?.details ?? []).filter(d => getBaseElement(d.element) === getBaseElement(el))
-          const elEvents = elDetails.reduce((s, d) => s + d.events, 0)
-          const elDamage = elDetails.reduce((s, d) => s + d.damage, 0)
-          const perEventEl = elEvents > 0 ? (elDamage / elEvents) * polarRatio : perEvent
-          if (perEventEl <= 0) continue
+          const polar = calculatePolar(el)
+          if (!polar || polar.damage <= 0) continue
           rows.push({
             id: `polar-${slot}-${event.eventId}-${el}`,
             slot,
@@ -221,18 +267,16 @@ export function emitCharReleaseRows(env: CharRowsEnv, cl: CharLocals): void {
             element: safeElement(el),
             source: event.carrierMoveName || event.carrierMoveId || event.eventId,
             count: shareCount,
-            perDamage: perEventEl,
-            totalDamage: perEventEl * shareCount,
-            // 极性紊乱基数取自紊乱均摊（池级 stunned = 全局覆盖率），盖同一覆盖率供属性区反算
-            stunWindowCoverage: stunCoverage,
-            note: `${event.note ?? ''}；${el}·Boss异常状态轴·按触发时刻状态归因·基数=该元素紊乱均摊`,
-            // 2026-10-31：极性紊乱 = 该元素紊乱均摊 × 极性比例（单一来源 = 池紊乱明细）
-            formula: `该元素紊乱均摊(${elEvents > 0 ? (elDamage / elEvents).toFixed(2) : perEvent}) × 极性比例(${polarRatio})`,
+            perDamage: polar.damage,
+            totalDamage: polar.damage * shareCount,
+            stunWindowCoverage: polarCarrierStun,
+            note: `${event.note ?? ''}；${el}·Boss异常状态轴·按触发时刻状态归因·完整紊乱公式独立结算`,
+            formula: polarFormula(polar),
           })
         }
         continue
       }
-      let polarElement = event.element
+      let polarElement = event.element ?? agent?.damageElement ?? 'ether'
       if (polarElement === 'dominant') {
         const axisBest = [...(isAxis ? inStunAttributionCandidates() : [])]
           .sort((a, b) => b.autoRatio - a.autoRatio)[0]?.element
@@ -243,23 +287,53 @@ export function emitCharReleaseRows(env: CharRowsEnv, cl: CharLocals): void {
             ?? agent?.damageElement ?? 'ether'
         }
       }
-      if (perEvent > 0 && event.count > 0) {
-        rows.push({
-          id: `polar-${slot}-${event.eventId}`,
-          slot,
-          agentId: charResult.agentId,
-          agentName: agentName(charResult.agentId, slot),
-          type: '极性紊乱',
-          name: event.eventName,
-          element: safeElement(polarElement),
-          source: event.carrierMoveName || event.carrierMoveId || event.eventId,
-          count: event.count,
-          perDamage: perEvent,
-          totalDamage: perEvent * event.count,
-          stunWindowCoverage: stunCoverage,
-          note: event.note ?? '',
-          formula: `紊乱均摊(${dd?.avgDamage ?? 0}) × 极性比例(${polarRatio})`,
-        })
+      const polar = calculatePolar(polarElement)
+      if (polar && polar.damage > 0 && event.count > 0) {
+        if (!isAxis) {
+          rows.push({
+            id: `polar-${slot}-${event.eventId}`,
+            slot,
+            agentId: charResult.agentId,
+            agentName: agentName(charResult.agentId, slot),
+            type: '极性紊乱',
+            name: event.eventName,
+            element: safeElement(polarElement),
+            source: event.carrierMoveName || event.carrierMoveId || event.eventId,
+            count: event.count,
+            perDamage: polar.damage,
+            totalDamage: polar.damage * event.count,
+            stunWindowCoverage: polarCarrierStun,
+            note: event.note ?? '',
+            formula: polarFormula(polar),
+          })
+        } else {
+          // 轴模式：按载体轴内占比切 in/out 两段（次数守恒，单发各用 1 / 0 重算）
+          const inCount = Math.min(Math.max(0, Math.floor(event.count * polarCarrierStun)), event.count)
+          const segs = [
+            { n: inCount, stunned: 1, suffix: '-in', tag: '失衡内·全额失衡易伤' },
+            { n: event.count - inCount, stunned: 0, suffix: '-out', tag: '轴外·无易伤' },
+          ].filter(s => s.n > 0)
+          for (const seg of segs) {
+            const segPolar = calculatePolar(polarElement, seg.stunned)
+            if (!segPolar || segPolar.damage <= 0) continue
+            rows.push({
+              id: `polar-${slot}-${event.eventId}${seg.suffix}`,
+              slot,
+              agentId: charResult.agentId,
+              agentName: agentName(charResult.agentId, slot),
+              type: '极性紊乱',
+              name: event.eventName,
+              element: safeElement(polarElement),
+              source: event.carrierMoveName || event.carrierMoveId || event.eventId,
+              count: seg.n,
+              perDamage: segPolar.damage,
+              totalDamage: segPolar.damage * seg.n,
+              stunWindowCoverage: seg.stunned,
+              note: (event.note ?? '') + `；${seg.tag} · 失衡易伤按载体 ${event.carrierMoveId ?? '?'} 轴内占比 ${polarCarrierStun.toFixed(3)}`,
+              formula: polarFormula(segPolar),
+            })
+          }
+        }
       }
     } else if (event.eventType === 'direct_damage') {
       // 直伤事件（如薇薇安预言 DoT、加农转子额外伤害）：倍率 = 攻击力 × damageMultiplier%。

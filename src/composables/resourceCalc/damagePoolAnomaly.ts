@@ -21,7 +21,8 @@
  */
 import { calcPoolAnomalyDamage, calcPoolDirectDamage, type PoolDamageEnv } from './poolDamage'
 import { panelAt } from '@/core/panel'
-import { ANOMALY_SINGLE_HIT_MULTIPLIER, STANDARD_ANOMALY_LABEL, isCorrosionCycloneRelease, standardDot, windEffectiveTriggerCount } from '@/core/anomalyPool/helpers'
+import { ANOMALY_SINGLE_HIT_MULTIPLIER, STANDARD_ANOMALY_LABEL, calcDisorderPerEventDamage, isCorrosionCycloneRelease, standardDot, windEffectiveTriggerCount } from '@/core/anomalyPool/helpers'
+import { disorderInAxisSplitOf } from '@/core/anomalyPool/axisFraction'
 import { corrosionOwner } from '@/core/anomalyPool/corrosion'
 import { elementLabel, parseReleaseMultiplier, type DamagePoolRow } from './helpers'
 import { damageFormulaText } from '@/utils/damageFormulaText'
@@ -76,7 +77,7 @@ export function emitAnomalyRows(env: AnomalyRowsEnv): void {
   const {
     configStore, catalogStore,
     adjustedResourceResult, damagePanels, stunCoverage, stunPoolResult, axisAllocation: allocMap,
-    anomalyPoolResult, inStunAnomalyState,
+    anomalyPoolResult, inStunAnomalyState, bossAnomalyState,
     entrySnapshotPanels, globalAnomalyMultiplier,
   } = env.ctx
   const {
@@ -186,12 +187,54 @@ export function emitAnomalyRows(env: AnomalyRowsEnv): void {
   }
 
   // ---- 紊乱伤害（入池，不再单独从 totalDamageWithDisorder 累加） ----
-  for (const detail of anomalyPoolResult?.disorderDamage?.details ?? []) {
-    if (detail.damage <= 0 || detail.events <= 0) continue
+  // @fact engine:anomaly/紊乱·失衡易伤 口径: 紊乱是瞬时事件，轴模式按 **bossAnomalyState 逐窗状态链推出的替换型紊乱点**切成轴内/轴外两段（轴内吃满失衡易伤 stunned=1、轴外 stunned=0，两段各用同一套紊乱结算重算，不按加权均值缩放）；轴内总次数 = Σ(每个代表窗紊乱点数 × windowAlloc)，超出池 disorderCount 时按元素权重整分压回；非轴保持池级时间覆盖率 stunCoverage | 据 用户@2026-11-29「紊乱可以接啊，失衡轴内有异常状态计算，覆盖就是失衡了」·用户@2026-11-29「轴内可以先决定一部分内容，剩下的自动计算模块再算 out 的」 | 验 src/composables/__tests__/anomalyAxisStunVuln.test.ts | 锚 src/composables/resourceCalc/damagePoolAnomaly.ts#emitAnomalyRows | 信 确认
+  // ⟳复核: 若轴内模拟补上「风化覆盖吸收非风触发」的建模，紊乱轴内点数可能变化 ⇒ 复跑 6 场对拍后重核本口径 | 到期 2027-06-30
+  const disorderDetails = anomalyPoolResult?.disorderDamage?.details ?? []
+  const disorderInAxis = isAxis && bossAnomalyState && inStunAnomalyState
+    ? disorderInAxisSplitOf(
+        bossAnomalyState,
+        inStunAnomalyState.windowAlloc,
+        disorderDetails.map(d => ({ element: d.element, events: d.events })),
+      )
+    : null
+  const disorderAxisNote = disorderInAxis
+    ? ` · 轴内 ${disorderInAxis.reduce((a, b) => a + b, 0)}/${disorderDetails.reduce((s, d) => s + d.events, 0)} 次（按 Boss 异常状态轴紊乱点）`
+    : ''
+  /**
+   * 轴外段的单发：把同一套紊乱结算的 `stunned` 换成 0 重算。
+   * **不能**按 `stunned=1` 的单发 × 覆盖率缩放——失衡易伤走 `calcStunMultiplier`，
+   * 里面 `max()` 与 Always 通道都是非线性的，加权平均不等于分段求和。
+   */
+  const perDamageWithStun = (detail: (typeof disorderDetails)[number], stunned: number): number => {
+    const dmgCfg = anomalyPoolResult?.damageInputs.dmgConfig
+    const applierPanel = panelAt(damagePanels, detail.applierSlot)
+    const triggerPanel = panelAt(damagePanels, detail.triggerSlot)
+    if (!dmgCfg || !applierPanel || !triggerPanel) return detail.perEventDamage
+    return calcDisorderPerEventDamage({
+      element: detail.element,
+      applierPanel,
+      triggerPanel,
+      // detail.remainingTime 是 round() 过的展示值；用它重算与池内单发同源（同一份 T）
+      remainingTime: detail.remainingTime,
+      stunned,
+      config: { ...dmgCfg, globalAnomalyMultiplier },
+    })
+  }
+  /** 单段紊乱行（轴内 / 轴外共用；非轴 = 只有一段、覆盖率走池级、totalDamage 逐位沿用 detail.damage） */
+  const pushDisorderRow = (
+    detail: (typeof disorderDetails)[number],
+    segCount: number,
+    segStunned: number,
+    suffix: string,
+    tag: string,
+    totalOverride?: number,
+  ) => {
+    if (segCount <= 0) return
     const triggerAgentId = configStore.team[detail.triggerSlot]?.agentId ?? ''
     const applierAgentId = configStore.team[detail.applierSlot]?.agentId ?? ''
+    const perDamage = segStunned === 1 ? detail.perEventDamage : perDamageWithStun(detail, segStunned)
     rows.push({
-      id: `disorder-${detail.element}-${detail.applierSlot}-${detail.triggerSlot}`,
+      id: `disorder-${detail.element}-${detail.applierSlot}-${detail.triggerSlot}${suffix}`,
       slot: detail.triggerSlot,
       agentId: triggerAgentId,
       agentName: agentName(triggerAgentId, detail.triggerSlot),
@@ -199,17 +242,32 @@ export function emitAnomalyRows(env: AnomalyRowsEnv): void {
       name: `紊乱（覆盖${elementLabel(detail.element)}）`,
       element: detail.element,
       source: `${agentName(applierAgentId, detail.applierSlot)} 的${elementLabel(detail.element)}异常被${agentName(triggerAgentId, detail.triggerSlot)}覆盖`,
-      count: detail.events,
-      perDamage: detail.perEventDamage,
-      totalDamage: detail.damage,
+      count: segCount,
+      perDamage,
+      totalDamage: totalOverride ?? perDamage * segCount * globalAnomalyMultiplier,
       multiplier: detail.disorderMultiplier,
-      stunWindowCoverage: stunCoverage,
-      note: `T=${detail.remainingTime}s，倍率=${detail.disorderMultiplier}%，anomalyMass=${detail.anomalyMass}，settlement=${detail.settlementMultiplier}`,
+      stunWindowCoverage: segStunned,
+      note: `T=${detail.remainingTime}s，倍率=${detail.disorderMultiplier}%，anomalyMass=${detail.anomalyMass}，settlement=${detail.settlementMultiplier}`
+        + (tag ? `；${tag}` : '')
+        + disorderAxisNote,
       // 紊乱单次 = 异常质量 × 结算区；全局异常乘区来自 ctx（不在 detail 里），事件数走行上的次数列
       formula: `异常质量(${detail.anomalyMass}) × 结算区(${detail.settlementMultiplier})`
         + (globalAnomalyMultiplier !== 1 ? ` × 全局异常乘区(${globalAnomalyMultiplier})` : ''),
     })
   }
+  disorderDetails.forEach((detail, i) => {
+    if (detail.damage <= 0 || detail.events <= 0) return
+    if (!disorderInAxis) {
+      // 非轴：单段老口径。totalDamage 逐位沿用 detail.damage（= 池内 round 过的合计），保证非轴零变化
+      pushDisorderRow(detail, detail.events, stunCoverage, '', '', detail.damage)
+      return
+    }
+    const inCount = disorderInAxis[i] ?? 0
+    const outCount = detail.events - inCount
+    // 轴内 / 轴外两段：各自按自己的 stunned 重算单发（承区非线性），totalDamage 由单发 × 段次数 × 全局乘区拼
+    pushDisorderRow(detail, inCount, 1, '-in', '失衡内·全额失衡易伤')
+    pushDisorderRow(detail, outCount, 0, '-out', '轴外·无易伤')
+  })
 
   // 标准异常：名字、DoT 跳数与单次倍率都取 core/anomalyPool/helpers（规则 11；与结果页事件同源）。
   // 风化窗口内 DoT 与冻结不结算、强击照常：规则单源 `windEffectiveTriggerCount`（core/anomalyPool/helpers）
