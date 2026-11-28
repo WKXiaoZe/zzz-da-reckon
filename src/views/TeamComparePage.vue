@@ -981,6 +981,13 @@
         这一档相对<b>运行起点</b>的输入变动：{{ poolChangedKeys.map(stateKeyLabel).join('、') }}
         <span class="td-muted">（面板重算用的就是这份差分；判据 `pointSceneCapture.test.ts` 断言重算伤害与该档读数逐位相等）</span>
       </div>
+      <!-- 点级局部修改（用户 2026-11-29「可以对已经计算的内容进行局部修改，然后局部重算画出新的图」）：
+           面板只改**这一档**、只在重算场景里生效；改完的清单与前提核对在下方图注里随图展示。 -->
+      <PointOverridePanel
+        v-bind="pointOverride.panelProps.value"
+        @update:overrides="pointOverride.setOverrides"
+        @recompute="pointOverride.recompute"
+      />
       <div v-if="curvePool.loading.value" class="empty-hint">重算该档资源池中…</div>
       <div v-else-if="curvePool.error.value" class="empty-hint curve-neg">重算失败：{{ curvePool.error.value }}</div>
       <template v-else>
@@ -1055,6 +1062,9 @@
           :reason="poolReason"
         />
       </template>
+      <!-- 本图的改动清单（用户 2026-11-29：「需要标注该图做了哪些修改」）：
+           与修改面板同源（`stores/pointOverride#legendOf`），前提翻转（金数/尺子）单独标黄。 -->
+      <PointModificationLegend :legends="pointOverride.allLegends.value" />
     </n-card>
 
     <!-- 曲线摘要表：难易强度对比看这几列 -->
@@ -1276,6 +1286,9 @@ import { runDifficultyCurves } from '@/composables/difficultyCurveRunner'
 import { computeCinemaUpliftGrid, type CinemaUpliftGridResult, type GridColSpec, type GridRowSpec } from '@/composables/cinemaUpliftGrid'
 import { useCurvePointPool } from '@/composables/curvePointPool'
 import ResourcePoolView from '@/components/ResourcePoolView.vue'
+import PointOverridePanel from '@/components/PointOverridePanel.vue'
+import PointModificationLegend from '@/components/PointModificationLegend.vue'
+import { usePointOverride } from '@/composables/usePointOverride'
 import { deltaKeys } from '@/composables/configDelta'
 import { axisMoveNameResolver } from '@/composables/axisMoveName'
 import { currentRowFusionRules } from '@/logicEditor/fusion'
@@ -2933,6 +2946,17 @@ watch(chartMode, () => { closePointPool() })
 function pickKeyOf(p: ComparePoolPick): string {
   return p.kind === 'curve' ? `curve|${p.laneKey}|${p.point}|${p.cost}` : `${p.kind}|${p.key}`
 }
+/**
+ * **点级局部修改**（用户 2026-11-29）——挂在这一档的资源池卡里。
+ *
+ * 点 id 约定 `teamCompare:<入口>:<档位键>`：同一个档在「散点 / 曲线 / 第三人」三个入口里
+ * **共用同一份改动**（换入口再点回来，改过的清单还在）；换档即换 id，各自独立。
+ */
+const pointOverride = usePointOverride(
+  () => (poolPick.value ? `teamCompare:${pickKeyOf(poolPick.value)}` : ''),
+  { title: '修改这一档（局部重算）' },
+)
+
 /** 收起面板（三个入口共用） */
 function closePointPool(): void {
   poolPick.value = null
@@ -2943,7 +2967,65 @@ async function openPointPool(pick: ComparePoolPick): Promise<void> {
   if (poolPick.value && pickKeyOf(poolPick.value) === pickKeyOf(pick)) { closePointPool(); return }
   poolPick.value = pick
   await curvePool.load(pick.scene)
+  // 登记这一点：现场差分（重放用）+ 该档读数（省一次求值）+ 逐槽读数（面板起点，空槽不列）
+  registerPoolPoint()
 }
+
+/**
+ * 把当前打开的这一档登记进「点覆盖」体系。
+ *
+ * 逐槽读数取**这一档的现场**（`pick.scene.delta.team` 覆盖基线），不是 UI store——
+ * 该档的角色/命座可能与页面当前配置完全不同（散点一个点 = 一个金档）。
+ */
+function registerPoolPoint(): void {
+  const pick = poolPick.value
+  if (!pick) return
+  const state = poolSceneState.value
+  const team = Array.isArray(state?.team) ? state.team : []
+  const slots = team.flatMap(raw => {
+    const row = raw as Record<string, unknown> | null
+    const agentId = typeof row?.agentId === 'string' ? row.agentId : ''
+    if (!agentId) return []
+    const slot = Number(row?.slot)
+    return [{
+      slot: Number.isFinite(slot) ? slot : team.indexOf(raw),
+      name: catalogStore.getAgent(agentId)?.name?.zhCN ?? agentId,
+      cinema: Number(row?.cinemaLevel ?? 0),
+      mod: Number(row?.wEngineModLevel ?? 1),
+      potential: Number(row?.potentialLevel ?? 6),
+    }]
+  })
+  const enemy = (state?.enemy ?? {}) as Record<string, unknown>
+  pointOverride.register({
+    label: pick.label || '这一档',
+    subtitle: '按该档现场重放；改动只作用于这一点',
+    scene: pick.scene,
+    baseDamage: curvePool.pool.value?.damage ?? null,
+    slots,
+    enemy: {
+      hp: Number.isFinite(Number(enemy.hp)) ? Number(enemy.hp) : null,
+      battleTime: Number.isFinite(Number(enemy.battleTime)) ? Number(enemy.battleTime) : null,
+      stunCountLock: Number.isFinite(Number(enemy.stunCountLock)) ? Number(enemy.stunCountLock) : null,
+    },
+  })
+}
+
+/**
+ * 这一档的**现场 state**（= 运行基线 + 该档差分；没有现场 ⇒ null）。
+ * 逐槽读数与敌人读数都从它取——不读 UI store（该档可能是另一个金档 / 另一个金数分配）。
+ */
+const poolSceneState = computed<Record<string, unknown> | null>(() => {
+  const scene = poolPick.value?.scene
+  if (!scene) return null
+  const merged: Record<string, unknown> = { ...scene.base }
+  for (const key of Object.keys(scene.delta)) {
+    const base = merged[key]
+    const patch = scene.delta[key]
+    // 差分记的是**完整值**（见 configDelta 语义第 1 条）⇒ 直接覆盖，不做深合并
+    merged[key] = patch ?? base
+  }
+  return merged
+})
 /** 点是否可查明细：该档采到了现场（`collectScenes` 开着） */
 function canInspectPoint(p: { scene?: unknown }): boolean {
   return !!p.scene
