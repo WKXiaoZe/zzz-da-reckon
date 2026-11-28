@@ -14,7 +14,7 @@ import { allocateAxisWindows } from '@/core/stunAxisStack'
 // 下沉（2026-09-13 展示层越层棘轮）：选项表**定义**在 src/data/bossEntryAnomalyOptions.ts，本文件只供引擎侧
 // `bossEntryAnomalyElement()` 消费；展示层（失衡轴页）直接 import `@/data/…`。
 import { BOSS_ENTRY_ANOMALY_OPTIONS } from '@/data/bossEntryAnomalyOptions'
-import type { InStunGaugeSnapshot } from '@/types/resource'
+import type { InStunBuildUpWaste, InStunGaugeSnapshot } from '@/types/resource'
 
 export interface InStunAction {
   /** 来源招式 id（可选）：填了才会在触发事件上标注「哪个招式触发的」（轴编辑器块级可视化用） */
@@ -65,6 +65,11 @@ export interface InStunAnomalyResult {
   coveragePerWindow: Array<Record<string, number>>
   /** 每个动作块完成后的积蓄槽状态快照 */
   gaugeSnapshots: InStunGaugeSnapshot[]
+  /**
+   * 积蓄浪费明细（用户口径 2026-11-29）：每次触发结算时被清零丢掉的溢出量。
+   * 只记 `wasted > 0` 的条目。
+   */
+  buildUpWaste: InStunBuildUpWaste[]
   note: string
 }
 
@@ -95,6 +100,7 @@ export function computeInStunAnomalyTimeline(input: {
   const triggers: InStunTrigger[] = []
   const coveragePerWindow: Array<Record<string, number>> = []
   const gaugeSnapshots: InStunGaugeSnapshot[] = []
+  const buildUpWaste: InStunBuildUpWaste[] = []
 
   // 窗口独立模拟（2026-08-24 用户口径）：跨出窗口是非失衡期且未建模，下次失衡拿不到
   // 先前状态——每窗仅按条目声明的 entryStates 初始化，无跨窗余量/状态继承。
@@ -179,6 +185,18 @@ export function computeInStunAnomalyTimeline(input: {
         if (suppressed.has(id)) continue // 该候选被抑制：不清槽，积蓄保留到下一倍数
         triggers.push({ windowIndex: w, element: ev.element, offsetSeconds: ev.time, moveId: ev.moveId, id, srcIndex: ev.srcIndex })
         activeUntil.set(base, ev.time + defaultAnomalyDuration(base))
+        /**
+         * **积蓄浪费**（用户口径 2026-11-29）：触发结算后整条清空 ⇒ 超过阈值的溢出部分
+         * 没能变成下一次异常（它本该属于的这一招已经打出去了）。以往按「总积蓄 ÷ 阈值」
+         * 有多少算多少，看不见这部分；末尾结算模型下它必须记成新值。
+         */
+        const wasted = Math.max(0, g - th)
+        if (wasted > 0) {
+          buildUpWaste.push({
+            windowIndex: w, element: base, offsetSeconds: ev.time, wasted,
+            moveId: ev.moveId, srcIndex: ev.srcIndex,
+          })
+        }
         gauges.set(base, 0) // 保留的触发块清空满槽，下一波重新积蓄尝试
         proposedLevel.set(base, 0)
         triggeredHere = true
@@ -205,7 +223,8 @@ export function computeInStunAnomalyTimeline(input: {
     triggers,
     coveragePerWindow,
     gaugeSnapshots,
-    note: `逐窗独立积蓄槽模拟：每窗按条目声明初始化（无跨窗继承），满槽经触发块清空并触发异常；被抑制的触发保持满槽。`,
+    buildUpWaste,
+    note: `逐窗独立积蓄槽模拟：每窗按条目声明初始化（无跨窗继承），满槽经触发块清空并触发异常；被抑制的触发保持满槽；触发时超出阈值的溢出记为积蓄浪费。`,
   }
 }
 

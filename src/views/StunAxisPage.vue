@@ -226,13 +226,14 @@
       <n-collapse v-if="inStunAnomalyState && useAxes" style="margin-top:10px">
         <n-collapse-item title="失衡内异常状态（状态链 / 触发标注 / 状态判定事件）" name="board">
       <div v-if="inStunAnomalyState && useAxes" style="font-weight:600;margin-bottom:6px;font-size:12px">
-        失衡内异常状态（窗口独立模拟：每次失衡都是中间态——跨出窗口是非失衡期且未建模，每窗按条目声明的初始状态/异常条初始化；满槽经触发块清空并触发，下一波重新积蓄；✕ 抑制=满槽保持不触发（施加者后台/CD 无法判断时用），恢复即重新生效）
+        失衡内异常状态（窗口独立模拟：每次失衡都是中间态——跨出窗口是非失衡期且未建模，每窗按条目声明的初始状态/异常条初始化；满槽经触发块清空并触发，下一波重新积蓄；✕ 抑制=满槽保持不触发（施加者后台/CD 无法判断时用），恢复即重新生效）<br>
+        积蓄浪费：动作末尾才结算，一击过阈后溢出的积蓄<b>不会结转给下一发</b>（那一招已经打出去了）⇒ 被清零丢掉的部分单独记「浪费」；显示为「浪费 N」只在有溢出时出现。
       </div>
       <div v-if="inStunAnomalyState" style="font-size:12px;color:var(--wa-750);display:flex;flex-direction:column;gap:4px;margin-bottom:8px">
         <div style="display:flex;flex-wrap:wrap;gap:4px">
           <span v-for="el in inStunAnomalyState.elements" :key="el.element"
             style="background:var(--wa-60);padding:2px 8px;border-radius:3px">
-            {{ entryBarLabel(el.element) }} · 每窗均 {{ (el.triggerCount / Math.max(1, inStunAnomalyState.windows)).toFixed(1) }} 次 · 整场 {{ fmt(el.triggerCountTotal, 1) }} 次 · 窗均覆盖 {{ (el.avgCoverage * 100).toFixed(1) }}%
+            {{ entryBarLabel(el.element) }} · 每窗均 {{ (el.triggerCount / Math.max(1, inStunAnomalyState.windows)).toFixed(1) }} 次 · 整场 {{ fmt(el.triggerCountTotal, 1) }} 次 · 窗均覆盖 {{ (el.avgCoverage * 100).toFixed(1) }}%<template v-if="(el.wastedBuildUpTotal ?? 0) > 0"> · 浪费 {{ fmt(el.wastedBuildUpTotal!, 0) }}</template>
           </span>
           <span v-if="inStunAnomalyState.elements.length === 0" style="color:var(--wa-350)">轴内动作未产生积蓄触发。</span>
         </div>

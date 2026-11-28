@@ -256,3 +256,51 @@ describe('触发来源标注（v2.9 块级可视化）', () => {
     expect(r.triggers[1]).toMatchObject({ windowIndex: 1, element: 'electric', moveId: '1181005', srcIndex: 1 })
   })
 })
+
+describe('computeInStunAnomalyTimeline · 积蓄浪费（用户口径 2026-11-29）', () => {
+  it('一次过阈后的溢出记为浪费，不再当作「有多少算多少」', () => {
+    // 第一管 3000（coefficient 缺省 1）：单发 5000 ⇒ 触发一次，溢出 2000 被清零浪费
+    const r = computeInStunAnomalyTimeline({
+      windows: [{ actions: [{ srcIndex: 0, moveId: 'm1', element: 'electric', perHitBuildUp: 5000, count: 1, startTime: 0 }] }],
+      windowDuration: 16,
+    })
+    expect(r.triggers, '反空洞：应触发一次').toHaveLength(1)
+    expect(r.buildUpWaste, '溢出必须被记录成浪费').toHaveLength(1)
+    expect(r.buildUpWaste[0].wasted).toBeCloseTo(2000, 9)
+    expect(r.buildUpWaste[0].element).toBe('electric')
+    expect(r.buildUpWaste[0].windowIndex).toBe(0)
+    expect(r.buildUpWaste[0].moveId, '浪费要能追到是哪一招打的').toBe('m1')
+  })
+
+  it('恰好打满不留浪费（反证面：不能把正常触发也记成浪费）', () => {
+    const r = computeInStunAnomalyTimeline({
+      windows: [{ actions: [{ element: 'electric', perHitBuildUp: 3000, count: 1, startTime: 0 }] }],
+      windowDuration: 16,
+    })
+    expect(r.triggers).toHaveLength(1)
+    expect(r.buildUpWaste).toEqual([])
+  })
+
+  it('未触发时不算浪费（积蓄还在槽里，不是丢了）', () => {
+    const r = computeInStunAnomalyTimeline({
+      windows: [{ actions: [{ element: 'electric', perHitBuildUp: 1500, count: 1, startTime: 0 }] }],
+      windowDuration: 16,
+    })
+    expect(r.triggers).toHaveLength(0)
+    expect(r.buildUpWaste).toEqual([])
+  })
+
+  it('多窗各自独立记账，浪费不跨窗合并', () => {
+    const r = computeInStunAnomalyTimeline({
+      windows: [
+        { actions: [{ moveId: 'a', element: 'electric', perHitBuildUp: 4200, count: 1, startTime: 0 }] },
+        { actions: [{ moveId: 'b', element: 'electric', perHitBuildUp: 3600, count: 1, startTime: 0 }] },
+      ],
+      windowDuration: 16,
+    })
+    expect(r.buildUpWaste.map(x => [x.windowIndex, x.moveId, x.wasted])).toEqual([
+      [0, 'a', 1200],
+      [1, 'b', 600],
+    ])
+  })
+})

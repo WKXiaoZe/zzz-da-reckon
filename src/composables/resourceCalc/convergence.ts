@@ -1553,18 +1553,26 @@ export function createRunCalcRound(deps: {
 
         // 摘要（UI「失衡内异常状态」栏）：每元素 触发次数合计 + 各窗覆盖均值
         // triggerCount = 代表窗内合计（UI 每窗均用它 / windows）；triggerCountTotal = 整场口径
-        const agg = new Map<string, { triggerCount: number; triggerCountTotal: number; covSum: number }>()
+        // wastedBuildUpTotal = 整场被清零丢掉的溢出（用户 2026-11-29「末尾触发会涉及积蓄浪费」）
+        const agg = new Map<string, { triggerCount: number; triggerCountTotal: number; covSum: number; wasteTotal: number }>()
         for (const t of tl.triggers) {
           const key = getBaseElement(t.element)
-          const cur = agg.get(key) ?? { triggerCount: 0, triggerCountTotal: 0, covSum: 0 }
+          const cur = agg.get(key) ?? { triggerCount: 0, triggerCountTotal: 0, covSum: 0, wasteTotal: 0 }
           cur.triggerCount += 1
           cur.triggerCountTotal += windowAlloc[t.windowIndex] ?? 1
+          agg.set(key, cur)
+        }
+        // 积蓄浪费按元素归并（整场口径 = 该代表窗的浪费 × windowAlloc）
+        for (const ws of tl.buildUpWaste) {
+          const key = getBaseElement(ws.element)
+          const cur = agg.get(key) ?? { triggerCount: 0, triggerCountTotal: 0, covSum: 0, wasteTotal: 0 }
+          cur.wasteTotal += ws.wasted * (windowAlloc[ws.windowIndex] ?? 1)
           agg.set(key, cur)
         }
         tl.coveragePerWindow.forEach(cov => {
           for (const [el, v] of Object.entries(cov)) {
             const key = getBaseElement(el)
-            const cur = agg.get(key) ?? { triggerCount: 0, triggerCountTotal: 0, covSum: 0 }
+            const cur = agg.get(key) ?? { triggerCount: 0, triggerCountTotal: 0, covSum: 0, wasteTotal: 0 }
             cur.covSum += v
             agg.set(key, cur)
           }
@@ -1576,7 +1584,9 @@ export function createRunCalcRound(deps: {
             triggerCount: a.triggerCount,
             triggerCountTotal: a.triggerCountTotal,
             avgCoverage: windows.length > 0 ? Math.round((a.covSum / windows.length) * 1000) / 1000 : 0,
+            ...(a.wasteTotal > 0 ? { wastedBuildUpTotal: a.wasteTotal } : {}),
           })),
+          buildUpWaste: tl.buildUpWaste,
           windowAlloc,
           windowEntryIdx,
           triggerSources: tl.triggers

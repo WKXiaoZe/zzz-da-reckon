@@ -222,12 +222,18 @@ export function emitCharReleaseRows(env: CharRowsEnv, cl: CharLocals): void {
             })()
           : [{ n: 0, stunned: stunCoverage, suffix: '', tag: '' }]
         if (isAxis) {
+          const inTotal = polarSegs.find(s => s.suffix === '-in')?.n ?? 0
           for (const p of shares) {
             const el = p.element
-            for (const seg of polarSegs) {
-              // 份额按段次数比例拆分（Σ 两段 = p.count，守恒）
-              const segShare = Math.round(p.count * (seg.n / Math.max(1, event.count)))
-              if (segShare <= 0) continue
+            /**
+             * 份额拆分必须**守恒**：`in + out = p.count`。
+             * ⚠ 两段各自 `Math.round(p.count * 比例)` 会各自进位 ⇒ 合计超过 event.count
+             * （实测 6 次被拆成 8 次）。故 in 取整后，out 用减法而不是再取整。
+             */
+            const inShare = Math.min(p.count, Math.round(p.count * inTotal / Math.max(1, event.count)))
+            const segShares = [{ seg: polarSegs.find(s => s.suffix === '-in'), n: inShare }, { seg: polarSegs.find(s => s.suffix === '-out'), n: p.count - inShare }]
+            for (const { seg, n: segShare } of segShares) {
+              if (!seg || segShare <= 0) continue
               const polar = calculatePolar(el, seg.stunned)
               if (!polar || polar.damage <= 0) continue
               rows.push({

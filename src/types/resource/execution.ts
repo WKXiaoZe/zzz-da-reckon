@@ -308,6 +308,29 @@ export interface AnomalyEventExecution {
   carrierTotalCount?: number
 }
 
+/**
+ * 积蓄**浪费**一条（用户口径 2026-11-29）：
+ *
+ * > 「末尾触发就会涉及积蓄浪费，需要记录这个新值，以往都是有多少算多少，但现在是你一个招式
+ * >  提前打满，后面的也都浪费了，只能等到招式打完才结算并清空异常条。」
+ *
+ * 语义 = 触发结算那一刻，超过阈值被**清零丢掉**的那部分积蓄。以往按「总积蓄 ÷ 阈值」算触发次数
+ * （有多少算多少），但在**动作末尾才结算**的模型下，一次过阈后的溢出并不会留给下一发
+ * ——它属于这一招打出去的、却没能变成下一次异常，就是浪费。
+ */
+export interface InStunBuildUpWaste {
+  windowIndex: number
+  /** 基础元素 */
+  element: string
+  /** 触发时刻（相对该窗口起点，秒） */
+  offsetSeconds: number
+  /** 被清零丢弃的积蓄值（> 0） */
+  wasted: number
+  /** 触发来源招式（与触发器同源） */
+  moveId?: string
+  srcIndex?: number
+}
+
 /** 失衡内异常状态摘要（失衡内异常系统 v2，轴模式）：每元素触发次数与窗均覆盖 */
 export interface InStunAnomalyElementState {
   element: string
@@ -325,6 +348,14 @@ export interface InStunAnomalyElementState {
    */
   triggerCountTotal: number
   avgCoverage: number
+  /**
+   * **整场**轴内被浪费的积蓄值（= Σ 每次触发结算时清零丢掉的溢出 × `windowAlloc`）。
+   *
+   * 用户口径 2026-11-29：末尾结算模型下，一次过阈后的溢出不会结转给下一发 ⇒ 它是「打出来了
+   * 但没变成下一次异常」的浪费。以往按「总积蓄 ÷ 阈值」有多少算多少，看不见这部分。
+   * 缺省 0 = 没有浪费（每次触发都不溢出）。
+   */
+  wastedBuildUpTotal?: number
 }
 
 /** 动作完成后的积蓄槽快照（用户口径：每个动作块末尾显示对应积蓄槽状态）；由 core/stunAxis/inStunAnomaly.ts 产出 */
@@ -372,6 +403,11 @@ export interface InStunAnomalySummary {
    * 该标注因此静默死了 40 天。现在是显式契约：core 产出 → 这里声明 → convergence 透传 → 页面直接读。
    */
   gaugeSnapshots?: InStunGaugeSnapshot[]
+  /**
+   * 积蓄浪费明细（用户口径 2026-11-29）：每次触发结算时被清零丢掉的溢出量，逐条记录。
+   * 只记**浪费了**的那些（`wasted > 0`）；没有溢出的触发不产条目。
+   */
+  buildUpWaste?: InStunBuildUpWaste[]
   note: string
 }
 

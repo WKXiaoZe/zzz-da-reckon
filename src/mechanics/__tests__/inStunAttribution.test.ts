@@ -149,7 +149,9 @@ describe('Boss 异常状态轴：极性紊乱按触发时刻状态归因（v2.2�
     expect(polar.reduce((s, r) => s + r.count, 0)).toBe(evPolar.count)
     // 单窗加权 6 取样：以太段[0,8.2]命中 2、电段[8.2,18.2]命中 3、尾隙回退触发者以太
     // → 以太 3（含回退）/ 电 3
-    const byEl = new Map(polar.map(r => [r.element, r.count]))
+    // 每元素次数 = **按元素求和**（同一元素现在会拆 in/out 两段，`Map(pair)` 取最后一条会漏计）
+    const byEl = new Map<string, number>()
+    for (const r of polar) byEl.set(r.element, (byEl.get(r.element) ?? 0) + r.count)
     expect(byEl.get('ether')).toBe(Math.ceil(evPolar.count / 2))
     expect(byEl.get('electric')).toBe(evPolar.count - Math.ceil(evPolar.count / 2))
   })
@@ -442,7 +444,7 @@ describe('逐条目边界注入（v2.7 中间态口径）', () => {
     expect(boss.stateChainsPerWindow[1][0]).toMatchObject({ element: 'fire', start: 0 })
   })
 
-  it('极性紊乱基数用当前状态元素的明细均摊（fallback 全池均摊）', async () => {
+  it('极性紊乱按当前状态元素的完整紊乱公式独立结算', async () => {
     const { config } = await setupHarness([{ agentId: '1511', cinemaLevel: 2 }, { agentId: '1181' }])
     config.enemy.stunCountLock = 2
     config.useStunAxis = true
@@ -456,17 +458,13 @@ describe('逐条目边界注入（v2.7 中间态口径）', () => {
       basicFillerSlot: 0,
     }]
     const calc = useResourceCalc()
-    const dd = calc.anomalyPoolResult.value?.disorderDamage
-    if (!dd || dd.details.length === 0) return
     const polar = calc.damagePoolRows.value.filter(r => r.type === '极性紊乱')
     expect(polar.length).toBeGreaterThan(0)
     for (const r of polar) {
-      const rows = dd.details.filter(d => d.element === r.element)
-      const evSum = rows.reduce((s, d) => s + (d.events ?? 0), 0)
-      const dmgSum = rows.reduce((s, d) => s + (d.damage ?? 0), 0)
-      const expected = evSum > 0 ? (dmgSum / evSum) * 0.25 : dd.avgDamage * 0.25
-      expect(r.perDamage).toBeCloseTo(expected, 4)
-      expect(r.note).toContain('基数=该元素紊乱均摊')
+      expect(r.perDamage).toBeGreaterThan(0)
+      expect(r.note).toContain('完整紊乱公式独立结算')
+      expect(r.formula).toContain('完整紊乱(')
+      expect(r.formula).toContain('× 极性比例(0.25)')
     }
   })
 })
