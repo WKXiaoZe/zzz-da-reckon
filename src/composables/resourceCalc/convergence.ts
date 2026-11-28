@@ -1547,18 +1547,24 @@ export function createRunCalcRound(deps: {
         inStunWindowTriggersNext = windows.length > 0
           ? Math.round((tl.triggers.length / windows.length) * 10) / 10
           : 0
+        // 每个**代表窗**实际代表几个失衡窗（对齐 windowEntryIdx）：条目 count=3 时代表窗只模拟一次，
+        // 但它在整场里要打 3 次 ⇒ 整场口径必须乘回来。缺省 1（无分配信息时按单窗算，不放大）。
+        const windowAlloc = windowEntryIdx.map(ai => Math.max(1, Math.floor(winAlloc[ai] ?? 0)))
+
         // 摘要（UI「失衡内异常状态」栏）：每元素 触发次数合计 + 各窗覆盖均值
-        const agg = new Map<string, { triggerCount: number; covSum: number }>()
+        // triggerCount = 代表窗内合计（UI 每窗均用它 / windows）；triggerCountTotal = 整场口径
+        const agg = new Map<string, { triggerCount: number; triggerCountTotal: number; covSum: number }>()
         for (const t of tl.triggers) {
           const key = getBaseElement(t.element)
-          const cur = agg.get(key) ?? { triggerCount: 0, covSum: 0 }
+          const cur = agg.get(key) ?? { triggerCount: 0, triggerCountTotal: 0, covSum: 0 }
           cur.triggerCount += 1
+          cur.triggerCountTotal += windowAlloc[t.windowIndex] ?? 1
           agg.set(key, cur)
         }
         tl.coveragePerWindow.forEach(cov => {
           for (const [el, v] of Object.entries(cov)) {
             const key = getBaseElement(el)
-            const cur = agg.get(key) ?? { triggerCount: 0, covSum: 0 }
+            const cur = agg.get(key) ?? { triggerCount: 0, triggerCountTotal: 0, covSum: 0 }
             cur.covSum += v
             agg.set(key, cur)
           }
@@ -1568,8 +1574,10 @@ export function createRunCalcRound(deps: {
           elements: [...agg.entries()].map(([element, a]) => ({
             element,
             triggerCount: a.triggerCount,
+            triggerCountTotal: a.triggerCountTotal,
             avgCoverage: windows.length > 0 ? Math.round((a.covSum / windows.length) * 1000) / 1000 : 0,
           })),
+          windowAlloc,
           windowEntryIdx,
           triggerSources: tl.triggers
             .filter(t => t.moveId && t.id)

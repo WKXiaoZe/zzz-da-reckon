@@ -311,7 +311,19 @@ export interface AnomalyEventExecution {
 /** 失衡内异常状态摘要（失衡内异常系统 v2，轴模式）：每元素触发次数与窗均覆盖 */
 export interface InStunAnomalyElementState {
   element: string
+  /** **代表窗**内的触发次数合计（= 逐代表窗模拟结果求和，**未**按该条目实际失衡窗数放大）。
+   *  UI「每窗均」用它 / `windows`；整场口径请用 `triggerCountTotal` */
   triggerCount: number
+  /**
+   * **整场**轴内触发次数 = Σ(代表窗触发 × 该代表窗所属条目的实际失衡窗数 `windowAlloc`)。
+   *
+   * 为什么必须有这个字段：模拟是「每条生效轴条目跑一个代表窗」（v3.2 用户裁决，见
+   * `convergence.ts` 的 inStunAnomalyState 构造），当条目 `count > 1` 或同一条目吃掉多个失衡窗时，
+   * 代表窗只跑一遍 ⇒ `triggerCount` 只有整场的 1/N。用 `triggerCount` 当分子去算
+   * `inWindowFraction`（轴内触发占比）会把占比压到 1/N，进而把异常行的失衡易伤算低。
+   * 用户 2026-11-28：「要接线前面说的失衡轴模式的异常计算」。
+   */
+  triggerCountTotal: number
   avgCoverage: number
 }
 
@@ -342,7 +354,13 @@ export interface InStunTriggerSource {
 }
 
 export interface InStunAnomalySummary {
+  /** 模拟出的**代表窗**数（= 有失衡分配的轴条目数，不是整场失衡次数） */
   windows: number
+  /**
+   * 每个代表窗实际代表几个失衡窗（索引对齐 `windows`，缺省 1）。
+   * 与 `windowEntryIdx` 一一对应：`windowAlloc[i]` = 第 i 个代表窗所属轴条目的失衡窗数。
+   */
+  windowAlloc?: number[]
   elements: InStunAnomalyElementState[]
   /** 展开后的每个窗口属于哪条轴条目（索引对齐窗口序）——捏轴页按条目标注触发事件用 */
   windowEntryIdx?: number[]

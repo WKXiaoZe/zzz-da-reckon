@@ -25,6 +25,7 @@ import { ANOMALY_SINGLE_HIT_MULTIPLIER, STANDARD_ANOMALY_LABEL, isCorrosionCyclo
 import { corrosionOwner } from '@/core/anomalyPool/corrosion'
 import { elementLabel, parseReleaseMultiplier, type DamagePoolRow } from './helpers'
 import { damageFormulaText } from '@/utils/damageFormulaText'
+import { fmt } from '@/utils/format'
 // 异常面板簇（D 簇）与招式行取值簇（C 簇）：同目录兄弟模块直接指真实现。
 import {
   buildAnomalyVirtualPanel,
@@ -75,7 +76,7 @@ export function emitAnomalyRows(env: AnomalyRowsEnv): void {
   const {
     configStore, catalogStore,
     adjustedResourceResult, damagePanels, stunCoverage, stunPoolResult, axisAllocation: allocMap,
-    anomalyPoolResult,
+    anomalyPoolResult, inStunAnomalyState,
     entrySnapshotPanels, globalAnomalyMultiplier,
   } = env.ctx
   const {
@@ -227,6 +228,11 @@ export function emitAnomalyRows(env: AnomalyRowsEnv): void {
     // 按触发者分摊结算：每人用自己的面板独立结算
     const settlementEntries = buildAnomalySettlementEntries(build, damagePanels, effectiveTriggerCount, configStore, catalogStore)
 
+    // @fact engine:anomaly/标准异常行·失衡易伤 口径: 轴模式按「该元素异常触发在轴内占比」inWindowFraction(element) 结算失衡易伤，非轴模式保持池级时间覆盖率 stunCoverage（均匀分布假设）；标准异常事件是瞬时的（与强击同族），只有落在失衡窗内那一次才吃易伤 —— 池级覆盖率只是把「玩家能不能把高质量招式攒进失衡」当成均匀分布 | 据 用户@2026-11-28「风化如果是强击那种一次异常事件，那显然在易伤内才会吃易伤」·用户@2026-11-28「想完全精确，一定要轴模式」·用户@2026-11-28「要接线前面说的失衡轴模式的异常计算」 | 验 src/composables/__tests__/anomalyAxisStunVuln.test.ts | 锚 src/composables/resourceCalc/damagePoolAnomaly.ts#emitAnomalyRows | 信 确认
+    // ⟳复核: 轴模式异常触发次数（inStunAnomalyState.triggerCount）经 6 场实战对拍后若仍系统性偏离，则改 inWindowFraction 的分子口径 | 到期 2027-06-30
+    // inStunAnomalyState 缺省（轴无有效窗）⇒ 回落池级覆盖率，不许静默归零
+    const eventStunCoverage = isAxis && inStunAnomalyState ? inWindowFraction(prog.element) : stunCoverage
+
     for (const entry of settlementEntries) {
       if (entry.triggerCount <= 0) continue
       // 结算面板减防减抗由 calcAnomalyDamage 内部读取（CC-175）；标准异常没有面板外额外量
@@ -235,7 +241,7 @@ export function emitAnomalyRows(env: AnomalyRowsEnv): void {
         settlementPanel: entry.panel,
         baseMultiplier: multiplier,
         element: prog.element,
-        stunned: stunCoverage,
+        stunned: eventStunCoverage,
       })
 
       const perDamage = result.damage
@@ -259,8 +265,9 @@ export function emitAnomalyRows(env: AnomalyRowsEnv): void {
         perDamage,
         totalDamage,
         multiplier,
-        stunWindowCoverage: stunCoverage,
-        note: noteParts.join(' · '),
+        stunWindowCoverage: eventStunCoverage,
+        note: noteParts.join(' · ')
+          + (isAxis ? ` · 失衡易伤按轴内触发占比 ${fmt(eventStunCoverage, 3)}（非池级覆盖率）` : ''),
         // 标准异常 / DoT：与直伤同一份引擎 breakdown（含精通、防御、抗性、异常增伤、异常暴击等）
         formula: damageFormulaText(result.breakdown),
       })

@@ -232,7 +232,7 @@
         <div style="display:flex;flex-wrap:wrap;gap:4px">
           <span v-for="el in inStunAnomalyState.elements" :key="el.element"
             style="background:var(--wa-60);padding:2px 8px;border-radius:3px">
-            {{ entryBarLabel(el.element) }} · 每窗均 {{ (el.triggerCount / Math.max(1, inStunAnomalyState.windows)).toFixed(1) }} 次 · 共 {{ fmt(el.triggerCount, 1) }} 次 · 窗均覆盖 {{ (el.avgCoverage * 100).toFixed(1) }}%
+            {{ entryBarLabel(el.element) }} · 每窗均 {{ (el.triggerCount / Math.max(1, inStunAnomalyState.windows)).toFixed(1) }} 次 · 整场 {{ fmt(el.triggerCountTotal, 1) }} 次 · 窗均覆盖 {{ (el.avgCoverage * 100).toFixed(1) }}%
           </span>
           <span v-if="inStunAnomalyState.elements.length === 0" style="color:var(--wa-350)">轴内动作未产生积蓄触发。</span>
         </div>

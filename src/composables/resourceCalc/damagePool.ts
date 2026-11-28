@@ -355,6 +355,11 @@ export function buildDamagePoolRows(ctx: DamagePoolContext): DamagePoolRow[] {
      * 事件计数器（用户口径 2026-08-24「异放次数源」）：元素失衡内触发占比 =
      * 时间线轴内触发数 / 全局池触发数（基础元素归并）。池无该元素数据 → 0（全部视为轴外）。
      * 非轴场景不建逐事件状态机——轴外 = 总量 − 失衡内（用户裁决，平凡减法）。
+     *
+     * ⚠ 分子必须用 **`triggerCountTotal`（整场口径）**，不能用 `triggerCount`（代表窗口径）：
+     * `inStunAnomalyState` 是「每条生效轴条目模拟一个代表窗」的产物（v3.2 用户裁决），
+     * 条目 `count=3` 时只跑 1 个窗 ⇒ 拿 `triggerCount` 当分子会把占比压到 1/3。
+     * 2026-11-28 实测：1 条目 count=3 → 0.133；拆成 3 条目 count=1 → 0.400（差 3 倍）。
      */
     const inWindowFraction = (element: string): number => {
       const base = getBaseElement(element)
@@ -363,7 +368,8 @@ export function buildDamagePoolRows(ctx: DamagePoolContext): DamagePoolRow[] {
         if (getBaseElement(p.element) === base) total += p.triggerCount
       }
       if (total <= 0) return 0
-      const inside = inStunAnomalyState?.elements.find(e => e.element === base)?.triggerCount ?? 0
+      const entry = inStunAnomalyState?.elements.find(e => e.element === base)
+      const inside = entry?.triggerCountTotal ?? entry?.triggerCount ?? 0
       return Math.max(0, Math.min(1, inside / total))
     }
 
