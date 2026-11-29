@@ -42,7 +42,7 @@ import {
 } from './selectionReads'
 import { teamKeyOf, teamLabelOf } from '@/composables/memoryFile'
 import { useMemoryStore, type ConfigMemoryPort } from './memory'
-import type { ResourceUtilizationRule } from '@/types/resource'
+import type { ResourceUtilizationRule, TimeWeightMode } from '@/types/resource'
 
 // ========== 类型定义 ==========
 
@@ -615,6 +615,12 @@ export function createConfigModel(
   // 旧「支援/防护 0.1」启发式会把丽娜等电异常支援的总积蓄 ÷10，与实际应用量不符；用户可经滑块微调）
   // CC-386：key = agentId（不是槽位）
   const anomalyUtilizationRates = ref<Record<string, number>>({})
+  /**
+   * 开局空窗（秒）：本局从 0 到第一次成功施加属性异常之间没有任何异常状态的时间。
+   * 队伍级单值（不是按角色）——「第一次烧起来」是全队共同的事实，不属于某一个角色。
+   * 0 = 旧行为（默认从 t=0 就挂着异常）。实战 B25/B26/B27 实测 16.39 / 15.94 / 15.82 秒。
+   */
+  const anomalyOpeningGapSeconds = ref<number>(0)
   // 每个元素/角色的结算占比覆盖：key = `${element}:${agentId}`（CC-386），值为0-1
   const anomalySettlementShares = ref<Record<string, number>>({})
 
@@ -680,20 +686,21 @@ export function createConfigModel(
    */
   const interactionsLocked = ref(false)
   /**
-   * 平A池权重·**分配策略三态**（默认 `'balanced'`；用户 2026-09-10 裁决）。
+   * 平A池权重与交互的分配策略（默认 `'balanced'`）。
    *
    * · `'static'`   = **不跑策略**：用静态默认权重（强攻/异常/击破=1、支援/防护=0）或用户手填值。
    *   —— 难度曲线「全关」档的落点，也把手填权重的自由度还回来（此前默认跑 B 后没有静态模式了）。
    * · `'balanced'` = **边际均衡（B）**：按团队总伤在槽位间转移平A时间（≈3 倍求值）——默认。
    * · `'joint'`    = **多杠杆联合（C，更慢）**：均衡 + **弹刀次数**阶梯（≈15~20 次求值 ~1.5s）；
    *   硬门 = 不发生时间线截断（前台净占用 ≤ 预算）——用户口径「弹刀多了也不能超过总时间」。
+   * · `'zero'` / `'interaction-optimum'` / `'max'` = 0 交互 / 自动最优交互 / 最高操作难度。
    *
    * 切到 `'static'` **不还原**已写回的权重/弹刀（B 只承诺权重、不承担还原，用户 2026-09-10 已裁决）：
    * 要回到干净静态值，重新套一次预设即可。策略映射单源 = `timeWeightAllocation#timeWeightStrategyIdForMode`。
    */
-  const timeWeightStrategy = ref<import('@/types/resource').TimeWeightMode>('balanced')
-  function setTimeWeightStrategy(v: import('@/types/resource').TimeWeightMode) {
-    timeWeightStrategy.value = v === 'static' || v === 'joint' ? v : 'balanced'
+  const timeWeightStrategy = ref<TimeWeightMode>('balanced')
+  function setTimeWeightStrategy(v: TimeWeightMode) {
+    timeWeightStrategy.value = v
     if (v !== 'balanced') setMechanicSetting(BALANCED_FAST_APPROXIMATION_SETTING, 0)
   }
 
@@ -1343,6 +1350,16 @@ export function createConfigModel(
     anomalyUtilizationRates.value[owner] = Math.max(0, Math.min(1, Number.isFinite(rate) ? rate : 1))
   }
 
+  /** 开局空窗（秒）；缺省 0 = 从 t=0 就有异常（旧行为） */
+  function getAnomalyOpeningGapSeconds(): number {
+    const v = anomalyOpeningGapSeconds.value
+    return typeof v === 'number' && Number.isFinite(v) ? Math.max(0, v) : 0
+  }
+
+  function setAnomalyOpeningGapSeconds(seconds: number) {
+    anomalyOpeningGapSeconds.value = Number.isFinite(seconds) ? Math.max(0, seconds) : 0
+  }
+
   function getAnomalySettlementShare(element: string, slot: number): number | null {
     const owner = ownerKeyOf(slot)
     const value = owner ? anomalySettlementShares.value[`${element}:${owner}`] : undefined
@@ -1694,6 +1711,7 @@ export function createConfigModel(
     mechanicSettings,
     teamMechanicSettings,
     anomalyUtilizationRates,
+    anomalyOpeningGapSeconds,
     anomalySettlementShares,
     enemy,
     // computed
@@ -1759,6 +1777,8 @@ export function createConfigModel(
     setTeamMechanicSetting,
     getAnomalyUtilizationRate,
     setAnomalyUtilizationRate,
+    getAnomalyOpeningGapSeconds,
+    setAnomalyOpeningGapSeconds,
     getAnomalySettlementShare,
     setAnomalySettlementShare,
     isTeammateBuffEnabled,

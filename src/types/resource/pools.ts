@@ -183,6 +183,11 @@ export interface AnomalyCoverageResult {
   frostCoverageRate: number
   /** 风化实际覆盖率：非风异常只在 (1 - windCoverageRate) 的时间窗内正常生效，其余走乱流 */
   windCoverageRate: number
+  /**
+   * 开局空窗（秒）：本局从 0 到第一次成功施加属性异常之前**没有任何异常状态**的时间。
+   * 只从有效 DoT 时间里扣、不补（覆盖率先天 ≤ 1），见 `helpers.ts#calcCoverage`。
+   */
+  openingGapSeconds: number
 }
 
 // ============ 紊乱伤害 ============

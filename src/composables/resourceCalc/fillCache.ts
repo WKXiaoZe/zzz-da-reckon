@@ -96,6 +96,8 @@ export const FILL_CACHE_KEYED_STATE_KEYS = [
   /** 异常积蓄利用率 / 异常结算份额 */
   'anomalyUtilizationRates',
   'anomalySettlementShares',
+  /** 异常开局空窗（秒）：进 `AnomalyPoolInput.openingGapSeconds` ⇒ 改覆盖率与有效 DoT 时间 */
+  'anomalyOpeningGapSeconds',
   /** 失衡轴三件套 + 仪玄自动轴开关（resolveAxes / autoPreset 读） */
   'stunAxes',
   'stunAxisPlans',

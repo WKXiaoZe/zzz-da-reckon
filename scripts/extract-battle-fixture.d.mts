@@ -37,6 +37,11 @@ export interface BattleFixture {
   caveats: string[]
 }
 
+/**
+ * `member` 名 → 槽位号。来源 = `startingStats` 的行序（日志自证），**不写死角色名**——
+ * 旧实现写 `{ Phoenix: 0, Velina: 1, Remielle: 2 }`，别的队伍整队被静默丢弃且顺序也错。
+ */
+export declare function slotMapOf(j: unknown): Map<string, number>
 /** 从 combat-log 的 build 表还原配装；无表返回 null（不猜） */
 export declare function extractBuild(j: unknown): BattleFixtureSlot[] | null
 /** 敌人夹具：只取 `defenseState: observed` 的实测防御 */

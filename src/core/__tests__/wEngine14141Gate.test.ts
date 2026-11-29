@@ -1,7 +1,5 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { setupHarness } from '@/test/harness'
-import { useResourceCalc } from '@/composables/useResourceCalc'
 import { wEngineEffectRequirementMet } from '@/core/wengineConditions'
 
 const CAT = JSON.parse(readFileSync('/home/kaua/projects/zzz-calculator/public/static/catalog.json', 'utf8'))

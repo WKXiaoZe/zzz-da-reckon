@@ -1,0 +1,76 @@
+/**
+ * 开局空窗（`openingGapSeconds`）：0 → 首次成功施加属性异常之间**没有任何异常状态**的时间。
+ *
+ * 用户口径（2026-11-29）：
+ * > 「燃烧覆盖只需要有个首次触发异常的时间即可，后面可以近似。
+ * >   首个时间也许需要用总时间减去最后一个被截断的积蓄，然后分散到每一个求平均积蓄时长得到首次？
+ * >   有点复杂，要不然直接做旋钮，前面5-20秒没有异常状态」
+ *
+ * 为什么不能靠「平均积蓄时长」推：引擎的覆盖率是「Σ(触发次数 × 时长) / 总时长」的**稳态**账，
+ * 它对首触时间完全不敏感（触发次数只由总积蓄决定，与分布无关）。所以首触必须**外面给**。
+ *
+ * 实战实测（`buffSpans` 里首个 FireAbnormalModifier 的 start_s）：
+ *   B25 = 16.39s  B26 = 15.94s  B27 = 15.82s  ⇒ 三次高度一致，都落在用户说的 5-20s 区间。
+ *
+ * 口径：**只减不增**（覆盖率先天 ≤ 1，扣空窗不补），且夹在 [0, totalTime]。
+ */
+import { describe, expect, it } from 'vitest'
+import { calcCoverage } from '@/core/anomalyPool/helpers'
+
+/** 一管火：10 击 × 10s，总时长 180s ⇒ 稳态覆盖 100/180 = 55.6% */
+const FIRE_10 = { fire: 10 }
+
+describe('openingGapSeconds · 开局空窗', () => {
+  it('默认 0 = 旧行为逐位不变', () => {
+    const c = calcCoverage(FIRE_10, 180, 0, {})
+    expect(c.openingGapSeconds).toBe(0)
+    expect(c.coverageRate).toBeCloseTo(100 / 180, 10)
+  })
+
+  it('扣掉空窗：覆盖率按秒数线性下降', () => {
+    const base = calcCoverage(FIRE_10, 180, 0, {})
+    const c = calcCoverage(FIRE_10, 180, 0, {}, false, {}, 16)
+    expect(c.openingGapSeconds).toBe(16)
+    expect(c.coverageRate).toBeCloseTo((100 - 16) / 180, 10)
+    expect(c.coverageRate).toBeLessThan(base.coverageRate)
+    expect(c.effectiveDoTTime).toBeCloseTo(84, 10)
+  })
+
+  it('只减不增：稳态 > 100% 时先 clamp 到 1，空窗扣的是**秒数本身**而不是任意放大', () => {
+    // 30 管 × 10s = 300s，稳态 300/180 = 1.667 ⇒ coverageRate 先 clamp 到 1。
+    // 空窗扣的是 effectiveDoTTime 的秒数（300 − 20），不是「1 − 20/180」——
+    // 覆盖率先天 ≤ 1，扣空窗只会往下走，绝不会被抬到 1 以上。
+    const c = calcCoverage({ fire: 30 }, 180, 0, {}, false, {}, 20)
+    expect(c.coverageRate).toBe(1)
+    expect(c.coverageRate).toBeLessThanOrEqual(1)
+    expect(c.effectiveDoTTime).toBeCloseTo(280, 10)
+    // 与不扣空窗对比：只能相等或更小
+    expect(c.coverageRate).toBeLessThanOrEqual(calcCoverage({ fire: 30 }, 180, 0, {}).coverageRate)
+  })
+
+  it('空窗 ≥ 总时长的极端值：夹到总时长，覆盖率落到 0 而不是负数', () => {
+    const c = calcCoverage(FIRE_10, 180, 0, {}, false, {}, 9999)
+    expect(c.openingGapSeconds).toBe(180)
+    expect(c.coverageRate).toBe(0)
+    expect(c.effectiveDoTTime).toBe(0)
+  })
+
+  it('负值/NaN 当 0（旋钮不会因为输入脏值把覆盖率抬高）', () => {
+    for (const bad of [-5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      const c = calcCoverage(FIRE_10, 180, 0, {}, false, {}, bad as number)
+      expect(c.coverageRate, String(bad)).toBeCloseTo(100 / 180, 10)
+    }
+  })
+
+  it('与无敌时间叠加扣减（两者都是「这段时间没有 DoT」）', () => {
+    const c = calcCoverage(FIRE_10, 180, 10, {}, false, {}, 16)
+    expect(c.effectiveDoTTime).toBeCloseTo(100 - 10 - 16, 10)
+  })
+
+  it('实战口径示例：B27 火 148s/180s 稳态 82%，扣 15.82s 空窗后 73.4%', () => {
+    // 148s 在烧 = fire 14.8 管（10s/管）
+    const c = calcCoverage({ fire: 14.8 }, 180, 0, {}, false, {}, 15.82)
+    expect(c.coverageRate).toBeCloseTo((148 - 15.82) / 180, 6)
+    expect(c.coverageRate * 100).toBeCloseTo(73.4, 1)
+  })
+})

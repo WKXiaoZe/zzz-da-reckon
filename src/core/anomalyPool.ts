@@ -28,6 +28,7 @@ export function calcAnomalyPool(input: AnomalyPoolInput): AnomalyPoolResult {
     // 新增参数
     totalTime,
     invincibleTime = 0,
+    openingGapSeconds = 0,
     enemyDefense = 953,
     enemyDefReduction = 0,
     enemyResistances = {},
@@ -301,7 +302,7 @@ export function calcAnomalyPool(input: AnomalyPoolInput): AnomalyPoolResult {
         + p.events * duration * disorderRemainingFraction(normalNonWindElements, p.element)
     }
   }
-  const coverage = calcCoverage(coverageTriggerCounts, totalTime, invincibleTime, elementDurations, hasWindChar, dotTimeLostPerElement)
+  const coverage = calcCoverage(coverageTriggerCounts, totalTime, invincibleTime, elementDurations, hasWindChar, dotTimeLostPerElement, openingGapSeconds)
 
   // ⚠ 霜寒「敌人受到的暴击伤害提升」**不进异常**（用户裁决 2026-10-29：那是直伤族的乘区）——
   // 原先这里算好 `frostCritBonus` 再在 `calcAnomalyPoolDamage` 里叠到结算面板上；紊乱/乱流/畏缩三条

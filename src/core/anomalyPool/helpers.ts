@@ -234,6 +234,11 @@ export interface AnomalySkillExecution {
 export interface AnomalyPoolInput {
   /** 全队招式执行计划 */
   executions: AnomalySkillExecution[]
+  /**
+   * 开局空窗（秒）：0 → 首次成功施加属性异常之间没有任何异常状态的时间。
+   * 由编排层按队伍/敌人给出（默认 0 = 旧行为逐位不变），只影响覆盖率展示与 DoT 时间账。
+   */
+  openingGapSeconds?: number
   /** 各角色的面板 */
   panels: PanelValues[]
   /** boss自身系数（影响积蓄上限，通常1-1.5） */
@@ -894,12 +899,26 @@ export function windEffectiveTriggerCount(element: string, triggerCount: number,
 }
 
 /**
+ * 计算异常状态覆盖率
+ *
+ * 公式：
+ *   总DoT时间 = Σ(各元素触发次数 × 该元素默认持续时间)
+ *   有效DoT时间 = 总DoT时间 - boss无敌时间
+ *   覆盖率 = 有效DoT时间 / 总战斗时间
+ *   各元素覆盖率 = 该元素DoT时间 / 总战斗时间
+ *   物理覆盖率 = 物理元素DoT时间 / 总战斗时间（用于增幅失衡）
+ *
+ * @param elementTriggerCounts 各元素触发次数
+ * @param totalTime 总战斗时间（秒）
+ * @param invincibleTime boss无敌时间（秒）
+ */
+/**
  * 风化覆盖率（**单一事实源**，2026-11-28）。
  *
- * 语义：min(风化次数 × 风化时长, 有效时间) / 有效时间 —— **封顶 1**。
+ * 语义：`min(风化次数 × 风化时长, 有效时间) / 有效时间` —— **封顶 1**。
  * 消费者两条，必须同一份值：
- *   ① calcCoverage 的 windCoverageRate（→ 伤害池标准异常行的 windEffectiveTriggerCount）
- *   ② core/anomalyPool.ts 的乱流次数（turbulenceCount = Σ非风×rate 与 turbulenceCap）
+ *   ① `calcCoverage` 的 `windCoverageRate`（→ 伤害池标准异常行的 `windEffectiveTriggerCount`）
+ *   ② `core/anomalyPool.ts` 的乱流次数（`turbulenceCount = Σ非风×rate` 与 `turbulenceCap`）
  *
  * 2026-11-28 前 ② 自己抄了一份同样的算式（两处各算一次）。改成一处后仍有隐患：**它读的是
  * 「次数 × 默认时长」**，而实测（逆向侧 6 场）风化状态是「挂上后只刷新不重挂」，实测时间占比
@@ -923,20 +942,6 @@ export function windCoverageRateOf(
   return Math.min(windCount * windDuration, effectiveTime) / effectiveTime
 }
 
-/**
- * 计算异常状态覆盖率
- *
- * 公式：
- *   总DoT时间 = Σ(各元素触发次数 × 该元素默认持续时间)
- *   有效DoT时间 = 总DoT时间 - boss无敌时间
- *   覆盖率 = 有效DoT时间 / 总战斗时间
- *   各元素覆盖率 = 该元素DoT时间 / 总战斗时间
- *   物理覆盖率 = 物理元素DoT时间 / 总战斗时间（用于增幅失衡）
- *
- * @param elementTriggerCounts 各元素触发次数
- * @param totalTime 总战斗时间（秒）
- * @param invincibleTime boss无敌时间（秒）
- */
 export function calcCoverage(
   elementTriggerCounts: Record<string, number>,
   totalTime: number,
@@ -948,6 +953,19 @@ export function calcCoverage(
    * 与 `calcDisorderDamage` 的 T = α_e × d_e 互补（不变式：已跳 DoT + α·d = d），防止同一段时间双计。
    */
   dotTimeLostPerElement: Record<string, number> = {},
+  /**
+   * 开局空窗（秒）：0 → 首次成功施加属性异常之间**没有任何异常状态**的时间。
+   *
+   * 为什么需要（用户口径 2026-11-29「前面 5-20 秒没有异常状态」）：
+   * 引擎的覆盖率是「Σ(触发次数 × 时长) / 总时长」的**稳态**账——它默认第一次异常从 t=0 就挂着，
+   * 于是场次一开始那十几秒也算「在烧」。实战 B25/B26/B27 实测首次异常分别在
+   * **16.39s / 15.94s / 15.82s**（`buffSpans` 里首个 FireAbnormalModifier 的 start_s），
+   * 这段空白被白算成覆盖，把 82% 抬到了 100% 附近。
+   *
+   * 口径：**只减不增**。扣掉之后覆盖率可能变负 ⇒ clamp 到 0；上限仍是 1（不补）。
+   * 结算顺序：先扣紊乱损失与无敌，再扣开局空窗（三者都是「这段时间没有 DoT」）。
+   */
+  openingGapSeconds = 0,
 ): AnomalyCoverageResult {
   // 风化实际覆盖率：风异常总时长 / 有效战斗时间，最高 1（单源 = windCoverageRateOf）
   const windCoverageRate = windCoverageRateOf(elementTriggerCounts, totalTime, invincibleTime, elementDurations)
@@ -969,12 +987,18 @@ export function calcCoverage(
     totalDoTTime += dotTime
   }
 
-  const effectiveDoTTime = Math.max(0, totalDoTTime - invincibleTime)
-  const coverageRate = totalTime > 0 ? effectiveDoTTime / totalTime : 0
+  // 开局空窗夹到 [0, totalTime]：超过总时长视为「整场都没进入异常」，扣满即 0。
+  // 非有限值（NaN / ±Infinity）一律当 0：脏输入只会让覆盖率**回到旧行为**，不会凭空扣出一个假 0。
+  const gapRaw = Number(openingGapSeconds)
+  const openingGap = Number.isFinite(gapRaw)
+    ? Math.min(Math.max(0, gapRaw), Math.max(0, totalTime))
+    : 0
+  const effectiveDoTTime = Math.max(0, totalDoTTime - invincibleTime - openingGap)
+  const coverageRate = totalTime > 0 ? Math.min(1, effectiveDoTTime / totalTime) : 0
 
   const perElementCoverageRate: Record<string, number> = {}
   for (const [element, dotTime] of Object.entries(perElementDoTTime)) {
-    perElementCoverageRate[element] = totalTime > 0 ? dotTime / totalTime : 0
+    perElementCoverageRate[element] = totalTime > 0 ? Math.min(1, dotTime / totalTime) : 0
   }
 
   // 畏缩真实覆盖率（供失衡加成）= 畏缩覆盖率 × (1 − 其他异常覆盖率)，模拟异常状态互斥吞没
@@ -1018,6 +1042,7 @@ export function calcCoverage(
     physicalCoverageRate,
     frostCoverageRate,
     windCoverageRate,
+    openingGapSeconds: openingGap,
   }
 }
 

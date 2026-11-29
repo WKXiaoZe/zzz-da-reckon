@@ -206,6 +206,7 @@ export function createConvergenceRoundInputs(deps: {
       bossCoeff: configStore.enemy.anomalyCoeff, anomalyCoeff: configStore.enemy.bossAnomalyCoeff,
       enemyAnomalyResistances: configStore.enemy.anomalyResistances,
       totalTime: configStore.enemy.battleTime, invincibleTime: configStore.enemy.invincibleTime,
+      openingGapSeconds: configStore.getAnomalyOpeningGapSeconds(),
       enemyDefense: configStore.enemy.defense, enemyDefReduction: 0,
       enemyResistances: configStore.enemy.damageResistances, enemyResReduction: 0,
       stunned: stunCov, stunMultiplier: configStore.enemy.stunVuln,

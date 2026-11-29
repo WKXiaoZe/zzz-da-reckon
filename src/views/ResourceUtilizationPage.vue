@@ -158,6 +158,30 @@
       </n-card>
 
 
+      <n-card size="small" class="mechanic-card" :bordered="true">
+        <template #header>异常开局空窗</template>
+        <div class="mechanic-row">
+          <div class="mechanic-copy">
+            <div class="field-desc">
+              本局从 0 到<strong>第一次成功施加属性异常</strong>之间，敌人身上没有任何异常状态。
+              这段时间被算进覆盖会让「燃烧覆盖」虚高。实战三场实测首触 16.39 / 15.94 / 15.82 秒。
+              只减不增：调大只会让覆盖率下降。
+            </div>
+          </div>
+          <div style="width: min(200px, 45%); flex-shrink: 0">
+            <n-input-number
+              :value="configStore.getAnomalyOpeningGapSeconds()"
+              size="small"
+              :min="0"
+              :max="Math.max(1, configStore.enemy.battleTime)"
+              :step="1"
+              suffix="s"
+              @update:value="v => configStore.setAnomalyOpeningGapSeconds(v ?? 0)"
+            />
+          </div>
+        </div>
+      </n-card>
+
       <n-card v-for="group in rowGroups" :key="group.slot" size="small" class="char-card" :bordered="true">
         <template #header>
           <div class="card-header">
