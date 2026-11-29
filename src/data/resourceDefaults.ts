@@ -44,6 +44,8 @@ export const EVADE_ASSIST_ACTION_TIME_SECONDS = 1.166
 export const DEFAULT_COMBO_ALIGN_ABSORB_RATIO = 0.4
 /** 机制参数键：动态合轴吸收上限（0..1），缺省 DEFAULT_COMBO_ALIGN_ABSORB_RATIO */
 export const COMBO_ALIGN_ABSORB_RATIO_SETTING = 'time.comboAlignAbsorbRatio'
+/** 均衡（快）近似求解开关（0=全精度，1=允许跳过稳定带与边际填充）；用户 2026-11-29 允许快速模式有误差。 */
+export const BALANCED_FAST_APPROXIMATION_SETTING = 'time.balancedFastApproximation'
 /**
  * 回避支援合成执行行的 moveId。catalog 里**不存在**这个 move（raw 无倍率块），故走
  * 「零倍率、只占时间」的合成行写法（先例：般岳后摇 / 猫又超凶爪印 `damageMultiplierOverride`）。

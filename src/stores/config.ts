@@ -20,6 +20,7 @@ import { evalAdditionalAbility } from '@/specs/teamCondition'
 import { interactionBaselineFor } from '@/mechanics/interactionBaseline'
 import { effectivePotentialLevelOf } from '@/data/potentialLevel'
 import { TRAINING_DUMMY_VALUES, zeroResistances } from '@/data/trainingDummy'
+import { BALANCED_FAST_APPROXIMATION_SETTING } from '@/data/resourceDefaults'
 // CC-478（r658）：交互基准纯函数簇（getInteractionDefaults / roleInteractionBaseline / interactionBaselineFor / hasCustomInteractionDefaults）
 // 下沉到 mechanics/interactionBaseline.ts——它们只读角色模块声明，不碰 pinia；原先住在 store 里让引擎（composables/resourceCalc）
 // 一引用就打破 CC-245/246 分层锁（aa0fe35c 实测）。此处 re-export 保持既有导入路径与 CC-255「单一来源」不变。
@@ -693,6 +694,7 @@ export function createConfigModel(
   const timeWeightStrategy = ref<import('@/types/resource').TimeWeightMode>('balanced')
   function setTimeWeightStrategy(v: import('@/types/resource').TimeWeightMode) {
     timeWeightStrategy.value = v === 'static' || v === 'joint' ? v : 'balanced'
+    if (v !== 'balanced') setMechanicSetting(BALANCED_FAST_APPROXIMATION_SETTING, 0)
   }
 
   // ========== Computed ==========

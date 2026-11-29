@@ -4,7 +4,7 @@ import { useConfigStore, type EvalConfig } from '@/stores/config'
 import { useCatalogStore } from '@/stores/catalog'
 import { activeRowFusionRulesSnapshot } from '@/logicEditor/fusion'
 import { INNER_LOOP_MAX_ITERATIONS, TIME_BUDGET_TOLERANCE_SECONDS } from '@/core/resource'
-import { COMBO_ALIGN_ABSORB_RATIO_SETTING, DEFAULT_COMBO_ALIGN_ABSORB_RATIO } from '@/data/resourceDefaults'
+import { BALANCED_FAST_APPROXIMATION_SETTING, COMBO_ALIGN_ABSORB_RATIO_SETTING, DEFAULT_COMBO_ALIGN_ABSORB_RATIO } from '@/data/resourceDefaults'
 import { DEFAULT_STUN_PLAN_PROJECTION_CODE, stunPlanProjectionFromCode } from '@/core/stunPlanProjection'
 import { continuousStunSplitOf } from '@/core/continuousStun'
 import { calcStunAxis, AXIS_BASIC_UNIT_SECONDS } from '@/core/stunAxis'
@@ -210,6 +210,7 @@ export function createResourceCalc(
       // 冻结失衡状态（副词条评分）：与 enemy.stunCountLock 配套，把末窗截短 δ 一并钉住 ⇒ 覆盖率同源
       stunClipLock: configStore.enemy.stunClipLock,
       maxIterations: INNER_LOOP_MAX_ITERATIONS,
+      balancedFastApproximation: configStore.getMechanicSetting(BALANCED_FAST_APPROXIMATION_SETTING, 0) === 1,
       // 失衡计划值 → 计数的投影方式（C7 实验开关，默认 off = 现行口径；见 core/stunPlanProjection.ts）
       // CC-151（第 175 轮）：锁定失衡次数（`enemy.stunCountLock ≥ 0`，命座对比「操作够就能打 N 次」口径）时，physical 投影
       // 读的是池的物理次数，锁定值被绕过（实测 adjustableEffect：lock=3/4 连携都按池 2 次算 = 4）⇒ 锁定 + physical 回落 off
@@ -394,6 +395,8 @@ export function createResourceCalc(
   }
 
   function computeWithFill(base: ResourceCalcConfig): CalcRoundResult {
+    // 均衡（快）允许近似：只算基线，不为留白额外跑 1~2 组候选。开关经 mechanicSettings 进缓存键。
+    if (base.balancedFastApproximation) return computeCalcOutput(base)
     // 关缓存（测试对拍 / 诊断）⇒ 与接缓存前逐位相同的旧路径（连键都不算，零额外开销）
     if (!fillCacheEnabled()) {
       fillCacheStats.bypass++

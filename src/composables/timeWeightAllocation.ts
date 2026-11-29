@@ -22,7 +22,7 @@ import { useResourceCalc, type ResourceCalc } from '@/composables/useResourceCal
 import { optimizeTeamTimeWeights } from '@/composables/teamTimeWeights'
 import { isCarrySpecialty } from '../../scripts/lib/presetCategories.mjs'
 import { tauntLeverSlots, clearInteractions } from '@/composables/interactionControls'
-import { COMBO_ALIGN_ABSORB_RATIO_SETTING } from '@/data/resourceDefaults'
+import { BALANCED_FAST_APPROXIMATION_SETTING, COMBO_ALIGN_ABSORB_RATIO_SETTING } from '@/data/resourceDefaults'
 import { INTERACTION_MODE_SETTING, INTERACTION_OPTIMUM_MODE } from '@/data/interactionOptimization'
 import { createInteractionOptimumStrategy, type InteractionOptimumOptions, type InteractionOptimumReading } from '@/composables/interactionOptimum'
 import type { TimeWeightMode } from '@/types/resource'
@@ -498,7 +498,9 @@ export const jointLeverStrategy: TimeWeightStrategy = {
  * 用 `teamTimeline#optimizeTeamTimeWeights`（set-read-restore 经 `teamTotalDamage` 做有限差分坐标上升，
  * 纯算法见 `timeWeightBalancer#equalizeTimeWeights`）。支援/防护（权重 0）不参与转移，时间总权重守恒。
  *
- * **目标函数 = 团队总伤；失衡次数不是约束，而是分配的结果**（用户口径 2026-09-10，两轮修正后定稿）：
+ * **目标函数 = 团队总伤；失衡次数不是约束，而是分配的结果**。2026-11-29 起 balanced 使用
+ * 一次角点转移的快速近似（用户「快速模式允许有误差」），候选不升则恢复全精度初值。
+ * 失衡次数仍只上报、不拦截：
  * ①「失衡次数只是第一个决策…总体而言是为了**总伤最大化**」；
  * ②「给击破更多权重，结果导致总失衡次数下降，总伤害肯定也下降了。这是因为**扳机的战场性能比希希芙低很多**，
  *   所以这队的玩法是不论失衡有没有四舍五入，**都不该给扳机分配平A时间**。这又把第一条逻辑打回去了…
@@ -511,16 +513,19 @@ export const jointLeverStrategy: TimeWeightStrategy = {
 const marginalEqualizeStrategy: TimeWeightStrategy = {
   id: 'marginal-equalize',
   label: '边际均衡',
-  description: '按团队总伤的边际产出在槽位间转移平A时间（保住主C 的能量需求；一次 ≈ 3 倍求值）',
+  description: '均衡（快）：按当前槽位伤害做一次近似转移，候选伤害不升则回退',
   allocate({ calc, configStore }) {
     const before = [0, 1, 2].map(s => Math.max(0, Number(configStore.team[s]?.basicAttackTimeWeight ?? 0)))
     const stunBefore = calc.stunPoolResult.value?.stunCount ?? 0
-    const r = optimizeTeamTimeWeights(calc, configStore, { maxIter: 2 })
+    const r = optimizeTeamTimeWeights(calc, configStore, { maxIter: 2, approximate: true })
     const stunAfter = calc.stunPoolResult.value?.stunCount ?? 0
     const moved = r.weights.some((w, i) => Math.abs(w - before[i]) > 1e-9)
     const notes: string[] = []
     if (!r.balanced) notes.push('可调槽位 <2（只有一个槽位权重 >0），跳过')
-    else if (!moved) notes.push('已是均衡解，权重未变')
+    else {
+      notes.push('快速近似：按当前槽位伤害一次转移；跳过精确边际扰动、自由环重复锁 K、稳定带与边际填充')
+      if (!moved) notes.push('权重未变（已在高产出槽或近似候选未提升），保留原权重')
+    }
     if (r.balanced && stunAfter !== stunBefore) {
       // 如实上报（不拦截）：次数是分配的结果；要更多失衡应换更高效的手段（弹刀），不是给低性能击破位平A
       notes.push(`均衡后失衡 ${stunBefore}→${stunAfter} 次（次数是分配的结果，未拦截；需更多失衡请提高弹刀等交互）`)
@@ -572,7 +577,17 @@ export function applyTimeWeightAllocation(
   ctx: TimeWeightAllocationContext,
   strategyId?: string,
 ): TimeWeightAllocationResult {
-  return getTimeWeightStrategy(strategyId).allocate(ctx)
+  const strategy = getTimeWeightStrategy(strategyId)
+  const result = strategy.allocate(ctx)
+  if (strategy.id === DEFAULT_TIME_WEIGHT_STRATEGY_ID
+    || ctx.configStore.getMechanicSetting(BALANCED_FAST_APPROXIMATION_SETTING, 0) === 0) return result
+  // 深层策略可用快速候选做搜索，但交付帧不能继续停在快速引擎：清开关并重读最终现场。
+  ctx.configStore.setMechanicSetting(BALANCED_FAST_APPROXIMATION_SETTING, 0)
+  return {
+    ...result,
+    damage: ctx.calc.teamTotalDamage.value,
+    note: [result.note, '最终现场已回到全精度求值'].filter(Boolean).join('；'),
+  }
 }
 
 /**

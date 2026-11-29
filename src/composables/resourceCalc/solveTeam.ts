@@ -272,16 +272,19 @@ export function solveTeam(input: SolveTeamInput): SolveTeamResult {
    *   `auto-1051-1141-1451` K 6→5 双稳态（`zzIso`：stackOnly 就 6→5）。轮内两趟把「测溢出 → 用它重排」
    *   放进同一轮，clip 在整次求值内恒定 ⇒ 没有滞后通道。
    */
-  function runOuterLoop(forceNoAxis: boolean, interactionScale?: number, interruptTopUp?: boolean, axisAutoTrim?: number, overrideLock?: number, stunLastWindowClip: number | undefined = stunClipPass): { out: CalcRoundResult; outPrev: CalcRoundResult | null; outerRounds: number; outerConverged: boolean; outerExit: OuterExit; outerCyclePickedEarlier: boolean; capacityResolved: boolean } {
+  function runOuterLoop(forceNoAxis: boolean, interactionScale?: number, interruptTopUp?: boolean, axisAutoTrim?: number, overrideLock?: number, stunLastWindowClip: number | undefined = stunClipPass, warmStartOut?: CalcRoundResult): { out: CalcRoundResult; outPrev: CalcRoundResult | null; outerRounds: number; outerConverged: boolean; outerExit: OuterExit; outerCyclePickedEarlier: boolean; capacityResolved: boolean } {
     /**
      * 有效锁定值：`overrideLock` 优先（连续失衡「按时间可容纳次数重跑」用，2026-10-20）。
      * 缺省 undefined ⇒ 与原来逐位相同（读用户配置的 `lockedStunCount`）。
      */
     const effLock = overrideLock ?? lockedStunCount
-    let stunCount = effLock >= 0 ? effLock : 0
+    const warm = resourceConfig.balancedFastApproximation ? warmStartOut : undefined
+    let stunCount = effLock >= 0 ? effLock : (warm?.stunPool.stunCount ?? 0)
     /** CC-418：`MAX_OUTER_ITER ≥ 1` ⇒ 循环体至少执行一次、首轮即赋值（runCalcRound 无 null 出口），故可定赋值断言。 */
     let out!: CalcRoundResult
-    let threads = initialCalcRoundThreads()
+    let threads = warm
+      ? { ...warm.threadsNext, anomalyDecibelBonus: warm.anomalyPool.perSlotBonus }
+      : initialCalcRoundThreads()
     let prevFeedbackSignature: string | null = null
     /** 上一轮输入 x[k-1]：与本轮推导的 x[k+1] 比较，首轮没有候选。 */
     let prevStunValue: number | null = null
@@ -628,7 +631,7 @@ export function solveTeam(input: SolveTeamInput): SolveTeamResult {
        */
       if (resourceConfig.stunPlanProjection === 'physical') resourceConfig.stunPlanProjection = 'off'
       try {
-        return runOuterLoop(forceNoAxis, interactionScale, interruptTopUp, axisAutoTrim, k, stunLastWindowClip)
+        return runOuterLoop(forceNoAxis, interactionScale, interruptTopUp, axisAutoTrim, k, stunLastWindowClip, out)
       } finally {
         resourceConfig.stunCountLockOverride = prevOverride
         resourceConfig.stunPlanProjection = prevProjection
@@ -673,7 +676,9 @@ export function solveTeam(input: SolveTeamInput): SolveTeamResult {
      */
     const stableExit = outerExit === 'stable' && lockedStunCount < 0 && continuityTruncEnabled()
       && stableBandEnabled()
-    if ((outerExit === 'cycle' || stableExit) && stunWindowDur > 0 && stunEffTime > 0 && overrideLock === undefined) {
+    // 快速近似直接交付环内规范成员，不为同一自由环重复锁 K；cycle 与伤害/失衡变化如实上报。
+    const settleCycle = outerExit === 'cycle' && !resourceConfig.balancedFastApproximation
+    if ((settleCycle || stableExit) && stunWindowDur > 0 && stunEffTime > 0 && overrideLock === undefined) {
       /**
        * ⚠ **这一行把「连续失衡」钳掉了**（用户 2026-11-01 裁明机制）：满条开出 18s 窗后，若
        * 「非失衡攒条时间 + K×W」超过 180s，溢出应从**最后一窗的时间里丢掉**（时钟截断 `clippedByClock`）。
@@ -843,7 +848,7 @@ export function solveTeam(input: SolveTeamInput): SolveTeamResult {
        * - `continuityOn`（`PROBE_STUN_CONT_TRUNC=off` ⇒ 整条路径不存在，逐位等于改动前）；
        * - `lockedStunCount < 0`（用户锁失衡次数 = 明确意图，引擎不许替他改 K）。
        */
-      const stableBandProbe = continuityOn && stableBandEnabled() && outerExit === 'stable'
+      const stableBandProbe = continuityOn && stableBandEnabled() && !resourceConfig.balancedFastApproximation && outerExit === 'stable'
         && lockedStunCount < 0 && lastCycleMembers.length === 0
       /** 收敛停点的窗数（stable 路径的「不许更差」下界；失败时原样交付它） */
       const baseK = out.stunPool.stunCount
@@ -867,7 +872,8 @@ export function solveTeam(input: SolveTeamInput): SolveTeamResult {
         const kIn = m.prev?.stunPool.stunCount as number
         if (kIn > kStar && feasibleAt(m)) kStar = kIn
       }
-      if (kStar === 0 && !stableBandProbe) {
+      // 快速近似直接交付首个 stable K0：既不试 K0+1，也不能落进下面的全 K 二分。
+      if (kStar === 0 && !stableBandProbe && !resourceConfig.balancedFastApproximation) {
         /**
          * 回落：二分求**最大**自洽 K（与上面的成员扫描同一口径，别混两把尺——实测混用会把
          * `auto-1051`/`auto-1611` 从成员给的 K=4 拉到 K=1）。单调性依据 =
@@ -1292,7 +1298,7 @@ export function solveTeam(input: SolveTeamInput): SolveTeamResult {
     for (let pass = 0, clip = clampClip(r.out); pass < 2; pass++) {
       if (!(clip > 1e-9) || Math.abs(clip - (stunClipPass ?? 0)) <= 1e-6) break
       stunClipPass = clip
-      r = runOuterLoop(false)
+      r = runOuterLoop(false, undefined, undefined, undefined, undefined, stunClipPass, r.out)
       const nextClip = clampClip(r.out)
       if (Math.abs(nextClip - clip) <= 1e-6) break
       clip = nextClip
@@ -1537,7 +1543,7 @@ export function solveTeam(input: SolveTeamInput): SolveTeamResult {
           }
         }
         if (!axisKept) {
-          const noAxis = runOuterLoop(true)
+          const noAxis = runOuterLoop(true, undefined, undefined, undefined, undefined, stunClipPass, r.out)
           if (!overBudget(noAxis) && !topUpIllegal(noAxis.out)) axisFallback = true
           r = noAxis // 可行与否都进入非轴态：不可行则走下方降配
         }

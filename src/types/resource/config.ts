@@ -460,6 +460,8 @@ export interface ResourceCalcConfig {
   energyShieldCount: number
   /** 最大迭代次数 */
   maxIterations: number
+  /** balanced 快速近似：跳过稳定带与边际填充；缺省 false = 全精度。由 mechanicSettings 显式接线并进缓存键。 */
+  balancedFastApproximation?: boolean
   /** 时间预算收敛最大外层循环次数（缺省 8）：模块专属动作行超出战斗时间时折入必要前台重收敛 */
   maxTimeIterations?: number
   /**

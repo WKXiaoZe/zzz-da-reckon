@@ -20,7 +20,7 @@ import { useConfigStore } from '@/stores/config'
 import { useResourceCalc } from '@/composables/useResourceCalc'
 import { teamPresets } from '@/data/teamPresets'
 import { applyTeamToStore } from '@/composables/teamCompare'
-import { COMBO_ALIGN_ABSORB_RATIO_SETTING } from '@/data/resourceDefaults'
+import { BALANCED_FAST_APPROXIMATION_SETTING, COMBO_ALIGN_ABSORB_RATIO_SETTING } from '@/data/resourceDefaults'
 import { allocateBossAttackBudget, nonStunSeconds } from '@/core/bossAttackBudget'
 import { effectiveBattleTime } from '@/core/effectiveTime'
 import {
@@ -91,11 +91,13 @@ describe('平A池权重·分配策略', () => {
     expect(r.strategyId).toBe(DEFAULT_TIME_WEIGHT_STRATEGY_ID)
     expect(r.applied).toBe(true)
     expect(r.damage).toBeGreaterThanOrEqual(dmgBefore - 1e-6)
+    expect(config.getMechanicSetting(BALANCED_FAST_APPROXIMATION_SETTING, 0)).toBe(1)
+    expect(r.weights.reduce((a, b) => a + b, 0)).toBeCloseTo(2, 10)
     expect(calc.resourceResult.value!.characters[0]!.timeAllocation.basicAttackTime)
       .toBeGreaterThan(bat0Before)
   })
 
-  it('⑤ 失衡次数不是约束（是分配的结果）：均衡照常应用，次数变化如实上报不拦截', async () => {
+  it('⑤ 快速近似不回退伤害；若失衡次数变化仍只上报、不拦截', async () => {
     const { catalog } = await setupHarness(['', '', ''])
     await catalog.loadBuildRecommendations()
     const config = useConfigStore()
@@ -119,8 +121,8 @@ describe('平A池权重·分配策略', () => {
     const stunBefore = calc.stunPoolResult.value!.stunCount
     const dmgBefore = calc.teamTotalDamage.value
     const r = applyTimeWeightAllocation({ calc, configStore: config }, 'marginal-equalize')
-    expect(r.applied).toBe(true)
     expect(r.damage).toBeGreaterThanOrEqual(dmgBefore - 1e-6)
+    if (!r.applied) expect(r.note ?? '').toContain('保留原权重')
     const stunAfter = calc.stunPoolResult.value!.stunCount
     if (stunAfter !== stunBefore) {
       // 若该队均衡确实改了次数：必须在 note 里如实上报（不静默、不拦截）
@@ -144,6 +146,7 @@ describe('平A池权重·分配策略', () => {
     expect(calc.resourceResult.value!.convergence?.timeTruncatedSeconds ?? 0, '该队基线应可行').toBeLessThanOrEqual(1e-6)
     const r = applyTimeWeightAllocation({ calc, configStore: config }, DEEP_TIME_WEIGHT_STRATEGY_ID)
     expect(r.strategyId).toBe('joint-levers')
+    expect(config.getMechanicSetting(BALANCED_FAST_APPROXIMATION_SETTING, 0)).toBe(0)
     expect(r.applied).toBe(true)
     expect(r.damage).toBeGreaterThanOrEqual(dmgBefore - 1e-6)
     expect(calc.resourceResult.value!.convergence?.timeTruncatedSeconds ?? 0).toBeLessThanOrEqual(1e-6)
@@ -423,6 +426,7 @@ describe('平A池权重·分配策略', () => {
     await nextTick()
     // 默认档 = B 边际均衡
     expect(api!.applyNow()!.strategyId).toBe('marginal-equalize')
+    expect(config.getMechanicSetting(BALANCED_FAST_APPROXIMATION_SETTING, 0)).toBe(1)
     // watcher 真的在跑默认策略：改一个签名内输入（命座）→ post-flush 后权重落定
     config.setCinemaLevel(0, 1)
     await nextTick()
@@ -437,11 +441,15 @@ describe('平A池权重·分配策略', () => {
     // 切到 'joint' → 同一入口升级为 C（更慢的联合搜索）；watcher 以同一映射重跑
     config.setTimeWeightStrategy('joint')
     await nextTick()
+    // 第一次 watcher 运行结束就必须隔离；不能靠下面第二次 applyNow 的角点早退碰巧清零。
+    expect(config.getMechanicSetting(BALANCED_FAST_APPROXIMATION_SETTING, 0)).toBe(0)
     expect(api!.applyNow()!.strategyId).toBe('joint-levers')
+    expect(config.getMechanicSetting(BALANCED_FAST_APPROXIMATION_SETTING, 0)).toBe(0)
     // 切到 'static' → **不跑策略**：applyNow 返回 null，且换输入后权重必须原样（watcher 不动手）
     config.setTimeWeightStrategy('static')
     await nextTick()
     expect(api!.applyNow(), "static 档不跑策略").toBeNull()
+    expect(config.getMechanicSetting(BALANCED_FAST_APPROXIMATION_SETTING, 0)).toBe(0)
     const staticWeights = weights()
     config.setCinemaLevel(0, 0)
     await nextTick()
