@@ -1497,7 +1497,7 @@ export function createConfigModel(
       // 2026-10-18：新增 state ref 必须同步登记（分析场景按 `$state` 键整体克隆，缺一项就抛
       // 「initialState 含未登记的 state 键」）。这是「新增 state 忘了登记」的响亮失败点，别改成静默跳过。
       subStatAllocationManual,
-      resourceUtilization, mechanicSettings, teamMechanicSettings, anomalyUtilizationRates, anomalySettlementShares,
+      resourceUtilization, mechanicSettings, teamMechanicSettings, anomalyUtilizationRates, anomalyOpeningGapSeconds, anomalySettlementShares,
       enemy, comboAlignOverrides, stunAxes, stunAxisPlans, useStunAxis, autoYidhariAxis,
       interactionsLocked, timeWeightStrategy, appliedBoss,
     }
