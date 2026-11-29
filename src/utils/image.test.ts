@@ -61,4 +61,24 @@ describe('utils/image：图片来源选择（本地优先 + 不发注定 404 的
     expect(agent, 'catalog 缺少千夏(1491)').toBeDefined()
     expect(getImageUrl(agent!.images), '千夏(1491) images 为空时 CharacterCard / ResourcePage 都不会渲染头像').not.toBeNull()
   })
+
+  it('塞西莉亚(1671) 暂无官方头像：必须如实退回占位，不许借用他人图', () => {
+    const catalog = JSON.parse(readFileSync(new URL('../../public/static/catalog.json', import.meta.url), 'utf8')) as {
+      agents: Array<{ id: string; images?: Parameters<typeof getImageUrl>[0] }>
+    }
+    const agent = catalog.agents.find(a => a.id === '1671')
+    expect(agent, 'catalog 缺少塞西莉亚(1671)').toBeDefined()
+    expect(getImageUrl(agent!.images), '1671 目前无官方圆形头像（gachabase 用知更鸟图顶替），不应渲染他人头像').toBeNull()
+  })
+
+  it('目录里每个已声明头像的角色，本地文件都必须真实存在（防幽灵路径）', () => {
+    const catalog = JSON.parse(readFileSync(new URL('../../public/static/catalog.json', import.meta.url), 'utf8')) as {
+      agents: Array<{ id: string; images?: Parameters<typeof getImageUrl>[0] }>
+    }
+    const broken = catalog.agents
+      .filter(a => a.images?.icon)
+      .filter(a => !localAssetExists(a.images!.icon!))
+      .map(a => `${a.id}:${a.images!.icon}`)
+    expect(broken, '目录声明了本地头像但文件不存在，页面会静默退回占位').toEqual([])
+  })
 })
