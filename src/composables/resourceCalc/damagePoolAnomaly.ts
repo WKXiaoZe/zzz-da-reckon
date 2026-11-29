@@ -21,7 +21,7 @@
  */
 import { calcPoolAnomalyDamage, calcPoolDirectDamage, type PoolDamageEnv } from './poolDamage'
 import { panelAt } from '@/core/panel'
-import { ANOMALY_SINGLE_HIT_MULTIPLIER, STANDARD_ANOMALY_LABEL, calcDisorderPerEventDamage, isCorrosionCycloneRelease, standardDot, windEffectiveTriggerCount } from '@/core/anomalyPool/helpers'
+import { ANOMALY_SINGLE_HIT_MULTIPLIER, STANDARD_ANOMALY_LABEL, calcDisorderPerEventDamage, dotTicksAfterOpeningGap, isCorrosionCycloneRelease, standardDot, windEffectiveTriggerCount } from '@/core/anomalyPool/helpers'
 import { disorderInAxisSplitOf } from '@/core/anomalyPool/axisFraction'
 import { corrosionOwner } from '@/core/anomalyPool/corrosion'
 import { elementLabel, parseReleaseMultiplier, type DamagePoolRow } from './helpers'
@@ -86,6 +86,8 @@ export function emitAnomalyRows(env: AnomalyRowsEnv): void {
     axisStunFor, pushRelease,
   } = env
   const windRate = anomalyPoolResult?.coverage.windCoverageRate ?? 0
+  /** 开局空窗（秒）：DoT 跳数与紊乱 T 两侧都要扣（见 helpers 的 dotTicksAfterOpeningGap / disorderRemainingTime） */
+  const openingGapForPool = anomalyPoolResult?.coverage.openingGapSeconds ?? 0
   const teamMechanics = teamMechanicSlots(configStore.team)
   // r711：气旋异放是风蚀持有者（维琳娜）的专属产出 ⇒ 归属取事件产出者的槽位（与事件生产同一判定 `corrosionOwner`），
   // 面板随槽位走。原取「第一个风属性槽」：双风队维琳娜排在洛克茜 / 赛维里安之后时，行挂到对方名下、用对方面板结算。
@@ -281,9 +283,16 @@ export function emitAnomalyRows(env: AnomalyRowsEnv): void {
 
     const durationBonus = getTeamAnomalyDurationBonus(configStore, catalogStore, prog.element)
     const dot = standardDot(prog.element, durationBonus)
-    let multiplier = dot ? dot.tickMultiplier * dot.ticks : ANOMALY_SINGLE_HIT_MULTIPLIER[prog.element]
+    // 开局空窗要浪费掉开头那几跳（用户 2026-11-29「大概是丢 0-10s 的 dot」）。
+    // 按该元素的**实例数**（= effectiveTriggerCount）摊：空窗是整场一次的开销，
+    // 不是每一管都少开头。有风属性时函数内部恒返回原跳数（乱流吃满，不扣）。
+    const ticksAfterGap = dot
+      ? dotTicksAfterOpeningGap(prog.element, dot.ticks, effectiveTriggerCount, openingGapForPool, windRate > 0)
+      : 0
+    let multiplier = dot ? dot.tickMultiplier * ticksAfterGap : ANOMALY_SINGLE_HIT_MULTIPLIER[prog.element]
+    const gapNote = dot && ticksAfterGap < dot.ticks ? `，开局空窗扣 ${dot.ticks - ticksAfterGap} 跳` : ''
     let formula = dot
-      ? `${dot.tickMultiplier}% × ${dot.ticks} tick${durationBonus > 0 ? `（含${durationBonus}秒延长）` : ''}`
+      ? `${dot.tickMultiplier}% × ${ticksAfterGap} tick${durationBonus > 0 ? `（含${durationBonus}秒延长）` : ''}${gapNote}`
       : `${label} ${multiplier}% 单次${prog.element === 'ice' ? '（冻结次数=碎冰次数）' : ''}`
 
     // 风化事件倍率加成：派发给挂出 `windAnomalyBonus` 能力的在队模块（CC-36b 2026-09-27；现为维琳娜 6 命），面板取该模块

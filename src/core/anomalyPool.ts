@@ -420,6 +420,9 @@ export function calcAnomalyPool(input: AnomalyPoolInput): AnomalyPoolResult {
         : undefined,
       cowering: input.coweringConfig && totalTriggerCount > 0 && coverage.effectiveDoTTime > 0 && physicalContribs.length > 0
         ? { contribs: physicalContribs, dotCoverageTime: coverage.effectiveDoTTime } : undefined,
+      // 结算侧要用同一份空窗扣紊乱 T；用 coverage 里**门控后**的值（风队 = 0）
+      openingGapSeconds: coverage.openingGapSeconds,
+      hasWindChar,
     },
     anomalyEvents: anomalyEvents.filter(event => event.count > 0),
   }
@@ -455,7 +458,10 @@ export function calcAnomalyPoolDamage(
     ? config
     : { ...config, stunned: Math.max(0, Math.min(1, env.turbulenceStunned)) }
   return {
-    disorderDamage: disorder && calcDisorderDamage(disorder.elements, disorder.count, damagePanels, config),
+    disorderDamage: disorder && calcDisorderDamage(
+      disorder.elements, disorder.count, damagePanels, config,
+      inputs.openingGapSeconds ?? 0, inputs.hasWindChar ?? false,
+    ),
     turbulenceDamage: turbulence && calcTurbulenceDamage(
       turbulence.elements, turbulence.windSlot, damagePanels, turbulenceConfig, turbulence.windTriggerCount, turbulence.cap, env.teamMechanics),
     coweringDot: cowering && calcCoweringDot(cowering.contribs, damagePanels, cowering.dotCoverageTime, config),

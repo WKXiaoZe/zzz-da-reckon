@@ -16,7 +16,8 @@
  * 口径：**只减不增**（覆盖率先天 ≤ 1，扣空窗不补），且夹在 [0, totalTime]。
  */
 import { describe, expect, it } from 'vitest'
-import { calcCoverage } from '@/core/anomalyPool/helpers'
+import { calcCoverage, calcDisorderDamage, disorderRemainingTime, dotTicksAfterOpeningGap } from '@/core/anomalyPool/helpers'
+import { emptyPanel } from '@/core/panel'
 
 /** 一管火：10 击 × 10s，总时长 180s ⇒ 稳态覆盖 100/180 = 55.6% */
 const FIRE_10 = { fire: 10 }
@@ -94,5 +95,57 @@ describe('openingGapSeconds · 有风属性时不扣', () => {
     const c = calcCoverage({ fire: 10 }, 180, 0, {}, true, {}, 9999)
     expect(c.openingGapSeconds).toBe(0)
     expect(c.effectiveDoTTime).toBeCloseTo(100, 10)
+  })
+})
+
+describe('openingGapSeconds · 参与紊乱 T（不只是覆盖率显示）', () => {
+  it('紊乱 T = (d − 空窗/N) × α：按**异常实例数**摊，不是按紊乱事件数', () => {
+    const elements = [
+      { element: 'fire', triggerCount: 10, totalBuildUp: 7000, applierSlot: 0 },
+      { element: 'physical', triggerCount: 2, totalBuildUp: 3000, applierSlot: 1 },
+    ]
+    // fire 占比 0.7 ⇒ α = 0.3 ⇒ αd = 10×0.3 = 3.0s
+    expect(disorderRemainingTime(elements, 'fire', 10, 0, false)).toBeCloseTo(3.0, 10)
+    // 空窗 2s 摊到 **10 个实例** ⇒ 有效时长 10−0.2 = 9.8 ⇒ T = 9.8×0.3 = 2.94s
+    expect(disorderRemainingTime(elements, 'fire', 10, 2, false)).toBeCloseTo(2.94, 10)
+    // ⚠ 反例（曾写错）：若按「紊乱事件数 2」摊 ⇒ T = (10−1)×0.3 = 2.7；按更大空窗会直接扣到 0
+    expect(disorderRemainingTime(elements, 'fire', 10, 2, false)).toBeGreaterThan(2.7)
+    // 空窗 ≥ 整管时长 ⇒ 有效时长 0 ⇒ T = 0（钳住，不乱扣成负数）
+    expect(disorderRemainingTime(elements, 'fire', 10, 999, false)).toBe(0)
+    // 有风属性 ⇒ 恒等于不扣
+    expect(disorderRemainingTime(elements, 'fire', 10, 2, true)).toBeCloseTo(3.0, 10)
+  })
+
+  it('端到端：calcDisorderDamage 的 T 与总伤随空窗下降', () => {
+    const elements = [
+      { element: 'fire', triggerCount: 10, totalBuildUp: 7000, applierSlot: 0 },
+      { element: 'physical', triggerCount: 2, totalBuildUp: 3000, applierSlot: 1 },
+    ]
+    const panels = [{ ...emptyPanel(), atk: 3000, anomalyProficiency: 400, anomalyMastery: 150 }, { ...emptyPanel(), atk: 3000, anomalyProficiency: 400, anomalyMastery: 150 }]
+    const config = {
+      enemyDefense: 953, enemyDefReduction: 0, enemyResistances: {}, enemyResReduction: 0,
+      stunned: 0, stunMultiplier: 1.5, globalAnomalyMultiplier: 1,
+    } as any
+    const noGap = calcDisorderDamage(elements, 4, panels, config)!
+    const withGap = calcDisorderDamage(elements, 4, panels, config, 8, false)!
+    const fireNo = noGap.details.find(d => d.element === 'fire')!
+    const fireGap = withGap.details.find(d => d.element === 'fire')!
+    expect(fireGap.remainingTime, 'T 被空窗扣小').toBeLessThan(fireNo.remainingTime)
+    expect(withGap.totalDamage, '总伤随之下降').toBeLessThan(noGap.totalDamage)
+    // 有风属性 ⇒ 逐位相同
+    expect(calcDisorderDamage(elements, 4, panels, config, 8, true)!.totalDamage).toBeCloseTo(noGap.totalDamage, 6)
+  })
+
+  it('DoT 跳数也扣同一份空窗（不是只扣紊乱）', () => {
+    // 火 10s / 0.5s = 20 跳；空窗 4s 摊到 2 个实例 ⇒ 每实例丢 round(2/0.5)=4 跳
+    expect(dotTicksAfterOpeningGap('fire', 20, 2, 4, false)).toBe(16)
+    // 无空窗 = 原跳数
+    expect(dotTicksAfterOpeningGap('fire', 20, 2, 0, false)).toBe(20)
+    // 有风属性不扣
+    expect(dotTicksAfterOpeningGap('fire', 20, 2, 4, true)).toBe(20)
+    // 空窗巨大 ⇒ 钳 0
+    expect(dotTicksAfterOpeningGap('fire', 20, 2, 9999, false)).toBe(0)
+    // 单实例：空窗 3s ⇒ 丢 6 跳
+    expect(dotTicksAfterOpeningGap('fire', 20, 1, 3, false)).toBe(14)
   })
 })

@@ -275,6 +275,14 @@ export interface AnomalyPoolDamageInputs {
   turbulence?: { elements: AnomalyElementTriggers[]; windSlot: number; windTriggerCount: number; cap: number }
   /** 物理异常贡献与 DoT 覆盖时长（未开启畏缩或无物理触发时缺省） */
   cowering?: { contribs: AnomalyContribution[]; dotCoverageTime: number }
+  /**
+   * 开局空窗（秒）：0 → 首次成功施加属性异常之间没有任何异常状态的时间。
+   * 结算侧要用它扣紊乱 T（`disorderRemainingTime`）——池侧只算覆盖率，不重复扣。
+   * 有风属性时由池侧门控成 0，此处原样带出。
+   */
+  openingGapSeconds?: number
+  /** 队伍是否有风属性角色：紊乱 T 的空窗扣减在有风队里恒不生效 */
+  hasWindChar?: boolean
 }
 
 /** 紊乱伤害汇总 */

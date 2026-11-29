@@ -1093,6 +1093,46 @@ export function disorderRemainingFraction(elements: DisorderElementInput[], elem
   return Math.min(1, Math.max(0, 1 - mine / total))
 }
 
+/**
+ * **紊乱单次结算用的 T（秒）= 被覆盖异常在紊乱时刻的剩余时长**（单一出口）。
+ *
+ * 构成 = `完整时长 × α_e` **再减去开局空窗**（用户口径 2026-11-29）：
+ * > 「在紊乱队中计算紊乱的结余 t 和 dot 的 t 通常是总异常时间，
+ * >   但此处就需要减去第一次这个首次进入时间和尾部浪费时间（不知道咋建模，大概是丢 0-10s 的 dot）」
+ *
+ * 为什么是「减」而不是「乘覆盖率」：α_e 描述的是**被覆盖时**还剩多少（份额），
+ * 开局空窗描述的是**这管异常从一开始就没能覆盖到**的那几秒（绝对秒数）。
+ * 两者维度不同，混成一次乘法会把「份额」和「秒」揉在一起。
+ *
+ * 位置取在**第一个异常实例**上（减 secs），其余实例保持 α·d：
+ * 空窗只发生在开局，后面每管都是紧接上一管挂上的，不存在同样的空白。
+ * ⇒ 这里对 `events` 的分摊按「每管均匀」处理（空窗 secs 只从 `α·d` 里扣一次，
+ *    再平摊到该元素全部紊乱事件上），而不是把整段空窗乘进每一次紊乱。
+ *
+ * 不变式：`T ∈ [0, 完整时长]`。扣除后可能变负 ⇒ clamp 到 0（不乱扣）。
+ * 有风属性时恒为 0 扣减（与 `calcCoverage` 的门控同源：乱流已经把异常吃满）。
+ */
+export function disorderRemainingTime(
+  elements: DisorderElementInput[],
+  element: string,
+  fullDuration: number,
+  openingGapSeconds: number,
+  hasWindChar: boolean,
+): number {
+  const gap = hasWindChar ? 0 : Math.max(0, Number(openingGapSeconds) || 0)
+  if (gap <= 0) return fullDuration * disorderRemainingFraction(elements, element)
+  // 空窗是**整场一次**的开销：摊到该元素的**全部异常实例**上，每管少 gap/N 秒。
+  // ⚠ 分母必须是 triggerCount（实例数），不是紊乱事件数——紊乱事件只是其中被顶掉的那几次，
+  //   用后者会把 20s 的空窗摊成每管 10s，直接把 T 扣到 0（实测过，见本文件 2026-11-29 注）。
+  const mine = elements.filter(e => e.element === element)
+  const instances = mine.reduce((a, e) => a + Math.max(0, Number(e.triggerCount) || 0), 0)
+  const n = Math.max(1, instances)
+  const effectiveDuration = Math.max(0, fullDuration - gap / n)
+  // 有效时长先缩，再按 α 取剩余——不是「α·d 再减 gap/n」：
+  // 后者会按 1:1 扣秒数，而 α 描述的是剩余**份额**，总时长缩水时剩余也等比缩。
+  return effectiveDuration * disorderRemainingFraction(elements, element)
+}
+
 interface DisorderEventSettlement {
   anomalyMass: number
   settlementMultiplier: number
@@ -1171,6 +1211,12 @@ export function calcDisorderDamage(
   disorderCount: number,
   panels: PanelValues[],
   config: DamageCalcConfig,
+  /**
+   * 开局空窗（秒）：紊乱 T 也要减它（见 `disorderRemainingTime`）。
+   * 有风属性时内部自动忽略（`hasWindChar`）。
+   */
+  openingGapSeconds = 0,
+  hasWindChar = false,
 ): DisorderDamageResult | undefined {
   const plan = planDisorderEvents(elements, disorderCount)
   if (plan.length === 0) return undefined
@@ -1183,9 +1229,12 @@ export function calcDisorderDamage(
     const applierPanel = panelAt(panels, applierSlot) ?? emptyPanel()
     const triggerPanel = panelAt(panels, triggerSlot) ?? emptyPanel()
 
-    // T = 该元素异常在施加者身上的剩余时间 = α_e × 完整时长（α 由积蓄占比决定，见 disorderRemainingFraction）
+    // T = 该元素异常在施加者身上的剩余时间（单一出口 `disorderRemainingTime`：
+    // α_e × 完整时长再减开局空窗；α 由积蓄占比决定，见 disorderRemainingFraction）
     // 异常持续时间加成只影响这里的完整时长，不影响积蓄
-    const T = getAnomalyDuration(applierPanel, element) * disorderRemainingFraction(elements, element)
+    const T = disorderRemainingTime(
+      elements, element, getAnomalyDuration(applierPanel, element), openingGapSeconds, hasWindChar,
+    )
 
     const settled = calcDisorderEventSettlement(element, applierPanel, triggerPanel, T, config)
     const { anomalyMass, settlementMultiplier, disorderMultiplier } = settled
@@ -1440,6 +1489,39 @@ export function standardDot(element: string, durationBonusSeconds: number): { ti
   if (!DOT_ELEMENTS.has(element)) return undefined
   const { tickMultiplier, tickInterval } = ANOMALY_TICK[element]
   return { tickMultiplier, ticks: ANOMALY_DURATION[element] / tickInterval + Math.round(durationBonusSeconds / tickInterval) }
+}
+
+/**
+ * **DoT 实际跳数**（扣除开局空窗浪费的那几跳）。
+ *
+ * 用户口径（2026-11-29）：
+ * > 「在紊乱队中计算紊乱的结余 t 和 dot 的 t 通常是总异常时间，
+ * >   但此处就需要减去第一次这个首次进入时间和尾部浪费时间（不知道咋建模，大概是丢 0-10s 的 dot）」
+ *
+ * 与 `disorderRemainingTime` 配对使用：同一段空窗，紊乱侧扣 T、DoT 侧扣跳数，
+ * 两处都减**同一份** `openingGapSeconds`（不是各扣一次整段——空窗是整场一次的开销，
+ * 分摊到「每一次异常实例」上；这里按趟数摊，请调用方传该元素的总实例数）。
+ *
+ * 取整方式与 `standardDot` 一致：`Math.round(gap / tickInterval)`（半个 tick 就算一跳的浪费，
+ * 因为玩家感受到的是「这段时间没在烧」而不是「少个零头」）。
+ * 结果钳到 `[0, 原始跳数]` —— 空窗再大也不会把 DoT 扣成负数。
+ *
+ * 有风属性时恒不扣（与 `calcCoverage` / `disorderRemainingTime` 的同一条门控）。
+ */
+export function dotTicksAfterOpeningGap(
+  element: string,
+  baseTicks: number,
+  instances: number,
+  openingGapSeconds: number,
+  hasWindChar: boolean,
+): number {
+  const gap = hasWindChar ? 0 : Math.max(0, Number(openingGapSeconds) || 0)
+  if (gap <= 0) return baseTicks
+  const tick = ANOMALY_TICK[getBaseElement(element)]
+  if (!tick) return baseTicks
+  const n = Math.max(1, Math.floor(instances) || 1)
+  const lostPerInstance = Math.round(gap / n / tick.tickInterval)
+  return Math.max(0, baseTicks - lostPerInstance)
 }
 
 /**
