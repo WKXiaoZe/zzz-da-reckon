@@ -994,9 +994,14 @@ export function calcCoverage(
   // 开局空窗夹到 [0, totalTime]：超过总时长视为「整场都没进入异常」，扣满即 0。
   // 非有限值（NaN / ±Infinity）一律当 0：脏输入只会让覆盖率**回到旧行为**，不会凭空扣出一个假 0。
   const gapRaw = Number(openingGapSeconds)
-  const openingGap = Number.isFinite(gapRaw)
+  const gapClamped = Number.isFinite(gapRaw)
     ? Math.min(Math.max(0, gapRaw), Math.max(0, totalTime))
     : 0
+  // ⚠ **有风属性时不扣**（用户口径 2026-11-29「有风属性的异常就不需要这个了，显然他们异常的乱流
+  // 都可以被完全吃掉」）：风化窗口内非风异常本来就不生效（改走乱流），而乱流吃满 T，
+  // 没有「开局空窗削减非风 DoT/紊乱总时间」这个效应。开了只会把已经有风队的结果压低。
+  // ⇒ 门控在**调用方口径**上，不是靠用户记得把旋钮调回 0。
+  const openingGap = hasWindChar ? 0 : gapClamped
   const effectiveDoTTime = Math.max(0, totalDoTTime - invincibleTime - openingGap)
   const coverageRate = totalTime > 0 ? Math.min(1, effectiveDoTTime / totalTime) : 0
 

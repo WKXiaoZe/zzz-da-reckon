@@ -167,6 +167,9 @@
               引擎的覆盖率是稳态账，默认从 t=0 就认定异常挂着 ⇒ 这段空窗被算成覆盖，让覆盖率虚高。
               本项由你按当前配装/打法自行填写（不同队伍差异很大，没有通用值）。
               <strong>只减不增</strong>：调大只会让覆盖率下降。
+              <br />
+              仅适用于<strong>无风属性的异常队</strong>——它会削减非风属性的 DoT / 紊乱结算总时间；
+              有风属性时乱流已经把异常吃满，扣了没有意义，故本项自动失效。
             </div>
           </div>
           <div style="width: min(200px, 45%); flex-shrink: 0">
@@ -176,9 +179,13 @@
               :min="0"
               :max="Math.max(1, configStore.enemy.battleTime)"
               :step="1"
+              :disabled="teamHasWind"
               suffix="s"
               @update:value="v => configStore.setAnomalyOpeningGapSeconds(v ?? 0)"
             />
+            <div v-if="teamHasWind" class="field-desc" style="margin-top: 4px">
+              本队有风属性角色 ⇒ 引擎不扣空窗（风化窗内非风异常改走乱流，乱流吃满 T），此项无效。
+            </div>
           </div>
         </div>
       </n-card>
@@ -261,7 +268,7 @@ import { fmt, ratioPercent } from '@/utils/format'
 import { panelElementStat } from '@/utils/elementStatKeys'
 import { damageElementLabel as elementLabel } from '@/utils/agentLabelMaps'
 import { teamMechanicSettings, teamReleaseShares, teamTeammateDrop } from '@/composables/agentMechanicView'
-import { resolveWindInfectionPick, getWindInfectionCoverage, buildAnomalySettlementEntries } from '@/composables/resourceCalc/anomalyPanels'
+import { resolveWindInfectionPick, getWindInfectionCoverage, buildAnomalySettlementEntries, findWindSlot } from '@/composables/resourceCalc/anomalyPanels'
 import type { TeammateDropDecl } from '@/composables/agentMechanicView'
 import type { MechanicSetting } from '@/types/resource'
 import {
@@ -283,6 +290,13 @@ const { resourceResult, anomalyVirtualPanels, anomalyPoolResult, panels } = useR
 
 
 const hasTeam = computed(() => configStore.team.some(c => !!c.agentId))
+
+/**
+ * 队伍里是否有风属性角色。风化窗口内非风异常不生效（改走乱流，乱流吃满 T），
+ * 所以「开局空窗削减非风 DoT/紊乱总时间」这个效应在有风队里不存在 ⇒ 引擎侧直接不扣（`calcCoverage` 门控）。
+ * 这里同步把控件灰掉，让用户看得见为什么填了没用。
+ */
+const teamHasWind = computed(() => findWindSlot(configStore, catalogStore) >= 0)
 
 // CC-47：经编排层门面读模块声明（判据 7：展示层不直接 import '@/mechanics'）
 const mechanicSettings = computed<MechanicSetting[]>(() => teamMechanicSettings(configStore.team))

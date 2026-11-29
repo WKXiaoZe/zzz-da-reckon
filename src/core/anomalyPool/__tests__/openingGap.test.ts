@@ -76,3 +76,23 @@ describe('openingGapSeconds · 开局空窗', () => {
     expect(c.coverageRate * 100).toBeCloseTo(73.4, 1)
   })
 })
+
+describe('openingGapSeconds · 有风属性时不扣', () => {
+  it('hasWindChar=true ⇒ 空窗被门控成 0（乱流已经把异常吃满，扣了没意义）', () => {
+    const noWind = calcCoverage({ fire: 10 }, 180, 0, {}, false, {}, 20)
+    const withWind = calcCoverage({ fire: 10 }, 180, 0, {}, true, {}, 20)
+    expect(withWind.openingGapSeconds, '风队不扣空窗').toBe(0)
+    expect(withWind.coverageRate, '与不传空窗逐位相同').toBeCloseTo(
+      calcCoverage({ fire: 10 }, 180, 0, {}, true, {})
+        .coverageRate, 12,
+    )
+    expect(noWind.openingGapSeconds, '风队对照：无风时才扣').toBe(20)
+    expect(noWind.coverageRate).toBeLessThan(withWind.coverageRate)
+  })
+
+  it('风队里即使传了巨大值也不扣（不是把值夹小，而是整条不生效）', () => {
+    const c = calcCoverage({ fire: 10 }, 180, 0, {}, true, {}, 9999)
+    expect(c.openingGapSeconds).toBe(0)
+    expect(c.effectiveDoTTime).toBeCloseTo(100, 10)
+  })
+})
