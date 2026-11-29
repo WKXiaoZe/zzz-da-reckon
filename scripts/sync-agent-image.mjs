@@ -40,6 +40,17 @@ const [, assetName, assetUrl, fileSizeText, widthText, heightText] = match
 if (!assetName.startsWith('IconRoleCircle')) {
   throw new Error(`头像资源名异常：${assetName}`)
 }
+if (assetName !== `IconRoleCircle${agentId}`) {
+  throw new Error(`头像资源名与角色 id 不符：${assetName} ≠ IconRoleCircle${agentId}`)
+}
+// ⚠ 占位页防线（2026-11-29 事故）：新角色在 gachabase 上未建真 slug 时，页面是
+// /agents/<id>/<id>/beta（数字 slug），circle_icon 会**回落到上一个角色的图**，而资源名仍写成
+// IconRoleCircle<id> ⇒ 抓下来是一张「别人的头像」，且看起来完全正常（1671 拿到的是知更鸟 1661 的图，
+// 两文件逐字节相同）。所以：数字 slug 一律拒绝，等正式 slug 出现再跑。
+if (slug === agentId) {
+  throw new Error(`${agentId} 在 gachabase 上还是占位页（数字 slug ${slug}）⇒ 拒绝抓图：` +
+    '该页的圆形头像会回落到别的角色。等正式 slug 出现后重跑；若确需先占位，请人工提供图并写进 catalog images。')
+}
 if (!/^https:\/\/cdn\.gachabase\.net\/zzz\/assets\/[a-f0-9]+\.png$/.test(assetUrl)) {
   throw new Error(`头像 CDN 地址异常：${assetUrl}`)
 }

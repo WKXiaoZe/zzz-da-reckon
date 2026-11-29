@@ -553,7 +553,7 @@ node scripts/import-nanoka-bosses.mjs           # 生成 public/static/boss-pres
 
 | 功能 | 口径 |
 | --- | --- |
-| **三人小头像** | 每个点右侧三个**圆头像**（主 C 在前），走仓库既有链路：点的 `avatars[agentId]` 覆盖优先 → 否则 `getImageUrl(catalog.agents[id].images)`（本地优先 → CDN 直图）。**素材已补齐**：`public/assets/agents/<id>.png` 66 个角色全有（`scripts/sync-agent-image.mjs` 从 gachabase 抓 `IconRoleCircle*`，写图 + catalog `images`）。只有真没图才回落属性色首字圆点。贴右边框时整组翻到左侧；工具条「头像」可关。 |
+| **三人小头像** | 每个点右侧三个**圆头像**（主 C 在前），走仓库既有链路：点的 `avatars[agentId]` 覆盖优先 → 否则 `getImageUrl(catalog.agents[id].images)`（本地优先 → CDN 直图）。**素材**：`public/assets/agents/<id>.png`（`scripts/sync-agent-image.mjs` 从 gachabase 抓 `IconRoleCircle*`，写图 + catalog `images`）；**没有图就回落属性色首字圆点**。⚠ **新角色常常还没有图**：gachabase 上未建正式 slug 时是占位页（`/agents/<id>/<id>/beta`），该页的圆形头像会**回落到上一个角色**、而资源名照样写成 `IconRoleCircle<id>` ⇒ 抓下来是一张「别人的头像」且看起来完全正常（2026-11-29 事故：塞西莉亚 1671 拿到知更鸟 1661 的图，两文件逐字节相同）。防线两条：① `sync-agent-image.mjs` 遇数字 slug **直接拒绝**；② `validate:data` 判据「头像文件 / catalog `images.source` 不许被两个角色共用」。新角色**没图就让它显示首字圆点**，等正式包出了再补。贴右边框时整组翻到左侧；工具条「头像」可关。 |
 | **斩杀线（按钮，不是视角页）** | 用户 2026-11-29：「斩杀线视角不需要单独做一个页面，只是一个按钮就行」⇒ 工具条一个 **斩杀线** 开关按钮，按下才显示横线与手填框。值 = Boss 总血 ÷ 战斗时间，默认读**当前计算器**的 Boss（`hp`/`battleTime`），可手填覆盖、可一键恢复自动。达标点加蓝环；线在纵轴范围外时写「在画面之上/之下」而不硬贴假线。⚠ 参考线不是引擎结论。 |
 | **支配区域（点选才出现）** | 用户 2026-11-29：「只需要点击一个点后，给他向下和向右画虚线，右下角淡白色填充就行」⇒ 点一个点 = 以它为左上角，向右一条虚线 + 向下一条虚线 + 右下**淡白填充**（`--app-text-solid` 6%）；区域内的点（**同主 C**、更晚、DPS 更低）画空心虚线环，图下列出「谁不如谁、多少 vs 多少」。不点就什么都不画。不同主 C 不算支配；同版本不算更晚；版本未知不参与。 |
 

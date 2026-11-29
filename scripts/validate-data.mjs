@@ -382,5 +382,45 @@ check('character-mechanics has no cinemaImplementation(s) mirror (single source 
     `${badTime.slice(0, 8).join('; ')} → 跑 node scripts/patch-move-action-time.mjs 重算`)
 }
 
+// ===== 判据 32（头像唯一性，2026-11-29）：同一张头像不许被两个角色共用 =====
+// 事故：塞西莉亚（1671）在 gachabase 上还是**数字 slug 占位页**（/agents/1671/1671/beta），
+// 页面的 circle_icon 回落到上一个角色（知更鸟 1661）的图 —— 资源名却写成 IconRoleCircle1671，
+// 于是 1671.png 与 1661.png **逐字节相同**、catalog 里两者 source 也是同一个 CDN 地址。
+// 症状：新角色显示成别人的头像，且看起来「有图」，肉眼很难当场发现。
+// 判据两面：① 磁盘上的头像文件内容不许重复；② catalog 的 images.source 不许被两个角色共用。
+// 允许的真例：无（暂时）。若将来真有共用图（如换皮同脸），把它登记进 ALLOW 并写理由 —— 别直接放宽。
+{
+  const { createHash } = await import('node:crypto')
+  const assetDir = join(root, 'public', 'assets', 'agents')
+  const hashById = new Map()
+  if (existsSync(assetDir)) {
+    for (const name of readdirSync(assetDir)) {
+      if (!name.endsWith('.png')) continue
+      const id = name.slice(0, -4)
+      const digest = createHash('md5').update(readFileSync(join(assetDir, name))).digest('hex')
+      const list = hashById.get(digest) ?? []
+      list.push(id)
+      hashById.set(digest, list)
+    }
+  }
+  const dupFiles = [...hashById.values()].filter(ids => ids.length > 1).map(ids => ids.join(' == '))
+  check(`agent avatars: no two agents share the same image file (${hashById.size} distinct / scanned)`,
+    dupFiles.length === 0,
+    `${dupFiles.join('; ')} → 该角色大概率还是占位页（数字 slug），删掉复制来的图 + 还原 catalog images 等正式包`)
+
+  const srcById = new Map()
+  for (const agent of catalog.agents ?? []) {
+    const source = agent.images?.source
+    if (!source) continue
+    const list = srcById.get(source) ?? []
+    list.push(agent.id)
+    srcById.set(source, list)
+  }
+  const dupSources = [...srcById.entries()].filter(([, ids]) => ids.length > 1).map(([src, ids]) => `${ids.join(' == ')} ← ${src}`)
+  check(`catalog agent avatars: no two agents share the same images.source (${srcById.size} sources)`,
+    dupSources.length === 0,
+    dupSources.join('; '))
+}
+
 console.log(failed === 0 ? `\n${checks} data checks passed` : `\n${failed} data check(s) failed`)
 process.exit(failed === 0 ? 0 : 1)
