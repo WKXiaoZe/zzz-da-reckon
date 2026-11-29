@@ -71,4 +71,5 @@ wengine_id / wengine_mod_level / set_4pc / set_2pc），而且有 `.prev.json` �
 
 - `buildup_base × buildup_mastery × buildup_multiplier × buildup_check` 四因子分解，800 行里 779 行逐位自洽 —— 靠它我定位到了柚叶 C1 的一个「凭空多出 ×1.3 积蓄效率」的错误。
 - `startingStats` 的**行序**就是槽位号（B27 = [Remielle, Yuzuha, Phoenix]，与 `hits.attacker` 的元素分布互证）—— 靠它修掉了一个「写死角色名导致整队被静默丢弃」的 bug。
-- `buffSpans` 的 `start_s/end_s` 能直接读出首次异常时刻（B25/B26/B27 = 16.39/15.94/15.82s）—— 已经据此做了「开局空窗」旋钮。
+- `buffSpans` 的 `start_s/end_s` 能直接读出首次异常时刻 —— 已经据此做了「开局空窗」旋钮
+  （**该值配装相关，不作产品默认**：全库 84 场实测跨队 12.12s ~ 155.71s，中位 46.96s）。
