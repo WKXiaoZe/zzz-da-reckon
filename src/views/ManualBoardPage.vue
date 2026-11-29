@@ -296,6 +296,27 @@
           <div v-for="e in selectedParamsIn" :key="'i' + e.key" class="mb-param-line">{{ e.key }}<span class="muted"> = {{ e.value }}{{ e.unit ? ' ' + e.unit : '' }}</span></div>
           <div v-if="selectedParamsIn.length === 0" class="muted">（未记）</div>
         </div>
+        <div v-if="selectedBonus" class="mb-detail-col">
+          <div class="mb-sub-title">失衡爆发能力</div>
+          <p>
+            <b>B = {{ fmt(selectedBonus.capacity, 3) }}</b>
+            <span class="muted">（c̄ {{ fmt(selectedStunProfile!.coverage, 4) }} → {{ fmt(selectedStunProfile!.axisBaseCoverage ?? selectedStunProfile!.coverage, 4) }}）</span>
+          </p>
+          <p>
+            轴/非轴 <b>{{ fmt((selectedBonus.uplift - 1) * 100, 2) }}%</b>
+            <span class="muted">（其中易伤层 {{ fmt((selectedBonus.upliftFromCoverage - 1) * 100, 2) }}%，其余是次数变化）</span>
+          </p>
+          <p class="muted">
+            {{ fmt(selectedStunProfile!.poolDps, 0) }} → {{ fmt(selectedStunProfile!.axisDps, 0) }} DPS
+            · 易伤倍率 {{ fmt(selectedStunProfile!.stunVuln, 2) }}×
+            · 天花板 +{{ fmt((selectedBonus.ceiling - 1) * 100, 1) }}%
+          </p>
+          <div v-for="ps in selectedStunProfile!.perSlot" :key="'sp' + ps.agentId" class="mb-param-line">
+            {{ ps.name || ps.agentId }}
+            <span class="muted"> B = {{ fmt(ps.b, 3) }} · 占伤害 {{ fmt(ps.share * 100, 1) }}%</span>
+          </div>
+          <p v-if="selectedStunProfile!.perSlot.length === 0" class="muted">（未记分角色）</p>
+        </div>
       </div>
     </n-card>
   </div>
@@ -338,6 +359,7 @@ import {
   membersOf,
   paramDiff,
   paramsInGroup,
+  stunBonusOf,
   type BoardPoint,
   type ReleaseAxis,
 } from '@/composables/manualBoard'
@@ -694,6 +716,10 @@ const selectedDiff = computed(() => {
 })
 const selectedParamsOut = computed(() => selectedPoint.value ? paramsInGroup(selectedPoint.value.params, 'outOfCombat') : [])
 const selectedParamsIn = computed(() => selectedPoint.value ? paramsInGroup(selectedPoint.value.params, 'inCombat') : [])
+
+/** 选中点的失衡爆发能力读数（没记 ⇒ undefined，页面不画那一栏） */
+const selectedStunProfile = computed(() => selectedPoint.value?.stunProfile)
+const selectedBonus = computed(() => (selectedStunProfile.value ? stunBonusOf(selectedStunProfile.value) : undefined))
 
 const selectedCover = computed(() => {
   const p = selectedPoint.value

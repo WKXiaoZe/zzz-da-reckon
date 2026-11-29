@@ -49,6 +49,30 @@ export interface ParamEntry {
 /** DPS 的来源（只在展示上区分：引擎算过一次 vs 手记） */
 export type DpsSource = 'engine' | 'manual'
 
+/**
+ * 一个点的**失衡相关读数**（全部来自引擎的盖章字段，不新增计算路径）。
+ *
+ * 三段的分工（缺一不可，混起来会读错）：
+ * · `poolDps` / `axisDps` —— 同一套夹具下「池口径」与「轴模式」的 DPS（轴模式加成 = 两者之比）
+ * · `coverage` —— 时间覆盖率（池口径的 c̄；池模式假设伤害按时间均匀摊）
+ * · `axisBaseCoverage` —— 轴模式的**基数加权**窗内占比（`core/stunVulnRow#stunBurstAggregateOf`）
+ * · `perSlot` —— 各角色的 B 系数（角色属性，跨队伍可比）
+ */
+export interface StunProfile {
+  /** 池口径 DPS（均匀出伤假设，参数与实际一致） */
+  poolDps: number
+  /** 轴模式 DPS（同一个轴、同一套参数） */
+  axisDps: number
+  /** 池口径的 c̄ = 时间覆盖率（0~1） */
+  coverage: number
+  /** 轴模式的基数加权窗内占比（0~1）；缺省 = 没测 */
+  axisBaseCoverage?: number
+  /** Boss 失衡易伤（`stunVuln`；木桩 1.5）。算加成预测用 */
+  stunVuln: number
+  /** 各角色的 B 系数（`角色名 → B`，按伤害占比从大到小） */
+  perSlot: Array<{ agentId: string; name: string; b: number; share: number }>
+}
+
 /** 记录板上的一个点 = 一支队伍在某版本的一次读数 */
 export interface BoardPoint {
   id: string
@@ -73,6 +97,14 @@ export interface BoardPoint {
   note: string
   createdAt: string
   dpsSource: DpsSource
+  /**
+   * **失衡爆发能力读数**（可选；只对「引擎算过一次」的点填）。
+   *
+   * 用户口径（2026-11-29）：「这个队伍爆发能力可以乘一个失衡易伤之类的系数，得到轴模式和非轴近似的比值」。
+   * 口径与算式单源 = `core/stunVulnRow#stunBurstCapacityOf`（B = c̄_轴 / c̄_池，**基数加权**）。
+   * 缺省 = 没测过（页面不画这一栏，不当 0）。
+   */
+  stunProfile?: StunProfile
   /**
    * 成员头像（agentId → 图片地址；可选）。数据侧配了就画头像，没配就画属性色首字圆点。
    * ⚠ 仓库目前几乎没角色图（catalog 66 个角色只有 1 条带 images）⇒ 这必须是**可选**字段，
@@ -364,6 +396,39 @@ function paramList(v: unknown): ParamEntry[] {
  * 存档解析 = **幂等投影**（非法项丢弃、数值钳位、顺序无关的字段规范化）。
  * 不「尽量保留」：导出→导入往返必须逐字节相同，否则同一份记录每导入一次就变一次。
  */
+/**
+ * 解析一个点的 `stunProfile`（非法输入返回 null = 当作没填，不造 0）。
+ *
+ * 判据：`poolDps > 0` 且 `coverage ∈ (0,1]` 才认——两个都是算 B 的分母，缺一个就算不出来。
+ * `perSlot` 逐项过滤（只留 b > 0 的），空数组是合法值（只测了队伍级）。
+ */
+export function stunProfileOf(raw: unknown): StunProfile | null {
+  if (!isRecord(raw)) return null
+  const poolDps = Math.max(0, num(raw.poolDps))
+  const coverage = num(raw.coverage)
+  if (!(poolDps > 0) || !(coverage > 0)) return null
+  const perSlot: StunProfile['perSlot'] = []
+  if (Array.isArray(raw.perSlot)) {
+    for (const e of raw.perSlot) {
+      if (!isRecord(e)) continue
+      const agentId = str(e.agentId).trim()
+      const b = num(e.b)
+      if (!agentId || !(b > 0)) continue
+      perSlot.push({ agentId, name: str(e.name).trim(), b, share: Math.max(0, num(e.share)) })
+    }
+  }
+  perSlot.sort((a, b) => b.share - a.share)
+  const axisBaseCoverage = num(raw.axisBaseCoverage)
+  return {
+    poolDps,
+    axisDps: Math.max(0, num(raw.axisDps)),
+    coverage: Math.min(1, coverage),
+    ...(axisBaseCoverage > 0 ? { axisBaseCoverage: Math.min(1, axisBaseCoverage) } : {}),
+    stunVuln: num(raw.stunVuln) > 0 ? num(raw.stunVuln) : 1.5,
+    perSlot,
+  }
+}
+
 export function normalizeBoardState(raw: unknown): BoardState {
   if (!isRecord(raw) || !Array.isArray(raw.points)) return emptyBoardState()
   const points: BoardPoint[] = []
@@ -389,9 +454,36 @@ export function normalizeBoardState(raw: unknown): BoardState {
       createdAt: str(item.createdAt),
       dpsSource: item.dpsSource === 'engine' ? 'engine' : 'manual',
       ...(avatarMap(item.avatars) ? { avatars: avatarMap(item.avatars) } : {}),
+      ...(stunProfileOf(item.stunProfile) ? { stunProfile: stunProfileOf(item.stunProfile) as StunProfile } : {}),
     })
   }
   return { schemaVersion: BOARD_SCHEMA_VERSION, points }
+}
+
+/**
+ * **轴模式加成**（B 系数与预测比）。算式单源 = `core/stunVulnRow`，本函数只做展示层的组装。
+ *
+ * 返回三件事，页面**必须分开显示**（混起来会读错）：
+ * · `capacity` —— B = c̄轴 / c̄池（1.0 = 排轴无收益；>1 = 有储能）
+ * · `uplift`   —— 轴/非轴总伤比（含易伤层 + 基数层）
+ * · `upliftFromCoverage` —— 只算易伤那一层（与实测的差 = 次数变化）
+ */
+export interface StunBonusReadout {
+  capacity: number
+  uplift: number
+  upliftFromCoverage: number
+  /** 最多再加多少（c̄ 顶到 1.0 时）；用于判断「还有多少空间」 */
+  ceiling: number
+}
+
+export function stunBonusOf(p: StunProfile): StunBonusReadout {
+  const axisCoverage = p.axisBaseCoverage !== undefined ? p.axisBaseCoverage : p.coverage
+  const span = Math.max(0, p.stunVuln - 1)
+  const upliftFromCoverage = (1 + axisCoverage * span) / (1 + p.coverage * span)
+  const ceiling = 1 + span
+  const capacity = p.coverage > 0 ? axisCoverage / p.coverage : 1
+  const uplift = p.poolDps > 0 ? p.axisDps / p.poolDps : upliftFromCoverage
+  return { capacity, uplift, upliftFromCoverage, ceiling }
 }
 
 /** 序列化（导出文件；解析→序列化→解析 幂等是判据） */

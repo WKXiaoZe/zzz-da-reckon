@@ -129,3 +129,87 @@ export function stunPanelBonusOf(
     cap: panel?.stunDmgMultiplierBonusCapAlways ?? 0,
   }
 }
+// ============ 失衡爆发能力（B 系数） ============
+
+/** 计算 B 所需的行形状（`DamagePoolRow` 的子集，与 `StunRowLike` 同源） */
+export interface StunBurstRowLike {
+  /** 本行总伤（已含失衡易伤） */
+  totalDamage: number
+  /** 本行伤害落在失衡窗内的占比（建池盖章） */
+  stunWindowCoverage?: number
+  /** 建池侧未盖章时的回落（池级覆盖率） */
+  stunCoverage?: number
+  /** 本行实际生效的失衡易伤乘数（建池盖章） */
+  stunAppliedMult?: number
+}
+
+/** 一行拆出来的两个量 */
+export interface StunBurstRowParts {
+  /** 无易伤基数：把失衡易伤整条剥掉后的伤害 */
+  base: number
+  /** 本行落在失衡窗内的基数 */
+  baseInWindow: number
+  /** 本行窗内占比（0~1） */
+  coverage: number
+}
+
+/**
+ * 把一行的「总伤（含易伤）」还原成「无易伤基数 + 窗内占比」。
+ *
+ * 反推：`totalDamage = base × (c × appliedMult + (1 − c))`。
+ * `appliedMult` 缺失（测试夹具 / 旧数据）⇒ 视为本行与失衡无关，基数 = 原值。
+ */
+export function stunBurstRowPartsOf(row: StunBurstRowLike): StunBurstRowParts {
+  const dmg = Number(row.totalDamage) || 0
+  const c = clampRatio(row.stunWindowCoverage ?? row.stunCoverage ?? 0)
+  const raw = Number(row.stunAppliedMult)
+  const applied = Number.isFinite(raw) && raw > 0 ? raw : 1
+  const denom = c * applied + (1 - c)
+  const base = denom > 0 ? dmg / denom : dmg
+  return { base, baseInWindow: base * c, coverage: c }
+}
+
+/** 一批行折出来的 c̄ 与基数合计 */
+export interface StunBurstAggregate {
+  /** 无易伤基数合计 */
+  base: number
+  /** 其中落在失衡窗内的部分 */
+  baseInWindow: number
+  /** **基数加权**的窗内占比（0~1）—— 这就是 B 的分子/分母 */
+  baseWeightedCoverage: number
+}
+
+/** 把一批行折成 `StunBurstAggregate`（`rows` 已按需要的口径筛过：全队 / 单角色 / 单类目） */
+export function stunBurstAggregateOf(rows: ReadonlyArray<StunBurstRowLike>): StunBurstAggregate {
+  let base = 0
+  let baseInWindow = 0
+  for (const row of rows) {
+    const p = stunBurstRowPartsOf(row)
+    base += p.base
+    baseInWindow += p.baseInWindow
+  }
+  return { base, baseInWindow, baseWeightedCoverage: base > 0 ? baseInWindow / base : 0 }
+}
+
+/**
+ * **失衡爆发能力**：B = c̄_轴 / c̄_池。
+ *
+ * `poolCoverage` = 池口径的 c̄（现恒等于时间覆盖率）。为 0 时返回 1（无法比较 ⇒ 不下结论）。
+ */
+export function stunBurstCapacityOf(axis: StunBurstAggregate, poolCoverage: number): number {
+  if (!(poolCoverage > 0)) return 1
+  return axis.baseWeightedCoverage / poolCoverage
+}
+
+/**
+ * **轴/非轴加成预测**（只算易伤那一层）：`[1 + c̄_轴×(m−1)] / [1 + c̄_池×(m−1)]`。
+ *
+ * ⚠ 实测（B43）残差 ~2.5pp：轴模式会同时改变**总次数**（基数），那一项由调用方另乘
+ * （`基数_轴 / 基数_池`），本函数不掺它。
+ */
+export function stunBurstUpliftOf(axisCoverage: number, poolCoverage: number, stunVuln: number): number {
+  const span = Math.max(0, Number(stunVuln) - 1)
+  const denom = 1 + clampRatio(poolCoverage) * span
+  if (!(denom > 0)) return 1
+  return (1 + clampRatio(axisCoverage) * span) / denom
+}
