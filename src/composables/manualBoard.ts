@@ -71,6 +71,39 @@ export interface StunProfile {
   stunVuln: number
   /** 各角色的 B 系数（`角色名 → B`，按伤害占比从大到小） */
   perSlot: Array<{ agentId: string; name: string; b: number; share: number }>
+  /**
+   * **参数的上下限**（不是实测值）：用户口径 2026-11-29「弹刀也是不需要用实战数据，
+   * 而是用难度曲线的上下限表示这里的上下限，中间值也许用一个适度的弹刀数」。
+   *
+   * 上下限的物理来源 = `core/bossAttackBudget`（全队池 `floor(非失衡/3)` + 单人 `floor(非失衡/4)`），
+   * **与难度曲线 ①~④ 用的是同一个模块**，不另造一把尺。
+   */
+  bounds?: StunParamBounds
+  /** 轴模式的轴从哪来（'engine' = 引擎自推；'preset' = 用户预设）。缺省 = 未记 */
+  axisSource?: 'engine' | 'preset'
+}
+
+/**
+ * 一个参数的三态：下限 / 中间值 / 上限。
+ *
+ * ⚠ **这三个数不是「实测了多少次」，而是「这个配置下合法范围是多少」**：
+ * 下限恒 0（可以不打），上限由 boss 出手预算推导，中间值是「适度」假设（待更多数据定）。
+ */
+export interface StunParamRange {
+  /** 参数名（弹刀 / 闪反 / 合轴率 …） */
+  key: string
+  unit: string
+  min: number
+  /** 「适度」中间值；缺省 = 还没定（页面显示「待定」，不拿平均值冒充） */
+  mid?: number
+  max: number
+  /** 上限是怎么来的（一行，显示在 tooltip 里） */
+  note?: string
+}
+
+/** 一组参数的上下限（挂在点上，随点走） */
+export interface StunParamBounds {
+  ranges: StunParamRange[]
 }
 
 /** 记录板上的一个点 = 一支队伍在某版本的一次读数 */
@@ -419,6 +452,7 @@ export function stunProfileOf(raw: unknown): StunProfile | null {
   }
   perSlot.sort((a, b) => b.share - a.share)
   const axisBaseCoverage = num(raw.axisBaseCoverage)
+  const bounds = boundsOf(raw.bounds)
   return {
     poolDps,
     axisDps: Math.max(0, num(raw.axisDps)),
@@ -426,7 +460,33 @@ export function stunProfileOf(raw: unknown): StunProfile | null {
     ...(axisBaseCoverage > 0 ? { axisBaseCoverage: Math.min(1, axisBaseCoverage) } : {}),
     stunVuln: num(raw.stunVuln) > 0 ? num(raw.stunVuln) : 1.5,
     perSlot,
+    ...(bounds ? { bounds } : {}),
+    ...(raw.axisSource === 'engine' || raw.axisSource === 'preset' ? { axisSource: raw.axisSource } : {}),
   }
+}
+
+/**
+ * 解析参数上下限。`max < min` 的项丢掉（那一定是录错了，不静默翻过来）；
+ * `mid` 越界钳回 `[min, max]`。全空 ⇒ null（页面不画那一栏）。
+ */
+export function boundsOf(raw: unknown): StunParamBounds | null {
+  if (!isRecord(raw) || !Array.isArray(raw.ranges)) return null
+  const ranges: StunParamRange[] = []
+  for (const e of raw.ranges) {
+    if (!isRecord(e)) continue
+    const key = str(e.key).trim()
+    if (!key) continue
+    const min = num(e.min)
+    const max = num(e.max)
+    if (max < min) continue
+    const rawMid = num(e.mid, Number.NaN)
+    const mid = Number.isFinite(rawMid) ? Math.min(max, Math.max(min, rawMid)) : undefined
+    ranges.push({
+      key, unit: str(e.unit), min, ...(mid === undefined ? {} : { mid }), max,
+      ...(str(e.note).trim() ? { note: str(e.note) } : {}),
+    })
+  }
+  return ranges.length > 0 ? { ranges } : null
 }
 
 export function normalizeBoardState(raw: unknown): BoardState {

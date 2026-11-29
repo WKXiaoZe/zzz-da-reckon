@@ -316,6 +316,24 @@
             <span class="muted"> B = {{ fmt(ps.b, 3) }} · 占伤害 {{ fmt(ps.share * 100, 1) }}%</span>
           </div>
           <p v-if="selectedStunProfile!.perSlot.length === 0" class="muted">（未记分角色）</p>
+          <p v-if="selectedStunProfile!.axisSource" class="muted">
+            轴来源：{{ selectedStunProfile!.axisSource === 'engine' ? '引擎自推（日志反解）' : '用户预设' }}
+          </p>
+        </div>
+        <div v-if="selectedRanges.length > 0" class="mb-detail-col">
+          <div class="mb-sub-title">参数上下限</div>
+          <p class="muted" style="margin-bottom: 6px">
+            下限 = 可以不打；上限 = 这个配置下的物理约束；<b>中间值是假设，不是实测</b>。
+          </p>
+          <div v-for="r in selectedRanges" :key="'rg' + r.key" class="mb-param-line">
+            {{ r.key }}
+            <span class="muted">
+              {{ fmt(r.min, 0) }} ~ <b>{{ fmt(r.max, 0) }}</b>{{ r.unit ? ' ' + r.unit : '' }}
+              <template v-if="r.mid !== undefined"> · 适度 {{ fmt(r.mid, 0) }}</template>
+              <template v-else> · 中间值待定</template>
+              <template v-if="r.note">（{{ r.note }}）</template>
+            </span>
+          </div>
         </div>
       </div>
     </n-card>
@@ -720,6 +738,9 @@ const selectedParamsIn = computed(() => selectedPoint.value ? paramsInGroup(sele
 /** 选中点的失衡爆发能力读数（没记 ⇒ undefined，页面不画那一栏） */
 const selectedStunProfile = computed(() => selectedPoint.value?.stunProfile)
 const selectedBonus = computed(() => (selectedStunProfile.value ? stunBonusOf(selectedStunProfile.value) : undefined))
+
+/** 参数上下限（用户口径 2026-11-29：用难度曲线的上下限表示，不用实测值） */
+const selectedRanges = computed(() => selectedStunProfile.value?.bounds?.ranges ?? [])
 
 const selectedCover = computed(() => {
   const p = selectedPoint.value

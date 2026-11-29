@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { stunProfileOf, stunBonusOf, normalizeBoardState } from '@/composables/manualBoard'
+import { stunProfileOf, stunBonusOf, boundsOf, normalizeBoardState } from '@/composables/manualBoard'
 
 describe('stunProfileOf · 解析（非法输入 = 没填，不造 0）', () => {
   const ok = { poolDps: 223140, axisDps: 231940, coverage: 0.2111, axisBaseCoverage: 0.2365, stunVuln: 1.5 }
@@ -46,6 +46,50 @@ describe('stunProfileOf · 解析（非法输入 = 没填，不造 0）', () => 
     })!
     expect(p.perSlot.map(x => x.agentId)).toEqual(['1561', '1581', '1641'])
     expect(p.perSlot[0].share).toBeCloseTo(0.587, 6)
+  })
+})
+
+describe('boundsOf · 参数上下限（用户口径：用难度曲线的上下限，不用实测值）', () => {
+  it('正常解析 + note 保留', () => {
+    const b = boundsOf({ ranges: [{ key: '弹刀', unit: '次', min: 0, mid: 8, max: 50, note: '全队池' }] })!
+    expect(b.ranges).toHaveLength(1)
+    expect(b.ranges[0]).toMatchObject({ key: '弹刀', unit: '次', min: 0, mid: 8, max: 50, note: '全队池' })
+  })
+
+  it('缺 mid ⇒ 不造 0（页面显示「中间值待定」）', () => {
+    const b = boundsOf({ ranges: [{ key: '弹刀', min: 0, max: 50 }] })!
+    expect(b.ranges[0].mid).toBeUndefined()
+  })
+
+  it('mid 越界 ⇒ 钳回 [min,max]（不静默丢项）', () => {
+    const b = boundsOf({ ranges: [{ key: 'x', min: 0, mid: 999, max: 50 }] })!
+    expect(b.ranges[0].mid).toBe(50)
+  })
+
+  it('max < min ⇒ 丢项（录错不翻过来）', () => {
+    const b = boundsOf({ ranges: [{ key: 'bad', min: 50, max: 10 }, { key: 'ok', min: 0, max: 5 }] })!
+    expect(b.ranges.map(r => r.key)).toEqual(['ok'])
+  })
+
+  it('全空 ⇒ null（页面不画那一栏）', () => {
+    expect(boundsOf({ ranges: [] })).toBeNull()
+    expect(boundsOf(null)).toBeNull()
+  })
+})
+
+describe('stunProfileOf · bounds / axisSource 随点走', () => {
+  it('两个可选字段都能解析出来', () => {
+    const p = stunProfileOf({
+      poolDps: 100, coverage: 0.3, axisSource: 'preset',
+      bounds: { ranges: [{ key: '弹刀', min: 0, max: 50 }] },
+    })!
+    expect(p.axisSource).toBe('preset')
+    expect(p.bounds?.ranges).toHaveLength(1)
+  })
+
+  it('axisSource 非法值 ⇒ 不写（不猜）', () => {
+    const p = stunProfileOf({ poolDps: 100, coverage: 0.3, axisSource: 'magic' })!
+    expect(p.axisSource).toBeUndefined()
   })
 })
 
