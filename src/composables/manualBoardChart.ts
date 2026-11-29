@@ -20,7 +20,7 @@
 import { VERSION_NODES, nodeIndexOf, releaseNodeOf } from '@/data/versionTimeline'
 import { niceStep, versionXOf, versionXTicksOf } from './versionChartGeometry'
 import type { PlotBox } from './hpRatioAxis'
-import { coveredPointIds, membersOf, type BoardLine, type BoardPoint, type ReleaseAxis } from './manualBoard'
+import { coveredPointIds, latestReleaseNodeOf, membersOf, type BoardLine, type BoardPoint, type ReleaseAxis } from './manualBoard'
 
 export interface ManualBoardLayout extends PlotBox {
   padL: number
@@ -188,6 +188,23 @@ const MAX_X_TICKS = 12
  *
  * @param input.lines 已按主 C 分组、组内按版本升序（顺序即绘制顺序）
  */
+/**
+ * 一个点在版本轴上的节点下标（-1 = 版本未知，不画）。
+ *
+ * **`versionNodeId` 留空 = 让看板按「队伍里最新成员的 UP 版本」自动定位** —— 这条是模型层的承诺
+ * （`manualBoard.ts` 头注释 ① 与 `BoardPoint.versionNodeId` 注释都写着），
+ * 但 2026-11-29 之前本函数只读 `p.versionNodeId` ⇒ 留空的点**永远进 unknownVersion**，
+ * 用户实报「菲维丹没画进图」。修法 = 在这里回落 `latestReleaseNodeOf`（模型层已实现的同一函数），
+ * 不新增第二套定位规则。
+ */
+function versionIndexOf(p: BoardPoint, axis: ReleaseAxis | undefined): number {
+  const a = axis ?? defaultAxis()
+  const explicit = p.versionNodeId ? a.nodeIndexOf(p.versionNodeId) : -1
+  if (explicit >= 0) return explicit
+  const auto = latestReleaseNodeOf(membersOf(p), a)
+  return auto ? a.nodeIndexOf(auto) : -1
+}
+
 export function buildManualBoardChart(input: ManualBoardChartInput): ManualBoardChartModel {
   const layout: ManualBoardLayout = {
     ...MANUAL_BOARD_LAYOUT,
@@ -202,12 +219,12 @@ export function buildManualBoardChart(input: ManualBoardChartInput): ManualBoard
   for (const line of input.lines) {
     const perNode = new Map<number, number>()
     for (const p of line.points) {
-      const idx = p.versionNodeId ? nodeIndexOf(p.versionNodeId) : -1
+      const idx = versionIndexOf(p, input.axis)
       if (idx >= 0) perNode.set(idx, (perNode.get(idx) ?? 0) + 1)
     }
     const seen = new Map<number, number>()
     for (const p of line.points) {
-      const idx = p.versionNodeId ? nodeIndexOf(p.versionNodeId) : -1
+      const idx = versionIndexOf(p, input.axis)
       if (idx < 0) {
         unknownVersion.push(p)
         continue

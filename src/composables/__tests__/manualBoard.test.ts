@@ -214,7 +214,8 @@ describe('⑤ 图几何：x 落在版本轴、y 含 ± 偏差、未知版本不�
   const lines = groupByMain([
     point({ id: 'p1', mainAgentId: '1371', teammates: ['1421'], versionNodeId: '2.0-1', dps: 90000, dpsDeviation: 3000 }),
     point({ id: 'p2', mainAgentId: '1371', teammates: ['1451'], versionNodeId: '2.3-1', dps: 120000, dpsDeviation: 0 }),
-    point({ id: 'p3', mainAgentId: '1371', versionNodeId: '', dps: 100 }),
+    // ⚠ p3 用**时间线里查不到**的角色才代表「版本未知」：`versionNodeId` 留空 ≠ 未知，那是「自动定位」
+    point({ id: 'p3', mainAgentId: '9999', versionNodeId: '', dps: 100 }),
     point({ id: 'p4', mainAgentId: '1601', versionNodeId: '3.4-1', dps: 200000 }),
   ], AXIS)
 
@@ -256,6 +257,35 @@ describe('⑤ 图几何：x 落在版本轴、y 含 ± 偏差、未知版本不�
       expect(t.y).toBeGreaterThanOrEqual(chart.layout.padT - 1e-6)
       expect(t.y).toBeLessThanOrEqual(chart.layout.padT + chart.layout.plotH + 1e-6)
     }
+  })
+
+  it('versionNodeId 留空 ⇒ **自动定位到队伍里最新成员的 UP 版本**（模型层的承诺，2026-11-29 修）', () => {
+    // 用户实报（2026-11-29）：「菲维丹没有画进图」——原因是本函数只读 versionNodeId，
+    // 留空的点永远进 unknownVersion，而模型层头注释写的是「留空 = 自动定位」。
+    const autoLines = groupByMain([
+      // 1371 实装 2.0-1、1421 实装 2.0-1、1451 实装 2.3-1 ⇒ 自动定位到 2.3-1
+      point({ id: 'auto', mainAgentId: '1371', teammates: ['1421', '1451'], versionNodeId: '', dps: 100000 }),
+    ], AXIS)
+    const chart = buildManualBoardChart({ lines: autoLines, width: 1200 })
+    expect(chart.unknownVersion).toHaveLength(0)
+    expect(chart.plottedCount).toBe(1)
+    // 定位到哪：与显式写 2.3-1 的点 x 相同
+    const explicitLines = groupByMain([
+      point({ id: 'exp', mainAgentId: '1371', teammates: ['1421', '1451'], versionNodeId: '2.3-1', dps: 100000 }),
+    ], AXIS)
+    const expChart = buildManualBoardChart({ lines: explicitLines, width: 1200 })
+    expect(chart.lines[0]!.points[0]!.x).toBeCloseTo(expChart.lines[0]!.points[0]!.x, 6)
+  })
+
+  it('显式 versionNodeId 优先于自动定位（显式值不被覆盖）', () => {
+    const mixed = groupByMain([
+      point({ id: 'm', mainAgentId: '1371', teammates: ['1451'], versionNodeId: '2.0-1', dps: 100000 }),
+    ], AXIS)
+    const chart = buildManualBoardChart({ lines: mixed, width: 1200 })
+    const exp = buildManualBoardChart({ lines: groupByMain([
+      point({ id: 'e', mainAgentId: '1371', teammates: ['1451'], versionNodeId: '2.0-1', dps: 100000 }),
+    ], AXIS), width: 1200 })
+    expect(chart.lines[0]!.points[0]!.x).toBeCloseTo(exp.lines[0]!.points[0]!.x, 6)
   })
 
   it('退化输入不除零：空 / 单点 / 全同值', () => {
