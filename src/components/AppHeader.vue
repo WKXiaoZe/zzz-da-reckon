@@ -77,6 +77,7 @@
           <n-tab-pane name="charIncrement" tab="角色兑现" />
           <n-tab-pane name="timeline" tab="时间图表" />
           <n-tab-pane name="bossHp" tab="血量膨胀" />
+          <n-tab-pane name="manualBoard" tab="人工记录板" />
         </n-tabs>
       </div>
       <div class="tab-section data-section">
@@ -190,7 +191,7 @@ const outTabs = ['team', 'attribute']
 const inTabs = ['stunAxis', 'axisSequenceCompare', 'resourceUtilization', 'interactionSweep']
 const resultTabs = ['result', 'upliftAnalysis', 'attributeLedger']
 const compareTabs = ['teamCompare', 'breakerCompare', 'freeCompare', 'runArchive', 'agentProfile']
-const planTabs = ['charIncrement', 'timeline', 'bossHp']
+const planTabs = ['charIncrement', 'timeline', 'bossHp', 'manualBoard']
 const dataTabs = ['resource', 'multiplierCoeff']
 const sectionValue = (tabs: string[]) =>
   computed(() => (tabs.includes(uiStore.activeTab) ? uiStore.activeTab : ''))

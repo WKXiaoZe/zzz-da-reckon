@@ -1,0 +1,400 @@
+/**
+ * 人工记录板 · 数据模型与差异（纯逻辑，无 Vue / 无引擎依赖）。
+ *
+ * ## 它是什么（用户口径 2026-11-29）
+ * 「加个人工记录板 tab，横轴是版本号，纵轴是 dps，其中有点有线：线 = 一个主C连接的不同版本的不同新队友
+ *  加进来组成的新队伍；点 = 一个队伍在当前版本（队伍中最新角色的 up 版本）的 dps。其中的点的局外局内参数
+ *  由我进行特殊调整并记录为初始值，也可以在此基础上修改然后画出新的点，但需要标注该图做了哪些修改。」
+ *
+ * **DPS 只在第一次由引擎算一次**（用户原话「一开始引擎算一次，后面就不需要算了，就像现在的 ai 榜单
+ * 一样只展示值和偏差」）⇒ 记录板不持有引擎、不参与求值，值由用户录入，图上展示 **值 ± 偏差**。
+ * 这是本模块**不** import `useResourceCalc` / `core` 的根本原因：记录板是数据展示页，不是计算页。
+ *
+ * ## 三条建模决定（每条都是用户裁决，改动即口径变更）
+ * ① **版本 = 队伍里最新成员的 UP 版本**：不是「记录时间」也不是「手填版本」。未知成员（未收录的四星 /
+ *    测试服新号）返回 `null`，该点标「版本未知」而**不猜**位置——猜出来的 x 会让线走向假的方向。
+ * ② **修改必须可画**：派生点只存 `derivedFrom`（基点点 id），**改了哪些参数由两侧 params 现算 diff**
+ *    （`paramDiff`）。不另存一份「修改清单」——那份清单会和 params 漂移，而图上的标注必须与数据逐位一致。
+ *    参数表之外的调整（换套装、特殊手法等）走 `adjustments` 自由文本，同样按行渲染。
+ * ③ **线由主 C 分组**：同一 `mainAgentId` 的点按版本节点升序连成一条线。分叉不表达（用户选「按版本自动连」）：
+ *    同版本多点会得到一段竖直线段，那是「同一版本内又换了一个队友」，不是画错。
+ *
+ * ## 为什么不复用 `teamTimeline` 的强度带
+ * 那边是**引擎搜出来的**最优队包络（值由求值产生）；这里是**人记的**观测值（值由录入产生）。
+ * 两者的数据来源、失效方式、与版本的关系都不同，共用一套数据结构会把「算的」与「记的」混成一份。
+ *
+ * @fact ui:人工记录板/数据口径 口径: 记录板不跑引擎——DPS 由用户录入（首次可由引擎算一次），图上展示「值 ± 偏差」；点的 x = 队伍里最新成员的 UP 版本节点（未知则不猜）；派生点的「做了哪些修改」由 基点 params 与本点 params 现算 diff，不另存清单 | 据 用户@2026-11-29 | 验 src/composables/__tests__/manualBoard.test.ts | 锚 src/composables/manualBoard.ts#paramDiff | 信 确认
+ * ⟳复核: 若记录板改成「点可以回写计算器并重算」，复核「记录板不跑引擎」这条——那时偏差口径与 version 来源都要重定 | 到期 2027-05-31
+ */
+
+export type ParamGroup = 'outOfCombat' | 'inCombat'
+
+/** 参数分组（与全站「局外 / 局内」同义：局外 = 战斗前定死的输入，局内 = 战斗过程可调的杠杆） */
+export const PARAM_GROUPS: readonly ParamGroup[] = ['outOfCombat', 'inCombat']
+
+/** 分组展示名（唯一来源：页面与测试都读它，不各写一份） */
+export const PARAM_GROUP_LABEL: Record<ParamGroup, string> = {
+  outOfCombat: '局外',
+  inCombat: '局内',
+}
+
+/** 一条参数：键 + 值（值用字符串：既有「56.5%」也有「6 次」这类带单位的量，不做数值化假设） */
+export interface ParamEntry {
+  group: ParamGroup
+  key: string
+  value: string
+  unit: string
+}
+
+/** DPS 的来源（只在展示上区分：引擎算过一次 vs 手记） */
+export type DpsSource = 'engine' | 'manual'
+
+/** 记录板上的一个点 = 一支队伍在某版本的一次读数 */
+export interface BoardPoint {
+  id: string
+  /** 主 C（线的分组键） */
+  mainAgentId: string
+  /** 队友（不含主 C；顺序无关） */
+  teammates: string[]
+  /** 点的 x = 队伍里最新成员的 UP 版本节点 id（`VERSION_NODES.id`）；`''` = 版本未知 */
+  versionNodeId: string
+  /** 展示名（空 = 用成员拼） */
+  label: string
+  /** 队伍 DPS（录入读数） */
+  dps: number
+  /** 读数的偏差（±，与 dps 同单位；0 = 未记偏差） */
+  dpsDeviation: number
+  /** 本点首次记录的整体口径说明（UPD 版本、防御、次数来源…）；新建派生点时自动抄自基点 */
+  params: ParamEntry[]
+  /** 相对基点做过的、参数表表达不了的调整（一条一行） */
+  adjustments: string[]
+  /** 派生自哪个点（`null` = 初始点；基点被删后仍保留 id，diff 显示为「基点已删除」） */
+  derivedFrom: string | null
+  note: string
+  createdAt: string
+  dpsSource: DpsSource
+  /**
+   * 成员头像（agentId → 图片地址；可选）。数据侧配了就画头像，没配就画属性色首字圆点。
+   * ⚠ 仓库目前几乎没角色图（catalog 66 个角色只有 1 条带 images）⇒ 这必须是**可选**字段，
+   * 缺图不是错误，不能拿占位图冒充。
+   */
+  avatars?: Record<string, string>
+}
+
+/** 记录板存档（版本号 + 点集合；导出/导入走同一形状） */
+export interface BoardState {
+  schemaVersion: number
+  points: BoardPoint[]
+}
+
+/** 当前 schema 版本。改结构 ⇒ +1 并在 `normalizeBoardState` 里补迁移。 */
+export const BOARD_SCHEMA_VERSION = 1
+
+export function emptyBoardState(): BoardState {
+  return { schemaVersion: BOARD_SCHEMA_VERSION, points: [] }
+}
+
+/** 一个点用到的全部成员（主 C 在前，便于展示与判重） */
+export function membersOf(p: Pick<BoardPoint, 'mainAgentId' | 'teammates'>): string[] {
+  return [p.mainAgentId, ...p.teammates]
+}
+
+/** 队伍身份 = 成员集合（顺序无关），与全站「成员集合才是队伍身份」一致 */
+export function pointTeamKey(p: Pick<BoardPoint, 'mainAgentId' | 'teammates'>): string {
+  return [...membersOf(p)].sort().join(',')
+}
+
+/** 取某分组下的参数（保持录入顺序；同 key 只取第一条——重复键是录入错误，不静默取后者） */
+export function paramsInGroup(params: ReadonlyArray<ParamEntry>, group: ParamGroup): ParamEntry[] {
+  const seen = new Set<string>()
+  const out: ParamEntry[] = []
+  for (const e of params) {
+    if (e.group !== group) continue
+    if (seen.has(e.key)) continue
+    seen.add(e.key)
+    out.push(e)
+  }
+  return out
+}
+
+/** 一条参数差异（diff 的行） */
+export interface ParamDiffRow {
+  group: ParamGroup
+  key: string
+  /** `undefined` = 基点没有这一项（本点新增） */
+  before: string | undefined
+  /** `undefined` = 本点删掉了这一项 */
+  after: string | undefined
+  unit: string
+}
+
+/** 参数行 → 对齐键（分组 + 键；用可读分隔符，别塞控制字符进源码） */
+function paramKeyOf(e: ParamEntry): string {
+  return e.group + '::' + e.key
+}
+
+/**
+ * 派生点相对基点的参数差异（按「分组 + 键」对齐，保持基点的录入顺序，新增项排在后面）。
+ *
+ * 只比 `key/value/unit` 三项：`unit` 变了（「次数」→「秒」）必须报出来，否则同值不同量会被当成没改。
+ * 空差异 = 没改参数（此时派生点与基点只差读数），页面据此不画「修改」标记。
+ */
+export function paramDiff(
+  base: ReadonlyArray<ParamEntry>,
+  current: ReadonlyArray<ParamEntry>,
+): ParamDiffRow[] {
+  const cur = new Map<string, ParamEntry>()
+  for (const e of current) if (!cur.has(paramKeyOf(e))) cur.set(paramKeyOf(e), e)
+  const baseKeys = new Set<string>()
+  const out: ParamDiffRow[] = []
+  for (const b of base) {
+    const k = paramKeyOf(b)
+    if (baseKeys.has(k)) continue
+    baseKeys.add(k)
+    const a = cur.get(k)
+    if (!a) {
+      out.push({ group: b.group, key: b.key, before: b.value, after: undefined, unit: b.unit })
+      continue
+    }
+    if (a.value !== b.value || a.unit !== b.unit) {
+      out.push({ group: b.group, key: b.key, before: b.value, after: a.value, unit: a.unit })
+    }
+  }
+  for (const a of current) {
+    const k = paramKeyOf(a)
+    if (baseKeys.has(k)) continue
+    baseKeys.add(k)
+    out.push({ group: a.group, key: a.key, before: undefined, after: a.value, unit: a.unit })
+  }
+  return out
+}
+
+/** 差异行 → 一行字（图上标注 / 明细表 / 导出共用同一措辞） */
+export function diffRowText(row: ParamDiffRow): string {
+  const unit = row.unit ? ' ' + row.unit : ''
+  if (row.before === undefined) return '+' + row.key + ' = ' + String(row.after) + unit
+  if (row.after === undefined) return '-' + row.key + '（原 ' + row.before + unit + '）'
+  return row.key + ': ' + row.before + unit + ' → ' + String(row.after) + unit
+}
+
+/**
+ * 「支配」关系：一个点 A **覆盖**点 B ⇔ A 更早（版本节点更靠前）且 A 的 DPS 不低于 B。
+ *
+ * 用户口径（2026-11-29）：「表达一个点右下角区域被覆盖的，更晚更低伤害的点不如这个左上角的点」。
+ * 即图上以 A 为左上角的那个矩形区域（更晚 × 更低）都已经被 A 证明过了，B 落在里面就没有信息量。
+ *
+ * 口径要点：
+ * ① **同主 C 内比较**：不同主 C 是不同构筑路线，「A 比 B 强」不构成覆盖关系。
+ * ② **同版本不算更早**：同版本同 DPS 的两个读数不是互相覆盖（它们是并列观测）。
+ * ③ 版本未知的点不参与（没有 x 就没有「更晚」）。
+ * ④ 用 `dps` 主值比较，不掺偏差——偏差是读数不确定度，不是强度差。
+ */
+export function coveringPointOf(
+  target: BoardPoint,
+  siblings: ReadonlyArray<BoardPoint>,
+  axis: ReleaseAxis,
+): BoardPoint | null {
+  const tIdx = target.versionNodeId ? axis.nodeIndexOf(target.versionNodeId) : -1
+  if (tIdx < 0) return null
+  let best: BoardPoint | null = null
+  let bestIdx = Number.NEGATIVE_INFINITY
+  let bestDps = Number.NEGATIVE_INFINITY
+  for (const other of siblings) {
+    if (other.id === target.id) continue
+    // 跨主 C 不构成覆盖（不同构筑路线）：调用方传全量点也不会误判
+    if (other.mainAgentId !== target.mainAgentId) continue
+    const oIdx = other.versionNodeId ? axis.nodeIndexOf(other.versionNodeId) : -1
+    if (oIdx < 0 || oIdx >= tIdx) continue
+    if (other.dps < target.dps) continue
+    // 最近的那个「更早且更高」更有说服力（同样覆盖，越靠近目标越好解释）
+    if (oIdx > bestIdx || (oIdx === bestIdx && other.dps > bestDps)) {
+      best = other
+      bestIdx = oIdx
+      bestDps = other.dps
+    }
+  }
+  return best
+}
+
+/** 每个点各自被哪个点覆盖（只在同主 C 内算；没被覆盖的不出现在结果里） */
+export function coveredPointIds(
+  points: ReadonlyArray<BoardPoint>,
+  axis: ReleaseAxis,
+): Map<string, string> {
+  const byMain = new Map<string, BoardPoint[]>()
+  for (const p of points) {
+    const list = byMain.get(p.mainAgentId)
+    if (list) list.push(p)
+    else byMain.set(p.mainAgentId, [p])
+  }
+  const out = new Map<string, string>()
+  for (const siblings of byMain.values()) {
+    for (const p of siblings) {
+      const cover = coveringPointOf(p, siblings, axis)
+      if (cover) out.set(p.id, cover.id)
+    }
+  }
+  return out
+}
+
+/**
+ * 斩杀线：一局要打死 Boss，需要的**最低 DPS** = 总血量 ÷ 战斗时间。
+ * 「斩杀线视角」= 图上多一条横线，线上方 = 这支队伍在这套参数下打得死。
+ * 有效时间与引擎同源口径（战斗时间，不扣无敌时间——记录板不重复引擎的扣减规则，
+ * 这里只做「够不够」的粗判；页面上明写这是参考线而不是引擎结论）。
+ */
+export function killLineDpsOf(hp: number, battleTime: number): number | null {
+  if (!(hp > 0) || !(battleTime > 0)) return null
+  return hp / battleTime
+}
+
+/** 版本轴查询注入（`data/versionTimeline` 的口子在 chart 模块，本模块只吃函数） */
+export interface ReleaseAxis {
+  /** 版本节点 id → 有序下标；未知返回 -1 */
+  nodeIndexOf: (nodeId: string) => number
+  /** 角色 agentId → 实装版本节点 id；未知返回 null */
+  releaseNodeOf: (agentId: string) => string | null
+}
+
+/**
+ * 队伍里**最新实装**成员的版本节点：取各成员实装节点的最大下标；未知成员不参与。
+ * 全未知 ⇒ `null`（点标「版本未知」，不猜位置）。
+ */
+export function latestReleaseNodeOf(agentIds: ReadonlyArray<string>, axis: ReleaseAxis): string | null {
+  let best: string | null = null
+  let bestIdx = -1
+  for (const id of agentIds) {
+    const node = axis.releaseNodeOf(id)
+    if (!node) continue
+    const idx = axis.nodeIndexOf(node)
+    if (idx < 0) continue
+    if (idx > bestIdx) {
+      bestIdx = idx
+      best = node
+    }
+  }
+  return best
+}
+
+/** 按主 C 分组后的一条线（`points` 已按版本升序） */
+export interface BoardLine {
+  mainAgentId: string
+  points: BoardPoint[]
+}
+
+/** 版本排序键：节点下标；未知版本排最后（同未知按 dps 升序，稳定且可解释） */
+function sortOrderOf(p: BoardPoint, axis: ReleaseAxis): [number, number, string] {
+  const idx = p.versionNodeId ? axis.nodeIndexOf(p.versionNodeId) : -1
+  return [idx < 0 ? Number.MAX_SAFE_INTEGER : idx, p.dps, p.id]
+}
+
+/**
+ * 按主 C 分组并按版本升序（线 = 同一主 C 的演变）。
+ * 组顺序 = 主 C 首次出现的顺序（页面据此取色，同屏顺序稳定）。
+ */
+export function groupByMain(points: ReadonlyArray<BoardPoint>, axis: ReleaseAxis): BoardLine[] {
+  const order: string[] = []
+  const map = new Map<string, BoardPoint[]>()
+  for (const p of points) {
+    let list = map.get(p.mainAgentId)
+    if (!list) {
+      list = []
+      map.set(p.mainAgentId, list)
+      order.push(p.mainAgentId)
+    }
+    list.push(p)
+  }
+  return order.map(mainAgentId => ({
+    mainAgentId,
+    points: [...(map.get(mainAgentId) ?? [])].sort((a, b) => {
+      const [ai, ad, aid] = sortOrderOf(a, axis)
+      const [bi, bd, bid] = sortOrderOf(b, axis)
+      if (ai !== bi) return ai - bi
+      if (ad !== bd) return ad - bd
+      return aid < bid ? -1 : aid > bid ? 1 : 0
+    }),
+  }))
+}
+
+// ---------------------------------------------------------------- 存档解析
+
+function isRecord(v: unknown): v is Record<string, unknown> {
+  return typeof v === 'object' && v !== null && !Array.isArray(v)
+}
+
+function str(v: unknown, fallback = ''): string {
+  return typeof v === 'string' ? v : fallback
+}
+
+function num(v: unknown, fallback = 0): number {
+  return typeof v === 'number' && Number.isFinite(v) ? v : fallback
+}
+
+function strList(v: unknown): string[] {
+  if (!Array.isArray(v)) return []
+  return v.filter((x): x is string => typeof x === 'string' && x.trim() !== '').map(x => x.trim())
+}
+
+/** 头像表：只收非空字符串；一条都没有 ⇒ undefined（不写空对象，导出往返才稳定） */
+function avatarMap(v: unknown): Record<string, string> | undefined {
+  if (!isRecord(v)) return undefined
+  const out: Record<string, string> = {}
+  for (const [key, val] of Object.entries(v)) {
+    const id = key.trim()
+    const url = str(val).trim()
+    if (id && url) out[id] = url
+  }
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
+function paramList(v: unknown): ParamEntry[] {
+  if (!Array.isArray(v)) return []
+  const out: ParamEntry[] = []
+  for (const raw of v) {
+    if (!isRecord(raw)) continue
+    const group: ParamGroup = raw.group === 'inCombat' ? 'inCombat' : 'outOfCombat'
+    const key = str(raw.key).trim()
+    if (!key) continue
+    out.push({ group, key, value: str(raw.value), unit: str(raw.unit).trim() })
+  }
+  return out
+}
+
+/**
+ * 存档解析 = **幂等投影**（非法项丢弃、数值钳位、顺序无关的字段规范化）。
+ * 不「尽量保留」：导出→导入往返必须逐字节相同，否则同一份记录每导入一次就变一次。
+ */
+export function normalizeBoardState(raw: unknown): BoardState {
+  if (!isRecord(raw) || !Array.isArray(raw.points)) return emptyBoardState()
+  const points: BoardPoint[] = []
+  const seen = new Set<string>()
+  for (const item of raw.points) {
+    if (!isRecord(item)) continue
+    const id = str(item.id).trim()
+    const mainAgentId = str(item.mainAgentId).trim()
+    if (!id || !mainAgentId || seen.has(id)) continue
+    seen.add(id)
+    points.push({
+      id,
+      mainAgentId,
+      teammates: strList(item.teammates).filter(t => t !== mainAgentId),
+      versionNodeId: str(item.versionNodeId).trim(),
+      label: str(item.label).trim(),
+      dps: Math.max(0, num(item.dps)),
+      dpsDeviation: Math.max(0, num(item.dpsDeviation)),
+      params: paramList(item.params),
+      adjustments: strList(item.adjustments),
+      derivedFrom: str(item.derivedFrom).trim() || null,
+      note: str(item.note),
+      createdAt: str(item.createdAt),
+      dpsSource: item.dpsSource === 'engine' ? 'engine' : 'manual',
+      ...(avatarMap(item.avatars) ? { avatars: avatarMap(item.avatars) } : {}),
+    })
+  }
+  return { schemaVersion: BOARD_SCHEMA_VERSION, points }
+}
+
+/** 序列化（导出文件；解析→序列化→解析 幂等是判据） */
+export function serializeBoard(state: BoardState): string {
+  return JSON.stringify(state, null, 2)
+}

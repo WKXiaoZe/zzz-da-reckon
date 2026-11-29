@@ -92,6 +92,7 @@ const pageMap: Record<string, Component> = {
   breakerCompare: lazyPage(() => import('@/views/PositionComparePage.vue')),
   freeCompare: lazyPage(() => import('@/views/FreeComparePage.vue')),
   timeline: lazyPage(() => import('@/views/TimeChartsPage.vue')),
+  manualBoard: lazyPage(() => import('@/views/ManualBoardPage.vue')),
   multiplierCoeff: lazyPage(() => import('@/views/MultiplierCoeffPage.vue')),
   attributeLedger: lazyPage(() => import('@/views/AttributeLedgerPage.vue')),
   upliftAnalysis: lazyPage(() => import('@/views/UpliftAnalysisPage.vue')),

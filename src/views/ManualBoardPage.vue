@@ -1,0 +1,941 @@
+<template>
+  <div class="mb-page">
+    <!-- ================= 图 ================= -->
+    <n-card size="small" :bordered="true">
+      <template #header>
+        <span>人工记录板 · 队伍 DPS × 版本</span>
+      </template>
+      <template #header-extra>
+        <span class="muted">
+          横轴 = 版本节点；纵轴 = 队伍 DPS（值 ± 偏差）；线 = 同一主 C；
+          点的版本 = 队伍里最新成员的 UP 版本
+        </span>
+      </template>
+
+      <!-- 工具条：紧凑放在右上，左上不再堆主 C 图例（线多了会糊成一片） -->
+      <div class="mb-tools">
+        <div class="mb-tools-left">
+          <n-button
+            size="small"
+            :type="killLineOn ? 'primary' : 'default'"
+            :secondary="killLineOn"
+            @click="killLineOn = !killLineOn"
+          >
+            斩杀线
+          </n-button>
+          <n-select
+            v-model:value="mainFilter"
+            :options="mainOptions"
+            multiple
+            clearable
+            size="small"
+            placeholder="全部主 C"
+            style="width: 240px"
+          />
+          <n-checkbox v-model:checked="showDeviation">± 偏差</n-checkbox>
+          <n-checkbox v-model:checked="showAvatars">头像</n-checkbox>
+        </div>
+        <div class="mb-tools-right">
+          <span class="mb-source">{{ store.source === 'override' ? '本机覆盖数据' : '正式数据' }}</span>
+          <span class="muted">{{ chart.plottedCount }} 点 · {{ allLines.length }} 条线</span>
+        </div>
+      </div>
+
+      <!-- 斩杀线控制（点「斩杀线」按钮后才出现） -->
+      <div v-if="killLineOn" class="mb-kill-bar">
+        <span class="mb-kill-label">斩杀线</span>
+        <n-input-number
+          v-model:value="killLineOverride"
+          :min="0"
+          :show-button="false"
+          size="small"
+          placeholder="自动"
+          style="width: 150px"
+        />
+        <span class="mb-kill-unit">DPS</span>
+        <n-button size="tiny" quaternary :disabled="killLineOverride == null" @click="killLineOverride = null">恢复自动</n-button>
+        <span class="muted">{{ killLineNote }}</span>
+      </div>
+
+      <div v-if="chart.plottedCount === 0 && chart.unknownVersion.length === 0" class="mb-empty">
+        <p><b>还没有记录</b>：数据由 agent 写进 <code>src/data/manualBoardData.ts</code>，页面只读。</p>
+        <p class="muted">
+          一条记录需要的字段见 <code>composables/manualBoard.ts</code> 的 <code>BoardPoint</code>；
+          版本可留空（按队伍里最新成员的 UP 版本自动定位）。
+        </p>
+      </div>
+
+      <div v-else class="mb-chart-wrap">
+        <svg :viewBox="'0 0 ' + MANUAL_BOARD_SVG_WIDTH + ' ' + svgHeight" class="mb-chart" role="img" aria-label="人工记录板：队伍 DPS 随版本变化">
+
+          <!-- 选中点 = 一个「支配区域」的左上角：向右向下各一条虚线，右下淡填充。
+               学的是常见排行榜/散点工具的做法（点一下就把「这队证明过的区域」摊开），
+               而不是另开一个视角页。 -->
+          <g v-if="selectedPlotted">
+            <rect
+              :x="selectedPlotted.x"
+              :y="selectedPlotted.y"
+              :width="chart.layout.padL + chart.layout.plotW - selectedPlotted.x"
+              :height="chart.layout.padT + chart.layout.plotH - selectedPlotted.y"
+              class="mb-cover-fill"
+            />
+            <line
+              :x1="selectedPlotted.x" :x2="chart.layout.padL + chart.layout.plotW"
+              :y1="selectedPlotted.y" :y2="selectedPlotted.y"
+              class="mb-cover-line"
+            />
+            <line
+              :x1="selectedPlotted.x" :x2="selectedPlotted.x"
+              :y1="selectedPlotted.y" :y2="chart.layout.padT + chart.layout.plotH"
+              class="mb-cover-line"
+            />
+            <!-- 标注放区域右下角（贴着竖虚线底端、右对齐）：放在左上角会被点和头像压住（实测） -->
+            <text
+              :x="chart.layout.padL + chart.layout.plotW - 6"
+              :y="chart.layout.padT + chart.layout.plotH - 6"
+              text-anchor="end"
+              class="mb-cover-label"
+            >更晚 / 更低 —— 已被这个点证明过</text>
+          </g>
+
+          <!-- 版本带：只标有样本的版本 -->
+          <g v-for="b in chart.bands" :key="'band' + b.index">
+            <rect :x="b.x0" :y="chart.layout.padT" :width="b.x1 - b.x0" :height="chart.layout.plotH" class="mb-band" />
+            <text :x="(b.x0 + b.x1) / 2" :y="chart.layout.padT + 10" class="mb-band-label" text-anchor="middle">{{ b.label }}</text>
+          </g>
+
+          <!-- y 网格 + 刻度 -->
+          <g v-for="t in chart.yTicks" :key="'gy' + t.v">
+            <line :x1="chart.layout.padL" :x2="chart.layout.padL + chart.layout.plotW" :y1="t.y" :y2="t.y" class="grid-line" />
+            <text :x="chart.layout.padL - 8" :y="t.y + 3" class="axis-label" text-anchor="end">{{ fmt(t.v, 0) }}</text>
+          </g>
+
+          <!-- x 轴刻度（版本节点） -->
+          <g v-for="t in chart.xTicks" :key="'gx' + t.label">
+            <line :x1="t.x" :x2="t.x" :y1="chart.layout.padT + chart.layout.plotH" :y2="chart.layout.padT + chart.layout.plotH + 4" class="mb-tick" />
+            <text :x="t.x" :y="chart.layout.padT + chart.layout.plotH + 16" class="axis-label x-label" text-anchor="middle">{{ t.label }}</text>
+          </g>
+
+          <!-- 斩杀线：值在纵轴范围内画实线，否则在上下边缘画提示条 -->
+          <template v-if="chart.killLine">
+            <template v-if="chart.killLine.y != null">
+              <line
+                :x1="chart.layout.padL"
+                :x2="chart.layout.padL + chart.layout.plotW"
+                :y1="chart.killLine.y"
+                :y2="chart.killLine.y"
+                class="mb-kill-line"
+              />
+              <text :x="chart.layout.padL + 4" :y="chart.killLine.y - 5" class="mb-kill-text">
+                斩杀线 {{ fmt(chart.killLine.value, 0) }} DPS
+              </text>
+            </template>
+            <template v-else>
+              <text :x="chart.layout.padL + 4" :y="chart.layout.padT + 12" class="mb-kill-text">
+                斩杀线 {{ fmt(chart.killLine.value, 0) }} 在画面{{ chart.killLine.value > chart.axis.max ? '之上' : '之下' }}
+              </text>
+            </template>
+          </template>
+
+          <!-- 线 + 点（颜色走 :style 内联：SVG 呈现属性会被类选择器压掉，见 UI_THEME_GUIDE §4） -->
+          <g v-for="line in chart.lines" :key="line.id">
+            <polyline v-if="line.linePoints" :points="line.linePoints" fill="none" class="mb-line" :style="{ stroke: colorOfLine(line.id) }" />
+            <g
+              v-for="p in line.points"
+              :key="p.point.id"
+              class="mb-point"
+              :class="{ 'mb-covered': p.coveredById !== null, 'mb-killed': isAboveKillLine(p) }"
+              @click="selectedId = p.point.id"
+            >
+              <!-- 偏差须 -->
+              <template v-if="showDeviation && p.devLow != null && p.devHigh != null">
+                <line :x1="p.x" :x2="p.x" :y1="p.devHigh" :y2="p.devLow" :style="{ stroke: colorOfLine(line.id) }" stroke-width="1.2" />
+                <line :x1="p.x - 3" :x2="p.x + 3" :y1="p.devHigh" :y2="p.devHigh" :style="{ stroke: colorOfLine(line.id) }" stroke-width="1.2" />
+                <line :x1="p.x - 3" :x2="p.x + 3" :y1="p.devLow" :y2="p.devLow" :style="{ stroke: colorOfLine(line.id) }" stroke-width="1.2" />
+              </template>
+
+              <!-- 派生点画菱形：一眼区分「初始值」与「在其上改过的点」 -->
+              <rect
+                v-if="p.derived"
+                :x="p.x - 3.5"
+                :y="p.y - 3.5"
+                width="7"
+                height="7"
+                :transform="'rotate(45 ' + p.x + ' ' + p.y + ')'"
+                :style="{ fill: colorOfLine(line.id) }"
+                class="mb-dot"
+              />
+              <circle v-else :cx="p.x" :cy="p.y" r="4" :style="{ fill: colorOfLine(line.id) }" class="mb-dot" />
+
+              <!-- 落在此点右下区域里的点（被它支配）：空心虚线环，一眼看出「它没有单独意义」 -->
+              <circle v-if="dominatedIds.has(p.point.id)" :cx="p.x" :cy="p.y" r="8" class="mb-covered-ring" />
+
+              <!-- 斩杀线：达标的点加一圈 -->
+              <circle v-if="killLineOn && isAboveKillLine(p)" :cx="p.x" :cy="p.y" r="7" class="mb-kill-ring" />
+
+              <circle v-if="selectedId === p.point.id" :cx="p.x" :cy="p.y" r="10" class="mb-selected-ring" />
+
+              <!-- 三人小头像：位置由 manualBoardChart 排好（贴右边会整体翻到左侧） -->
+              <g v-for="(a, ai) in (showAvatars ? p.avatars : [])" :key="'av' + a.agentId + ai" :transform="avatarTransform(p, ai)">
+                <template v-if="avatarSrcOf(a.agentId, a.src)">
+                  <circle :r="AVATAR_RADIUS" fill="var(--app-inset)" />
+                  <image
+                    :href="avatarSrcOf(a.agentId, a.src) ?? ''"
+                    :x="-AVATAR_RADIUS"
+                    :y="-AVATAR_RADIUS"
+                    :width="AVATAR_RADIUS * 2"
+                    :height="AVATAR_RADIUS * 2"
+                    preserveAspectRatio="xMidYMid slice"
+                    class="mb-avatar-img"
+                  />
+                </template>
+                <template v-else>
+                  <circle :r="AVATAR_RADIUS" :fill="avatarColor(a.agentId)" />
+                  <text y="2.4" text-anchor="middle" class="mb-avatar-text">{{ avatarInitial(a.agentId) }}</text>
+                </template>
+                <circle :r="AVATAR_RADIUS" class="mb-avatar-ring" />
+                <title>{{ displayName(a.agentId) }}</title>
+              </g>
+
+              <title>{{ pointTitle(p) }}</title>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <div v-if="chart.unknownVersion.length > 0" class="mb-unknown">
+        版本未知（未画进图）：{{ chart.unknownVersion.length }} 个点——成员里有未收录角色（四星 / 测试服新号），
+        没有 UP 版本节点，不猜位置。{{ unknownNames }}
+      </div>
+
+      <!-- 修改标注：所有派生点做过什么（数据现算，不存清单） -->
+      <div v-if="modificationNotes.length > 0" class="mb-mods">
+        <div class="mb-mods-title">本图做过的修改（{{ modificationNotes.length }} 个派生点）</div>
+        <div v-for="note in modificationNotes" :key="note.id" class="mb-mod">
+          <span class="mb-mod-dot" :style="{ background: colorOfLine(note.mainAgentId) }"></span>
+          <b>{{ note.label }}</b>
+          <span class="mb-mod-base">← {{ note.baseLabel }}</span>
+          <span class="mb-mod-lines">{{ note.lines.join('；') }}</span>
+        </div>
+      </div>
+
+      <!-- 点选后的支配区域清单：虚线框里到底是哪些点（图上只画框，说不出名字） -->
+      <div v-if="selectedPlotted" class="mb-covers">
+        <div class="mb-mods-title">
+          选中的点 · 右下虚线框里：{{ dominatedPairs.length === 0 ? '没有点被它覆盖' : dominatedPairs.length + ' 个更晚更低的点' }}
+        </div>
+        <div v-for="pair in dominatedPairs" :key="'cp' + pair.id" class="mb-cover-row">
+          <span class="mb-mod-dot" :style="{ background: colorOfLine(pair.mainAgentId) }"></span>
+          <b>{{ pair.label }}</b>
+          <span class="mb-mod-base">不如</span>
+          <b>{{ pair.coverLabel }}</b>
+          <span class="muted">{{ pair.dpsText }}</span>
+        </div>
+        <div v-if="dominatedPairs.length === 0" class="muted">
+          同一条线上没有「更晚且更低」的点——这个点还没被后面的记录超过。
+        </div>
+      </div>
+    </n-card>
+
+    <!-- ================= 明细 ================= -->
+    <n-card size="small" :bordered="true" class="mb-block">
+      <template #header>
+        <span>记录明细（{{ tableRows.length }} 个点 · {{ allLines.length }} 条线）</span>
+      </template>
+      <template #header-extra>
+        <span class="muted">点行看参数与改动；数据在 src/data/manualBoardData.ts（页面只读）</span>
+      </template>
+      <n-data-table
+        size="small"
+        :columns="columns"
+        :data="tableRows"
+        :bordered="true"
+        :single-line="false"
+        :max-height="460"
+        :row-props="rowProps"
+        :row-key="(r: Row) => r.id"
+      />
+    </n-card>
+
+    <!-- ================= 选中点详情（只读） ================= -->
+    <n-card v-if="selectedRow" size="small" :bordered="true" class="mb-block">
+      <template #header>
+        <span>点详情 · {{ selectedRow.title }}</span>
+      </template>
+      <template #header-extra>
+        <n-button size="tiny" quaternary @click="selectedId = ''">关闭</n-button>
+      </template>
+      <div class="mb-detail">
+        <div class="mb-detail-col">
+          <div class="mb-sub-title">读数</div>
+          <p>
+            DPS <b>{{ fmt(selectedPoint ? selectedPoint.dps : 0, 0) }}</b>
+            <span v-if="selectedPoint && selectedPoint.dpsDeviation > 0">± {{ fmt(selectedPoint.dpsDeviation, 0) }}（{{ selectedPoint ? deviationPctText(selectedPoint) : '' }}）</span>
+            <span v-else class="muted">（未记偏差）</span>
+          </p>
+          <p v-if="selectedPoint" class="muted">
+            {{ versionLabelOf(selectedPoint.versionNodeId) }} ·
+            {{ selectedPoint.dpsSource === 'engine' ? '引擎算过一次' : '手记' }}<template v-if="selectedPoint.note"> · {{ selectedPoint.note }}</template>
+          </p>
+          <p v-if="selectedCover" class="mb-cover-hint">
+            被覆盖：不如左侧更早的「{{ displayNameOfPoint(selectedCover) }}」（{{ fmt(selectedCover.dps, 0) }} DPS）
+          </p>
+          <template v-if="selectedPoint && selectedPoint.derivedFrom">
+            <div class="mb-sub-title">本点相对基点的修改</div>
+            <div v-if="selectedDiff.length === 0 && selectedPoint.adjustments.length === 0" class="muted">（参数与基点完全一致，只改了读数）</div>
+            <div v-for="(d, i) in selectedDiff" :key="'sd' + i" class="mb-diff-row">{{ diffRowText(d) }}</div>
+            <div v-for="(a, i) in selectedPoint.adjustments" :key="'sa' + i" class="mb-diff-row">· {{ a }}</div>
+            <div v-if="!basePointOfSelected" class="muted">基点已被删除，只保留基点 id：{{ selectedPoint.derivedFrom }}</div>
+          </template>
+        </div>
+        <div class="mb-detail-col">
+          <div class="mb-sub-title">局外参数</div>
+          <div v-for="e in selectedParamsOut" :key="'o' + e.key" class="mb-param-line">{{ e.key }}<span class="muted"> = {{ e.value }}{{ e.unit ? ' ' + e.unit : '' }}</span></div>
+          <div v-if="selectedParamsOut.length === 0" class="muted">（未记）</div>
+          <div class="mb-sub-title">局内参数</div>
+          <div v-for="e in selectedParamsIn" :key="'i' + e.key" class="mb-param-line">{{ e.key }}<span class="muted"> = {{ e.value }}{{ e.unit ? ' ' + e.unit : '' }}</span></div>
+          <div v-if="selectedParamsIn.length === 0" class="muted">（未记）</div>
+        </div>
+      </div>
+    </n-card>
+  </div>
+</template>
+<script setup lang="ts">
+/**
+ * 人工记录板页（「规划 · 人工记录板」Tab）——**纯展示，数据由 agent 录入**。
+ *
+ * ## 用户口径（2026-11-29，两轮都是裁决）
+ * 第一轮：「横轴版本号、纵轴 dps，有点有线：线 = 一个主C连接的不同版本的不同新队友组成的新队伍；
+ *  点 = 队伍在当前版本（队伍中最新角色的 up 版本）的 dps……需要标注该图做了哪些修改」。
+ * 第二轮：「录入和导入导出删除不需要，录入我自己让agent做。也不需要分享，想分享的会截图。
+ *  左上角不用标注主c，不然后面多了就不好看了。可以有附加功能，比如点旁边显示对应三人小头像，
+ *  斩杀线视角，表达一个点右下角区域被覆盖的，更晚更低伤害的点不如这个左上角的点。」
+ *
+ * ⇒ 本页**没有**录入表单、没有导入/导出、没有删除；左上也**没有**主 C 图例（改成右上的一行统计 +
+ *  右上角多选筛选，线与点旁不再有文字标注）。数据源 = `data/manualBoardData.ts`（agent 写）。
+ *
+ * ## 三个附加功能
+ * ① **三人小头像**：每个点右侧三个圆（主 C 在前）。有图（点的 `avatars`）就画图，没图画属性色首字圆点——
+ *    仓库目前几乎没角色图，所以「缺图」是常态，必须好看且不空。
+ * ② **斩杀线视角**：横线 = Boss 总血 ÷ 战斗时间；默认读当前计算器配置，可手填覆盖。
+ *    达标的点加一圈蓝环。⚠ 这是**参考线**不是引擎结论（不扣无敌时间、不考虑失衡）——页面上明写。
+ * ③ **覆盖（支配）关系**：点 A「覆盖」点 B ⇔ A 更早且 DPS 不低于 B。B 的右下区域已被 A 证明过，
+ *    所以 B 的虚线环 + 可选底色矩形表示「它不如左上角那个点」。
+ *
+ * ## 为什么不调 useResourceCalc
+ * DPS 只在第一次由引擎算一次，之后只展示（用户「就像现在的 ai 榜单一样只展示值和偏差」）。
+ * 页面一旦持有 calc 实例，公开详情/切视角都会重跑整条管线，而这里一个数都不需要算。
+ */
+import { computed, h, ref } from 'vue'
+import { NButton, NCard, NCheckbox, NDataTable, NInputNumber, NSelect } from 'naive-ui'
+import type { DataTableColumns } from 'naive-ui'
+import { assignTeamColors, teamColorOf } from '@/composables/teamColors'
+import {
+  coveredPointIds,
+  diffRowText,
+  groupByMain,
+  killLineDpsOf,
+  membersOf,
+  paramDiff,
+  paramsInGroup,
+  type BoardPoint,
+  type ReleaseAxis,
+} from '@/composables/manualBoard'
+import {
+  AVATAR_RADIUS,
+  MANUAL_BOARD_SVG_WIDTH,
+  buildManualBoardChart,
+  manualBoardSvgHeight,
+  type PlottedPoint,
+} from '@/composables/manualBoardChart'
+import { VERSION_NODES, nodeIndexOf, releaseNodeOf } from '@/data/versionTimeline'
+import { useManualBoardStore } from '@/stores/manualBoard'
+import { useCatalogStore } from '@/stores/catalog'
+import { useConfigStore } from '@/stores/config'
+import { fmt } from '@/utils/format'
+import { getImageUrl } from '@/utils/image'
+
+const store = useManualBoardStore()
+const catalogStore = useCatalogStore()
+const configStore = useConfigStore()
+
+/** 版本轴注入：与时间图表页同一份数据（data/versionTimeline） */
+const axis: ReleaseAxis = {
+  nodeIndexOf: (id: string) => nodeIndexOf(id),
+  releaseNodeOf: (id: string) => releaseNodeOf(id),
+}
+
+const svgHeight = manualBoardSvgHeight()
+
+// ---------------------------------------------------------------- 展示用的名字 / 颜色
+
+/** 角色名（未收录回落 id；不在这里维护名字表） */
+function displayName(agentId: string): string {
+  return agentId ? catalogStore.agentName(agentId) : ''
+}
+
+/**
+ * 属性色（catalog 的 `attribute`，**英文键**：physical / fire / electric / ice / ether / wind / lumiflux）。
+ * 值 = UI_THEME_GUIDE §5 的 ZZZ 品牌属性色（数据色：明暗同值、不跟随主题）。
+ * ⚠ 别按中文键写：catalog 里是英文键，写成中文会全落兜底灰（实测踩过）。
+ */
+const ELEMENT_COLOR: Record<string, string> = {
+  electric: '#2EB6FF', ice: '#3FE0E3', fire: '#FF5522', physical: '#F0D12A', ether: '#FE427E',
+  wind: '#A4C0F4', lumiflux: '#FFA7DB',
+  电: '#2EB6FF', 冰: '#3FE0E3', 火: '#FF5522', 物理: '#F0D12A', 以太: '#FE427E', 风: '#A4C0F4', 流明: '#FFA7DB',
+}
+
+function avatarColor(agentId: string): string {
+  const el = catalogStore.getAgent(agentId)?.attribute ?? ''
+  return ELEMENT_COLOR[el] ?? 'var(--fg-3)'
+}
+
+/**
+ * 成员头像 URL：走仓库既有的 `getImageUrl`（本地优先 → 远程直图 → null），
+ * 与角色卡 / 资源页同一条链。数据侧（catalog `images.icon`）有图就一定有。
+ * 点的 `avatars[agentId]` 仍然优先（覆盖单点，比如测试服角色的临时图）。
+ */
+function avatarSrcOf(agentId: string, override?: string | null): string | null {
+  if (override) return override
+  return getImageUrl(catalogStore.getAgent(agentId)?.images)
+}
+
+/** 首字（中文取第一个字；英文取首字母大写） */
+function avatarInitial(agentId: string): string {
+  const name = displayName(agentId)
+  if (!name) return '?'
+  return name.slice(0, 1).toUpperCase()
+}
+
+/** 点的展示名：标注名优先，否则「主C + 队友」拼 */
+function labelOf(p: BoardPoint): string {
+  if (p.label) return p.label
+  return membersOf(p).map(displayName).filter(Boolean).join(' + ') || p.id
+}
+
+function displayNameOfPoint(p: BoardPoint): string {
+  return labelOf(p)
+}
+
+function versionLabelOf(nodeId: string): string {
+  if (!nodeId) return '版本未知'
+  return VERSION_NODES.find(n => n.id === nodeId)?.label ?? nodeId
+}
+
+function deviationPctText(p: BoardPoint): string {
+  if (!(p.dps > 0) || !(p.dpsDeviation > 0)) return '—'
+  return '±' + ((p.dpsDeviation / p.dps) * 100).toFixed(1) + '%'
+}
+
+/** 全量线（未筛选）——筛选必须传导到轴与明细，故只在这里分组一次 */
+const allLines = computed(() => groupByMain(store.points, axis))
+
+/**
+ * 主 C 筛选：右上角多选（用户：「左上角不用标注主c，不然后面多了就不好看了」）。
+ * 空 = 全部；不做图例点击显隐——那会在左上角堆一排色块，正是用户要去掉的东西。
+ */
+const mainFilter = ref<string[]>([])
+const mainOptions = computed(() => allLines.value.map(l => ({
+  value: l.mainAgentId,
+  label: displayName(l.mainAgentId),
+})))
+
+const visibleLines = computed(() => {
+  const picked = mainFilter.value
+  if (picked.length === 0) return allLines.value
+  const keep = new Set(picked)
+  return allLines.value.filter(l => keep.has(l.mainAgentId))
+})
+
+/** 主 C → 线色：按可见清单编号（同屏可分辨），清单外走稳定哈希兜底（永不返回灰） */
+const lineColors = computed(() => assignTeamColors(visibleLines.value.map(l => l.mainAgentId)))
+function colorOfLine(id: string): string {
+  return teamColorOf(id, lineColors.value)
+}
+
+// ---------------------------------------------------------------- 斩杀线（一个按钮，不是独立视角）
+
+/** 斩杀线开关（用户 2026-11-29：「斩杀线视角不需要单独做一个页面，只是一个按钮就行」） */
+const killLineOn = ref(false)
+const showDeviation = ref(true)
+/** 三人小头像开关：点多了会挤，关掉只留点 */
+const showAvatars = ref(true)
+
+/** 手填斩杀线（null = 跟随当前 Boss 配置） */
+const killLineOverride = ref<number | null>(null)
+
+/** 自动斩杀线 = 当前 Boss 血量 ÷ 战斗时间（读 config，不改 config） */
+const autoKillLine = computed(() => killLineDpsOf(configStore.enemy.hp, configStore.enemy.battleTime))
+
+const killLineDps = computed<number | null>(() => {
+  if (!killLineOn.value) return null
+  return killLineOverride.value ?? autoKillLine.value ?? null
+})
+
+const killLineNote = computed(() => {
+  const boss = configStore.enemy
+  const manual = killLineOverride.value
+  if (manual == null && autoKillLine.value == null) return '当前 Boss 配置没有血量/时长，手填一条，或关掉斩杀线'
+  const base = 'Boss 血 ' + fmt(boss.hp, 0) + ' ÷ ' + fmt(boss.battleTime, 0) + 's = ' + fmt(autoKillLine.value ?? 0, 0) + ' DPS'
+  return manual == null ? base + '（自动）' : base + '；已手填 ' + fmt(manual, 0)
+})
+
+// ---------------------------------------------------------------- 图
+
+const chart = computed(() => buildManualBoardChart({
+  lines: visibleLines.value,
+  width: MANUAL_BOARD_SVG_WIDTH,
+  nameOf: displayName,
+  axis,
+  killLineDps: killLineDps.value,
+  killLineNote: killLineNote.value,
+}))
+
+/** 头像组里单个头像的位移（组长由 manualBoardChart 算好：右排不下就整体翻到左侧） */
+function avatarTransform(p: PlottedPoint, index: number): string {
+  const a = p.avatarAnchor
+  const step = AVATAR_RADIUS * 2 - 1
+  const x = a.x + AVATAR_RADIUS + index * step
+  return 'translate(' + x.toFixed(2) + ',' + a.y.toFixed(2) + ')'
+}
+
+/** 斩杀线视角下，这个点是否达标 */
+function isAboveKillLine(p: PlottedPoint): boolean {
+  const line = chart.value.killLine
+  return line != null && p.point.dps >= line.value
+}
+
+/** 图上的点悬浮说明 */
+function pointTitle(p: PlottedPoint): string {
+  const pt = p.point
+  const dev = pt.dpsDeviation > 0 ? ' ± ' + fmt(pt.dpsDeviation, 0) + '（' + deviationPctText(pt) + '）' : ''
+  const tag = pt.derivedFrom ? '（派生）' : ''
+  const cover = p.coveredById ? ' · 被 ' + displayName(pt.mainAgentId) + ' 线上的更早点覆盖' : ''
+  return labelOf(pt) + tag + ' · ' + versionLabelOf(pt.versionNodeId) + ' · DPS ' + fmt(pt.dps, 0) + dev + cover
+}
+
+/**
+ * 选中的那个点在图上的位置（= 支配区域的左上角）。
+ * 用户口径：「点击一个点后，给他向下和向右画虚线，右下角淡白色填充就行」——
+ * 所以支配区域是**点选出来的**，不是常驻的背景。
+ */
+const selectedPlotted = computed<PlottedPoint | null>(() => {
+  if (!selectedId.value) return null
+  for (const line of chart.value.lines) {
+    const hit = line.points.find(p => p.point.id === selectedId.value)
+    if (hit) return hit
+  }
+  return null
+})
+
+/**
+ * 落在选中点右下区域里的点（同一主 C）：更晚且 DPS 更低 —— 它们已被选中点证明过。
+ * 只算**同一主 C**：跨主 C 是不同构筑路线，不构成支配（与 `manualBoard#coveringPointOf` 同口径）。
+ */
+const dominatedIds = computed<Set<string>>(() => {
+  const anchor = selectedPlotted.value
+  const out = new Set<string>()
+  if (!anchor) return out
+  for (const line of chart.value.lines) {
+    if (line.id !== anchor.point.mainAgentId) continue
+    for (const p of line.points) {
+      if (p.point.id === anchor.point.id) continue
+      if (p.x > anchor.x && p.point.dps < anchor.point.dps) out.add(p.point.id)
+    }
+  }
+  return out
+})
+
+const unknownNames = computed(() => chart.value.unknownVersion.map(labelOf).join('、'))
+
+// ---------------------------------------------------------------- 覆盖关系一览
+
+/**
+ * 选中点支配到的点（图上那个虚线框里到底是谁）。
+ * 与 `dominatedIds` 同源（同一份判定），这里只是把 id 翻成可读文字；顺序按版本。
+ */
+const dominatedPairs = computed(() => {
+  const anchor = selectedPlotted.value
+  if (!anchor) return []
+  const out: Array<{ id: string; label: string; coverLabel: string; mainAgentId: string; dpsText: string }> = []
+  for (const line of chart.value.lines) {
+    if (line.id !== anchor.point.mainAgentId) continue
+    for (const p of line.points) {
+      if (!dominatedIds.value.has(p.point.id)) continue
+      out.push({
+        id: p.point.id,
+        label: labelOf(p.point),
+        coverLabel: labelOf(anchor.point),
+        mainAgentId: line.id,
+        dpsText: fmt(p.point.dps, 0) + ' vs ' + fmt(anchor.point.dps, 0) + ' DPS',
+      })
+    }
+  }
+  return out
+})
+
+// ---------------------------------------------------------------- 修改标注（现算）
+
+interface ModificationNote {
+  id: string
+  label: string
+  baseLabel: string
+  mainAgentId: string
+  lines: string[]
+}
+
+/**
+ * 本图做过的修改 = 每个派生点的「基点 → 本点」差异。
+ * **不做去重合并**：两个派生点即使改了同一项也各占一行——图上要能回答「哪个点改了什么」。
+ */
+const modificationNotes = computed<ModificationNote[]>(() => {
+  const byId = new Map(store.points.map(p => [p.id, p]))
+  const visible = new Set(visibleLines.value.map(l => l.mainAgentId))
+  const out: ModificationNote[] = []
+  for (const p of store.points) {
+    if (!p.derivedFrom) continue
+    if (!visible.has(p.mainAgentId)) continue
+    const base = byId.get(p.derivedFrom)
+    const rows = base ? paramDiff(base.params, p.params) : []
+    const lines = [...rows.map(diffRowText), ...p.adjustments]
+    if (lines.length === 0 && base) lines.push('（参数未改，只改了读数）')
+    if (lines.length === 0) lines.push('基点已删除（' + p.derivedFrom + '）')
+    out.push({
+      id: p.id,
+      label: labelOf(p),
+      baseLabel: base ? labelOf(base) : '基点已删除',
+      mainAgentId: p.mainAgentId,
+      lines,
+    })
+  }
+  return out
+})
+
+// ---------------------------------------------------------------- 明细表
+
+interface Row {
+  id: string
+  title: string
+  main: string
+  members: string
+  version: string
+  dps: number
+  deviation: string
+  derived: string
+  covered: string
+  note: string
+  color: string
+}
+
+const coveredById = computed(() => coveredPointIds(store.points, axis))
+
+const columns: DataTableColumns<Row> = [
+  { title: '点', key: 'title', minWidth: 190, ellipsis: { tooltip: true } },
+  {
+    // 左上角不再堆图例（用户 2026-11-29：「不然后面多了就不好看了」）⇒ 色点挪到这里，
+    // 明细与线仍然同源一个 colorOfLine
+    title: '主 C',
+    key: 'main',
+    width: 120,
+    render: r => h('span', { class: 'mb-main-cell' }, [
+      h('span', { class: 'mb-mod-dot', style: { background: r.color } }),
+      r.main,
+    ]),
+  },
+  { title: '队伍', key: 'members', minWidth: 200, ellipsis: { tooltip: true } },
+  { title: '版本', key: 'version', width: 110 },
+  { title: 'DPS', key: 'dps', width: 110, align: 'right', render: r => fmt(r.dps, 0) },
+  { title: '偏差', key: 'deviation', width: 130, align: 'right' },
+  { title: '类型', key: 'derived', width: 80 },
+  { title: '覆盖', key: 'covered', width: 90 },
+  { title: '备注', key: 'note', minWidth: 160, ellipsis: { tooltip: true } },
+]
+
+const tableRows = computed<Row[]>(() => {
+  const rows: Row[] = []
+  for (const line of visibleLines.value) {
+    for (const p of line.points) {
+      const coverId = coveredById.value.get(p.id)
+      rows.push({
+        id: p.id,
+        title: labelOf(p),
+        main: displayName(p.mainAgentId),
+        members: p.teammates.map(displayName).join(' + ') || '（未填）',
+        version: versionLabelOf(p.versionNodeId),
+        dps: p.dps,
+        deviation: p.dpsDeviation > 0 ? '± ' + fmt(p.dpsDeviation, 0) + '（' + deviationPctText(p) + '）' : '—',
+        derived: p.derivedFrom !== null ? '派生' : '初始',
+        covered: coverId ? '被覆盖' : '—',
+        note: p.note,
+        color: colorOfLine(line.mainAgentId),
+      })
+    }
+  }
+  return rows
+})
+
+function rowProps(row: Row): Record<string, unknown> {
+  return { style: 'cursor: pointer', onClick: () => { selectedId.value = row.id } }
+}
+
+// ---------------------------------------------------------------- 选中点详情（只读）
+
+const selectedId = ref('')
+const selectedPoint = computed(() => (selectedId.value ? store.pointById(selectedId.value) : undefined))
+const selectedRow = computed(() => tableRows.value.find(r => r.id === selectedId.value))
+const basePointOfSelected = computed(() => {
+  const p = selectedPoint.value
+  return p && p.derivedFrom ? store.pointById(p.derivedFrom) : undefined
+})
+const selectedDiff = computed(() => {
+  const p = selectedPoint.value
+  const base = basePointOfSelected.value
+  return p && base ? paramDiff(base.params, p.params) : []
+})
+const selectedParamsOut = computed(() => selectedPoint.value ? paramsInGroup(selectedPoint.value.params, 'outOfCombat') : [])
+const selectedParamsIn = computed(() => selectedPoint.value ? paramsInGroup(selectedPoint.value.params, 'inCombat') : [])
+
+const selectedCover = computed(() => {
+  const p = selectedPoint.value
+  if (!p) return undefined
+  const coverId = coveredPointIds(store.points, axis).get(p.id)
+  return coverId ? store.pointById(coverId) : undefined
+})
+
+</script>
+
+<style scoped>
+.mb-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 1320px;
+}
+.muted {
+  color: var(--fg-3);
+  font-size: 12px;
+}
+.mb-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+}
+.mb-tools-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.mb-tools-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mb-source {
+  font-size: 11px;
+  color: var(--fg-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  padding: 0 6px;
+}
+.mb-kill-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--fill-hover);
+}
+.mb-kill-label {
+  font-size: 12px;
+  color: var(--app-text);
+  font-weight: 600;
+}
+.mb-kill-unit {
+  font-size: 12px;
+  color: var(--fg-3);
+}
+.mb-chart-wrap {
+  overflow-x: auto;
+}
+.mb-chart {
+  width: 100%;
+  min-width: 900px;
+  height: auto;
+  display: block;
+  user-select: none;
+}
+.mb-band {
+  fill: var(--fill-hover);
+}
+.mb-band-label {
+  fill: var(--fg-3);
+  font-size: 10px;
+}
+.mb-tick {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.mb-line {
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  opacity: 0.9;
+}
+.mb-dot {
+  stroke: var(--app-bg);
+  stroke-width: 1;
+  cursor: pointer;
+}
+.mb-point:hover .mb-dot {
+  stroke: var(--app-text-solid);
+  stroke-width: 1.5;
+}
+.mb-selected-ring {
+  fill: none;
+  stroke: var(--app-accent-gold);
+  stroke-width: 1.5;
+}
+/* 被覆盖：空心虚线环 —— 读数留着，但一眼看得出它已被左上角那个点证明过 */
+.mb-covered-ring {
+  fill: none;
+  stroke: var(--c-warning);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+  opacity: 0.85;
+}
+/* 选中点的「支配区域」：向右+向下的虚线 + 右下淡白填充（用户 2026-11-29 口径） */
+.mb-cover-fill {
+  fill: var(--app-text-solid);
+  fill-opacity: 0.06;
+  pointer-events: none;
+}
+.mb-cover-line {
+  stroke: var(--app-text-solid);
+  stroke-opacity: 0.28;
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+  pointer-events: none;
+}
+.mb-cover-label {
+  fill: var(--fg-3);
+  font-size: 10px;
+  pointer-events: none;
+}
+.mb-cover-hint {
+  color: var(--c-warning);
+  font-size: 12px;
+}
+/* 斩杀线：一条横贯绘图区的虚线 + 数字 */
+.mb-kill-line {
+  stroke: var(--c-info);
+  stroke-width: 1.4;
+  stroke-dasharray: 6 4;
+  opacity: 0.9;
+}
+.mb-kill-text {
+  fill: var(--c-info);
+  font-size: 10px;
+}
+.mb-kill-ring {
+  fill: none;
+  stroke: var(--c-info);
+  stroke-width: 1.2;
+  opacity: 0.9;
+}
+/* 三人小头像：圆形描边跟随主题 */
+.mb-avatar-img {
+  pointer-events: none;
+}
+.mb-avatar-ring {
+  fill: none;
+  stroke: var(--app-panel);
+  stroke-width: 1;
+}
+.mb-avatar-text {
+  fill: var(--app-bg);
+  font-size: 8px;
+  font-weight: 700;
+  pointer-events: none;
+}
+.mb-empty {
+  padding: 28px 8px;
+  color: var(--app-text);
+  font-size: 13px;
+  line-height: 1.9;
+}
+.mb-unknown {
+  margin-top: 8px;
+  color: var(--c-warning);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.mb-mods,
+.mb-covers {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+  padding-top: 8px;
+}
+.mb-mods-title {
+  font-size: 12px;
+  color: var(--app-text);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.mb-mod,
+.mb-cover-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--app-text);
+  padding: 2px 0;
+  flex-wrap: wrap;
+}
+.mb-mod-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  transform: translateY(-1px);
+}
+.mb-mod-base {
+  color: var(--fg-3);
+}
+.mb-mod-lines {
+  color: var(--fg-2);
+}
+.mb-main-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mb-detail {
+  display: flex;
+  gap: 32px;
+  flex-wrap: wrap;
+}
+.mb-detail-col {
+  min-width: 260px;
+  flex: 1;
+  font-size: 12px;
+  line-height: 1.9;
+}
+.mb-sub-title {
+  font-size: 12px;
+  color: var(--app-text);
+  font-weight: 600;
+}
+.mb-diff-row {
+  color: var(--fg-2);
+  font-size: 12px;
+}
+.mb-param-line {
+  font-size: 12px;
+}
+</style>
