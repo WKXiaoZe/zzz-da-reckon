@@ -6,9 +6,8 @@
  *  加进来组成的新队伍；点 = 一个队伍在当前版本（队伍中最新角色的 up 版本）的 dps。其中的点的局外局内参数
  *  由我进行特殊调整并记录为初始值，也可以在此基础上修改然后画出新的点，但需要标注该图做了哪些修改。」
  *
- * **DPS 只在第一次由引擎算一次**（用户原话「一开始引擎算一次，后面就不需要算了，就像现在的 ai 榜单
- * 一样只展示值和偏差」）⇒ 记录板不持有引擎、不参与求值，值由用户录入，图上展示 **值 ± 偏差**。
- * 这是本模块**不** import `useResourceCalc` / `core` 的根本原因：记录板是数据展示页，不是计算页。
+ * 图表始终读取点上存储的 DPS 与偏差；点详情打开时才按该点的结构化 `scene` 在隔离场景重放并运行引擎。
+ * 详情重放与点覆盖不会回写 UI store，也不会替换图表中的已存读数。此模块仍只定义记录板数据与纯逻辑。
  *
  * ## 三条建模决定（每条都是用户裁决，改动即口径变更）
  * ① **版本 = 队伍里最新成员的 UP 版本**：不是「记录时间」也不是「手填版本」。未知成员（未收录的四星 /
@@ -23,9 +22,12 @@
  * 那边是**引擎搜出来的**最优队包络（值由求值产生）；这里是**人记的**观测值（值由录入产生）。
  * 两者的数据来源、失效方式、与版本的关系都不同，共用一套数据结构会把「算的」与「记的」混成一份。
  *
- * @fact ui:人工记录板/数据口径 口径: 记录板不跑引擎——DPS 由用户录入（首次可由引擎算一次），图上展示「值 ± 偏差」；点的 x = 队伍里最新成员的 UP 版本节点（未知则不猜）；派生点的「做了哪些修改」由 基点 params 与本点 params 现算 diff，不另存清单 | 据 用户@2026-11-29 | 验 src/composables/__tests__/manualBoard.test.ts | 锚 src/composables/manualBoard.ts#paramDiff | 信 确认
- * ⟳复核: 若记录板改成「点可以回写计算器并重算」，复核「记录板不跑引擎」这条——那时偏差口径与 version 来源都要重定 | 到期 2027-05-31
+ * @fact ui:人工记录板/数据口径 口径: 图表始终只展示人工记录的 DPS 与偏差；打开点详情才按 point.scene 在 withAnalysisScenario 隔离场景重放引擎，点覆盖不回写 UI store；点的 x = 队伍里最新成员的 UP 版本节点（未知则不猜）；派生点修改由 params 现算 diff | 据 用户@2026-11-29 第三轮 | 验 src/composables/__tests__/manualBoardScene.test.ts | 锚 src/composables/manualBoard.ts#pointSceneOf | 信 确认
+ * ⟳复核: 若点详情不再按该点 scene 重放，或覆盖开始写回全局现场，复核这条数据口径 | 到期 2027-05-31
  */
+
+import type { StunAxisPreset } from '@/data/stunAxisPresets'
+import type { PointScene } from '@/types/configDelta'
 
 export type ParamGroup = 'outOfCombat' | 'inCombat'
 
@@ -81,6 +83,8 @@ export interface StunProfile {
   bounds?: StunParamBounds
   /** 轴模式的轴从哪来（'engine' = 引擎自推；'preset' = 用户预设）。缺省 = 未记 */
   axisSource?: 'engine' | 'preset'
+  /** 预设模式使用的固定轴，随点存档；不依赖运行时当前选择的预设 */
+  axisPreset?: Pick<StunAxisPreset, 'id' | 'name' | 'team' | 'note' | 'axes' | 'plans'>
 }
 
 /**
@@ -121,6 +125,8 @@ export interface BoardPoint {
   dps: number
   /** 读数的偏差（±，与 dps 同单位；0 = 未记偏差） */
   dpsDeviation: number
+  /** 可重放的完整计算现场；图表不读取其计算结果，只在打开详情时使用 */
+  scene?: PointScene
   /** 本点首次记录的整体口径说明（UPD 版本、防御、次数来源…）；新建派生点时自动抄自基点 */
   params: ParamEntry[]
   /** 相对基点做过的、参数表表达不了的调整（一条一行） */
@@ -146,6 +152,22 @@ export interface BoardPoint {
   avatars?: Record<string, string>
 }
 
+/** 返回供详情重放的现场；预设模式强制使用随点存下来的轴，不读取当前 UI 选择。 */
+export function pointSceneOf(point: Pick<BoardPoint, 'scene' | 'stunProfile'>): PointScene | undefined {
+  const scene = point.scene
+  if (!scene) return undefined
+  if (point.stunProfile?.axisSource !== 'preset') return scene
+  const preset = point.stunProfile.axisPreset
+  if (!preset) return undefined
+  const plans = preset.plans?.length ? preset.plans : []
+  const axes = plans.length ? [] : (preset.axes ?? [])
+  if (plans.length === 0 && axes.length === 0) return undefined
+  return {
+    base: scene.base,
+    delta: { ...scene.delta, stunAxes: axes, stunAxisPlans: plans, useStunAxis: true },
+  }
+}
+
 /** 记录板存档（版本号 + 点集合；导出/导入走同一形状） */
 export interface BoardState {
   schemaVersion: number
@@ -153,7 +175,7 @@ export interface BoardState {
 }
 
 /** 当前 schema 版本。改结构 ⇒ +1 并在 `normalizeBoardState` 里补迁移。 */
-export const BOARD_SCHEMA_VERSION = 1
+export const BOARD_SCHEMA_VERSION = 2
 
 export function emptyBoardState(): BoardState {
   return { schemaVersion: BOARD_SCHEMA_VERSION, points: [] }
@@ -400,6 +422,24 @@ function strList(v: unknown): string[] {
   return v.filter((x): x is string => typeof x === 'string' && x.trim() !== '').map(x => x.trim())
 }
 
+function pointSceneValue(v: unknown): PointScene | undefined {
+  if (!isRecord(v) || !isRecord(v.base) || !isRecord(v.delta)) return undefined
+  return { base: v.base, delta: v.delta }
+}
+
+function axisPresetValue(v: unknown): StunProfile['axisPreset'] {
+  if (!isRecord(v)) return undefined
+  const id = str(v.id).trim()
+  const name = str(v.name).trim()
+  const team = Array.isArray(v.team) && v.team.length === 3 && v.team.every(x => typeof x === 'string')
+    ? v.team as StunAxisPreset['team']
+    : undefined
+  const axes = Array.isArray(v.axes) ? v.axes as NonNullable<StunAxisPreset['axes']> : undefined
+  const plans = Array.isArray(v.plans) ? v.plans as NonNullable<StunAxisPreset['plans']> : undefined
+  if (!id || !name || !team || (!axes?.length && !plans?.length)) return undefined
+  return { id, name, team, ...(str(v.note).trim() ? { note: str(v.note) } : {}), ...(axes ? { axes } : {}), ...(plans ? { plans } : {}) }
+}
+
 /** 头像表：只收非空字符串；一条都没有 ⇒ undefined（不写空对象，导出往返才稳定） */
 function avatarMap(v: unknown): Record<string, string> | undefined {
   if (!isRecord(v)) return undefined
@@ -462,6 +502,7 @@ export function stunProfileOf(raw: unknown): StunProfile | null {
     perSlot,
     ...(bounds ? { bounds } : {}),
     ...(raw.axisSource === 'engine' || raw.axisSource === 'preset' ? { axisSource: raw.axisSource } : {}),
+    ...(axisPresetValue(raw.axisPreset) ? { axisPreset: axisPresetValue(raw.axisPreset) } : {}),
   }
 }
 
@@ -507,6 +548,7 @@ export function normalizeBoardState(raw: unknown): BoardState {
       label: str(item.label).trim(),
       dps: Math.max(0, num(item.dps)),
       dpsDeviation: Math.max(0, num(item.dpsDeviation)),
+      ...(pointSceneValue(item.scene) ? { scene: pointSceneValue(item.scene) } : {}),
       params: paramList(item.params),
       adjustments: strList(item.adjustments),
       derivedFrom: str(item.derivedFrom).trim() || null,

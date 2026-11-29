@@ -243,7 +243,7 @@
         <span>记录明细（{{ tableRows.length }} 个点 · {{ allLines.length }} 条线）</span>
       </template>
       <template #header-extra>
-        <span class="muted">点行看参数与改动；数据在 src/data/manualBoardData.ts（页面只读）</span>
+        <span class="muted">点行打开已存现场；图表读数保持不变</span>
       </template>
       <n-data-table
         size="small"
@@ -257,7 +257,7 @@
       />
     </n-card>
 
-    <!-- ================= 选中点详情（只读） ================= -->
+    <!-- ================= 选中点详情与现场重放 ================= -->
     <n-card v-if="selectedRow" size="small" :bordered="true" class="mb-block">
       <template #header>
         <span>点详情 · {{ selectedRow.title }}</span>
@@ -336,6 +336,59 @@
           </div>
         </div>
       </div>
+      <PointOverridePanel
+        v-bind="pointOverride.panelProps.value"
+        @update:overrides="pointOverride.setOverrides"
+        @recompute="pointOverride.recompute"
+      />
+      <div v-if="selectedPool.loading.value" class="muted mb-pool-state">正在重放该点现场…</div>
+      <div v-else-if="selectedPool.error.value" class="mb-pool-error">资源池重放失败：{{ selectedPool.error.value }}</div>
+      <template v-else>
+        <div v-if="selectedPool.pool.value" class="mb-pool-summary">
+          总伤害 {{ fmt(selectedPool.pool.value.damage, 0) }} · 迭代 {{ selectedPool.pool.value.resourceResult.iterations }} 次
+          {{ selectedPool.pool.value.resourceResult.converged ? '· 已收敛' : '· 未收敛' }}
+          · 失衡 {{ selectedPool.pool.value.stunPool?.stunCount ?? 0 }} 次
+          · 连携 {{ selectedPool.pool.value.stunPool?.chainCountTotal ?? 0 }} 次
+          · 重算 {{ fmt(selectedPool.pool.value.ms, 0) }}ms
+        </div>
+        <div v-if="selectedPool.pool.value" class="mb-axis-detail">
+          <div class="mb-axis-title">
+            这一档的轴 · <b>{{ selectedAxisDetail.title }}</b>
+            <span class="muted">（{{ selectedAxisDetail.note }}；来源：{{ selectedAxisSourceLabel }}）</span>
+          </div>
+          <div v-if="selectedAxisDetail.skipTotals.length > 0" class="mb-axis-skips">
+            跳过原因：
+            <span v-for="(item, index) in selectedAxisDetail.skipTotals" :key="item.reason" class="mb-axis-skip-tag">
+              {{ item.text }} <b>{{ item.count }}</b> 招<template v-if="index < selectedAxisDetail.skipTotals.length - 1">、</template>
+            </span>
+          </div>
+          <div v-if="selectedAxisDetail.skipped.length > 0" class="mb-axis-list">
+            <div class="muted">被跳过的动作（{{ selectedAxisDetail.skipped.length }} 条）</div>
+            <div v-for="(item, index) in selectedAxisDetail.skipped" :key="'skip' + index" class="mb-axis-row mb-axis-row-skip">
+              <span class="mb-axis-slot">{{ selectedPool.pool.value.slotLabels[item.slot] ?? (item.slot + 1) + ' 号位' }}</span>
+              <span class="mb-axis-move">{{ item.name }}</span>
+              <span class="mb-axis-reason">{{ item.reasonText }}</span>
+            </div>
+          </div>
+          <div v-if="selectedAxisDetail.executed.length > 0" class="mb-axis-list">
+            <div class="muted">轴内实际执行（{{ selectedAxisDetail.executed.length }} 条）</div>
+            <div v-for="(item, index) in selectedAxisDetail.executed" :key="'exec' + index" class="mb-axis-row">
+              <span class="mb-axis-slot">{{ selectedPool.pool.value.slotLabels[item.slot] ?? (item.slot + 1) + ' 号位' }}</span>
+              <span class="mb-axis-move">{{ item.name }}</span>
+              <span class="mb-axis-count">{{ fmt(item.count, 2) }} 次<template v-if="Math.abs(item.inAxisCount - item.count) > 1e-9">（窗内 {{ fmt(item.inAxisCount, 2) }}）</template></span>
+            </div>
+          </div>
+          <div v-else-if="selectedAxisDetail.kind !== 'none'" class="mb-axis-empty muted">
+            引擎这一档没有执行任何轴内动作（轴被弃或全被门控掉）。
+          </div>
+        </div>
+        <ResourcePoolView
+          :snapshot="selectedPool.pool.value"
+          :title="selectedPoolTitle"
+          :reason="selectedPoolReason"
+        />
+      </template>
+      <PointModificationLegend :legends="pointOverride.allLegends.value" />
     </n-card>
   </div>
 </template>
@@ -361,11 +414,11 @@
  * ③ **覆盖（支配）关系**：点 A「覆盖」点 B ⇔ A 更早且 DPS 不低于 B。B 的右下区域已被 A 证明过，
  *    所以 B 的虚线环 + 可选底色矩形表示「它不如左上角那个点」。
  *
- * ## 为什么不调 useResourceCalc
- * DPS 只在第一次由引擎算一次，之后只展示（用户「就像现在的 ai 榜单一样只展示值和偏差」）。
- * 页面一旦持有 calc 实例，公开详情/切视角都会重跑整条管线，而这里一个数都不需要算。
+ * ## 图表读数与详情重放
+ * 图表和覆盖关系只读取点上已存的 DPS / 偏差；打开详情后才按该点结构化 scene 在隔离场景重放。
+ * 点覆盖也只在该 scene 上重算，不改 UI store，不替换图表读数。
  */
-import { computed, h, ref } from 'vue'
+import { computed, h, onBeforeUnmount, ref, watch } from 'vue'
 import { NButton, NCard, NCheckbox, NDataTable, NInputNumber, NSelect } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
 import { assignTeamColors, teamColorOf } from '@/composables/teamColors'
@@ -377,6 +430,7 @@ import {
   membersOf,
   paramDiff,
   paramsInGroup,
+  pointSceneOf,
   stunBonusOf,
   type BoardPoint,
   type ReleaseAxis,
@@ -394,6 +448,15 @@ import { useCatalogStore } from '@/stores/catalog'
 import { useConfigStore } from '@/stores/config'
 import { fmt } from '@/utils/format'
 import { getImageUrl } from '@/utils/image'
+import { useCurvePointPool } from '@/composables/curvePointPool'
+import { axisMoveNameResolver } from '@/composables/axisMoveName'
+import { axisDetailOf } from '@/composables/axisMarker'
+import { axisStateOf } from '@/composables/difficultyAxis'
+import PointOverridePanel from '@/components/PointOverridePanel.vue'
+import PointModificationLegend from '@/components/PointModificationLegend.vue'
+import ResourcePoolView from '@/components/ResourcePoolView.vue'
+import { usePointOverride } from '@/composables/usePointOverride'
+import { usePointOverrideStore } from '@/stores/pointOverride'
 
 const store = useManualBoardStore()
 const catalogStore = useCatalogStore()
@@ -742,6 +805,95 @@ const selectedBonus = computed(() => (selectedStunProfile.value ? stunBonusOf(se
 /** 参数上下限（用户口径 2026-11-29：用难度曲线的上下限表示，不用实测值） */
 const selectedRanges = computed(() => selectedStunProfile.value?.bounds?.ranges ?? [])
 
+const selectedPool = useCurvePointPool()
+const pointOverride = usePointOverride(
+  () => selectedRow.value ? 'manualBoard:' + selectedRow.value.id : '',
+  { title: '修改这一点（局部重算）' },
+)
+const pointOverrideStore = usePointOverrideStore()
+const selectedPoolTitle = computed(() => selectedRow.value?.title ?? '')
+const selectedPoolReason = computed(() => {
+  const point = selectedPoint.value
+  if (!point?.scene) return '该点没有保存结构化 scene；参数说明文本仅供阅读，不会被解析成计算输入。'
+  if (point.stunProfile?.axisSource === 'preset' && !pointSceneOf(point)) {
+    return '该点声明了用户预设轴，但没有随点保存有效轴值；不会读取当前 UI 预设。'
+  }
+  return ''
+})
+const selectedAxisSourceLabel = computed(() => {
+  const profile = selectedStunProfile.value
+  if (profile?.axisSource === 'engine') return '引擎自推'
+  if (profile?.axisSource === 'preset') return '用户预设 · ' + (profile.axisPreset?.name ?? profile.axisPreset?.id ?? '未保存')
+  return '未记录'
+})
+const selectedAxisNameOf = computed(() => {
+  const pool = selectedPool.pool.value
+  return axisMoveNameResolver({
+    agentIdOf: slot => pool?.slotAgentIds[slot] ?? '',
+    skillsOf: agentId => catalogStore.getAgentSkills(agentId),
+  })
+})
+const selectedAxisDetail = computed(() => {
+  const pool = selectedPool.pool.value
+  const state = axisStateOf({
+    resourceResult: { value: pool?.resourceResult ?? null },
+    stackTraversalResult: { value: pool?.axisStack ?? null },
+  })
+  return axisDetailOf(state, pool?.axisStack ?? null, selectedAxisNameOf.value)
+})
+
+function numberOrNull(value: unknown): number | null {
+  const number = typeof value === 'number' ? value : Number(value)
+  return Number.isFinite(number) ? number : null
+}
+
+watch(() => selectedRow.value?.id, (id, _previousId, onCleanup) => {
+  // usePointOverride 换 id 不会隐式注销；按旧 id 清理覆盖、结果与登记，避免跨点残留。
+  onCleanup(() => {
+    if (id) pointOverrideStore.unregister('manualBoard:' + id)
+  })
+  selectedPool.clear()
+  if (!id) return
+  const point = store.pointById(id)
+  if (!point) return
+  const scene = pointSceneOf(point)
+  if (!scene) return
+
+  const state = { ...scene.base, ...scene.delta }
+  const team = Array.isArray(state.team) ? state.team : []
+  const slots = team.flatMap((raw, index) => {
+    const row = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, unknown> : null
+    if (!row || typeof row.agentId !== 'string' || !row.agentId) return []
+    const agentId = row.agentId
+    return [{
+      slot: numberOrNull(row.slot) ?? index,
+      name: catalogStore.getAgent(agentId)?.name?.zhCN ?? agentId,
+      cinema: numberOrNull(row.cinemaLevel) ?? 0,
+      mod: numberOrNull(row.wEngineModLevel) ?? 1,
+      potential: numberOrNull(row.potentialLevel) ?? 6,
+    }]
+  })
+  const enemy = state.enemy && typeof state.enemy === 'object' && !Array.isArray(state.enemy)
+    ? state.enemy as Record<string, unknown>
+    : {}
+  const hp = numberOrNull(enemy.hp)
+  const battleTime = numberOrNull(enemy.battleTime)
+  const stunCountLock = numberOrNull(enemy.stunCountLock)
+  pointOverride.register({
+    label: point.label || selectedRow.value?.title || point.id,
+    subtitle: '按该点保存的现场重放；改动只作用于此点',
+    scene,
+    baseDamage: battleTime !== null && battleTime > 0 ? point.dps * battleTime : null,
+    slots,
+    enemy: { hp, battleTime, stunCountLock },
+  })
+  void selectedPool.load(scene)
+}, { immediate: true })
+
+onBeforeUnmount(() => {
+  selectedPool.clear()
+})
+
 const selectedCover = computed(() => {
   const p = selectedPoint.value
   if (!p) return undefined
@@ -984,5 +1136,78 @@ const selectedCover = computed(() => {
 }
 .mb-param-line {
   font-size: 12px;
+}
+
+.mb-pool-state,
+.mb-pool-error,
+.mb-pool-summary {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.mb-pool-error,
+.mb-axis-reason {
+  color: var(--c-warning);
+}
+.mb-axis-detail {
+  margin-top: 8px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  line-height: 1.7;
+}
+.mb-axis-title {
+  color: var(--app-text);
+  font-size: 13px;
+}
+.mb-axis-skips {
+  margin-top: 6px;
+  color: var(--fg-2);
+  font-size: 12px;
+}
+.mb-axis-skip-tag {
+  display: inline;
+  margin-right: 6px;
+}
+.mb-axis-list {
+  display: grid;
+  gap: 2px;
+  margin-top: 8px;
+}
+.mb-axis-row {
+  display: grid;
+  grid-template-columns: 70px minmax(120px, 1fr) minmax(160px, auto);
+  align-items: baseline;
+  gap: 8px;
+  padding: 3px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 12px;
+}
+.mb-axis-slot {
+  color: var(--fg-3);
+}
+.mb-axis-move {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mb-axis-count,
+.mb-axis-reason {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.mb-axis-empty {
+  margin-top: 8px;
+}
+@media (max-width: 640px) {
+  .mb-axis-row {
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: 4px 8px;
+  }
+  .mb-axis-count,
+  .mb-axis-reason {
+    grid-column: 2;
+    text-align: left;
+  }
 }
 </style>

@@ -9,7 +9,7 @@
  * ① `data/manualBoardData.ts` 里的 `MANUAL_BOARD_POINTS`（**唯一正式数据源**，进 git）
  * ② localStorage `zzz-manual-board:v1`（可选覆盖；解析失败静默回落 ①，因为页面空态本身就是可见的）
  *
- * @fact ui:人工记录板/数据归属 口径: 记录板页面只读——数据由 agent 写 data/manualBoardData.ts（正式）或用 localStorage 覆盖；store 不导出任何写入口 | 据 用户@2026-11-29 第二轮「录入我自己让agent做」 | 验 src/composables/__tests__/manualBoard.test.ts | 锚 src/stores/manualBoard.ts#useManualBoardStore | 信 确认
+ * @fact ui:人工记录板/数据归属 口径: 图表始终只展示人工记录的 DPS 与偏差；打开点详情才按该点 scene 在独立场景重放引擎，数据由 agent 写 data/manualBoardData.ts（正式）或用 localStorage 覆盖，store 不导出写入口 | 据 用户@2026-11-29 第三轮「纯展示计算器页面的参数」 | 验 src/composables/__tests__/manualBoardScene.test.ts | 锚 src/stores/manualBoard.ts#useManualBoardStore | 信 确认
  * ⟳复核: 若记录板重新引入页面录入面（表单/导入导出/删除），或数据改从远端接口取，复核「页面只读 + 双数据源」这条归属 | 到期 2027-05-31
  */
 import { defineStore } from 'pinia'
