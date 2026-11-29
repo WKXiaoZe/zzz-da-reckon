@@ -639,6 +639,16 @@ export interface AgentMechanicModule {
   id: string
   /** catalog 中的稳定 agentId 列表 */ agentIds: string[]
   name?: string; description?: string
+  /**
+   * 命座静态求值证明。`slotLocal` 声明模块从不读取其它槽的命座；`attributeOnlyLevels`
+   * 声明该级只改伤害公式属性（当前只允许 1/2/4/6），不改资源、倍率、动作或失衡轴。
+   * spec 兜底注册器可自动证明；自定义 TS 模块只能逐级显式声明，不得靠展开 spec 继承。
+   * 消费方仍须做面板资源/倍率差分闸，任一证明缺席就完整重算。
+   */
+  declarativeCinema?: {
+    readonly slotLocal: true
+    readonly attributeOnlyLevels: readonly number[]
+  }
   /** Module-reported maim damage multiplier tier for generic shared-pool allocation. */ maimDamageRank?: number
   /** 局内面板计算后追加专属属性 */
   applyPanel?(input: AgentPanelInput): void

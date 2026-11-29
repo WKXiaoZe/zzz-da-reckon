@@ -195,9 +195,11 @@ for (const [path, mod] of Object.entries(betaModules)) {
 for (const spec of agentSpecs) {
   if (spec.agentIds.every(id => !getAgentMechanic(id))) {
     const module = specToMechanicModule(spec)
-    // 只有兜底注册才带此证明：手写 TS 模块可能另读命座改资源/执行，即使它也调用 specToMechanicModule。
+    // 兜底注册可自动带此证明；手写 TS 模块只能逐级显式声明，不能靠调用 specToMechanicModule 继承。
     // 3/5 命由通用技能等级通道改倍率，永远不在静态级集合内。
-    if (!/cinema/i.test(JSON.stringify(spec))) module.declarativeCinemaLevels = [1, 2, 4, 6]
+    if (!/cinema/i.test(JSON.stringify(spec))) {
+      module.declarativeCinema = { slotLocal: true, attributeOnlyLevels: [1, 2, 4, 6] }
+    }
     registerWithSpecSettings(module)
   }
 }

@@ -308,4 +308,43 @@ describe('R1 附加指标栏（失衡值/积蓄/喧响/能量）', () => {
     const partial = buildCinemaMetrics({}, {})
     expect(partial.every(m => m.delta === 0 && m.pct === 0 && Number.isFinite(m.before))).toBe(true)
   })
+
+  it('声明式纯属性快路：千夏 C1–C6 与完整轴逐位对拍，且 3/5 命不走快路', async () => {
+    await setupHarness([{ agentId: '1491' }])
+    const sourceCalc = useResourceCalc()
+    const observedStunCount = sourceCalc.stunPoolResult.value?.stunCount ?? 4
+    const run = async (attributeFastPath: boolean, targetStunCount: number) => {
+      const scenario = createAnalysisScenario()
+      try {
+        return await analyzeCinemaUplift(scenario, {
+          targetStunCount, slots: [0], maxLevel: 6, frontier: false, attributeFastPath,
+        })
+      } finally {
+        scenario.dispose()
+      }
+    }
+    for (const targetStunCount of [Math.max(1, observedStunCount), 0]) {
+      const fast = await run(true, targetStunCount)
+      const full = await run(false, targetStunCount)
+      const stripPath = (rows: typeof fast) => rows.map(row => ({
+        ...row,
+        entries: row.entries.map(({ evaluationPath: _path, ...entry }) => entry),
+      }))
+      expect(stripPath(fast), `targetStunCount=${targetStunCount}`).toEqual(stripPath(full))
+      expect(fast[0].entries.map(e => e.evaluationPath)).toEqual(['full', 'full', 'full', 'attribute-static', 'full', 'full'])
+    }
+  })
+
+  it('静态快路负控：存在未声明的自定义队友模块时，千夏 C4 仍跑完整轴', async () => {
+    await setupHarness([{ agentId: '1491' }, { agentId: '1371' }])
+    const scenario = createAnalysisScenario()
+    try {
+      const rows = await analyzeCinemaUplift(scenario, {
+        targetStunCount: 2, slots: [0], maxLevel: 4, frontier: false, freeform: false, attributeFastPath: true,
+      })
+      expect(rows[0].entries.map(e => e.evaluationPath)).toEqual(['full', 'full', 'full', 'full'])
+    } finally {
+      scenario.dispose()
+    }
+  })
 })

@@ -341,6 +341,21 @@ function rowKey(row: DamagePoolRow): string {
 /** 一级读数用的行聚合（次数 + 总伤害）；单次伤害由 `total / count` 得到 */
 interface RowAggregate { count: number; total: number }
 
+/**
+ * 反事实池是否逐行复现旧真实池。只比较轴 / 执行语义与最终行伤害，不比较展示字段；
+ * 任何顺序、身份、次数或单次伤害差异都返回 false（宁可多算一次，不可误走快路）。
+ */
+function sameDamagePoolRows(before: readonly DamagePoolRow[], after: readonly DamagePoolRow[]): boolean {
+  if (before.length !== after.length) return false
+  for (let i = 0; i < before.length; i++) {
+    const a = before[i]
+    const b = after[i]
+    if (a.id !== b.id || rowKey(a) !== rowKey(b)) return false
+    if (a.count !== b.count || a.perDamage !== b.perDamage || a.totalDamage !== b.totalDamage) return false
+  }
+  return true
+}
+
 function aggregateRows(rows: readonly DamagePoolRow[]): Map<string, RowAggregate> {
   const out = new Map<string, RowAggregate>()
   for (const row of rows) {
@@ -380,6 +395,8 @@ export interface CinemaBreakdownInput {
   afterPanels: readonly PanelValues[]
   /** 被评估的槽位（缺省 = 全部） */
   slots?: readonly number[]
+  /** before 帧已由完整引擎算出的伤害行；传入后不再从 beforeCtx 重建同一伤害池 */
+  beforeRows?: readonly DamagePoolRow[]
   /** 两句总伤害（缺省用快照重算；传引擎实算值可省两次求值） */
   beforeTotal?: number
   afterTotal?: number
@@ -431,16 +448,15 @@ export function computeCinemaBreakdown(input: CinemaBreakdownInput): CinemaBreak
   const beforeSnapshot = snapshotPanels(input.beforePanels)
   const afterSnapshot = snapshotPanels(input.afterPanels)
 
-  const beforePool = rebuildDamagePool(input.beforeCtx, (_s, p) => p)
-  const afterPool = rebuildDamagePool(input.afterCtx, (_s, p) => p)
-  const beforeTotal = input.beforeTotal ?? beforePool.total
-  const afterTotal = input.afterTotal ?? afterPool.total
-  const beforeRows = aggregateRows(beforePool.rows)
+  // before / after 已由完整引擎算出同帧伤害池；只保留下面的资源 / 覆盖率反事实建池。
+  const beforePool = input.beforeRows === undefined ? rebuildDamagePool(input.beforeCtx, (_s, p) => p) : null
+  const beforeRowList = input.beforeRows ?? beforePool!.rows
+  const beforeTotal = input.beforeTotal ?? (beforePool?.total ?? beforeRowList.reduce((s, r) => s + r.totalDamage, 0))
+  const afterTotal = input.afterTotal ?? rebuildDamagePool(input.afterCtx, (_s, p) => p).total
+  const beforeRows = aggregateRows(beforeRowList)
 
   // 新资源基线：新执行计划 + 旧面板 + 旧失衡覆盖率（只换资源/执行）
   const resCtx = swapPanels(input, { ...input.afterCtx, stunCoverage: input.beforeCtx.stunCoverage }, input.afterCtx.damagePanels, afterSnapshot, beforeSnapshot)
-  const resPool = rebuildDamagePool(resCtx, (_s, p) => p)
-  const resRows = aggregateRows(resPool.rows)
   /**
    * ## 覆盖率差归**资源**通道（2026-11-09 修，实测归因）
    *
@@ -465,6 +481,14 @@ export function computeCinemaBreakdown(input: CinemaBreakdownInput): CinemaBreak
    */
   const covCtx = swapPanels(input, { ...input.afterCtx, stunCoverage: input.afterCtx.stunCoverage }, input.afterCtx.damagePanels, afterSnapshot, beforeSnapshot)
   const covPool = rebuildDamagePool(covCtx, (_s, p) => p)
+
+  // 纯属性快路：新轴 + 新覆盖率 + 旧面板若能逐行复现旧真实池，则资源与执行都没动，
+  // 此时 resPool 与 covPool 定义相同，可直接复用；否则保留完整两次反事实，绝不靠面板字段猜分类。
+  const reuseCoveragePool = sameDamagePoolRows(beforeRowList, covPool.rows)
+  const resPool = reuseCoveragePool
+    ? covPool
+    : rebuildDamagePool(resCtx, (_s, p) => p)
+  const resRows = aggregateRows(resPool.rows)
 
   // ① 纯资源：新次数 × **旧单次伤害**（旧池里没有的招式行 ⇒ 单次伤害无旧值 ⇒ 整体归执行级）
   let pureResource = 0

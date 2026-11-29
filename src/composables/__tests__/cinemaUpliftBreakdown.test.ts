@@ -18,16 +18,17 @@ import { analyzeCinemaUplift, UPLIFT_EPSILON_PCT } from '@/composables/cinemaUpl
 import { bindPoolStore, computeCinemaBreakdown, diffPanels, formulaRoleOf, snapshotPanels } from '@/composables/cinemaUpliftBreakdown'
 import { applyTeamToStore } from '@/composables/teamCompare'
 import { teamPresets } from '@/data/teamPresets'
+import type { DamagePoolRow } from '@/composables/resourceCalc/helpers'
 
 /**
  * 逐级取分解读数（**自由口径**：不锁失衡次数）。
  * 与页面同一条路：分级改命座 → 每级拍「伤害池上下文 + 结算面板」→ 对比相邻两级。
  */
-async function readBreakdowns(agentId: string, maxLevel = 6) {
+async function readBreakdowns(agentId: string, maxLevel = 6, verifySnapshotReuse = false) {
   const { config } = await setupHarness([{ agentId }])
   config.enemy.stunCountLock = -1
   const calc = useResourceCalc()
-  const shots: Array<{ ctx: ReturnType<typeof bindPoolStore>; panels: ReturnType<typeof snapshotPanels>; raw: ReturnType<typeof snapshotPanels> }> = []
+  const shots: Array<{ ctx: ReturnType<typeof bindPoolStore>; panels: ReturnType<typeof snapshotPanels>; raw: ReturnType<typeof snapshotPanels>; rows: DamagePoolRow[]; total: number }> = []
   for (let c = 0; c <= maxLevel; c++) {
     config.setCinemaLevel(0, c)
     config.syncTeammateBuffsFromTeam()
@@ -36,6 +37,8 @@ async function readBreakdowns(agentId: string, maxLevel = 6) {
       ctx: bindPoolStore(ctx, { 0: c }),
       panels: snapshotPanels(ctx.damagePanels),
       raw: snapshotPanels(ctx.damagePanels),
+      rows: [...calc.damagePoolRows.value],
+      total: calc.teamTotalDamage.value,
     })
   }
   const readings = []
@@ -50,6 +53,20 @@ async function readBreakdowns(agentId: string, maxLevel = 6) {
       withPanels: (ctx, next) => calc.damagePoolContextWithPanels(next, ctx),
       slots: [0],
     })
+    if (verifySnapshotReuse) {
+      const reused = computeCinemaBreakdown({
+        beforeCtx: before.ctx,
+        afterCtx: after.ctx,
+        beforePanels: [...(before.ctx.damagePanels ?? [])],
+        afterPanels: [...(after.ctx.damagePanels ?? [])],
+        beforeRows: before.rows,
+        // 故意不传 beforeTotal：快路必须能直接从同帧行集求和。
+        afterTotal: after.total,
+        withPanels: (ctx, next) => calc.damagePoolContextWithPanels(next, ctx),
+        slots: [0],
+      })
+      expect(reused, `${agentId} C${c}：同帧快照复用必须与完整建池逐位一致`).toEqual(b)
+    }
     readings.push({ cinema: c, ...b })
   }
   return { config, calc, readings }
@@ -58,7 +75,8 @@ async function readBreakdowns(agentId: string, maxLevel = 6) {
 describe('命座三分区分解 · 恒等式（判据 4）', () => {
   for (const agentId of ['1401', '1181', '1301', '1011', '1481']) {
     it(`${agentId}：资源 × 执行 × 面板 == 总提升（逐级，误差 ≤ 0.05pp）`, async () => {
-      const { readings } = await readBreakdowns(agentId)
+      // 1401 额外逐级对拍：复用引擎同帧伤害池不得改变任何分解读数。
+      const { readings } = await readBreakdowns(agentId, 6, agentId === '1401')
       for (const r of readings) {
         const recomposed = ((1 + r.resourcePct / 100) * (1 + r.execPct / 100) * (1 + r.attrPct / 100) - 1) * 100
         expect(

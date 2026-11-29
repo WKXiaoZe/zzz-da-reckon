@@ -10,6 +10,7 @@
  *     ① 会退化（本地清单为空 ⇒ 有远程的改走远程、没远程的变 null），本测试即红。
  */
 import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { getImageUrl, isDirectImageUrl, localAssetExists } from './image'
 
 /** 仓库里真实存在的本地图（`public/assets/bosses/*.webp`，见 vite.config.ts 扫描） */
@@ -50,5 +51,14 @@ describe('utils/image：图片来源选择（本地优先 + 不发注定 404 的
     expect(isDirectImageUrl('/assets/a/b.PNG')).toBe(true)
     expect(isDirectImageUrl(REMOTE_PAGE)).toBe(false)
     expect(isDirectImageUrl('')).toBe(false)
+  })
+
+  it('真实目录接线：千夏(1491)头像必须可解析，不能静默退回占位', () => {
+    const catalog = JSON.parse(readFileSync(new URL('../../public/static/catalog.json', import.meta.url), 'utf8')) as {
+      agents: Array<{ id: string; images?: Parameters<typeof getImageUrl>[0] }>
+    }
+    const agent = catalog.agents.find(a => a.id === '1491')
+    expect(agent, 'catalog 缺少千夏(1491)').toBeDefined()
+    expect(getImageUrl(agent!.images), '千夏(1491) images 为空时 CharacterCard / ResourcePage 都不会渲染头像').not.toBeNull()
   })
 })

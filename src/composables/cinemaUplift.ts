@@ -37,10 +37,15 @@ import type { AnalysisContext } from '@/composables/analysisScenario'
 import { isBatchAborted, yieldToMacrotask, type BatchControl } from '@/composables/batchTask'
 import type { ResourceCalc } from '@/composables/useResourceCalc'
 import { computePanelPhases } from '@/composables/resourceCalc/panelPhases'
-import { bindPoolStore, computeCinemaBreakdown, formulaRoleOf, isExecPanelStat } from '@/composables/cinemaUpliftBreakdown'
+import { bindPoolStore, computeCinemaBreakdown, diffPanels, formulaRoleOf, isExecPanelStat } from '@/composables/cinemaUpliftBreakdown'
+import { buildDamagePoolRows } from '@/composables/resourceCalc/damagePool'
+import { applyDamagePanelCoverage } from '@/composables/resourceCalc/damagePanels'
+import { findWindSlot, getWindInfectionCoverage } from '@/composables/resourceCalc/anomalyPanels'
+import { getAgentMechanic } from '@/mechanics'
 import { continuityTruncEnabled, deliveredStunWindowClip } from '@/composables/resourceCalc/solveTeam'
 import type { SubstatContinuousOutput } from '@/composables/substatScore'
 import type { DamagePoolContext } from '@/composables/resourceCalc/damagePool'
+import type { DamagePoolRow } from '@/composables/resourceCalc/helpers'
 import {
   compareAtSameK,
   sameKBand,
@@ -76,6 +81,8 @@ export interface CinemaUpliftBreakdown {
 export interface CinemaUpliftEntry {
   /** 目标命座等级（本条 = 从 to-1 升到 to） */
   to: number
+  /** 实际求值路径：用于静态快路与完整轴对拍，不改变数值口径。 */
+  evaluationPath?: 'attribute-static' | 'full'
   /**
    * **本队伤害提升率**（口径 = 自由收敛，即玩家不锁失衡次数时看到的数）。
    * 用户 2026-11-05 裁决「还是不锁吧」：锁口径会把命座的三条真实收益（加速失衡/加速积蓄/新招式）全清零
@@ -530,6 +537,11 @@ export interface AnalyzeCinemaUpliftOptions {
    * `allAgentsSweep` 都不开；只有收益分析页那一次显式计算（和本专项判据）会开。
    */
   frontier?: boolean
+  /**
+   * 对可证明的声明式纯属性命座启用静态帧；false 用于同口径完整轴对拍。
+   * 缺省 true；候选失败、3/5 命、资源/倍率字段或任何自定义队友模块都会自动回退完整轴。
+   */
+  attributeFastPath?: boolean
   /** 要分析的槽位，默认 0/1/2 */
   slots?: number[]
   /** 最高命座等级，默认 6 */
@@ -692,21 +704,102 @@ export async function analyzeCinemaUplift(
   /**
    * 一帧的**分解快照**：伤害池上下文（已绑定该级的命座等级）+ 结算面板。
    *
-   * 三者必须同帧取（面板与伤害池必须来自同一次求值，否则分解会拿错现场）。
-   * **不读 `teamTotalDamage`**：一是伤害基数由分解自己从同一份上下文重算（逐位相同，见
-   * `cinemaUpliftBreakdown#computeCinemaBreakdown` 的 beforeTotal 缺省分支），
-   * 二是这里读值发生在**锁窗外**（用户 2026-11-05「不锁吧」的自由口径），
-   * 若顺手读一下总伤害，就会撞碎 R1 的「伤害/栏位同在一个锁定场景内」纪律判据。
+   * 面板与伤害行必须同帧取（否则分解会拿错现场）；总伤害直接复用 `SceneReading.dmg`。
+   * 调用点就在 `readFrame` 的锁窗内，读取的是同一组 computed 已结算的快照，不会在锁窗外另开一帧。
+   * 分解因此只需重跑资源 / 覆盖率两次反事实，不再重复构建 before / after 两个真实伤害池。
    */
   interface BreakdownSnapshot {
     ctx: DamagePoolContext
+    /** 伤害结算面板与未盖异常覆盖率章的局内面板，二者同帧。 */
     panels: PanelValues[]
+    basePanels: PanelValues[]
+    /** 结算面板的三张同帧覆盖率输入，静态帧据此重算面板而不触发完整轴。 */
+    panelInputs: {
+      wEngine: Record<string, number>
+      discEffect: Record<string, number>
+      teammateBuff: Record<string, number>
+    }
+    /** 同一帧的伤害池；完整帧由引擎产出，静态帧只换同帧面板重建。 */
+    rows: readonly DamagePoolRow[]
   }
   function readBreakdownSnapshot(slot: number): BreakdownSnapshot {
     const ctx = calc.damagePoolContext.value
     return {
       ctx: bindPoolStore(ctx, { [slot]: config.team[slot]?.cinemaLevel ?? 0 }),
       panels: [...ctx.damagePanels],
+      basePanels: [...calc.panels.value],
+      panelInputs: {
+        wEngine: { ...calc.effectiveWEngineCoverages.value },
+        discEffect: { ...calc.effectiveDiscEffectCoverages.value },
+        teammateBuff: { ...calc.effectiveTeammateBuffCoverages.value },
+      },
+      rows: [...calc.damagePoolRows.value],
+    }
+  }
+
+  /**
+   * 声明式纯属性帧：只换同帧面板并重建伤害池，不读取任何实时 calc 结果。
+   * 证明前提 = 目标级由无 cinema 依赖的 spec 兜底模块声明，且全队没有可跨槽读取命座的自定义模块；
+   * 3/5 命不在声明集合。面板差分再挡一次资源/倍率字段，失败返回 null，由调用方补跑完整轴。
+   */
+  function declarativeAttributeAllowed(slot: number, to: number): boolean {
+    if (opts.attributeFastPath === false) return false
+    const targetId = config.team[slot]?.agentId
+    if (!targetId || !getAgentMechanic(targetId)?.declarativeCinema?.attributeOnlyLevels.includes(to)) return false
+    return config.team.every(c => !c.agentId || getAgentMechanic(c.agentId)?.declarativeCinema?.slotLocal === true)
+  }
+
+  async function readAttributeFrame(
+    base: SceneReading & { shot: BreakdownSnapshot },
+    slot: number,
+    countLock: number,
+    clipLock: number | undefined,
+  ): Promise<(SceneReading & { shot: BreakdownSnapshot }) | null> {
+    config.enemy.stunCountLock = countLock
+    config.enemy.stunClipLock = clipLock
+    try {
+      const inputs = base.shot.panelInputs
+      const basePanels: PanelValues[] = []
+      for (let i = 0; i < 3; i++) {
+        const phases = computePanelPhases(i, config, catalogStore, inputs.wEngine, inputs.discEffect, inputs.teammateBuff)
+        // 与 useResourceCalc#slotPanels 相同：数组按位置压缩，真实槽位必须盖章，下标不是槽位号。
+        if (phases) basePanels.push({ ...phases.inCombat, slot: i })
+      }
+      const anomaly = base.shot.ctx.anomalyPoolResult
+      const frostBonus = 10 * (anomaly?.coverage.frostCoverageRate ?? 0)
+      const infectionCoverage = getWindInfectionCoverage(config, anomaly?.coverage.windCoverageRate ?? 0)
+      const panels = applyDamagePanelCoverage(
+        basePanels,
+        frostBonus,
+        infectionCoverage,
+        findWindSlot(config, catalogStore) >= 0,
+      )
+      const bySlot = (items: readonly PanelValues[]) => new Map(items.map(p => [p.slot, p]))
+      const diff = diffPanels(bySlot(base.shot.panels), bySlot(panels))
+      if (diff.resourceFields.length > 0 || diff.execFields.length > 0) return null
+
+      const rebound = calc.damagePoolContextWithPanels(panels, base.shot.ctx)
+      const ctx = bindPoolStore(rebound, { [slot]: config.team[slot]?.cinemaLevel ?? 0 })
+      const damageRows = buildDamagePoolRows(ctx)
+      const dmg = damageRows.reduce((sum, row) => sum + row.totalDamage, 0)
+      const own = damageRows.filter(row => row.slot === slot).reduce((sum, row) => sum + row.totalDamage, 0)
+      return {
+        ...base,
+        dmg,
+        own,
+        metrics: base.metrics ? { ...base.metrics } : null,
+        shot: {
+          ctx,
+          panels,
+          basePanels,
+          panelInputs: inputs,
+          rows: damageRows,
+        },
+      }
+    } finally {
+      config.enemy.stunCountLock = -1
+      config.enemy.stunClipLock = originalClipLock
+      await nextTick()
     }
   }
 
@@ -811,7 +904,7 @@ export async function analyzeCinemaUplift(
     let before = beforeScene
     /** 自由口径的上一帧（只服务 `continuous` / `freeformGainPct`；`freeform: false` 时为 null） */
     let freeBefore = freeform ? await readFreeScene(slot) : null
-    let panelBefore = computePanelPhases(slot, config, catalogStore, calc.effectiveWEngineCoverages.value, calc.effectiveDiscEffectCoverages.value, calc.effectiveTeammateBuffCoverages.value)?.inCombat ?? null
+    let panelBefore = beforeScene.shot.basePanels.find(p => p.slot === slot) ?? null
     // 分解用的 C0 现场 = 与 gainPct **同一次**锁窗内读出的快照（面板数组取结算侧那一份）
     let breakBefore = beforeScene.shot
 
@@ -826,10 +919,20 @@ export async function analyzeCinemaUplift(
       await yieldToMacrotask()
       config.setCinemaLevel(slot, to)
       config.syncTeammateBuffsFromTeam()
-      const afterScene = await readScene(slot, frozenClip)
+      const staticCandidate = declarativeAttributeAllowed(slot, to)
+      const afterStatic = staticCandidate ? await readAttributeFrame(before, slot, lockK, frozenClip) : null
+      const afterScene = afterStatic ?? await readScene(slot, frozenClip)
       const after = afterScene
-      const freeAfter = freeform ? await readFreeScene(slot) : null
-      const panelAfter = computePanelPhases(slot, config, catalogStore, calc.effectiveWEngineCoverages.value, calc.effectiveDiscEffectCoverages.value, calc.effectiveTeammateBuffCoverages.value)?.inCombat ?? null
+      const freeAfterStatic = afterStatic && freeform
+        ? lockK < 0
+          ? afterStatic
+          : freeBefore ? await readAttributeFrame(freeBefore, slot, -1, undefined) : null
+        : null
+      const freeAfter = freeform ? freeAfterStatic ?? await readFreeScene(slot) : null
+      const evaluationPath: CinemaUpliftEntry['evaluationPath'] = afterStatic && (!freeform || freeAfterStatic)
+        ? 'attribute-static'
+        : 'full'
+      const panelAfter = afterScene.shot.basePanels.find(p => p.slot === slot) ?? null
       const breakAfter = afterScene.shot
       const pb = panelBefore
 
@@ -860,6 +963,9 @@ export async function analyzeCinemaUplift(
         afterCtx: breakAfter.ctx,
         beforePanels: breakBefore.panels,
         afterPanels: breakAfter.panels,
+        beforeRows: breakBefore.rows,
+        beforeTotal: before.dmg,
+        afterTotal: afterScene.dmg,
         withPanels: (ctx, next) => calc.damagePoolContextWithPanels(next, ctx),
         slots: [slot],
       })
@@ -893,6 +999,7 @@ export async function analyzeCinemaUplift(
       const frontierEntry = frontierRun?.entry
       entries.push({
         to,
+        evaluationPath,
         gainPct,
         continuous,
         freeformGainPct,

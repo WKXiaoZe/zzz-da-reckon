@@ -296,6 +296,9 @@ export const qianxiaMechanic: AgentMechanicModule = {
   // CC-80：泡泡糖轰炸 → 免费特别拍照技巧 → 1 帷幕 = 强特次数 1:1（原 mechanics/teamVeil.ts 写死集合）
   teamVeilCount: ({ exCount }) => exCount,
   name: '千夏',
+  // @fact 千夏C4·静态求值 口径: C3→C4 只由 teammate-buffs 增加终结技后全队伤害；computeQianxiaGazeCycle 仅读取 C2/C6 阈值，C4 不写资源、倍率、动作或失衡轴，故只允许本级走面板静态帧 | 据 src/mechanics/agents/qianxia.ts#computeQianxiaGazeCycle + 千夏(1491)影画4原文 | 验 src/composables/__tests__/cinemaUplift.test.ts | 锚 src/mechanics/agents/qianxia.ts#qianxiaMechanic | 信 确认
+  // ⟳复核: 千夏 C4 若新增次数、资源或执行行为，立即从本集合移除并补完整轴对拍 | 到期 2027-03-31
+  declarativeCinema: { slotLocal: true, attributeOnlyLevels: [4] },
   description: '进场回能15（额外能力门控）；猫的凝视触发（强攻150%/异常240%倍率+必暴，影画2倍率提升）；磨爪器循环+泡泡后场追击；影画6 潜心创作自身必暴/暴伤+全队凝视伤害+50%；拐力主体在 teammate-buffs 1491 组。',
   settings: [
     {
