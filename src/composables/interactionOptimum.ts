@@ -24,6 +24,8 @@ export const INTERACTION_OPTIMUM_STRATEGY_ID = 'interaction-optimum'
 export interface InteractionOptimumOptions {
   /** 曲线中间档保留正在探测的吸收率；最高档先将净收益项拉满。 */
   maximizeNetGains?: boolean
+  /** 难度曲线/精确对拍：保留原候选顺序与逐轮全扫描，不用方向粗筛或首个改进。 */
+  exhaustiveSearch?: boolean
   absorbCap?: number
 }
 export interface InteractionOptimumReading {
@@ -162,6 +164,8 @@ function coordinatesOf(ctx: TimeWeightAllocationContext): Coordinate[] {
 
 // @fact engine:交互优化/自动驻点 口径: 自动交互以完整引擎总伤为目标，在不新增装配截断的可行域检查逐槽±1邻域；跨节点试探同样只按实际伤害净增接受，不设失衡/嗔火/窗口目标；交互锁或失衡锁开启时零写入 | 据 用户@2026-11-03 | 验 src/composables/__tests__/interactionOptimum.test.ts | 锚 src/composables/interactionOptimum.ts#createInteractionOptimumStrategy | 信 确认
 // ⟳复核: 交互能力声明、引擎截断或资源节点算法变化时重跑全库单调性与邻域见证 | 到期 2027-04-30
+// @fact engine:交互优化/远邻方向粗筛 口径: 远邻代理仅按本次搜索已全精度测得的局部增益排序，最高档前3方向扫完整步长、其余方向在找到跳点前保留中位远步探针，难度曲线档保持完整远邻扫描；任何接受与最终逐槽±1驻点仍由完整引擎决定，不把代理伤害当结果 | 据 用户@2026-11-29「独立后续直接做」 | 验 src/composables/__tests__/interactionOptimum.test.ts | 锚 src/composables/interactionOptimum.ts#createInteractionOptimumStrategy | 信 确认
+// ⟳复核: 远邻方向数、代理排序或exhaustiveSearch调用面变化时重跑最高档对拍与曲线缺档判据 | 到期 2027-02-28
 export function createInteractionOptimumStrategy(_balance?: (ctx: TimeWeightAllocationContext) => TimeWeightAllocationResult): TimeWeightStrategy {
   return {
     id: INTERACTION_OPTIMUM_STRATEGY_ID, label: '自动最优交互',
@@ -191,6 +195,7 @@ export function createInteractionOptimumStrategy(_balance?: (ctx: TimeWeightAllo
         taunts.forEach((slot, i) => config.setActionCount(slot, 'tauntCancelCount', s.taunts[i]!))
       }
       let evaluations = 0
+      let screenedDirections = 0
       const scores = new Map<string, Score>()
       const score = (): Score => {
         const key = JSON.stringify(capture())
@@ -336,6 +341,11 @@ export function createInteractionOptimumStrategy(_balance?: (ctx: TimeWeightAllo
           || (Math.abs(s.damage - floor.damage) <= DAMAGE_EPS && (s.overflow < floor.overflow - TIME_EPS
             || (Math.abs(s.overflow - floor.overflow) <= TIME_EPS && s.amount < floor.amount)))
       }
+      const directionKey = (c: (typeof coords)[number], dir: number) => `${c.slot}/${c.field}/${dir}`
+      /** 仅排序远邻：信用来自本搜索已经完整求值的局部增益，不作为接受目标。 */
+      const directionCredit = new Map<string, number>()
+      const localMarginal = new Map<string, number>()
+      const FAR_DIRECTION_LIMIT = 3
       for (const seed of seeds) {
       restore(seed)
       // 先取净收益。临时试探可以跨越中间低谷，但仅将整体净增且无新截断的终点交付调用方。
@@ -369,27 +379,66 @@ export function createInteractionOptimumStrategy(_balance?: (ctx: TimeWeightAllo
             if (next < c.min || next > c.max) continue
             config.setActionCount(c.slot, c.field, next)
             const trial = score()
+            const dir = Math.sign(next - value)
+            if (Number.isFinite(trial.damage)) localMarginal.set(directionKey(c, dir), trial.damage - current.damage)
             if (better(trial, winningScore)) { winner = next; winningScore = trial }
           }
           config.setActionCount(c.slot, c.field, winner)
-          if (winner !== value) { current = winningScore; moved = true; remember() }
+          if (winner !== value) {
+            const dir = Math.sign(winner - value)
+            const gain = (winningScore.damage - current.damage) / Math.abs(winner - value)
+            const key = directionKey(c, dir)
+            if (Number.isFinite(gain) && gain > 0) directionCredit.set(key, Math.max(directionCredit.get(key) ?? 0, gain))
+            current = winningScore; moved = true; remember()
+          }
         }
         if (moved) continue
         if (evaluations >= EVAL_BUDGET) break
         const base = capture()
         let jumpState: SearchState | undefined
         let jumpScore = current
-        for (const c of coords) {
-          const value = Number(config.team[c.slot]?.[c.field] ?? 0)
-          for (let step = 2; step < c.max - c.min; step *= 2) {
-            for (const next of [Math.max(c.min, value - step), Math.min(c.max, value + step)]) {
-              if (next === value) continue
-              config.setActionCount(c.slot, c.field, next)
-              const trial = score()
-              if (better(trial, jumpScore)) { jumpScore = trial; jumpState = capture() }
+        if (ctx.interactionOptions?.exhaustiveSearch) {
+          for (const c of coords) {
+            const value = Number(config.team[c.slot]?.[c.field] ?? 0)
+            for (let step = 2; step < c.max - c.min; step *= 2) {
+              for (const next of [Math.max(c.min, value - step), Math.min(c.max, value + step)]) {
+                if (next === value) continue
+                config.setActionCount(c.slot, c.field, next)
+                const trial = score()
+                if (better(trial, jumpScore)) { jumpScore = trial; jumpState = capture() }
+              }
             }
+            restore(base)
+          }
+        } else {
+        const directions = coords.flatMap(c => [-1, 1].map(dir => ({
+          c, dir, key: directionKey(c, dir),
+          credit: directionCredit.get(directionKey(c, dir)) ?? 0,
+          marginal: localMarginal.get(directionKey(c, dir)) ?? -1e300,
+        }))).filter(d => {
+          const value = Number(config.team[d.c.slot]?.[d.c.field] ?? 0)
+          return d.dir < 0 ? value - 2 >= d.c.min : value + 2 <= d.c.max
+        }).sort((a, b) => (b.credit - a.credit) || (b.marginal - a.marginal) || a.key.localeCompare(b.key))
+        const scanDirection = (d: (typeof directions)[number], coarse: boolean) => {
+          const { c, dir } = d
+          const value = Number(config.team[c.slot]?.[c.field] ?? 0)
+          const steps: number[] = []
+          for (let step = 2; step < c.max - c.min; step *= 2) steps.push(step)
+          const selected = coarse && steps.length > 1 ? [steps[Math.floor(steps.length / 2)]!] : steps
+          for (const step of selected) {
+            const next = dir < 0 ? Math.max(c.min, value - step) : Math.min(c.max, value + step)
+            if (next === value) continue
+            config.setActionCount(c.slot, c.field, next)
+            const trial = score()
+            if (better(trial, jumpScore)) { jumpScore = trial; jumpState = capture() }
           }
           restore(base)
+        }
+        // 高分方向扫完整步长；未入选方向在找到跳点前保留一个中位远步探针。
+        const deferred = directions.slice(FAR_DIRECTION_LIMIT)
+        screenedDirections = Math.max(screenedDirections, deferred.length)
+        for (const d of directions.slice(0, FAR_DIRECTION_LIMIT)) scanDirection(d, false)
+        if (!jumpState) for (const d of deferred) scanDirection(d, true)
         }
         if (jumpState) { restore(jumpState); current = jumpScore; remember(); continue }
         break
@@ -450,7 +499,7 @@ export function createInteractionOptimumStrategy(_balance?: (ctx: TimeWeightAllo
         slotLabels,
         requestedOf: (slot, field) => Number(config.team[slot]?.[field] ?? 0),
       }))
-      return result(applied, `逐槽±1无可行正收益${evaluations >= EVAL_BUDGET ? '（跨节点试探达预算）' : ''}${tierNote}；失衡次数为分配结果${gateNote ? `；${gateNote}` : ''}${budgetNote ? `；${budgetNote}` : ''}`, evaluations)
+      return result(applied, `逐槽±1无可行正收益${evaluations >= EVAL_BUDGET ? '（跨节点试探达预算）' : ''}${screenedDirections > 0 ? `（${screenedDirections}个远邻方向经方向粗筛）` : ''}${tierNote}；失衡次数为分配结果${gateNote ? `；${gateNote}` : ''}${budgetNote ? `；${budgetNote}` : ''}`, evaluations)
     },
   }
 }

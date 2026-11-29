@@ -39,6 +39,12 @@ async function runSearch(memo: boolean, presetId: string) {
   trail.push(calc.teamTotalDamage.value)
   // 手工回滚循环：改机制参数再改回，读数必须回到原值
   const before = calc.teamTotalDamage.value
+  // 显式搜索回放：joint 首个改进会减少天然重复状态，命中判据不能再依赖旧搜索碰巧回溯。
+  const parry0 = config.team[0]!.parryCount
+  config.setActionCount(0, 'parryCount', parry0 + 1)
+  calc.teamTotalDamage.value
+  config.setActionCount(0, 'parryCount', parry0)
+  expect(calc.teamTotalDamage.value).toBe(before)
   // 改走再改回：「回」= 缺省编码（不写死 0，否则切缺省时本用例误红，CC-144 第 168 轮）
   const alt = DEFAULT_STUN_PLAN_PROJECTION_CODE === 2 ? 3 : 2
   config.setMechanicSetting('time.stunPlanProjection', alt)
@@ -174,12 +180,29 @@ describe('calcOutput 记忆化', () => {
     await catalog.loadBuildRecommendations()
     applyTeamToStore(config, teamPresets.find(p => p.id === 'auto-1521-1481-1311')!)
     config.timeWeightStrategy = 'static'
-    const d0 = useResourceCalc().teamTotalDamage.value
+    const first = useResourceCalc()
+    const d0 = first.teamTotalDamage.value
+    const rows0 = first.damagePoolRows.value
     const s0 = getCalcOutputMemoStats()
     // = 应用级时间权重分配读页面实例刚算过的状态（r707 探针）；实例私有 LRU 会再算一遍外层不动点
-    expect(useResourceCalc().teamTotalDamage.value).toBe(d0)
+    const second = useResourceCalc()
+    expect(second.teamTotalDamage.value).toBe(d0)
     const s1 = getCalcOutputMemoStats()
     expect({ hits: s1.hits - s0.hits, misses: s1.misses - s0.misses }).toEqual({ hits: 1, misses: 0 })
+    expect(second.damagePoolRows.value).toBe(rows0)
+
+    const cinema0 = config.team[0]!.cinemaLevel
+    config.setCinemaLevel(0, cinema0 === 6 ? 0 : 6)
+    const rowsCinema = second.damagePoolRows.value
+    expect(rowsCinema).not.toBe(rows0)
+    expect(rowsCinema).not.toEqual(rows0)
+    config.setCinemaLevel(0, cinema0)
+    expect(second.damagePoolRows.value).toBe(rows0)
+
+    setCalcOutputMemoEnabled(false)
+    const uncached = useResourceCalc()
+    expect(uncached.teamTotalDamage.value).toBe(d0)
+    expect(uncached.damagePoolRows.value).not.toBe(rows0)
   }, 300_000)
 
   it('CC-354/355：不存在手动失效（无 refreshTrigger / triggerRefresh，写入即失效）', () => {

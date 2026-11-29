@@ -144,12 +144,12 @@ export function applyInteractionKnob(ctx: LadderCtx, knob: InteractionKnob): Tim
      * 返回读数（`evaluations` 等）供调用方判断「策略真的跑过搜索」。
      */
     return applyTimeWeightAllocation({ calc: ctx.calc, configStore: ctx.config,
-      interactionOptions: { maximizeNetGains: false, absorbCap: ctx.absorbCap } }, INTERACTION_OPTIMUM_STRATEGY_ID)
+      interactionOptions: { maximizeNetGains: false, exhaustiveSearch: true, absorbCap: ctx.absorbCap } }, INTERACTION_OPTIMUM_STRATEGY_ID)
   }
 
   /** ②③ 中间档：轻量 joint-levers（曲线要跑多档，完整策略代价仍偏高）。 */
   applyTimeWeightAllocation({ calc: ctx.calc, configStore: ctx.config,
-    interactionOptions: { maximizeNetGains: false, absorbCap: ctx.absorbCap } }, DEEP_TIME_WEIGHT_STRATEGY_ID)
+    interactionOptions: { maximizeNetGains: false, exhaustiveSearch: true, absorbCap: ctx.absorbCap } }, DEEP_TIME_WEIGHT_STRATEGY_ID)
   return null
 }
 

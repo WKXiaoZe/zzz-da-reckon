@@ -106,6 +106,8 @@ const CALC_OUTPUT_MEMO_MAX = 16
  *   将来新增影响 calcOutput 的实例参数必须一并进键，否则别的实例会命中按另一组参数算出的结果。
  */
 const calcOutputMemo = new Map<string, CalcRoundResult>()
+/** 同一完整输入键的下游伤害池；与 calcOutput 同步旁路，测试环境深冻结后共享。 */
+const damagePoolMemo = new Map<string, DamagePoolRow[]>()
 /** 对象身份 → 序号（目录数据进键用；WeakMap 不阻止回收） */
 const memoIdentity = new WeakMap<object, number>()
 let memoIdentitySeq = 0
@@ -141,17 +143,20 @@ export function getCalcOutputMemoStats(): {
 /**
  * 全局开关（测试做 A/B 逐位对照用；生产恒开）。
  *
- * `false` 时**两层缓存一起关**：外层 `calcOutputMemo` 旁路 + 填充搜索缓存清空并旁路——
+ * `false` 时**三层缓存一起关**：外层 `calcOutputMemo` / 下游伤害池旁路 + 填充搜索缓存清空并旁路——
  * 逐位对拍要的正是「HEAD 的真求值」口径（只看外层关掉的话，填充搜索那层仍可能把上次结果还回来，
  * 对拍会退化成恒等式；判据见 `marginalFill.test.ts` 的零漂移用例）。
  */
 let calcOutputMemoEnabled = true
 export function setCalcOutputMemoEnabled(on: boolean): void {
   calcOutputMemoEnabled = on
-  // 两层一起开关：对拍要的是 HEAD 的「真求值」口径，只关外层的话填充搜索缓存仍会把上次结果还回来，
+  // 三层一起开关：对拍要的是 HEAD 的「真求值」口径，只关外层的话下游缓存仍会把上次结果还回来，
   // 重复运行类判据（落点唯一 / 历史无关）会退化成恒等式。关 = 顺带清空，免得再打开时命中旧口径的条目。
   setFillCacheEnabled(on)
-  if (!on) resetFillCache()
+  if (!on) {
+    resetFillCache()
+    damagePoolMemo.clear()
+  }
 }
 
 /** 资源计算实例（UI 入口与独立场景同一类型；各分析器的局部 `Calc` 别名都等于它） */
@@ -160,7 +165,7 @@ export type ResourceCalc = ReturnType<typeof createResourceCalc>
 /**
  * UI 入口：绑定全局 Pinia 的 config / catalog store。
  * ⚠ 每次调用都新建一整套 computed 图 ⇒ 同一屏只在页面里调一次，子组件的读数由页面经 props 传入（r705）。
- *   最贵的 calcOutput（外层不动点）自 r707 起跨实例共享记忆化，同一状态只算一遍；其下游 computed（伤害池、结算面板等）仍按实例各算一份。
+ *   最贵的 calcOutput（外层不动点）自 r707 起跨实例共享记忆化，同一状态只算一遍；伤害池复用同一完整输入键共享，其余结算 computed 仍按实例各算一份。
  */
 export function useResourceCalc(): ResourceCalc {
   return createResourceCalc(useConfigStore(), useCatalogStore())
@@ -326,6 +331,16 @@ export function createResourceCalc(
    */
   /** 单轮计算输出：下游 computed 消费的计算结果（10 个字段）+ 下一轮收敛线程 */
 
+  /** calcOutput 与确定性下游共用的完整输入身份；新增非 store 输入只需在这一处登记。 */
+  const calcMemoKey = computed(() => JSON.stringify([
+    configStore.$state,
+    identityOf(catalogStore.catalog),
+    identityOf(catalogStore.teammateBuffGroups),
+    identityOf(catalogStore.buildRecommendations),
+    catalogStore.teammateBuffsReady,
+    activeRowFusionRulesSnapshot(),
+  ]))
+
   /**
    * 外不动点：失衡次数 ↔ 资源池（连携次数 = 每失衡连携数 × 失衡次数）↔ 失衡池 全链路循环收敛。
    * 同时追踪失衡次数/连携次数/好评转大等反馈，区分固定点、离散环与耗尽未收敛。
@@ -338,14 +353,7 @@ export function createResourceCalc(
       calcOutputMemoStats.bypass++
       return freezeCached(computeWithFill(base))
     }
-    const key = JSON.stringify([
-      configStore.$state,
-      identityOf(catalogStore.catalog),
-      identityOf(catalogStore.teammateBuffGroups),
-      identityOf(catalogStore.buildRecommendations),
-      catalogStore.teammateBuffsReady,
-      activeRowFusionRulesSnapshot(),
-    ])
+    const key = calcMemoKey.value
     const hit = calcOutputMemo.get(key)
     if (hit !== undefined) {
       calcOutputMemo.delete(key)
@@ -1290,7 +1298,25 @@ export function createResourceCalc(
 
   /** 伤害池：按角色/事件拆分直伤、异放、乱流（消费转大修正后的执行计划） */
   /** 伤害池行（构建逻辑在 resourceCalc/damagePool.ts，纯函数 + 快照入参） */
-  const damagePoolRows = computed<DamagePoolRow[]>(() => buildDamagePoolRows(damagePoolContext.value))
+  // @fact engine:伤害池/跨实例记忆 口径: 伤害池与calcOutput共用完整输入键；命中先于面板/异常池上下文构建，未命中才逐行计算；测试环境深冻结共享行，关闭calcOutput记忆时同步旁路 | 据 用户@2026-11-29「独立后续直接做」 | 验 src/composables/__tests__/calcOutputMemo.test.ts | 锚 src/composables/useResourceCalc.ts#createResourceCalc | 信 确认
+// ⟳复核: 伤害池新增非store输入、目录身份或消费者原地改写时重跑跨实例失效与A/B | 到期 2027-02-28
+  const damagePoolRows = computed<DamagePoolRow[]>(() => {
+    if (calcOutputMemoEnabled && calcOutput.value) {
+      const key = calcMemoKey.value
+      const hit = damagePoolMemo.get(key)
+      if (hit !== undefined) {
+        damagePoolMemo.delete(key)
+        damagePoolMemo.set(key, hit)
+        return hit
+      }
+      // 与 calcOutput 同一完整输入键：不靠相似配置或行指纹猜命中。
+      const rows = freezeCached(buildDamagePoolRows(damagePoolContext.value))
+      damagePoolMemo.set(key, rows)
+      if (damagePoolMemo.size > CALC_OUTPUT_MEMO_MAX) damagePoolMemo.delete(damagePoolMemo.keys().next().value!)
+      return rows
+    }
+    return buildDamagePoolRows(damagePoolContext.value)
+  })
 
   /**
    * **换面板重算用的上下文**（命座提升率「面板口径分解」的唯一入口，用户 2026-11-05 裁决）。

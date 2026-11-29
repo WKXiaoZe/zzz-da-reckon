@@ -284,6 +284,8 @@ export const jointLeverStrategy: TimeWeightStrategy = {
     if (tauntLog.length > 0) {
       notes.push(`嘲讽取消自动抬（零成本回收后摇占用）：${tauntLog.join('、')}`)
     }
+    const directionScreen = ctx.interactionOptions?.exhaustiveSearch !== true
+    let preferredDirection: { slot: number; dir: number } | null = null
     for (let round = 0; round < MAX_ROUNDS; round++) {
       let improved = false
       /**
@@ -303,8 +305,14 @@ export const jointLeverStrategy: TimeWeightStrategy = {
        */
       const carryExSum = () => carries.reduce((a, s) => a + exOf(s), 0)
       let bestCarryEx = carryExSum()
-      for (let slot = 0; slot < 3; slot++) {
-        for (const dir of [STEP, -STEP] as const) {
+      const directions = Array.from({ length: 3 }, (_, slot) => [STEP, -STEP].map(dir => ({ slot, dir }))).flat()
+      // 爬升时先沿上一轮有效方向找首个严格改进；若全失败，本轮仍已完整扫描六方向。
+      if (directionScreen && preferredDirection) {
+        const preferred = preferredDirection
+        directions.sort((a, b) => Number(b.slot === preferred.slot && b.dir === preferred.dir)
+          - Number(a.slot === preferred.slot && a.dir === preferred.dir))
+      }
+      candidateLoop: for (const { slot, dir } of directions) {
           const cur = Math.max(0, Number(configStore.team[slot]?.parryCount ?? 0))
           const next = Math.max(0, Math.min(99, cur + dir))
           if (next === cur) continue
@@ -318,8 +326,11 @@ export const jointLeverStrategy: TimeWeightStrategy = {
             best = dmg
             bestCarryEx = exSum
             improved = true
+            if (directionScreen) {
+              preferredDirection = { slot, dir }
+              break candidateLoop
+            }
           }
-        }
       }
       if (!improved) break
     }
