@@ -9,6 +9,7 @@ import type {
   AgentTeamConfigInput,
   AxisSequenceEmberAnalysis,
   AxisSequenceEmberInput,
+  ExtraNecessaryAction,
   ModuleFeedback,
 } from '../types'
 import type { CharacterResourceResult } from '@/types/resource/agentResources'
@@ -24,7 +25,7 @@ import { mechanicSettingReader } from '@/utils/mechanicSettingCfg'
 import type { MechanicSetting } from '@/types/resource'
 
 /**
- * 挽昼（1601·锋御/燎原）——测试服角色（`Test1` 占位包起，**3.4.3+20278274** 重录），2026-10-25 第二刀 = **六条资源循环**。
+ * 挽昼（1601·锋御/燎原）——**2026-11-29 按 nanoka 3.5.0+20904810（正式包）定稿**（此前自 `Test1` 占位包起，v1→v5 逐版重录；各版已冻结为 `1601v1`…`1601v5` 旁挂副本），2026-10-25 第二刀 = **六条资源循环**。
  *
  * ## 面板层（已接线）
  * - 初始暴伤 → 初始暴击率：每 1% 初始暴伤 +0.35%（整 1% floor、只读局外面板，克拉蕾同口径）。
@@ -35,8 +36,8 @@ import type { MechanicSetting } from '@/types/resource'
  * | 环节 | 口径 | 数据来源 |
  * |---|---|---|
  * | 锐能 | 进场 +60；自动 1.5/s；强化特殊技 **30/发** | raw「锐能消耗 30点」×3 行；catalog `level60.sharpnessRegen` |
- * | 残痕 | 招式级 `gash_buildup` 积累（平A 秒均 + 强特 + 连携 + **招架支援** + **支援突击 ×1.15**），**600 点 = 1 层**，存量 ≤3 | catalog gash 行（gachabase 补入）+ gachabase 1601206/7/8 |
- * | 毁伤 | 重击消耗层（每层 1 次），**伤害 = moveId 1601114（Lv12 336.3%）** | 3.4.1+19850203 热更新增行 |
+ * | 残痕 | 招式级 `gash_buildup` 积累（平A 秒均 + 强特 + 连携 + **招架支援** + **支援突击 ×1.15** + **反制支援后自动衔接的支援突击 ×1.15**），**600 点 = 1 层**，存量 ≤3 | catalog gash 行（gachabase 补入）+ gachabase 1601206/7/8 |
+ * | 毁伤 | 重击消耗层（每层 1 次），**伤害 = moveId 1601114（Lv12 336.3%）**；需求 = 3×(强特+连携) + **3×反制支援组数**（自动追击那发「消耗所有[残痕]，最多3层」） | 3.4.1+19850203 热更新增行 + 3.5.0 灯塔自动追击 |
  * | 愿力 | 每层 +40（上限 160）⇒ **每 3 层 = 1 次聚锋**（120） | raw 核心被动 Lv.7 |
  * | 链齿/旗令 | 每次聚锋各 +1；链齿 → 长暗终焉；**旗令优先终结技·此行共赴前路**（永昼之炬按 0 次） | 用户裁决 2026-10-25 |
  * | 愿核 | 终结技 A 消耗 1 旗令 → 1 愿核 → 解除 B（此愿，重塑万象） | raw |
@@ -54,6 +55,16 @@ import type { MechanicSetting } from '@/types/resource'
  *   C4：自身 +10% 伤害 + 进战 1000 喧响 + 首聚锋后那一发烬痕额外 +65%；
  *   C2 另两条「聚锋后 +200 喧响」「喧响上限 +1000」见 spec 未建模段——上限不约束 `floor(总喧响/单价)`），
  *   C4/C6 走面板与烬灭，C3/C5 只是技能等级。
+ *
+ * ## 3.5.0 正式包定稿（2026-11-29）
+ * - 数值/名称/文本按官方包重刷（详见 spec 1601 末条 note 与 docs/MECHANICS_IMPLEMENTATION.md 挽昼段）；
+ *   本文件**常量与分支一条未改**——C4/C6 段落顺序变了，但数值口径与 v5 逐条相同。
+ * - 新增两句**未建模**（契约 out_of_scope，均有升级路径）：
+ *   ⒜ 终结技一段的[整备]（+C6 进战额外 1 次）——只影响「[旗令]→[愿核]」的转换时机，聚合模型里
+ *     二段次数 = min(旗令数, 喧响封顶) ⇒ 按 0 效果处理（不是缺通道）。
+ *   ⒝ [支援突击：灯塔]「发动后自动衔接艾尔妲/林德薇恩的[支援突击]」——**已建模（2026-11-29 用户裁决
+ *     「没有的你就录入，一次反制会跟2个招式」）**：一次反制支援 = 希望堡垒 + 灯塔 + 自动衔接的[支援突击]
+ *     （第三段由本模块单独产行，时间经 extraNecessaryAction 进账本，见 buildSunbringerExecutions）。
  */
 const SUNBRINGER_AGENT_ID = '1601'
 
@@ -486,8 +497,27 @@ export function solveSunbringerLoops(input: {
     ? meta.assistFollowUp.gash * SUNBRINGER_ASSIST_FOLLOW_UP_GASH_EFFICIENCY
     : 0
   const assistFollowUpGash = parryCount * assistFollowUpGashPerCast
+  /**
+   * **反制支援后自动衔接的那一发[支援突击]**（3.5.0 新增；用户 2026-11-29「一次反制会跟2个招式」）。
+   *
+   * 原文（assist#6 灯塔）：「招式发动后，将自动衔接艾尔妲或林德薇恩的[支援突击]；此次自动衔接的
+   * [支援突击]重击命中持有[残痕]的敌人时，若挽昼为操作中的代理人，且[愿火]未达上限，将消耗目标持有的
+   * 所有[残痕]，最多消耗3层；每消耗1层[残痕]，对目标触发1次[毁伤]」。
+   * ⇒ 一次反制支援的动作 = 希望堡垒(1601204) + 灯塔(1601205) + **自动支援突击**，共 3 段 / 2 个后续招式。
+   *
+   * 取哪一行：引擎 `findAssistFollowUp` 为 1601 解析出的就是 1601013（虔志如初）——同一角色的
+   * 「支援突击」只认这一条线，1601113（不灭热忱）是多形态对称数据（同 EX 1601106/1601006 的取法）。
+   * 它同样是「艾尔妲与林德薇恩发动的[支援突击]」⇒ 残痕同样按 ×1.15 积累（与招架那条同一常量）。
+   *
+   * 消耗面：这一发会把目标身上的[残痕]**全部消耗**（每次最多 3 层）⇒ 给 `maimDemand` 加 3 段/组，
+   * 由毁伤次数（`min(层, 需求)`）自然兑现「每层 1 次[毁伤]」。
+   */
+  const counterAutoFollowUpGashPerCast = meta.assistFollowUp && meta.assistFollowUp.actionTime > 0
+    ? meta.assistFollowUp.gash * SUNBRINGER_ASSIST_FOLLOW_UP_GASH_EFFICIENCY
+    : 0
+  const counterAutoFollowUpGash = counterGiftStacks * counterAutoFollowUpGashPerCast
   const gash = (meta.basic.gashPerSec * basicTime + exCount * meta.ex.gash + chainCount * meta.chain.gash
-    + parryGash + assistFollowUpGash) * gashEfficiency
+    + parryGash + assistFollowUpGash + counterAutoFollowUpGash) * gashEfficiency
     + counterGiftStacks * GASH_PER_LAYER
   // 消耗层：强化特殊技与连携技都会「重击命中后消耗」，3.4.4 起明确为**消耗目标持有的全部[残痕]**
   //（上限就是同时存量 3 层 ⇒ 每次最多 3 层，与旧口径逐位等价）
@@ -502,7 +532,8 @@ export function solveSunbringerLoops(input: {
   //   燎源属性说明「触发[灼烧]效果时，额外为目标累积少量[残痕]，每 15 秒最多一次」——**原文没数值**。
   //   （「成功招架 ⇒ 积累残痕」= 上面的 `parryGash`，2026-11-08 已落地；「支援突击 +15% 效率」
   //    = 上面的 `assistFollowUpGash`，2026-11-10 依据实录补入。别再把这句读成「两条都未建模」。）
-  const maimDemand = 3 * (exCount + chainCount)
+  // 消耗槽：强特/连携每次至多 3 层 + **反制支援的自动支援突击**每组再给 3 段（「消耗所有[残痕]，最多3层」）
+  const maimDemand = 3 * (exCount + chainCount) + 3 * counterGiftStacks
   /**
    * 残痕池走**锋御通用池**（`mechanics/gashMaim#allocateBossGashPool`）：单槽调用 = `min(层, 需求)`，逐位不变。
    *
@@ -578,6 +609,7 @@ export function solveSunbringerLoops(input: {
     gash, gashLayers, maimDemand, maimCount, counterGiftStacks,
     parryGash, parryGashPerCast, parryCount,
     assistFollowUpGash, assistFollowUpGashPerCast,
+    counterAutoFollowUpGash, counterAutoFollowUpGashPerCast,
     wishTotal, wishSpent: jufengCount * JU_FENG_WISH_COST, wishFromEntry, jufengCount,
     /**
      * **愿火浪费**（用户口径 2026-11-10：「如果还是出现比如最后一秒平a回复出新的资源招式、但是没时间打，
@@ -603,6 +635,7 @@ export function solveSunbringerLoops(input: {
     gashFromChain: chainCount * meta.chain.gash * gashEfficiency,
     gashFromParry: parryGash * gashEfficiency,
     gashFromAssistFollowUp: assistFollowUpGash * gashEfficiency,
+    gashFromCounterAutoFollowUp: counterAutoFollowUpGash * gashEfficiency,
     gashFromCounterGift: counterGiftStacks * GASH_PER_LAYER,
     basicGashPerSec: meta.basic.gashPerSec,
     giftSharpness,
@@ -692,6 +725,29 @@ function buildSunbringerExecutions({ cfg, state, executions }: AgentResourceInpu
       totalDecibelRecovery: loops.changanCount * meta.changan.decibel,
       ...ENERGY_RECOVERY_OFF,
       timeBucket: 'necessary',
+    })
+  }
+  // 反制支援后**自动衔接**的那一发[支援突击]（3.5.0；一次反制跟 2 个招式 = 灯塔 + 这一发）。
+  // moveId 取引擎为 1601 解析出的「支援突击」（cfg.assistFollowUpMoveId，现为 1601013 虔志如初）——
+  // 与招架后那发同一行：原文两处都写「艾尔妲与林德薇恩发动的[支援突击]」，所以 +20% 伤害
+  // （applySunbringerAssistFollowUpDamage 按 moveId 打 override）与 ×1.15 残痕效率都该吃。
+  if (loops.counterGiftStacks > 0 && meta.assistFollowUp && meta.assistFollowUp.actionTime > 0) {
+    const auto = meta.assistFollowUp
+    const t = auto.actionTime
+    push({
+      moveId: auto.moveId,
+      moveName: '支援突击（反制支援后自动衔接）',
+      category: 'assist',
+      count: loops.counterGiftStacks,
+      actionTime: t,
+      totalTime: loops.counterGiftStacks * t,
+      damageMultiplier: auto.damage,
+      dazeMultiplier: auto.daze,
+      decibelRecovery: auto.decibel,
+      totalDecibelRecovery: loops.counterGiftStacks * auto.decibel,
+      ...ENERGY_RECOVERY_OFF,
+      timeBucket: 'necessary',
+      skillTableNote: '触发 = 反制支援化解的控制技组数（1:1，玩家不按键自动衔接）；时间经 extraNecessaryAction 进账本',
     })
   }
   if (loops.maimCount > 0) {
@@ -986,7 +1042,7 @@ function buildSunbringerResourceSections({ result }: AgentResourceSectionsInput)
         {
           label: '残痕积累',
           value: `${fmt(s.gash)} 点`,
-          detail: `平A ${fmt(s.basicGashPerSec)}/s × 平A时间 = ${fmt(s.gashFromBasic)}；强化特殊技 ${s.exCount} 发 = ${fmt(s.gashFromEx)}；连携 = ${fmt(s.gashFromChain)}；招架支援 ${s.parryCount} 次 × ${fmt(s.parryGashPerCast)} = ${fmt(s.gashFromParry)}；支援突击 ${s.parryCount} 次 × ${fmt(s.assistFollowUpGashPerCast)}（表值 ×1.15）= ${fmt(s.gashFromAssistFollowUp)}；上面五条之和 × 积蓄效率；反制支援·灯塔每组白送 1 层 = ${fmt(s.gashFromCounterGift)} 点（不吃效率）`,
+          detail: `平A ${fmt(s.basicGashPerSec)}/s × 平A时间 = ${fmt(s.gashFromBasic)}；强化特殊技 ${s.exCount} 发 = ${fmt(s.gashFromEx)}；连携 = ${fmt(s.gashFromChain)}；招架支援 ${s.parryCount} 次 × ${fmt(s.parryGashPerCast)} = ${fmt(s.gashFromParry)}；支援突击 ${s.parryCount} 次 × ${fmt(s.assistFollowUpGashPerCast)}（表值 ×1.15）= ${fmt(s.gashFromAssistFollowUp)}；反制支援自动追击的[支援突击] ${s.counterGiftStacks} 次 × ${fmt(s.counterAutoFollowUpGashPerCast)}（表值 ×1.15）= ${fmt(s.gashFromCounterAutoFollowUp)}；上面六条之和 × 积蓄效率；反制支援·灯塔每组白送 1 层 = ${fmt(s.gashFromCounterGift)} 点（不吃效率）`,
         },
         {
           label: '积蓄效率',
@@ -1211,6 +1267,31 @@ function applySunbringerParryDaze(cfg: { sunbringerParryDazeById?: Record<string
 }
 
 /**
+ * **反制支援后自动衔接的[支援突击]：账本时间预留**（3.5.0；用户 2026-11-29「一次反制会跟2个招式」）。
+ *
+ * 原文（assist#6 灯塔）：「招式发动后，将自动衔接艾尔妲或林德薇恩的[支援突击]」——玩家不按键，动作自动产生。
+ * 它**不进** data/moveFusions.ts#SUNBRINGER_COUNTER_ASSIST 的融合组：融合组收的是「玩家一次输入被拆成多段」
+ * （希望堡垒 + 灯塔 = 一次点按），这一段是自动追击，与知更鸟 1661019「队友反制后自动发动」同性质
+ * （那边也只登记不融合）。
+ *
+ * 为什么时间要在这里预留：引擎账本只认 extraNecessaryAction / estimateExSpecialTime / 7 个 cfg setting 招式 /
+ * 赠行（core/resource/helpers.ts 的 necessary 合计），模块自 push 的行不进账本 ⇒ 行 > 账本 = 超打截断
+ * （坑 19/22）。**不带 moveId** ⇒ 引擎只预留时间、不补行，行仍由模块产（CC-202 雅霜月先例）。
+ *
+ * 合轴率取 0：不给它套「招架+支突合轴率」滑块——那个滑块讲的是她自己招架能接自己的并行，
+ * 反制支援整组化解期间没有并行动作可叠。
+ */
+export function sunbringerCounterAutoFollowUpReserve(
+  cfg: { sunbringerMeta?: SunbringerMeta; counterAssistCount?: number },
+): ExtraNecessaryAction[] | null {
+  const actionTime = cfg.sunbringerMeta?.assistFollowUp?.actionTime ?? 0
+  if (!(actionTime > 0)) return null
+  const count = Math.max(0, Math.floor(Number(cfg.counterAssistCount) || 0))
+  if (count <= 0) return null
+  return [{ count, moveName: '支援突击（反制支援后自动衔接·账本预留）', actionTime, comboAlignRatio: 0, decibelRecovery: 0 }]
+}
+
+/**
  * 兜底池（用户口径 2026-10-27）：「每失衡兜底可以放多个 e」。
  *
  * 窗尾秒数优先塞**耗能 30 的强化特殊技**（焚夜·曦生 1601106；与燃灯·晦尽 1601006 是多形态
@@ -1308,6 +1389,7 @@ export const sunbringerMechanic: AgentMechanicModule = {
   buildCharConfig: buildSunbringerCharConfig,
   buildExecutions: buildSunbringerExecutions,
   patchExecutions: patchSunbringerExecutions,
+  extraNecessaryAction: sunbringerCounterAutoFollowUpReserve,
   axisSequenceEmber: analyzeSunbringerAxisEmber,
   // 双锋御共用池：本轮申报（读全队资源结果）+ 下一轮按核定份额写回 cfg（见 gashMaim 头注释）
   buildResourceResult: buildSunbringerResourceResult,

@@ -33,6 +33,12 @@
       "desc": "AvatarSkin_Sunbringer_Desc_000",
       "obtain_desc": "",
       "image": "IconRole1601"
+    },
+    "3116011": {
+      "name": "AvatarSkin_Sunbringer_Name_001",
+      "desc": "AvatarSkin_Sunbringer_Desc_001",
+      "obtain_desc": "",
+      "image": "IconRole1601_01"
     }
   },
   "stats": {
@@ -281,21 +287,21 @@
       "description": [
         {
           "name": "普通攻击：斩棘",
-          "desc": "点按 <IconMap:Icon_Normal> 发动：\n林德薇恩向前方进行至多四段的攻击，造成<color=#FF5521>燎源属性伤害</color>；\n第四段攻击期间若连点，可以持续斩击敌人；\n第四段攻击结尾重击命中持有<color=#FFFFFF>[残痕]</color>的敌人时，若<color=#FFFFFF>[愿火]</color>未达上限且挽昼仍为当前操作角色，将消耗目标持有的所有<color=#FFFFFF>[残痕]</color>，最多消耗3层；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<color=#FFFFFF>[毁伤]</color>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n第四段攻击期间拥有无敌效果；\n第三、四段攻击期间抗打断等级提升，受到的伤害降低40%。",
+          "desc": "点按 <IconMap:Icon_Normal> 发动：\n林德薇恩向前方进行至多四段的攻击，造成<color=#FF5521>燎源属性伤害</color>；\n第四段攻击期间若连点，可以持续斩击敌人；\n第四段攻击结尾重击命中持有<Term:3000038></Term>的敌人时，若<Term:1000057></Term>未达上限且挽昼仍为当前操作角色，将消耗目标持有的所有<color=#FFFFFF>[残痕]</color>，最多消耗3层；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n发动第四段攻击的短时间内拥有无敌效果；\n第三、四段攻击期间抗打断等级提升，受到的伤害降低40%。",
           "potential": []
         },
         {
           "name": "普通攻击：执旌",
-          "desc": "点按 <IconMap:Icon_Normal> 发动：\n艾尔妲向前方进行至多四段的攻击，造成<color=#FF5521>燎源属性伤害</color>；\n第四段攻击结尾重击命中持有<color=#FFFFFF>[残痕]</color>的敌人时，若<color=#FFFFFF>[愿火]</color>未达上限且挽昼仍为当前操作角色，将消耗目标持有的所有<color=#FFFFFF>[残痕]</color>，最多消耗3层；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<color=#FFFFFF>[毁伤]</color>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n第三、四段攻击期间抗打断等级提升，受到的伤害降低40%。",
+          "desc": "点按 <IconMap:Icon_Normal> 发动：\n艾尔妲向前方进行至多四段的攻击，造成<color=#FF5521>燎源属性伤害</color>；\n第四段攻击结尾重击命中持有<Term:3000038></Term>的敌人时，若<Term:1000057></Term>未达上限且挽昼仍为当前操作角色，将消耗目标持有的所有<color=#FFFFFF>[残痕]</color>，最多消耗3层；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n发动第四段攻击的短时间内拥有无敌效果；\n第三、四段攻击期间抗打断等级提升，受到的伤害降低40%。",
           "potential": []
         },
         {
           "name": "普通攻击：执旌·聚锋",
-          "desc": "<color=#FFFFFF>[愿火]</color>足够时，长按 <IconMap:Icon_Normal> 发动：\n切换艾尔妲上场并发动攻击，造成<color=#FF5521>燎源属性伤害</color>；\n招式发动期间拥有无敌效果；\n招式发动后获得<color=#FFFFFF>[链齿]</color>和<color=#FFFFFF>[旗令]</color>。",
+          "desc": "<Term:1000057></Term>足够，且未持有<Term:1000058></Term>、<Term:1000059></Term>、<Term:1000060></Term>时，长按 <IconMap:Icon_Normal> 发动：\n切换艾尔妲上场并发动攻击，造成<color=#FF5521>燎源属性伤害</color>；\n招式发动期间拥有无敌效果；\n招式发动后获得<color=#FFFFFF>[链齿]</color>和<color=#FFFFFF>[旗令]</color>。",
           "potential": []
         },
         {
-          "name": "普通攻击：掷盾",
+          "name": "普通攻击：掷光",
           "desc": "点按 <IconMap:Icon_Normal> 发动：\n德蕾琪娜向前方掷出盾牌攻击，造成<color=#FF5521>燎源属性伤害</color>；\n招式发动后短时间内，若受到敌人攻击，则可自动格挡并迅掷出盾牌。",
           "potential": []
         },
@@ -307,23 +313,23 @@
               "desc": "{Skill:1601101, Prop:1001}",
               "param": {
                 "1601101": {
-                  "main": 5550,
-                  "growth": 510,
+                  "main": 8310,
+                  "growth": 760,
                   "format": "%",
-                  "damage_percentage": 5550,
-                  "damage_percentage_growth": 510,
-                  "stun_ratio": 3330,
-                  "stun_ratio_growth": 160,
+                  "damage_percentage": 8310,
+                  "damage_percentage_growth": 760,
+                  "stun_ratio": 5640,
+                  "stun_ratio_growth": 260,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 171875,
+                  "fever_recovery": 202400,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 4900,
+                  "attribute_infliction": 7000,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 4901
+                  "ether_purify": 7001
                 }
               },
               "potential": []
@@ -333,23 +339,23 @@
               "desc": "{Skill:1601102, Prop:1001}",
               "param": {
                 "1601102": {
-                  "main": 7960,
-                  "growth": 730,
+                  "main": 9500,
+                  "growth": 870,
                   "format": "%",
-                  "damage_percentage": 7960,
-                  "damage_percentage_growth": 730,
-                  "stun_ratio": 5460,
-                  "stun_ratio_growth": 250,
+                  "damage_percentage": 9500,
+                  "damage_percentage_growth": 870,
+                  "stun_ratio": 6450,
+                  "stun_ratio_growth": 300,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 218075,
+                  "fever_recovery": 231000,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 7099,
+                  "attribute_infliction": 7999,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 7100
+                  "ether_purify": 8000
                 }
               },
               "potential": []
@@ -359,23 +365,23 @@
               "desc": "{Skill:1601103, Prop:1001}",
               "param": {
                 "1601103": {
-                  "main": 16070,
-                  "growth": 1470,
+                  "main": 17020,
+                  "growth": 1550,
                   "format": "%",
-                  "damage_percentage": 16070,
-                  "damage_percentage_growth": 1470,
-                  "stun_ratio": 11620,
+                  "damage_percentage": 17020,
+                  "damage_percentage_growth": 1550,
+                  "stun_ratio": 11550,
                   "stun_ratio_growth": 530,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 414975,
+                  "fever_recovery": 414150,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 14403,
+                  "attribute_infliction": 14336,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 14404
+                  "ether_purify": 14337
                 }
               },
               "potential": []
@@ -385,23 +391,23 @@
               "desc": "{Skill:1601104, Prop:1001}",
               "param": {
                 "1601104": {
-                  "main": 32370,
-                  "growth": 2950,
+                  "main": 31060,
+                  "growth": 2830,
                   "format": "%",
-                  "damage_percentage": 32370,
-                  "damage_percentage_growth": 2950,
-                  "stun_ratio": 24300,
-                  "stun_ratio_growth": 1110,
+                  "damage_percentage": 31060,
+                  "damage_percentage_growth": 2830,
+                  "stun_ratio": 21080,
+                  "stun_ratio_growth": 960,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 798050,
+                  "fever_recovery": 755700,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 29097,
+                  "attribute_infliction": 26163,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 29098
+                  "ether_purify": 26164
                 }
               },
               "potential": []
@@ -411,23 +417,23 @@
               "desc": "{Skill:1601101, Prop:1002}",
               "param": {
                 "1601101": {
-                  "main": 3330,
-                  "growth": 160,
+                  "main": 5640,
+                  "growth": 260,
                   "format": "%",
-                  "damage_percentage": 5550,
-                  "damage_percentage_growth": 510,
-                  "stun_ratio": 3330,
-                  "stun_ratio_growth": 160,
+                  "damage_percentage": 8310,
+                  "damage_percentage_growth": 760,
+                  "stun_ratio": 5640,
+                  "stun_ratio_growth": 260,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 171875,
+                  "fever_recovery": 202400,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 4900,
+                  "attribute_infliction": 7000,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 4901
+                  "ether_purify": 7001
                 }
               },
               "potential": []
@@ -437,23 +443,23 @@
               "desc": "{Skill:1601102, Prop:1002}",
               "param": {
                 "1601102": {
-                  "main": 5460,
-                  "growth": 250,
+                  "main": 6450,
+                  "growth": 300,
                   "format": "%",
-                  "damage_percentage": 7960,
-                  "damage_percentage_growth": 730,
-                  "stun_ratio": 5460,
-                  "stun_ratio_growth": 250,
+                  "damage_percentage": 9500,
+                  "damage_percentage_growth": 870,
+                  "stun_ratio": 6450,
+                  "stun_ratio_growth": 300,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 218075,
+                  "fever_recovery": 231000,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 7099,
+                  "attribute_infliction": 7999,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 7100
+                  "ether_purify": 8000
                 }
               },
               "potential": []
@@ -463,23 +469,23 @@
               "desc": "{Skill:1601103, Prop:1002}",
               "param": {
                 "1601103": {
-                  "main": 11620,
+                  "main": 11550,
                   "growth": 530,
                   "format": "%",
-                  "damage_percentage": 16070,
-                  "damage_percentage_growth": 1470,
-                  "stun_ratio": 11620,
+                  "damage_percentage": 17020,
+                  "damage_percentage_growth": 1550,
+                  "stun_ratio": 11550,
                   "stun_ratio_growth": 530,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 414975,
+                  "fever_recovery": 414150,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 14403,
+                  "attribute_infliction": 14336,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 14404
+                  "ether_purify": 14337
                 }
               },
               "potential": []
@@ -489,23 +495,23 @@
               "desc": "{Skill:1601104, Prop:1002}",
               "param": {
                 "1601104": {
-                  "main": 24300,
-                  "growth": 1110,
+                  "main": 21080,
+                  "growth": 960,
                   "format": "%",
-                  "damage_percentage": 32370,
-                  "damage_percentage_growth": 2950,
-                  "stun_ratio": 24300,
-                  "stun_ratio_growth": 1110,
+                  "damage_percentage": 31060,
+                  "damage_percentage_growth": 2830,
+                  "stun_ratio": 21080,
+                  "stun_ratio_growth": 960,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 798050,
+                  "fever_recovery": 755700,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 29097,
+                  "attribute_infliction": 26163,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 29098
+                  "ether_purify": 26164
                 }
               },
               "potential": []
@@ -515,11 +521,11 @@
               "desc": "{Skill:1601114, Prop:1001}",
               "param": {
                 "1601114": {
-                  "main": 7570,
-                  "growth": 690,
+                  "main": 8050,
+                  "growth": 740,
                   "format": "%",
-                  "damage_percentage": 7570,
-                  "damage_percentage_growth": 690,
+                  "damage_percentage": 8050,
+                  "damage_percentage_growth": 740,
                   "stun_ratio": 0,
                   "stun_ratio_growth": 0,
                   "sp_recovery": 0,
@@ -547,23 +553,23 @@
               "desc": "{Skill:1601001, Prop:1001}",
               "param": {
                 "1601001": {
-                  "main": 3570,
-                  "growth": 330,
+                  "main": 5350,
+                  "growth": 490,
                   "format": "%",
-                  "damage_percentage": 3570,
-                  "damage_percentage_growth": 330,
-                  "stun_ratio": 2150,
-                  "stun_ratio_growth": 100,
+                  "damage_percentage": 5350,
+                  "damage_percentage_growth": 490,
+                  "stun_ratio": 3630,
+                  "stun_ratio_growth": 170,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 110550,
+                  "fever_recovery": 130075,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 3152,
+                  "attribute_infliction": 4503,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 3153
+                  "ether_purify": 4504
                 }
               },
               "potential": []
@@ -573,23 +579,23 @@
               "desc": "{Skill:1601002, Prop:1001}",
               "param": {
                 "1601002": {
-                  "main": 7840,
-                  "growth": 720,
+                  "main": 9700,
+                  "growth": 890,
                   "format": "%",
-                  "damage_percentage": 7840,
-                  "damage_percentage_growth": 720,
-                  "stun_ratio": 5280,
-                  "stun_ratio_growth": 240,
+                  "damage_percentage": 9700,
+                  "damage_percentage_growth": 890,
+                  "stun_ratio": 6580,
+                  "stun_ratio_growth": 300,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 218900,
+                  "fever_recovery": 235950,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 6986,
+                  "attribute_infliction": 8169,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 6987
+                  "ether_purify": 8170
                 }
               },
               "potential": []
@@ -599,23 +605,23 @@
               "desc": "{Skill:1601003, Prop:1001}",
               "param": {
                 "1601003": {
-                  "main": 11960,
-                  "growth": 1090,
+                  "main": 12470,
+                  "growth": 1140,
                   "format": "%",
-                  "damage_percentage": 11960,
-                  "damage_percentage_growth": 1090,
-                  "stun_ratio": 8700,
-                  "stun_ratio_growth": 400,
+                  "damage_percentage": 12470,
+                  "damage_percentage_growth": 1140,
+                  "stun_ratio": 8460,
+                  "stun_ratio_growth": 390,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 306350,
+                  "fever_recovery": 303325,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 10717,
+                  "attribute_infliction": 10500,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 10718
+                  "ether_purify": 10501
                 }
               },
               "potential": []
@@ -625,23 +631,23 @@
               "desc": "{Skill:1601004, Prop:1001}",
               "param": {
                 "1601004": {
-                  "main": 17760,
-                  "growth": 1620,
+                  "main": 16230,
+                  "growth": 1480,
                   "format": "%",
-                  "damage_percentage": 17760,
-                  "damage_percentage_growth": 1620,
-                  "stun_ratio": 13560,
-                  "stun_ratio_growth": 620,
+                  "damage_percentage": 16230,
+                  "damage_percentage_growth": 1480,
+                  "stun_ratio": 11010,
+                  "stun_ratio_growth": 510,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 428175,
+                  "fever_recovery": 394625,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 15984,
+                  "attribute_infliction": 13666,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 15985
+                  "ether_purify": 13667
                 }
               },
               "potential": []
@@ -651,23 +657,23 @@
               "desc": "{Skill:1601001, Prop:1002}",
               "param": {
                 "1601001": {
-                  "main": 2150,
-                  "growth": 100,
+                  "main": 3630,
+                  "growth": 170,
                   "format": "%",
-                  "damage_percentage": 3570,
-                  "damage_percentage_growth": 330,
-                  "stun_ratio": 2150,
-                  "stun_ratio_growth": 100,
+                  "damage_percentage": 5350,
+                  "damage_percentage_growth": 490,
+                  "stun_ratio": 3630,
+                  "stun_ratio_growth": 170,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 110550,
+                  "fever_recovery": 130075,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 3152,
+                  "attribute_infliction": 4503,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 3153
+                  "ether_purify": 4504
                 }
               },
               "potential": []
@@ -677,23 +683,23 @@
               "desc": "{Skill:1601002, Prop:1002}",
               "param": {
                 "1601002": {
-                  "main": 5280,
-                  "growth": 240,
+                  "main": 6580,
+                  "growth": 300,
                   "format": "%",
-                  "damage_percentage": 7840,
-                  "damage_percentage_growth": 720,
-                  "stun_ratio": 5280,
-                  "stun_ratio_growth": 240,
+                  "damage_percentage": 9700,
+                  "damage_percentage_growth": 890,
+                  "stun_ratio": 6580,
+                  "stun_ratio_growth": 300,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 218900,
+                  "fever_recovery": 235950,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 6986,
+                  "attribute_infliction": 8169,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 6987
+                  "ether_purify": 8170
                 }
               },
               "potential": []
@@ -703,23 +709,23 @@
               "desc": "{Skill:1601003, Prop:1002}",
               "param": {
                 "1601003": {
-                  "main": 8700,
-                  "growth": 400,
+                  "main": 8460,
+                  "growth": 390,
                   "format": "%",
-                  "damage_percentage": 11960,
-                  "damage_percentage_growth": 1090,
-                  "stun_ratio": 8700,
-                  "stun_ratio_growth": 400,
+                  "damage_percentage": 12470,
+                  "damage_percentage_growth": 1140,
+                  "stun_ratio": 8460,
+                  "stun_ratio_growth": 390,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 306350,
+                  "fever_recovery": 303325,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 10717,
+                  "attribute_infliction": 10500,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 10718
+                  "ether_purify": 10501
                 }
               },
               "potential": []
@@ -729,23 +735,23 @@
               "desc": "{Skill:1601004, Prop:1002}",
               "param": {
                 "1601004": {
-                  "main": 13560,
-                  "growth": 620,
+                  "main": 11010,
+                  "growth": 510,
                   "format": "%",
-                  "damage_percentage": 17760,
-                  "damage_percentage_growth": 1620,
-                  "stun_ratio": 13560,
-                  "stun_ratio_growth": 620,
+                  "damage_percentage": 16230,
+                  "damage_percentage_growth": 1480,
+                  "stun_ratio": 11010,
+                  "stun_ratio_growth": 510,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 428175,
+                  "fever_recovery": 394625,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 15984,
+                  "attribute_infliction": 13666,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 15985
+                  "ether_purify": 13667
                 }
               },
               "potential": []
@@ -755,11 +761,11 @@
               "desc": "{Skill:1601114, Prop:1001}",
               "param": {
                 "1601114": {
-                  "main": 7570,
-                  "growth": 690,
+                  "main": 8050,
+                  "growth": 740,
                   "format": "%",
-                  "damage_percentage": 7570,
-                  "damage_percentage_growth": 690,
+                  "damage_percentage": 8050,
+                  "damage_percentage_growth": 740,
                   "stun_ratio": 0,
                   "stun_ratio_growth": 0,
                   "sp_recovery": 0,
@@ -787,11 +793,11 @@
               "desc": "{Skill:1601015, Prop:1001}",
               "param": {
                 "1601015": {
-                  "main": 51640,
-                  "growth": 4700,
+                  "main": 98060,
+                  "growth": 8920,
                   "format": "%",
-                  "damage_percentage": 51640,
-                  "damage_percentage_growth": 4700,
+                  "damage_percentage": 98060,
+                  "damage_percentage_growth": 8920,
                   "stun_ratio": 38140,
                   "stun_ratio_growth": 1740,
                   "sp_recovery": 0,
@@ -816,8 +822,8 @@
                   "main": 38140,
                   "growth": 1740,
                   "format": "%",
-                  "damage_percentage": 51640,
-                  "damage_percentage_growth": 4700,
+                  "damage_percentage": 98060,
+                  "damage_percentage_growth": 8920,
                   "stun_ratio": 38140,
                   "stun_ratio_growth": 1740,
                   "sp_recovery": 0,
@@ -838,30 +844,30 @@
           "potential": []
         },
         {
-          "name": "普通攻击：掷盾",
+          "name": "普通攻击：掷光",
           "param": [
             {
               "name": "伤害倍率",
               "desc": "{Skill:1601209, Prop:1001}",
               "param": {
                 "1601209": {
-                  "main": 7960,
-                  "growth": 730,
+                  "main": 8250,
+                  "growth": 750,
                   "format": "%",
-                  "damage_percentage": 7960,
-                  "damage_percentage_growth": 730,
-                  "stun_ratio": 7610,
-                  "stun_ratio_growth": 350,
+                  "damage_percentage": 8250,
+                  "damage_percentage_growth": 750,
+                  "stun_ratio": 7890,
+                  "stun_ratio_growth": 360,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 199925,
+                  "fever_recovery": 207075,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 6915,
+                  "attribute_infliction": 7166,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 6915
+                  "ether_purify": 7167
                 }
               },
               "potential": []
@@ -871,23 +877,23 @@
               "desc": "{Skill:1601209, Prop:1002}",
               "param": {
                 "1601209": {
-                  "main": 7610,
-                  "growth": 350,
+                  "main": 7890,
+                  "growth": 360,
                   "format": "%",
-                  "damage_percentage": 7960,
-                  "damage_percentage_growth": 730,
-                  "stun_ratio": 7610,
-                  "stun_ratio_growth": 350,
+                  "damage_percentage": 8250,
+                  "damage_percentage_growth": 750,
+                  "stun_ratio": 7890,
+                  "stun_ratio_growth": 360,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 199925,
+                  "fever_recovery": 207075,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 6915,
+                  "attribute_infliction": 7166,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 6915
+                  "ether_purify": 7167
                 }
               },
               "potential": []
@@ -959,7 +965,7 @@
         },
         {
           "name": "闪避反击：潜火渐炽",
-          "desc": "触发<color=#FFFFFF>[极限闪避]</color>时，点按 <IconMap:Icon_Normal> 发动：\n林德薇恩向前方发动连续攻击，造成<color=#FF5521>燎源属性伤害</color>；\n发动该招式后，点按 <IconMap:Icon_Normal> 可快速衔接<color=#FFFFFF>[普通攻击]</color>第三段；\n招式发动期间拥有无敌效果。",
+          "desc": "触发<color=#FFFFFF>[极限闪避]</color>时，点按 <IconMap:Icon_Normal> 发动：\n林德薇恩向前方发动连续攻击，造成<color=#FF5521>燎源属性伤害</color>；\n发动该招式后，点按 <IconMap:Icon_Normal> 可快速衔接<color=#FFFFFF>[普通攻击：斩棘]</color>第三段；\n招式发动期间拥有无敌效果。",
           "potential": []
         },
         {
@@ -984,12 +990,12 @@
         },
         {
           "name": "闪避反击：冷焰凝锋",
-          "desc": "触发<color=#FFFFFF>[极限闪避]</color>时，点按 <IconMap:Icon_Normal> 发动：\n艾尔妲向前方发动连续攻击，造成<color=#FF5521>燎源属性伤害</color>；\n发动该招式后，点按 <IconMap:Icon_Normal> 可衔接<color=#FFFFFF>[普通攻击]</color>第四段；\n招式发动期间拥有无敌效果。",
+          "desc": "触发<color=#FFFFFF>[极限闪避]</color>时，点按 <IconMap:Icon_Normal> 发动：\n艾尔妲向前方发动连续攻击，造成<color=#FF5521>燎源属性伤害</color>；\n发动该招式后，点按 <IconMap:Icon_Normal> 可衔接<color=#FFFFFF>[普通攻击：执旌]</color>第四段；\n招式发动期间拥有无敌效果。",
           "potential": []
         },
         {
-          "name": "切换主控",
-          "desc": "长按 <IconMap:Icon_Evade> 发动：\n主控艾尔妲时，切换林德薇恩上场；\n主控林德薇恩时，切换德蕾琪娜上场；\n主控德蕾琪娜时，切换艾尔妲上场；\n主控德蕾琪娜期间，受到的伤害降低40%；期间受到攻击或发动<color=#FFFFFF>[特殊技]</color>、<color=#FFFFFF>[终结技]</color>时，德蕾琪娜将退场。",
+          "name": "切换主控：一体同心",
+          "desc": "长按 <IconMap:Icon_Evade> 发动：\n主控艾尔妲时，切换林德薇恩上场；\n主控林德薇恩时，切换德蕾琪娜上场；\n主控德蕾琪娜时，切换艾尔妲上场；\n主控德蕾琪娜期间，受到的伤害降低40%；期间受到攻击或发动<color=#FFFFFF>[特殊技]</color>、<color=#FFFFFF>[终结技]</color>时，将切换回艾尔妲或林德薇恩。",
           "potential": []
         },
         {
@@ -1000,11 +1006,11 @@
               "desc": "{Skill:1601108, Prop:1001}",
               "param": {
                 "1601108": {
-                  "main": 3250,
-                  "growth": 300,
+                  "main": 3450,
+                  "growth": 320,
                   "format": "%",
-                  "damage_percentage": 3250,
-                  "damage_percentage_growth": 300,
+                  "damage_percentage": 3450,
+                  "damage_percentage_growth": 320,
                   "stun_ratio": 3300,
                   "stun_ratio_growth": 150,
                   "sp_recovery": 0,
@@ -1029,8 +1035,8 @@
                   "main": 3300,
                   "growth": 150,
                   "format": "%",
-                  "damage_percentage": 3250,
-                  "damage_percentage_growth": 300,
+                  "damage_percentage": 3450,
+                  "damage_percentage_growth": 320,
                   "stun_ratio": 3300,
                   "stun_ratio_growth": 150,
                   "sp_recovery": 0,
@@ -1058,11 +1064,11 @@
               "desc": "{Skill:1601109, Prop:1001}",
               "param": {
                 "1601109": {
-                  "main": 34940,
-                  "growth": 3180,
+                  "main": 37170,
+                  "growth": 3380,
                   "format": "%",
-                  "damage_percentage": 34940,
-                  "damage_percentage_growth": 3180,
+                  "damage_percentage": 37170,
+                  "damage_percentage_growth": 3380,
                   "stun_ratio": 29890,
                   "stun_ratio_growth": 1360,
                   "sp_recovery": 0,
@@ -1087,8 +1093,8 @@
                   "main": 29890,
                   "growth": 1360,
                   "format": "%",
-                  "damage_percentage": 34940,
-                  "damage_percentage_growth": 3180,
+                  "damage_percentage": 37170,
+                  "damage_percentage_growth": 3380,
                   "stun_ratio": 29890,
                   "stun_ratio_growth": 1360,
                   "sp_recovery": 0,
@@ -1116,11 +1122,11 @@
               "desc": "{Skill:1601008, Prop:1001}",
               "param": {
                 "1601008": {
-                  "main": 3430,
-                  "growth": 320,
+                  "main": 3650,
+                  "growth": 340,
                   "format": "%",
-                  "damage_percentage": 3430,
-                  "damage_percentage_growth": 320,
+                  "damage_percentage": 3650,
+                  "damage_percentage_growth": 340,
                   "stun_ratio": 3490,
                   "stun_ratio_growth": 160,
                   "sp_recovery": 0,
@@ -1145,8 +1151,8 @@
                   "main": 3490,
                   "growth": 160,
                   "format": "%",
-                  "damage_percentage": 3430,
-                  "damage_percentage_growth": 320,
+                  "damage_percentage": 3650,
+                  "damage_percentage_growth": 340,
                   "stun_ratio": 3490,
                   "stun_ratio_growth": 160,
                   "sp_recovery": 0,
@@ -1174,11 +1180,11 @@
               "desc": "{Skill:1601009, Prop:1001}",
               "param": {
                 "1601009": {
-                  "main": 31890,
-                  "growth": 2900,
+                  "main": 33930,
+                  "growth": 3090,
                   "format": "%",
-                  "damage_percentage": 31890,
-                  "damage_percentage_growth": 2900,
+                  "damage_percentage": 33930,
+                  "damage_percentage_growth": 3090,
                   "stun_ratio": 27500,
                   "stun_ratio_growth": 1250,
                   "sp_recovery": 0,
@@ -1203,8 +1209,8 @@
                   "main": 27500,
                   "growth": 1250,
                   "format": "%",
-                  "damage_percentage": 31890,
-                  "damage_percentage_growth": 2900,
+                  "damage_percentage": 33930,
+                  "damage_percentage_growth": 3090,
                   "stun_ratio": 27500,
                   "stun_ratio_growth": 1250,
                   "sp_recovery": 0,
@@ -1232,23 +1238,23 @@
               "desc": "{Skill:1601014, Prop:1001}",
               "param": {
                 "1601014": {
-                  "main": 10270,
-                  "growth": 940,
+                  "main": 13030,
+                  "growth": 1190,
                   "format": "%",
-                  "damage_percentage": 10270,
-                  "damage_percentage_growth": 940,
-                  "stun_ratio": 10450,
-                  "stun_ratio_growth": 480,
+                  "damage_percentage": 13030,
+                  "damage_percentage_growth": 1190,
+                  "stun_ratio": 12470,
+                  "stun_ratio_growth": 570,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 274450,
+                  "fever_recovery": 327250,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 9496,
+                  "attribute_infliction": 11330,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 9497
+                  "ether_purify": 11331
                 }
               },
               "potential": []
@@ -1258,23 +1264,23 @@
               "desc": "{Skill:1601014, Prop:1002}",
               "param": {
                 "1601014": {
-                  "main": 10450,
-                  "growth": 480,
+                  "main": 12470,
+                  "growth": 570,
                   "format": "%",
-                  "damage_percentage": 10270,
-                  "damage_percentage_growth": 940,
-                  "stun_ratio": 10450,
-                  "stun_ratio_growth": 480,
+                  "damage_percentage": 13030,
+                  "damage_percentage_growth": 1190,
+                  "stun_ratio": 12470,
+                  "stun_ratio_growth": 570,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 274450,
+                  "fever_recovery": 327250,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 9496,
+                  "attribute_infliction": 11330,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 9497
+                  "ether_purify": 11331
                 }
               },
               "potential": []
@@ -1341,17 +1347,17 @@
         },
         {
           "name": "强化特殊技：焚夜·曦生",
-          "desc": "锐能足够时，点按 <IconMap:Icon_SpecialReady_Ep> 发动：\n切换林德薇恩上场并发动与艾尔妲的协同攻击，造成<color=#FF5521>燎源属性伤害</color>；\n重击命中持有<color=#FFFFFF>[残痕]</color>的敌人，且挽昼为操作中的代理人、<color=#FFFFFF>[愿火]</color>未达上限时，消耗目标持有的所有<color=#FFFFFF>[残痕]</color>，最多消耗3层；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<color=#FFFFFF>[毁伤]</color>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n招式发动期间拥有无敌效果。",
+          "desc": "锐能足够时，点按 <IconMap:Icon_SpecialReady_Ep> 发动：\n切换林德薇恩上场并发动与艾尔妲的协同攻击，造成<color=#FF5521>燎源属性伤害</color>；\n重击命中持有<Term:3000038></Term>的敌人，且挽昼为操作中的代理人、<Term:1000057></Term>未达上限时，消耗目标持有的所有<color=#FFFFFF>[残痕]</color>，最多消耗3层；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n招式发动期间拥有无敌效果。",
           "potential": []
         },
         {
           "name": "强化特殊技：焚夜·曦生（改）",
-          "desc": "锐能足够时，在<color=#FFFFFF>[普通攻击：执旌]</color>的最后一段攻击、<color=#FFFFFF>[闪避反击：冷焰凝锋]</color>、<color=#FFFFFF>[支援突击：虔志如初]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>、<color=#FFFFFF>[强化特殊技：燃灯·晦尽（改）]</color>发动后点按 <IconMap:Icon_SpecialReady_Ep> 发动：\n切换林德薇恩上场，并发动三位挽昼的全体协同攻击，造成<color=#FF5521>燎源属性伤害</color>；\n重击命中持有<color=#FFFFFF>[残痕]</color>的敌人，若<color=#FFFFFF>[愿火]</color>未达上限且挽昼仍为当前操作角色，消耗目标持有的所有<color=#FFFFFF>[残痕]</color>，最多消耗3层；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<color=#FFFFFF>[毁伤]</color>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n招式发动期间拥有无敌效果。",
+          "desc": "锐能足够时，在<color=#FFFFFF>[普通攻击：执旌]</color>的最后一段攻击、<color=#FFFFFF>[闪避反击：冷焰凝锋]</color>、<color=#FFFFFF>[支援突击：虔志如初]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>、<color=#FFFFFF>[强化特殊技：燃灯·晦尽（改）]</color>发动后点按 <IconMap:Icon_SpecialReady_Ep> 发动：\n切换林德薇恩上场，并发动三位挽昼的全体协同攻击，造成<color=#FF5521>燎源属性伤害</color>；\n重击命中持有<Term:3000038></Term>的敌人，若<Term:1000057></Term>未达上限且挽昼仍为当前操作角色，消耗目标持有的所有<color=#FFFFFF>[残痕]</color>，最多消耗3层；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n招式发动期间拥有无敌效果。",
           "potential": []
         },
         {
           "name": "强化特殊技：焚夜·长暗终焉",
-          "desc": "拥有<color=#FFFFFF>[链齿]</color>时，点按 <IconMap:Icon_Special> 发动：\n消耗<color=#FFFFFF>[链齿]</color>，切换林德薇恩上场，并发动三位挽昼的强力全体协同攻击，造成大量<color=#FF5521>燎源属性伤害</color>；\n发动该招式后，点按 <IconMap:Icon_Normal> 可快速衔接<color=#FFFFFF>[普通攻击]</color>第四段；\n招式发动期间拥有无敌效果。",
+          "desc": "拥有<Term:1000058></Term>时，点按 <IconMap:Icon_SpecialReady_Sunbringer> 发动：\n消耗<color=#FFFFFF>[链齿]</color>，切换林德薇恩上场，并发动三位挽昼的强力全体协同攻击，造成大量<color=#FF5521>燎源属性伤害</color>；\n发动该招式后，点按 <IconMap:Icon_Normal> 可快速衔接<color=#FFFFFF>[普通攻击：斩棘]</color>第四段；\n招式发动期间拥有无敌效果。",
           "potential": []
         },
         {
@@ -1361,17 +1367,17 @@
         },
         {
           "name": "强化特殊技：燃灯·晦尽",
-          "desc": "锐能足够时，点按 <IconMap:Icon_SpecialReady_Ep> 发动：\n切换艾尔妲上场并发动与林德薇恩的协同攻击，造成<color=#FF5521>燎源属性伤害</color>；\n重击命中持有<color=#FFFFFF>[残痕]</color>的敌人，且挽昼为操作中的代理人、<color=#FFFFFF>[愿火]</color>未达上限时，消耗目标持有的所有<color=#FFFFFF>[残痕]</color>，最多消耗3层；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<color=#FFFFFF>[毁伤]</color>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n招式发动期间拥有无敌效果。",
+          "desc": "锐能足够时，点按 <IconMap:Icon_SpecialReady_Ep> 发动：\n切换艾尔妲上场并发动与林德薇恩的协同攻击，造成<color=#FF5521>燎源属性伤害</color>；\n重击命中持有<Term:3000038></Term>的敌人，且挽昼为操作中的代理人、<Term:1000057></Term>未达上限时，消耗目标持有的所有<color=#FFFFFF>[残痕]</color>，最多消耗3层；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n招式发动期间拥有无敌效果。",
           "potential": []
         },
         {
           "name": "强化特殊技：燃灯·晦尽（改）",
-          "desc": "锐能足够时，在<color=#FFFFFF>[普通攻击：斩棘]</color>的最后一段攻击、<color=#FFFFFF>[闪避反击：潜火渐炽]</color>、<color=#FFFFFF>[支援突击：不灭热忱]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>、<color=#FFFFFF>[强化特殊技：焚夜·曦生（改）]</color>发动后点按 <IconMap:Icon_SpecialReady_Ep> 发动：\n切换艾尔妲上场，并发动三位挽昼的全体协同攻击，造成<color=#FF5521>燎源属性伤害</color>；\n重击命中持有<color=#FFFFFF>[残痕]</color>的敌人，若<color=#FFFFFF>[愿火]</color>未达上限且挽昼仍为当前操作角色，消耗目标持有的所有<color=#FFFFFF>[残痕]</color>，最多消耗3层；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<color=#FFFFFF>[毁伤]</color>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n招式发动期间拥有无敌效果。",
+          "desc": "锐能足够时，在<color=#FFFFFF>[普通攻击：斩棘]</color>的最后一段攻击、<color=#FFFFFF>[闪避反击：潜火渐炽]</color>、<color=#FFFFFF>[支援突击：不灭热忱]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>、<color=#FFFFFF>[强化特殊技：焚夜·曦生（改）]</color>发动后点按 <IconMap:Icon_SpecialReady_Ep> 发动：\n切换艾尔妲上场，并发动三位挽昼的全体协同攻击，造成<color=#FF5521>燎源属性伤害</color>；\n重击命中持有<Term:3000038></Term>的敌人，若<Term:1000057></Term>未达上限且挽昼仍为当前操作角色，消耗目标持有的所有<color=#FFFFFF>[残痕]</color>，最多消耗3层；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n招式发动期间拥有无敌效果。",
           "potential": []
         },
         {
           "name": "强化特殊技：燃灯·永昼之炬",
-          "desc": "拥有<color=#FFFFFF>[旗令]</color>时，点按 <IconMap:Icon_Special> 发动：\n消耗<color=#FFFFFF>[旗令]</color>，切换艾尔妲上场，并发动三位挽昼的强力全体协同攻击，造成大量<color=#FF5521>燎源属性伤害</color>，并消除敌人所有<color=#FFFFFF>[烬痕]</color>造成一次<color=#FFFFFF>[烬灭]</color>效果；\n发动该招式后，点按 <IconMap:Icon_Normal> 可衔接<color=#FFFFFF>[普通攻击]</color>第四段；\n招式发动期间拥有无敌效果。",
+          "desc": "拥有<Term:1000059></Term>时，点按 <IconMap:Icon_SpecialReady_Sunbringer> 发动：\n消耗<color=#FFFFFF>[旗令]</color>，切换艾尔妲上场，并发动三位挽昼的强力全体协同攻击，造成大量<color=#FF5521>燎源属性伤害</color>，并消除敌人所有<Term:1000061></Term>造成一次<Term:1000062></Term>效果；\n发动该招式后，点按 <IconMap:Icon_Normal> 可衔接<color=#FFFFFF>[普通攻击：执旌]</color>第四段；\n招式发动期间拥有无敌效果。",
           "potential": []
         },
         {
@@ -1382,11 +1388,11 @@
               "desc": "{Skill:1601105, Prop:1001}",
               "param": {
                 "1601105": {
-                  "main": 5140,
-                  "growth": 470,
+                  "main": 5470,
+                  "growth": 500,
                   "format": "%",
-                  "damage_percentage": 5140,
-                  "damage_percentage_growth": 470,
+                  "damage_percentage": 5470,
+                  "damage_percentage_growth": 500,
                   "stun_ratio": 5230,
                   "stun_ratio_growth": 240,
                   "sp_recovery": 0,
@@ -1411,8 +1417,8 @@
                   "main": 5230,
                   "growth": 240,
                   "format": "%",
-                  "damage_percentage": 5140,
-                  "damage_percentage_growth": 470,
+                  "damage_percentage": 5470,
+                  "damage_percentage_growth": 500,
                   "stun_ratio": 5230,
                   "stun_ratio_growth": 240,
                   "sp_recovery": 0,
@@ -1440,13 +1446,13 @@
               "desc": "{Skill:1601106, Prop:1001}",
               "param": {
                 "1601106": {
-                  "main": 52080,
-                  "growth": 4740,
+                  "main": 70190,
+                  "growth": 6390,
                   "format": "%",
-                  "damage_percentage": 52080,
-                  "damage_percentage_growth": 4740,
-                  "stun_ratio": 45930,
-                  "stun_ratio_growth": 2090,
+                  "damage_percentage": 70190,
+                  "damage_percentage_growth": 6390,
+                  "stun_ratio": 43110,
+                  "stun_ratio_growth": 1960,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
                   "fever_recovery": 1576300,
@@ -1466,13 +1472,13 @@
               "desc": "{Skill:1601106, Prop:1002}",
               "param": {
                 "1601106": {
-                  "main": 45930,
-                  "growth": 2090,
+                  "main": 43110,
+                  "growth": 1960,
                   "format": "%",
-                  "damage_percentage": 52080,
-                  "damage_percentage_growth": 4740,
-                  "stun_ratio": 45930,
-                  "stun_ratio_growth": 2090,
+                  "damage_percentage": 70190,
+                  "damage_percentage_growth": 6390,
+                  "stun_ratio": 43110,
+                  "stun_ratio_growth": 1960,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
                   "fever_recovery": 1576300,
@@ -1500,52 +1506,52 @@
           "param": [
             {
               "name": "伤害倍率",
-              "desc": "{Skill:1601016, Prop:1001}",
+              "desc": "{Skill:1601115, Prop:1001}",
               "param": {
-                "1601016": {
-                  "main": 54780,
-                  "growth": 4980,
+                "1601115": {
+                  "main": 76230,
+                  "growth": 6930,
                   "format": "%",
-                  "damage_percentage": 54780,
-                  "damage_percentage_growth": 4980,
-                  "stun_ratio": 42980,
-                  "stun_ratio_growth": 1960,
+                  "damage_percentage": 76230,
+                  "damage_percentage_growth": 6930,
+                  "stun_ratio": 45530,
+                  "stun_ratio_growth": 2070,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 1511125,
+                  "fever_recovery": 1641200,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 42933,
+                  "attribute_infliction": 46983,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 21000
+                  "ether_purify": 24000
                 }
               },
               "potential": []
             },
             {
               "name": "失衡倍率",
-              "desc": "{Skill:1601016, Prop:1002}",
+              "desc": "{Skill:1601115, Prop:1002}",
               "param": {
-                "1601016": {
-                  "main": 42980,
-                  "growth": 1960,
+                "1601115": {
+                  "main": 45530,
+                  "growth": 2070,
                   "format": "%",
-                  "damage_percentage": 54780,
-                  "damage_percentage_growth": 4980,
-                  "stun_ratio": 42980,
-                  "stun_ratio_growth": 1960,
+                  "damage_percentage": 76230,
+                  "damage_percentage_growth": 6930,
+                  "stun_ratio": 45530,
+                  "stun_ratio_growth": 2070,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 1511125,
+                  "fever_recovery": 1641200,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 42933,
+                  "attribute_infliction": 46983,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 21000
+                  "ether_purify": 24000
                 }
               },
               "potential": []
@@ -1566,11 +1572,11 @@
               "desc": "{Skill:1601107, Prop:1001}",
               "param": {
                 "1601107": {
-                  "main": 119570,
-                  "growth": 10870,
+                  "main": 96150,
+                  "growth": 8750,
                   "format": "%",
-                  "damage_percentage": 119570,
-                  "damage_percentage_growth": 10870,
+                  "damage_percentage": 96150,
+                  "damage_percentage_growth": 8750,
                   "stun_ratio": 63810,
                   "stun_ratio_growth": 2910,
                   "sp_recovery": 0,
@@ -1595,8 +1601,8 @@
                   "main": 63810,
                   "growth": 2910,
                   "format": "%",
-                  "damage_percentage": 119570,
-                  "damage_percentage_growth": 10870,
+                  "damage_percentage": 96150,
+                  "damage_percentage_growth": 8750,
                   "stun_ratio": 63810,
                   "stun_ratio_growth": 2910,
                   "sp_recovery": 0,
@@ -1624,11 +1630,11 @@
               "desc": "{Skill:1601005, Prop:1001}",
               "param": {
                 "1601005": {
-                  "main": 5230,
-                  "growth": 480,
+                  "main": 5560,
+                  "growth": 510,
                   "format": "%",
-                  "damage_percentage": 5230,
-                  "damage_percentage_growth": 480,
+                  "damage_percentage": 5560,
+                  "damage_percentage_growth": 510,
                   "stun_ratio": 5320,
                   "stun_ratio_growth": 250,
                   "sp_recovery": 0,
@@ -1653,8 +1659,8 @@
                   "main": 5320,
                   "growth": 250,
                   "format": "%",
-                  "damage_percentage": 5230,
-                  "damage_percentage_growth": 480,
+                  "damage_percentage": 5560,
+                  "damage_percentage_growth": 510,
                   "stun_ratio": 5320,
                   "stun_ratio_growth": 250,
                   "sp_recovery": 0,
@@ -1682,16 +1688,16 @@
               "desc": "{Skill:1601006, Prop:1001}",
               "param": {
                 "1601006": {
-                  "main": 51060,
-                  "growth": 4650,
+                  "main": 69110,
+                  "growth": 6290,
                   "format": "%",
-                  "damage_percentage": 51060,
-                  "damage_percentage_growth": 4650,
+                  "damage_percentage": 69110,
+                  "damage_percentage_growth": 6290,
                   "stun_ratio": 40260,
                   "stun_ratio_growth": 1830,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 1547425,
+                  "fever_recovery": 1473725,
                   "fever_recovery_growth": 0,
                   "attribute_infliction": 44058,
                   "sp_consume": 0,
@@ -1711,13 +1717,13 @@
                   "main": 40260,
                   "growth": 1830,
                   "format": "%",
-                  "damage_percentage": 51060,
-                  "damage_percentage_growth": 4650,
+                  "damage_percentage": 69110,
+                  "damage_percentage_growth": 6290,
                   "stun_ratio": 40260,
                   "stun_ratio_growth": 1830,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 1547425,
+                  "fever_recovery": 1473725,
                   "fever_recovery_growth": 0,
                   "attribute_infliction": 44058,
                   "sp_consume": 0,
@@ -1742,52 +1748,52 @@
           "param": [
             {
               "name": "伤害倍率",
-              "desc": "{Skill:1601115, Prop:1001}",
+              "desc": "{Skill:1601016, Prop:1001}",
               "param": {
-                "1601115": {
-                  "main": 59780,
-                  "growth": 5440,
+                "1601016": {
+                  "main": 71160,
+                  "growth": 6470,
                   "format": "%",
-                  "damage_percentage": 59780,
-                  "damage_percentage_growth": 5440,
-                  "stun_ratio": 47700,
-                  "stun_ratio_growth": 2170,
+                  "damage_percentage": 71160,
+                  "damage_percentage_growth": 6470,
+                  "stun_ratio": 41020,
+                  "stun_ratio_growth": 1870,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 1641200,
+                  "fever_recovery": 1511125,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 46983,
+                  "attribute_infliction": 45080,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 24000
+                  "ether_purify": 22050
                 }
               },
               "potential": []
             },
             {
               "name": "失衡倍率",
-              "desc": "{Skill:1601115, Prop:1002}",
+              "desc": "{Skill:1601016, Prop:1002}",
               "param": {
-                "1601115": {
-                  "main": 47700,
-                  "growth": 2170,
+                "1601016": {
+                  "main": 41020,
+                  "growth": 1870,
                   "format": "%",
-                  "damage_percentage": 59780,
-                  "damage_percentage_growth": 5440,
-                  "stun_ratio": 47700,
-                  "stun_ratio_growth": 2170,
+                  "damage_percentage": 71160,
+                  "damage_percentage_growth": 6470,
+                  "stun_ratio": 41020,
+                  "stun_ratio_growth": 1870,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 1641200,
+                  "fever_recovery": 1511125,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 46983,
+                  "attribute_infliction": 45080,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 24000
+                  "ether_purify": 22050
                 }
               },
               "potential": []
@@ -1808,11 +1814,11 @@
               "desc": "{Skill:1601007, Prop:1001}",
               "param": {
                 "1601007": {
-                  "main": 108290,
-                  "growth": 9850,
+                  "main": 84150,
+                  "growth": 7650,
                   "format": "%",
-                  "damage_percentage": 108290,
-                  "damage_percentage_growth": 9850,
+                  "damage_percentage": 84150,
+                  "damage_percentage_growth": 7650,
                   "stun_ratio": 61790,
                   "stun_ratio_growth": 2810,
                   "sp_recovery": 0,
@@ -1837,8 +1843,8 @@
                   "main": 61790,
                   "growth": 2810,
                   "format": "%",
-                  "damage_percentage": 108290,
-                  "damage_percentage_growth": 9850,
+                  "damage_percentage": 84150,
+                  "damage_percentage_growth": 7650,
                   "stun_ratio": 61790,
                   "stun_ratio_growth": 2810,
                   "sp_recovery": 0,
@@ -1912,22 +1918,22 @@
       "description": [
         {
           "name": "连携技：「筑万众之梦」",
-          "desc": "触发<color=#FFFFFF>[连携技]</color>时，选择对应角色发动：\n林德薇恩发动攻击，艾尔妲协同作战，最终保留林德薇恩在场，造成<color=#FF5521>燎源属性伤害</color>；\n重击命中持有<color=#FFFFFF>[残痕]</color>的敌人，且挽昼为操作中的代理人、<color=#FFFFFF>[愿火]</color>未达上限时，消耗目标持有的所有<color=#FFFFFF>[残痕]</color>，最多消耗3层；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<color=#FFFFFF>[毁伤]</color>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n招式发动期间拥有无敌效果；\n林德薇恩触发失衡连携窗口时，可直接选择林德薇恩并发动该招式。",
+          "desc": "触发<color=#FFFFFF>[连携技]</color>时，选择对应角色发动：\n林德薇恩发动攻击，艾尔妲协同作战，最终保留林德薇恩在场，造成<color=#FF5521>燎源属性伤害</color>；\n重击命中持有<Term:3000038></Term>的敌人，且挽昼为操作中的代理人、<Term:1000057></Term>未达上限时，消耗目标持有的所有<color=#FFFFFF>[残痕]</color>，最多消耗3层；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n招式发动期间拥有无敌效果；\n林德薇恩触发失衡连携窗口时，可直接选择林德薇恩并发动该招式。",
           "potential": []
         },
         {
           "name": "终结技：「此行，共赴前路」",
-          "desc": "喧响等级达到<color=#FFFFFF>[极]</color>时，点按 <IconMap:Icon_UltimateReady> 发动：\n林德薇恩与艾尔妲、德蕾琪娜协同攻击，并保留林德薇恩在场，造成大量<color=#FF5521>燎源属性伤害</color>；\n拥有<color=#FFFFFF>[旗令]</color>时，消耗<color=#FFFFFF>[旗令]</color>转化为<color=#FFFFFF>[愿核]</color>；\n招式发动期间拥有无敌效果。",
+          "desc": "喧响等级达到<color=#FFFFFF>[极]</color>时，点按 <IconMap:Icon_UltimateReady> 发动：\n林德薇恩与艾尔妲、德蕾琪娜协同攻击，并保留林德薇恩在场，造成大量<color=#FF5521>燎源属性伤害</color>；\n发动招式后，若此时已拥有<Term:1000059></Term>，将<color=#FFFFFF>[旗令]</color>转化为<Term:1000060></Term>；若此时未拥有<color=#FFFFFF>[旗令]</color>且招式命中处于失衡状态下的敌人，挽昼将获得<Term:1000065></Term>效果：下一次获得<color=#FFFFFF>[旗令]</color>时消耗<color=#FFFFFF>[整备]</color>效果，将<color=#FFFFFF>[旗令]</color>转化为<color=#FFFFFF>[愿核]</color>，该效果不可叠加；\n招式发动期间拥有无敌效果。",
           "potential": []
         },
         {
           "name": "连携技：「以挽昼之名」",
-          "desc": "触发<color=#FFFFFF>[连携技]</color>时，选择对应角色发动：\n艾尔妲发动攻击，林德薇恩协同作战，最终保留艾尔妲在场，造成<color=#FF5521>燎源属性伤害</color>；\n发动该招式后，点按 <IconMap:Icon_Normal> 可衔接<color=#FFFFFF>[普通攻击]</color>第四段；\n重击命中持有<color=#FFFFFF>[残痕]</color>的敌人，且挽昼为操作中的代理人、<color=#FFFFFF>[愿火]</color>未达上限时，消耗目标持有的所有<color=#FFFFFF>[残痕]</color>，最多消耗3层；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<color=#FFFFFF>[毁伤]</color>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n招式发动期间拥有无敌效果；\n艾尔妲触发失衡连携窗口时，可直接选择艾尔妲并发动该招式。",
+          "desc": "触发<color=#FFFFFF>[连携技]</color>时，选择对应角色发动：\n艾尔妲发动攻击，林德薇恩协同作战，最终保留艾尔妲在场，造成<color=#FF5521>燎源属性伤害</color>；\n发动该招式后，点按 <IconMap:Icon_Normal> 可衔接<color=#FFFFFF>[普通攻击：执旌]</color>第四段；\n重击命中持有<Term:3000038></Term>的敌人，且挽昼为操作中的代理人、<Term:1000057></Term>未达上限时，消耗目标持有的所有<color=#FFFFFF>[残痕]</color>，最多消耗3层；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n招式发动期间拥有无敌效果；\n艾尔妲触发失衡连携窗口时，可直接选择艾尔妲并发动该招式。",
           "potential": []
         },
         {
           "name": "终结技：「此愿，重塑万象」",
-          "desc": "拥有<color=#FFFFFF>[愿核]</color>时，点按 <IconMap:Icon_UltimateReady> 发动：\n艾尔妲利用空间扭曲展开攻击，随后发动终结一击，造成<color=#FF5521>燎源属性伤害</color>，并消除敌人所有<color=#FFFFFF>[烬痕]</color>造成一次<color=#FFFFFF>[烬灭]</color>效果；\n招式发动时，使所有处于失衡状态的敌人失衡持续时间提升1秒；\n<color=#FFFFFF>[愿核]</color>与[喧响值]同时足够时，优先释放该招式；\n招式视为非重击；\n招式发动期间拥有无敌效果。",
+          "desc": "拥有<Term:1000060></Term>时，点按 <IconMap:Icon_Ult_Sunbringer> 发动：\n艾尔妲利用空间扭曲展开攻击，随后发动终结一击，造成<color=#FF5521>燎源属性伤害</color>，并消除敌人所有<Term:1000061></Term>造成一次<Term:1000062></Term>效果；\n招式发动时，使所有处于失衡状态的敌人失衡持续时间提升1秒；\n<color=#FFFFFF>[愿核]</color>与[喧响值]同时足够时，优先释放该招式；\n招式视为非重击；\n招式发动期间拥有无敌效果。",
           "potential": []
         },
         {
@@ -1938,11 +1944,11 @@
               "desc": "{Skill:1601110, Prop:1001}",
               "param": {
                 "1601110": {
-                  "main": 69800,
-                  "growth": 6350,
+                  "main": 89550,
+                  "growth": 8150,
                   "format": "%",
-                  "damage_percentage": 69800,
-                  "damage_percentage_growth": 6350,
+                  "damage_percentage": 89550,
+                  "damage_percentage_growth": 8150,
                   "stun_ratio": 27130,
                   "stun_ratio_growth": 1240,
                   "sp_recovery": 0,
@@ -1967,8 +1973,8 @@
                   "main": 27130,
                   "growth": 1240,
                   "format": "%",
-                  "damage_percentage": 69800,
-                  "damage_percentage_growth": 6350,
+                  "damage_percentage": 89550,
+                  "damage_percentage_growth": 8150,
                   "stun_ratio": 27130,
                   "stun_ratio_growth": 1240,
                   "sp_recovery": 0,
@@ -1996,11 +2002,11 @@
               "desc": "{Skill:1601111, Prop:1001}",
               "param": {
                 "1601111": {
-                  "main": 150650,
-                  "growth": 13700,
+                  "main": 141740,
+                  "growth": 12890,
                   "format": "%",
-                  "damage_percentage": 150650,
-                  "damage_percentage_growth": 13700,
+                  "damage_percentage": 141740,
+                  "damage_percentage_growth": 12890,
                   "stun_ratio": 31720,
                   "stun_ratio_growth": 1450,
                   "sp_recovery": 0,
@@ -2025,8 +2031,8 @@
                   "main": 31720,
                   "growth": 1450,
                   "format": "%",
-                  "damage_percentage": 150650,
-                  "damage_percentage_growth": 13700,
+                  "damage_percentage": 141740,
+                  "damage_percentage_growth": 12890,
                   "stun_ratio": 31720,
                   "stun_ratio_growth": 1450,
                   "sp_recovery": 0,
@@ -2054,11 +2060,11 @@
               "desc": "{Skill:1601010, Prop:1001}",
               "param": {
                 "1601010": {
-                  "main": 69800,
-                  "growth": 6350,
+                  "main": 89550,
+                  "growth": 8150,
                   "format": "%",
-                  "damage_percentage": 69800,
-                  "damage_percentage_growth": 6350,
+                  "damage_percentage": 89550,
+                  "damage_percentage_growth": 8150,
                   "stun_ratio": 27130,
                   "stun_ratio_growth": 1240,
                   "sp_recovery": 0,
@@ -2083,8 +2089,8 @@
                   "main": 27130,
                   "growth": 1240,
                   "format": "%",
-                  "damage_percentage": 69800,
-                  "damage_percentage_growth": 6350,
+                  "damage_percentage": 89550,
+                  "damage_percentage_growth": 8150,
                   "stun_ratio": 27130,
                   "stun_ratio_growth": 1240,
                   "sp_recovery": 0,
@@ -2112,11 +2118,11 @@
               "desc": "{Skill:1601011, Prop:1001}",
               "param": {
                 "1601011": {
-                  "main": 144840,
-                  "growth": 13170,
+                  "main": 115370,
+                  "growth": 10490,
                   "format": "%",
-                  "damage_percentage": 144840,
-                  "damage_percentage_growth": 13170,
+                  "damage_percentage": 115370,
+                  "damage_percentage_growth": 10490,
                   "stun_ratio": 66370,
                   "stun_ratio_growth": 3020,
                   "sp_recovery": 0,
@@ -2141,8 +2147,8 @@
                   "main": 66370,
                   "growth": 3020,
                   "format": "%",
-                  "damage_percentage": 144840,
-                  "damage_percentage_growth": 13170,
+                  "damage_percentage": 115370,
+                  "damage_percentage_growth": 10490,
                   "stun_ratio": 66370,
                   "stun_ratio_growth": 3020,
                   "sp_recovery": 0,
@@ -2216,22 +2222,22 @@
       "description": [
         {
           "name": "快速支援：无畏驰援",
-          "desc": "当前操作中的角色被击飞时，点按 <IconMap:Icon_Switch> 发动：\n林德薇恩向前方发动连续攻击，造成<color=#FF5521>燎源属性伤害</color>；\n发动该招式后，点按 <IconMap:Icon_Normal> 可快速衔接<color=#FFFFFF>[普通攻击]</color>第三段；\n招式发动期间拥有无敌效果。",
+          "desc": "当前操作中的角色被击飞时，点按 <IconMap:Icon_Switch> 发动：\n林德薇恩向前方发动连续攻击，造成<color=#FF5521>燎源属性伤害</color>；\n发动该招式后，点按 <IconMap:Icon_Normal> 可快速衔接<color=#FFFFFF>[普通攻击：斩棘]</color>第三段；\n招式发动期间拥有无敌效果。",
           "potential": []
         },
         {
           "name": "支援突击：不灭热忱",
-          "desc": "德蕾琪娜发动<color=#FFFFFF>[招架支援]</color>后，点按 <IconMap:Icon_Normal> 发动：\n林德薇恩向前方快速斩击，随后引发爆炸，造成<color=#FF5521>燎源属性伤害</color>；\n发动该招式后，点按 <IconMap:Icon_Normal> 可快速衔接<color=#FFFFFF>[普通攻击]</color>第四段；\n招式发动期间若连点，可以持续斩击敌人；\n招式发动期间拥有无敌效果。",
+          "desc": "德蕾琪娜发动<color=#FFFFFF>[招架支援]</color>后，点按 <IconMap:Icon_Normal> 发动：\n林德薇恩向前方快速斩击，随后引发爆炸，造成<color=#FF5521>燎源属性伤害</color>；\n发动该招式后，点按 <IconMap:Icon_Normal> 可快速衔接<color=#FFFFFF>[普通攻击：斩棘]</color>第四段；\n招式发动期间若连点，可以持续斩击敌人；\n招式发动期间拥有无敌效果。",
           "potential": []
         },
         {
           "name": "快速支援：锋芒所向",
-          "desc": "当前操作中的角色被击飞时，点按 <IconMap:Icon_Switch> 发动：\n艾尔妲向前方发动连续攻击，造成<color=#FF5521>燎源属性伤害</color>；\n发动该招式后，点按 <IconMap:Icon_Normal> 可衔接<color=#FFFFFF>[普通攻击]</color>第四段；\n招式发动期间拥有无敌效果。",
+          "desc": "当前操作中的角色被击飞时，点按 <IconMap:Icon_Switch> 发动：\n艾尔妲向前方发动连续攻击，造成<color=#FF5521>燎源属性伤害</color>；\n发动该招式后，点按 <IconMap:Icon_Normal> 可衔接<color=#FFFFFF>[普通攻击：执旌]</color>第四段；\n招式发动期间拥有无敌效果。",
           "potential": []
         },
         {
           "name": "支援突击：虔志如初",
-          "desc": "德蕾琪娜发动<color=#FFFFFF>[招架支援]</color>后，点按 <IconMap:Icon_Normal> 发动：\n艾尔妲向前方快速斩击，随后引发爆炸，造成<color=#FF5521>燎源属性伤害</color>；\n发动该招式后，点按 <IconMap:Icon_Normal> 可衔接<color=#FFFFFF>[普通攻击]</color>第四段；\n招式发动期间拥有无敌效果。",
+          "desc": "德蕾琪娜发动<color=#FFFFFF>[招架支援]</color>后，点按 <IconMap:Icon_Normal> 发动：\n艾尔妲向前方快速斩击，随后引发爆炸，造成<color=#FF5521>燎源属性伤害</color>；\n发动该招式后，点按 <IconMap:Icon_Normal> 可衔接<color=#FFFFFF>[普通攻击：执旌]</color>第四段；\n招式发动期间拥有无敌效果。",
           "potential": []
         },
         {
@@ -2241,12 +2247,12 @@
         },
         {
           "name": "反制支援：希望堡垒",
-          "desc": "自身或前场角色即将被部分敌人的控制技攻击时，点按 <IconMap:Icon_Switch> 发动：\n德蕾琪娜与怪物进行角力，角力成功后，化解敌人的控制技并造成<color=#FF5521>燎源属性伤害</color>；\n招式发动期间拥有无敌效果。",
+          "desc": "自身或前场角色即将被部分敌人的控制技攻击时，点按 <IconMap:Icon_Switch> 发动：\n德蕾琪娜与怪物进行角力，角力成功后，化解敌人的控制技并造成<color=#FF5521>燎源属性伤害</color>；\n点按 <IconMap:Icon_Switch> 换入下一人时，德蕾琪娜触发<color=#FFFFFF>[反制支援]</color>的优先级额外提升；\n招式发动期间拥有无敌效果。",
           "potential": []
         },
         {
           "name": "支援突击：灯塔，立于苍穹",
-          "desc": "发动<color=#FFFFFF>[反制支援]</color>后，点按 <IconMap:Icon_Normal> 发动：\n德蕾琪娜造成大量<color=#FF5521>燎源属性伤害</color>，重击命中敌人时，直接为目标添加1层<color=#FFFFFF>[残痕]</color>；\n招式发动期间拥有无敌效果。",
+          "desc": "发动<color=#FFFFFF>[反制支援]</color>后，点按 <IconMap:Icon_Normal> 发动：\n德蕾琪娜造成大量<color=#FF5521>燎源属性伤害</color>，命中敌人时，直接为目标添加1层<Term:3000038></Term>；\n招式发动后，将自动衔接艾尔妲或林德薇恩的<color=#FFFFFF>[支援突击]</color>；此次自动衔接的<color=#FFFFFF>[支援突击]</color>重击命中持有<color=#FFFFFF>[残痕]</color>的敌人时，若挽昼为操作中的代理人，且<Term:1000057></Term>未达上限，将消耗目标持有的所有<color=#FFFFFF>[残痕]</color>，最多消耗3层；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n招式发动期间拥有无敌效果。",
           "potential": []
         },
         {
@@ -2257,11 +2263,11 @@
               "desc": "{Skill:1601112, Prop:1001}",
               "param": {
                 "1601112": {
-                  "main": 9290,
-                  "growth": 850,
+                  "main": 9880,
+                  "growth": 900,
                   "format": "%",
-                  "damage_percentage": 9290,
-                  "damage_percentage_growth": 850,
+                  "damage_percentage": 9880,
+                  "damage_percentage_growth": 900,
                   "stun_ratio": 9450,
                   "stun_ratio_growth": 430,
                   "sp_recovery": 0,
@@ -2286,8 +2292,8 @@
                   "main": 9450,
                   "growth": 430,
                   "format": "%",
-                  "damage_percentage": 9290,
-                  "damage_percentage_growth": 850,
+                  "damage_percentage": 9880,
+                  "damage_percentage_growth": 900,
                   "stun_ratio": 9450,
                   "stun_ratio_growth": 430,
                   "sp_recovery": 0,
@@ -2315,11 +2321,11 @@
               "desc": "{Skill:1601113, Prop:1001}",
               "param": {
                 "1601113": {
-                  "main": 49590,
-                  "growth": 4510,
+                  "main": 52760,
+                  "growth": 4800,
                   "format": "%",
-                  "damage_percentage": 49590,
-                  "damage_percentage_growth": 4510,
+                  "damage_percentage": 52760,
+                  "damage_percentage_growth": 4800,
                   "stun_ratio": 44680,
                   "stun_ratio_growth": 2040,
                   "sp_recovery": 0,
@@ -2344,8 +2350,8 @@
                   "main": 44680,
                   "growth": 2040,
                   "format": "%",
-                  "damage_percentage": 49590,
-                  "damage_percentage_growth": 4510,
+                  "damage_percentage": 52760,
+                  "damage_percentage_growth": 4800,
                   "stun_ratio": 44680,
                   "stun_ratio_growth": 2040,
                   "sp_recovery": 0,
@@ -2373,11 +2379,11 @@
               "desc": "{Skill:1601012, Prop:1001}",
               "param": {
                 "1601012": {
-                  "main": 8110,
-                  "growth": 740,
+                  "main": 8630,
+                  "growth": 790,
                   "format": "%",
-                  "damage_percentage": 8110,
-                  "damage_percentage_growth": 740,
+                  "damage_percentage": 8630,
+                  "damage_percentage_growth": 790,
                   "stun_ratio": 8250,
                   "stun_ratio_growth": 380,
                   "sp_recovery": 0,
@@ -2402,8 +2408,8 @@
                   "main": 8250,
                   "growth": 380,
                   "format": "%",
-                  "damage_percentage": 8110,
-                  "damage_percentage_growth": 740,
+                  "damage_percentage": 8630,
+                  "damage_percentage_growth": 790,
                   "stun_ratio": 8250,
                   "stun_ratio_growth": 380,
                   "sp_recovery": 0,
@@ -2431,11 +2437,11 @@
               "desc": "{Skill:1601013, Prop:1001}",
               "param": {
                 "1601013": {
-                  "main": 45310,
-                  "growth": 4120,
+                  "main": 48200,
+                  "growth": 4390,
                   "format": "%",
-                  "damage_percentage": 45310,
-                  "damage_percentage_growth": 4120,
+                  "damage_percentage": 48200,
+                  "damage_percentage_growth": 4390,
                   "stun_ratio": 40630,
                   "stun_ratio_growth": 1850,
                   "sp_recovery": 0,
@@ -2460,8 +2466,8 @@
                   "main": 40630,
                   "growth": 1850,
                   "format": "%",
-                  "damage_percentage": 45310,
-                  "damage_percentage_growth": 4120,
+                  "damage_percentage": 48200,
+                  "damage_percentage_growth": 4390,
                   "stun_ratio": 40630,
                   "stun_ratio_growth": 1850,
                   "sp_recovery": 0,
@@ -2573,11 +2579,11 @@
               "desc": "{Skill:1601204, Prop:1001}",
               "param": {
                 "1601204": {
-                  "main": 79160,
-                  "growth": 7200,
+                  "main": 84210,
+                  "growth": 7660,
                   "format": "%",
-                  "damage_percentage": 79160,
-                  "damage_percentage_growth": 7200,
+                  "damage_percentage": 84210,
+                  "damage_percentage_growth": 7660,
                   "stun_ratio": 61240,
                   "stun_ratio_growth": 2790,
                   "sp_recovery": 0,
@@ -2602,8 +2608,8 @@
                   "main": 61240,
                   "growth": 2790,
                   "format": "%",
-                  "damage_percentage": 79160,
-                  "damage_percentage_growth": 7200,
+                  "damage_percentage": 84210,
+                  "damage_percentage_growth": 7660,
                   "stun_ratio": 61240,
                   "stun_ratio_growth": 2790,
                   "sp_recovery": 0,
@@ -2732,7 +2738,33 @@
       }
     }
   },
-  "skill_priority": [],
+  "skill_priority": [
+    {
+      "id": 1601001,
+      "avatar_id": 1601,
+      "first_priority": [
+        5,
+        1,
+        3
+      ],
+      "second_priority": [
+        0,
+        6
+      ],
+      "third_priority": [
+        2
+      ],
+      "potential_levels": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    }
+  ],
   "skill_list": {
     "1601001": {
       "name": "普通攻击：斩棘",
@@ -2749,7 +2781,7 @@
       "potential": []
     },
     "1601003": {
-      "name": "(Test1)普通攻击：掷曜",
+      "name": "普通攻击：掷光",
       "desc": "<IconMap:Icon_Normal>（操作德蕾琪娜时）",
       "element_type": 201,
       "hit_type": 101,
@@ -2777,43 +2809,43 @@
       "potential": []
     },
     "1601007": {
-      "name": "特殊技：焚夜·曦生",
-      "desc": "<IconMap:Icon_SpecialReady>（操作艾尔妲时）",
+      "name": "强化特殊技：焚夜·曦生",
+      "desc": "<IconMap:Icon_SpecialReady_Ep>（操作艾尔妲时）",
       "element_type": 201,
       "hit_type": 101,
       "potential": []
     },
     "1601008": {
-      "name": "特殊技：焚夜·曦生（改）",
-      "desc": "<IconMap:Icon_SpecialReady>（操作艾尔妲时，发动特定招式后）",
+      "name": "强化特殊技：焚夜·曦生（改）",
+      "desc": "<IconMap:Icon_SpecialReady_Ep>（操作艾尔妲时，发动特定招式后）",
       "element_type": 201,
       "hit_type": 101,
       "potential": []
     },
     "1601009": {
-      "name": "特殊技：焚夜·长暗终焉",
-      "desc": "<IconMap:Icon_Special>（操作艾尔妲时，并持有[旗令]）",
+      "name": "强化特殊技：焚夜·长暗终焉",
+      "desc": "<IconMap:Icon_SpecialReady_Sunbringer>（操作艾尔妲时，并持有[链齿]）",
       "element_type": 201,
       "hit_type": 101,
       "potential": []
     },
     "1601010": {
-      "name": "特殊技：燃灯·晦尽",
-      "desc": "<IconMap:Icon_SpecialReady>（操作林德薇恩时）",
+      "name": "强化特殊技：燃灯·晦尽",
+      "desc": "<IconMap:Icon_SpecialReady_Ep>（操作林德薇恩时）",
       "element_type": 201,
       "hit_type": 101,
       "potential": []
     },
     "1601011": {
-      "name": "特殊技：燃灯·晦尽（改）",
-      "desc": "<IconMap:Icon_SpecialReady>（操作林德薇恩时，发动特定招式后）",
+      "name": "强化特殊技：燃灯·晦尽（改）",
+      "desc": "<IconMap:Icon_SpecialReady_Ep>（操作林德薇恩时，发动特定招式后）",
       "element_type": 201,
       "hit_type": 101,
       "potential": []
     },
     "1601012": {
-      "name": "特殊技：燃灯·永昼之炬",
-      "desc": "<IconMap:Icon_Special>（操作林德薇恩时，并持有[链齿]）",
+      "name": "强化特殊技：燃灯·永昼之炬",
+      "desc": "<IconMap:Icon_SpecialReady_Sunbringer>（操作林德薇恩时，并持有[旗令]）",
       "element_type": 201,
       "hit_type": 101,
       "potential": []
@@ -2876,7 +2908,7 @@
     },
     "1601021": {
       "name": "终结技：「此愿，重塑万象」",
-      "desc": "<IconMap:Icon_UltimateReady>（持有[愿核]时）",
+      "desc": "<IconMap:Icon_Ult_Sunbringer>（持有[愿核]时）",
       "element_type": 201,
       "hit_type": 101,
       "potential": []
@@ -2941,8 +2973,8 @@
           "额外能力：领袖之证"
         ],
         "desc": [
-          "挽昼发动招式造成的伤害均为锐化伤害，使用防御力作为招式伤害倍率，部分锐化伤害会积累残痕值，残痕值满时，敌人会进入<color=#FFFFFF>[残痕]</color>，<color=#FFFFFF>[残痕]</color>最多叠加3层，挽昼发动部分招式重击命中处于<color=#FFFFFF>[残痕]</color>状态下的敌人，且挽昼为操作中的代理人时，会消耗目标持有的所有<color=#FFFFFF>[残痕]</color>；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<color=#FFFFFF>[毁伤]</color>，额外造成范围<color=#FF5521>燎源属性伤害</color>。\n触发暴击时，锐化伤害不受暴击伤害加成，转而计算锐暴伤害加成；若暴击率超过100%且已经触发暴击，还将基于超过部分的暴击率再进行一次锐暴判定，触发锐暴则额外计算一次锐暴伤害加成；挽昼每拥有1%的初始暴击伤害，初始暴击率提升0.35%；\n挽昼进入战场时即可回复60点锐能，在勘域模式中此效果180秒内最多触发一次；\n进入接战状态时，挽昼获得<color=#FFFFFF>[极昼]</color>效果，暴击率提升<color=#2BAD00>40%</color>，造成伤害无视目标<color=#2BAD00>20%</color>的防御力，<color=#FFFFFF>[极昼]</color>状态持续20秒，队伍中其他角色或德蕾琪娜为操作中的代理人时，持续时间不再减少，挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>时重新获得<color=#FFFFFF>[极昼]</color>效果；\n德蕾琪娜发动<color=#FFFFFF>[招架支援]</color>造成的失衡值提升<color=#2BAD00>50%</color>，成功招架敌人的攻击时，可为敌人积累少量[残痕]；艾尔妲与林德薇恩发动的<color=#FFFFFF>[支援突击]</color>残痕积蓄效率提升<color=#2BAD00>15%</color>，造成的伤害提升<color=#2BAD00>20%</color>；\n全队代理人触发<color=#FFFFFF>[毁伤]</color>时，每消除一层<color=#FFFFFF>[残痕]</color>，挽昼获得40点<color=#FFFFFF>[愿火]</color>，<color=#FFFFFF>[愿火]</color>最多获得160点；<color=#FFFFFF>[愿火]</color>不少于120点时，可消耗120点<color=#FFFFFF>[愿火]</color>发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>；\n队友触发<color=#FFFFFF>[毁伤]</color>时，若挽昼的<color=#FFFFFF>[愿火]</color>足够，将触发<color=#FFFFFF>[快速支援]</color>，挽昼通过<color=#FFFFFF>[快速支援]</color>换入前场时，将消耗120点<color=#FFFFFF>[愿火]</color>直接发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>，此效果3秒内最多触发一次；\n挽昼发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[强化特殊技：焚夜·长暗终焉]</color>、<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>命中敌人造成伤害时，均可使目标积攒<color=#FFFFFF>[烬痕]</color>，<color=#FFFFFF>[烬痕]</color>量等同于招式造成的实际伤害的<color=#2BAD00>60%</color>；全队代理人造成的<color=#FFFFFF>[毁伤]</color>也可使目标积攒等同于该次实际伤害<color=#2BAD00>40%</color>的<color=#FFFFFF>[烬痕]</color>；艾尔妲发动<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>的终结一击命中敌人时可消除所有<color=#FFFFFF>[烬痕]</color>造成一次<color=#FFFFFF>[烬灭]</color>效果，直接扣除等量血量。\n挽昼攻击命中普通或精英敌人时，若目标持有的<color=#FFFFFF>[烬痕]</color>已覆盖其全部剩余生命值，则直接击溃目标；敌人死亡时，回复挽昼40点<color=#FFFFFF>[愿火]</color>，每60秒最多触发一次。",
-          "队伍中存在<color=#FFFFFF>[击破]</color>角色、<color=#FFFFFF>[防护]</color>角色或其他<color=#FFFFFF>[锋御]</color>角色时触发：\n进入战斗时，或挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[连携技]</color>、<color=#FFFFFF>[冲刺攻击：巡征·影域穿袭]</color>时，全队<color=#FFFFFF>[锋御]</color>代理人进入<color=#FFFFFF>[众愿一心]</color>状态，<color=#FFFFFF>[众愿一心]</color>状态下，锐暴伤害提升<color=#FFFFFF>25%</color>，持续45秒；重复进入<color=#FFFFFF>[众愿一心]</color>状态时刷新持续时间。"
+          "挽昼发动招式造成的伤害均为锐化伤害，使用防御力作为招式伤害倍率，部分锐化伤害会积累残痕值，残痕值满时，敌人会进入<Term:3000038></Term>，<color=#FFFFFF>[残痕]</color>最多叠加3层，挽昼发动部分招式重击命中处于<color=#FFFFFF>[残痕]</color>状态下的敌人，且挽昼为操作中的代理人、<Term:1000057></Term>未达上限时，会消耗目标持有的所有<color=#FFFFFF>[残痕]</color>；持有<color=#FFFFFF>[残痕]</color>的敌人被击败时，也会消耗其持有的所有<color=#FFFFFF>[残痕]</color>；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n触发暴击时，锐化伤害不受暴击伤害加成，转而计算<Term:3000015></Term>加成；若暴击率超过100%且已经触发暴击，还将基于超过部分的暴击率再进行一次锐暴判定，触发锐暴则额外计算一次锐暴伤害加成；挽昼每拥有1%的初始暴击伤害，初始暴击率提升0.35%；\n挽昼进入战场时即可回复60点锐能，在勘域模式中此效果180秒内最多触发一次；\n进入接战状态时，挽昼获得<Term:1000063></Term>效果，暴击率提升<color=#2BAD00>22%</color>，造成伤害无视目标<color=#2BAD00>11%</color>的防御力，<color=#FFFFFF>[极昼]</color>状态持续20秒，主控德蕾琪娜或队伍中其他角色成为操作中代理人时，持续时间不会减少，挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>时重新获得<color=#FFFFFF>[极昼]</color>效果；\n德蕾琪娜发动<color=#FFFFFF>[招架支援]</color>造成的失衡值提升50%，成功招架敌人的攻击时，可为敌人积累少量[残痕]；艾尔妲与林德薇恩发动的<color=#FFFFFF>[支援突击]</color>残痕积蓄效率提升15%，造成的伤害提升20%；\n全队代理人触发<color=#FFFFFF>[毁伤]</color>时，每消除一层<color=#FFFFFF>[残痕]</color>，挽昼获得40点<color=#FFFFFF>[愿火]</color>，<color=#FFFFFF>[愿火]</color>最多获得160点；当<color=#FFFFFF>[愿火]</color>不少于120点，且未持有<Term:1000058></Term>、<Term:1000059></Term>、<Term:1000060></Term>时，可消耗120点<color=#FFFFFF>[愿火]</color>发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>；\n队友触发<color=#FFFFFF>[毁伤]</color>时，若挽昼的<color=#FFFFFF>[愿火]</color>足够，且未持有<color=#FFFFFF>[链齿]</color>、<color=#FFFFFF>[旗令]</color>、<color=#FFFFFF>[愿核]</color>，将触发<color=#FFFFFF>[快速支援]</color>；挽昼通过此次<color=#FFFFFF>[快速支援]</color>换入前场时，将消耗120点<color=#FFFFFF>[愿火]</color>直接发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>，此效果3秒内最多触发一次；\n挽昼发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[强化特殊技：焚夜·长暗终焉]</color>、<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>命中敌人造成伤害时，均可使目标积攒<Term:1000061></Term>，<color=#FFFFFF>[烬痕]</color>量等同于招式造成的实际伤害的60%；全队代理人造成的<color=#FFFFFF>[毁伤]</color>也可使目标积攒等同于该次实际伤害40%的<color=#FFFFFF>[烬痕]</color>；艾尔妲发动<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>的终结一击命中敌人时可消除所有<color=#FFFFFF>[烬痕]</color>造成一次<Term:1000062></Term>效果，直接扣除等量血量；\n挽昼发动攻击命中普通和精英敌人，或发动<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[连携技]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>重击命中首领级敌人时，若目标持有的<color=#FFFFFF>[烬痕]</color>已覆盖其全部剩余生命值，则直接击溃目标。",
+          "队伍中存在<color=#FFFFFF>[击破]</color>角色、<color=#FFFFFF>[防护]</color>角色或其他<color=#FFFFFF>[锋御]</color>角色时触发：\n进入战斗时，或挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[连携技]</color>、<color=#FFFFFF>[冲刺攻击：巡征·影域穿袭]</color>时，全队<color=#FFFFFF>[锋御]</color>代理人进入<Term:1000064></Term>状态，<color=#FFFFFF>[众愿一心]</color>状态下，<Term:3000015></Term>提升<color=#FFFFFF>25%</color>，持续45秒；重复进入<color=#FFFFFF>[众愿一心]</color>状态时刷新持续时间。"
         ],
         "extra_property": {},
         "potential": []
@@ -2955,8 +2987,8 @@
           "额外能力：领袖之证"
         ],
         "desc": [
-          "挽昼发动招式造成的伤害均为锐化伤害，使用防御力作为招式伤害倍率，部分锐化伤害会积累残痕值，残痕值满时，敌人会进入<color=#FFFFFF>[残痕]</color>，<color=#FFFFFF>[残痕]</color>最多叠加3层，挽昼发动部分招式重击命中处于<color=#FFFFFF>[残痕]</color>状态下的敌人，且挽昼为操作中的代理人时，会消耗目标持有的所有<color=#FFFFFF>[残痕]</color>；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<color=#FFFFFF>[毁伤]</color>，额外造成范围<color=#FF5521>燎源属性伤害</color>。\n触发暴击时，锐化伤害不受暴击伤害加成，转而计算锐暴伤害加成；若暴击率超过100%且已经触发暴击，还将基于超过部分的暴击率再进行一次锐暴判定，触发锐暴则额外计算一次锐暴伤害加成；挽昼每拥有1%的初始暴击伤害，初始暴击率提升0.35%；\n挽昼进入战场时即可回复60点锐能，在勘域模式中此效果180秒内最多触发一次；\n进入接战状态时，挽昼获得<color=#FFFFFF>[极昼]</color>效果，暴击率提升<color=#2BAD00>40%</color>，造成伤害无视目标<color=#2BAD00>20%</color>的防御力，<color=#FFFFFF>[极昼]</color>状态持续20秒，队伍中其他角色或德蕾琪娜为操作中的代理人时，持续时间不再减少，挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>时重新获得<color=#FFFFFF>[极昼]</color>效果；\n德蕾琪娜发动<color=#FFFFFF>[招架支援]</color>造成的失衡值提升<color=#2BAD00>50%</color>，成功招架敌人的攻击时，可为敌人积累少量[残痕]；艾尔妲与林德薇恩发动的<color=#FFFFFF>[支援突击]</color>残痕积蓄效率提升<color=#2BAD00>15%</color>，造成的伤害提升<color=#2BAD00>20%</color>；\n全队代理人触发<color=#FFFFFF>[毁伤]</color>时，每消除一层<color=#FFFFFF>[残痕]</color>，挽昼获得40点<color=#FFFFFF>[愿火]</color>，<color=#FFFFFF>[愿火]</color>最多获得160点；<color=#FFFFFF>[愿火]</color>不少于120点时，可消耗120点<color=#FFFFFF>[愿火]</color>发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>；\n队友触发<color=#FFFFFF>[毁伤]</color>时，若挽昼的<color=#FFFFFF>[愿火]</color>足够，将触发<color=#FFFFFF>[快速支援]</color>，挽昼通过<color=#FFFFFF>[快速支援]</color>换入前场时，将消耗120点<color=#FFFFFF>[愿火]</color>直接发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>，此效果3秒内最多触发一次；\n挽昼发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[强化特殊技：焚夜·长暗终焉]</color>、<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>命中敌人造成伤害时，均可使目标积攒<color=#FFFFFF>[烬痕]</color>，<color=#FFFFFF>[烬痕]</color>量等同于招式造成的实际伤害的<color=#2BAD00>60%</color>；全队代理人造成的<color=#FFFFFF>[毁伤]</color>也可使目标积攒等同于该次实际伤害<color=#2BAD00>40%</color>的<color=#FFFFFF>[烬痕]</color>；艾尔妲发动<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>的终结一击命中敌人时可消除所有<color=#FFFFFF>[烬痕]</color>造成一次<color=#FFFFFF>[烬灭]</color>效果，直接扣除等量血量。\n挽昼攻击命中普通或精英敌人时，若目标持有的<color=#FFFFFF>[烬痕]</color>已覆盖其全部剩余生命值，则直接击溃目标；敌人死亡时，回复挽昼40点<color=#FFFFFF>[愿火]</color>，每60秒最多触发一次。",
-          "队伍中存在<color=#FFFFFF>[击破]</color>角色、<color=#FFFFFF>[防护]</color>角色或其他<color=#FFFFFF>[锋御]</color>角色时触发：\n进入战斗时，或挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[连携技]</color>、<color=#FFFFFF>[冲刺攻击：巡征·影域穿袭]</color>时，全队<color=#FFFFFF>[锋御]</color>代理人进入<color=#FFFFFF>[众愿一心]</color>状态，<color=#FFFFFF>[众愿一心]</color>状态下，锐暴伤害提升<color=#FFFFFF>25%</color>，持续45秒；重复进入<color=#FFFFFF>[众愿一心]</color>状态时刷新持续时间。"
+          "挽昼发动招式造成的伤害均为锐化伤害，使用防御力作为招式伤害倍率，部分锐化伤害会积累残痕值，残痕值满时，敌人会进入<Term:3000038></Term>，<color=#FFFFFF>[残痕]</color>最多叠加3层，挽昼发动部分招式重击命中处于<color=#FFFFFF>[残痕]</color>状态下的敌人，且挽昼为操作中的代理人、<Term:1000057></Term>未达上限时，会消耗目标持有的所有<color=#FFFFFF>[残痕]</color>；持有<color=#FFFFFF>[残痕]</color>的敌人被击败时，也会消耗其持有的所有<color=#FFFFFF>[残痕]</color>；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n触发暴击时，锐化伤害不受暴击伤害加成，转而计算<Term:3000015></Term>加成；若暴击率超过100%且已经触发暴击，还将基于超过部分的暴击率再进行一次锐暴判定，触发锐暴则额外计算一次锐暴伤害加成；挽昼每拥有1%的初始暴击伤害，初始暴击率提升0.35%；\n挽昼进入战场时即可回复60点锐能，在勘域模式中此效果180秒内最多触发一次；\n进入接战状态时，挽昼获得<Term:1000063></Term>效果，暴击率提升<color=#2BAD00>25%</color>，造成伤害无视目标<color=#2BAD00>12.5%</color>的防御力，<color=#FFFFFF>[极昼]</color>状态持续20秒，主控德蕾琪娜或队伍中其他角色成为操作中代理人时，持续时间不会减少，挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>时重新获得<color=#FFFFFF>[极昼]</color>效果；\n德蕾琪娜发动<color=#FFFFFF>[招架支援]</color>造成的失衡值提升50%，成功招架敌人的攻击时，可为敌人积累少量[残痕]；艾尔妲与林德薇恩发动的<color=#FFFFFF>[支援突击]</color>残痕积蓄效率提升15%，造成的伤害提升20%；\n全队代理人触发<color=#FFFFFF>[毁伤]</color>时，每消除一层<color=#FFFFFF>[残痕]</color>，挽昼获得40点<color=#FFFFFF>[愿火]</color>，<color=#FFFFFF>[愿火]</color>最多获得160点；当<color=#FFFFFF>[愿火]</color>不少于120点，且未持有<Term:1000058></Term>、<Term:1000059></Term>、<Term:1000060></Term>时，可消耗120点<color=#FFFFFF>[愿火]</color>发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>；\n队友触发<color=#FFFFFF>[毁伤]</color>时，若挽昼的<color=#FFFFFF>[愿火]</color>足够，且未持有<color=#FFFFFF>[链齿]</color>、<color=#FFFFFF>[旗令]</color>、<color=#FFFFFF>[愿核]</color>，将触发<color=#FFFFFF>[快速支援]</color>；挽昼通过此次<color=#FFFFFF>[快速支援]</color>换入前场时，将消耗120点<color=#FFFFFF>[愿火]</color>直接发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>，此效果3秒内最多触发一次；\n挽昼发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[强化特殊技：焚夜·长暗终焉]</color>、<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>命中敌人造成伤害时，均可使目标积攒<Term:1000061></Term>，<color=#FFFFFF>[烬痕]</color>量等同于招式造成的实际伤害的60%；全队代理人造成的<color=#FFFFFF>[毁伤]</color>也可使目标积攒等同于该次实际伤害40%的<color=#FFFFFF>[烬痕]</color>；艾尔妲发动<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>的终结一击命中敌人时可消除所有<color=#FFFFFF>[烬痕]</color>造成一次<Term:1000062></Term>效果，直接扣除等量血量；\n挽昼发动攻击命中普通和精英敌人，或发动<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[连携技]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>重击命中首领级敌人时，若目标持有的<color=#FFFFFF>[烬痕]</color>已覆盖其全部剩余生命值，则直接击溃目标。",
+          "队伍中存在<color=#FFFFFF>[击破]</color>角色、<color=#FFFFFF>[防护]</color>角色或其他<color=#FFFFFF>[锋御]</color>角色时触发：\n进入战斗时，或挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[连携技]</color>、<color=#FFFFFF>[冲刺攻击：巡征·影域穿袭]</color>时，全队<color=#FFFFFF>[锋御]</color>代理人进入<Term:1000064></Term>状态，<color=#FFFFFF>[众愿一心]</color>状态下，<Term:3000015></Term>提升<color=#FFFFFF>25%</color>，持续45秒；重复进入<color=#FFFFFF>[众愿一心]</color>状态时刷新持续时间。"
         ],
         "extra_property": {},
         "potential": []
@@ -2969,8 +3001,8 @@
           "额外能力：领袖之证"
         ],
         "desc": [
-          "挽昼发动招式造成的伤害均为锐化伤害，使用防御力作为招式伤害倍率，部分锐化伤害会积累残痕值，残痕值满时，敌人会进入<color=#FFFFFF>[残痕]</color>，<color=#FFFFFF>[残痕]</color>最多叠加3层，挽昼发动部分招式重击命中处于<color=#FFFFFF>[残痕]</color>状态下的敌人，且挽昼为操作中的代理人时，会消耗目标持有的所有<color=#FFFFFF>[残痕]</color>；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<color=#FFFFFF>[毁伤]</color>，额外造成范围<color=#FF5521>燎源属性伤害</color>。\n触发暴击时，锐化伤害不受暴击伤害加成，转而计算锐暴伤害加成；若暴击率超过100%且已经触发暴击，还将基于超过部分的暴击率再进行一次锐暴判定，触发锐暴则额外计算一次锐暴伤害加成；挽昼每拥有1%的初始暴击伤害，初始暴击率提升0.35%；\n挽昼进入战场时即可回复60点锐能，在勘域模式中此效果180秒内最多触发一次；\n进入接战状态时，挽昼获得<color=#FFFFFF>[极昼]</color>效果，暴击率提升<color=#2BAD00>40%</color>，造成伤害无视目标<color=#2BAD00>20%</color>的防御力，<color=#FFFFFF>[极昼]</color>状态持续20秒，队伍中其他角色或德蕾琪娜为操作中的代理人时，持续时间不再减少，挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>时重新获得<color=#FFFFFF>[极昼]</color>效果；\n德蕾琪娜发动<color=#FFFFFF>[招架支援]</color>造成的失衡值提升<color=#2BAD00>50%</color>，成功招架敌人的攻击时，可为敌人积累少量[残痕]；艾尔妲与林德薇恩发动的<color=#FFFFFF>[支援突击]</color>残痕积蓄效率提升<color=#2BAD00>15%</color>，造成的伤害提升<color=#2BAD00>20%</color>；\n全队代理人触发<color=#FFFFFF>[毁伤]</color>时，每消除一层<color=#FFFFFF>[残痕]</color>，挽昼获得40点<color=#FFFFFF>[愿火]</color>，<color=#FFFFFF>[愿火]</color>最多获得160点；<color=#FFFFFF>[愿火]</color>不少于120点时，可消耗120点<color=#FFFFFF>[愿火]</color>发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>；\n队友触发<color=#FFFFFF>[毁伤]</color>时，若挽昼的<color=#FFFFFF>[愿火]</color>足够，将触发<color=#FFFFFF>[快速支援]</color>，挽昼通过<color=#FFFFFF>[快速支援]</color>换入前场时，将消耗120点<color=#FFFFFF>[愿火]</color>直接发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>，此效果3秒内最多触发一次；\n挽昼发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[强化特殊技：焚夜·长暗终焉]</color>、<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>命中敌人造成伤害时，均可使目标积攒<color=#FFFFFF>[烬痕]</color>，<color=#FFFFFF>[烬痕]</color>量等同于招式造成的实际伤害的<color=#2BAD00>60%</color>；全队代理人造成的<color=#FFFFFF>[毁伤]</color>也可使目标积攒等同于该次实际伤害<color=#2BAD00>40%</color>的<color=#FFFFFF>[烬痕]</color>；艾尔妲发动<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>的终结一击命中敌人时可消除所有<color=#FFFFFF>[烬痕]</color>造成一次<color=#FFFFFF>[烬灭]</color>效果，直接扣除等量血量。\n挽昼攻击命中普通或精英敌人时，若目标持有的<color=#FFFFFF>[烬痕]</color>已覆盖其全部剩余生命值，则直接击溃目标；敌人死亡时，回复挽昼40点<color=#FFFFFF>[愿火]</color>，每60秒最多触发一次。",
-          "队伍中存在<color=#FFFFFF>[击破]</color>角色、<color=#FFFFFF>[防护]</color>角色或其他<color=#FFFFFF>[锋御]</color>角色时触发：\n进入战斗时，或挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[连携技]</color>、<color=#FFFFFF>[冲刺攻击：巡征·影域穿袭]</color>时，全队<color=#FFFFFF>[锋御]</color>代理人进入<color=#FFFFFF>[众愿一心]</color>状态，<color=#FFFFFF>[众愿一心]</color>状态下，锐暴伤害提升<color=#FFFFFF>25%</color>，持续45秒；重复进入<color=#FFFFFF>[众愿一心]</color>状态时刷新持续时间。"
+          "挽昼发动招式造成的伤害均为锐化伤害，使用防御力作为招式伤害倍率，部分锐化伤害会积累残痕值，残痕值满时，敌人会进入<Term:3000038></Term>，<color=#FFFFFF>[残痕]</color>最多叠加3层，挽昼发动部分招式重击命中处于<color=#FFFFFF>[残痕]</color>状态下的敌人，且挽昼为操作中的代理人、<Term:1000057></Term>未达上限时，会消耗目标持有的所有<color=#FFFFFF>[残痕]</color>；持有<color=#FFFFFF>[残痕]</color>的敌人被击败时，也会消耗其持有的所有<color=#FFFFFF>[残痕]</color>；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n触发暴击时，锐化伤害不受暴击伤害加成，转而计算<Term:3000015></Term>加成；若暴击率超过100%且已经触发暴击，还将基于超过部分的暴击率再进行一次锐暴判定，触发锐暴则额外计算一次锐暴伤害加成；挽昼每拥有1%的初始暴击伤害，初始暴击率提升0.35%；\n挽昼进入战场时即可回复60点锐能，在勘域模式中此效果180秒内最多触发一次；\n进入接战状态时，挽昼获得<Term:1000063></Term>效果，暴击率提升<color=#2BAD00>28%</color>，造成伤害无视目标<color=#2BAD00>14%</color>的防御力，<color=#FFFFFF>[极昼]</color>状态持续20秒，主控德蕾琪娜或队伍中其他角色成为操作中代理人时，持续时间不会减少，挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>时重新获得<color=#FFFFFF>[极昼]</color>效果；\n德蕾琪娜发动<color=#FFFFFF>[招架支援]</color>造成的失衡值提升50%，成功招架敌人的攻击时，可为敌人积累少量[残痕]；艾尔妲与林德薇恩发动的<color=#FFFFFF>[支援突击]</color>残痕积蓄效率提升15%，造成的伤害提升20%；\n全队代理人触发<color=#FFFFFF>[毁伤]</color>时，每消除一层<color=#FFFFFF>[残痕]</color>，挽昼获得40点<color=#FFFFFF>[愿火]</color>，<color=#FFFFFF>[愿火]</color>最多获得160点；当<color=#FFFFFF>[愿火]</color>不少于120点，且未持有<Term:1000058></Term>、<Term:1000059></Term>、<Term:1000060></Term>时，可消耗120点<color=#FFFFFF>[愿火]</color>发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>；\n队友触发<color=#FFFFFF>[毁伤]</color>时，若挽昼的<color=#FFFFFF>[愿火]</color>足够，且未持有<color=#FFFFFF>[链齿]</color>、<color=#FFFFFF>[旗令]</color>、<color=#FFFFFF>[愿核]</color>，将触发<color=#FFFFFF>[快速支援]</color>；挽昼通过此次<color=#FFFFFF>[快速支援]</color>换入前场时，将消耗120点<color=#FFFFFF>[愿火]</color>直接发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>，此效果3秒内最多触发一次；\n挽昼发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[强化特殊技：焚夜·长暗终焉]</color>、<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>命中敌人造成伤害时，均可使目标积攒<Term:1000061></Term>，<color=#FFFFFF>[烬痕]</color>量等同于招式造成的实际伤害的60%；全队代理人造成的<color=#FFFFFF>[毁伤]</color>也可使目标积攒等同于该次实际伤害40%的<color=#FFFFFF>[烬痕]</color>；艾尔妲发动<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>的终结一击命中敌人时可消除所有<color=#FFFFFF>[烬痕]</color>造成一次<Term:1000062></Term>效果，直接扣除等量血量；\n挽昼发动攻击命中普通和精英敌人，或发动<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[连携技]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>重击命中首领级敌人时，若目标持有的<color=#FFFFFF>[烬痕]</color>已覆盖其全部剩余生命值，则直接击溃目标。",
+          "队伍中存在<color=#FFFFFF>[击破]</color>角色、<color=#FFFFFF>[防护]</color>角色或其他<color=#FFFFFF>[锋御]</color>角色时触发：\n进入战斗时，或挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[连携技]</color>、<color=#FFFFFF>[冲刺攻击：巡征·影域穿袭]</color>时，全队<color=#FFFFFF>[锋御]</color>代理人进入<Term:1000064></Term>状态，<color=#FFFFFF>[众愿一心]</color>状态下，<Term:3000015></Term>提升<color=#FFFFFF>25%</color>，持续45秒；重复进入<color=#FFFFFF>[众愿一心]</color>状态时刷新持续时间。"
         ],
         "extra_property": {},
         "potential": []
@@ -2983,8 +3015,8 @@
           "额外能力：领袖之证"
         ],
         "desc": [
-          "挽昼发动招式造成的伤害均为锐化伤害，使用防御力作为招式伤害倍率，部分锐化伤害会积累残痕值，残痕值满时，敌人会进入<color=#FFFFFF>[残痕]</color>，<color=#FFFFFF>[残痕]</color>最多叠加3层，挽昼发动部分招式重击命中处于<color=#FFFFFF>[残痕]</color>状态下的敌人，且挽昼为操作中的代理人时，会消耗目标持有的所有<color=#FFFFFF>[残痕]</color>；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<color=#FFFFFF>[毁伤]</color>，额外造成范围<color=#FF5521>燎源属性伤害</color>。\n触发暴击时，锐化伤害不受暴击伤害加成，转而计算锐暴伤害加成；若暴击率超过100%且已经触发暴击，还将基于超过部分的暴击率再进行一次锐暴判定，触发锐暴则额外计算一次锐暴伤害加成；挽昼每拥有1%的初始暴击伤害，初始暴击率提升0.35%；\n挽昼进入战场时即可回复60点锐能，在勘域模式中此效果180秒内最多触发一次；\n进入接战状态时，挽昼获得<color=#FFFFFF>[极昼]</color>效果，暴击率提升<color=#2BAD00>40%</color>，造成伤害无视目标<color=#2BAD00>20%</color>的防御力，<color=#FFFFFF>[极昼]</color>状态持续20秒，队伍中其他角色或德蕾琪娜为操作中的代理人时，持续时间不再减少，挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>时重新获得<color=#FFFFFF>[极昼]</color>效果；\n德蕾琪娜发动<color=#FFFFFF>[招架支援]</color>造成的失衡值提升<color=#2BAD00>50%</color>，成功招架敌人的攻击时，可为敌人积累少量[残痕]；艾尔妲与林德薇恩发动的<color=#FFFFFF>[支援突击]</color>残痕积蓄效率提升<color=#2BAD00>15%</color>，造成的伤害提升<color=#2BAD00>20%</color>；\n全队代理人触发<color=#FFFFFF>[毁伤]</color>时，每消除一层<color=#FFFFFF>[残痕]</color>，挽昼获得40点<color=#FFFFFF>[愿火]</color>，<color=#FFFFFF>[愿火]</color>最多获得160点；<color=#FFFFFF>[愿火]</color>不少于120点时，可消耗120点<color=#FFFFFF>[愿火]</color>发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>；\n队友触发<color=#FFFFFF>[毁伤]</color>时，若挽昼的<color=#FFFFFF>[愿火]</color>足够，将触发<color=#FFFFFF>[快速支援]</color>，挽昼通过<color=#FFFFFF>[快速支援]</color>换入前场时，将消耗120点<color=#FFFFFF>[愿火]</color>直接发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>，此效果3秒内最多触发一次；\n挽昼发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[强化特殊技：焚夜·长暗终焉]</color>、<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>命中敌人造成伤害时，均可使目标积攒<color=#FFFFFF>[烬痕]</color>，<color=#FFFFFF>[烬痕]</color>量等同于招式造成的实际伤害的<color=#2BAD00>60%</color>；全队代理人造成的<color=#FFFFFF>[毁伤]</color>也可使目标积攒等同于该次实际伤害<color=#2BAD00>40%</color>的<color=#FFFFFF>[烬痕]</color>；艾尔妲发动<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>的终结一击命中敌人时可消除所有<color=#FFFFFF>[烬痕]</color>造成一次<color=#FFFFFF>[烬灭]</color>效果，直接扣除等量血量。\n挽昼攻击命中普通或精英敌人时，若目标持有的<color=#FFFFFF>[烬痕]</color>已覆盖其全部剩余生命值，则直接击溃目标；敌人死亡时，回复挽昼40点<color=#FFFFFF>[愿火]</color>，每60秒最多触发一次。",
-          "队伍中存在<color=#FFFFFF>[击破]</color>角色、<color=#FFFFFF>[防护]</color>角色或其他<color=#FFFFFF>[锋御]</color>角色时触发：\n进入战斗时，或挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[连携技]</color>、<color=#FFFFFF>[冲刺攻击：巡征·影域穿袭]</color>时，全队<color=#FFFFFF>[锋御]</color>代理人进入<color=#FFFFFF>[众愿一心]</color>状态，<color=#FFFFFF>[众愿一心]</color>状态下，锐暴伤害提升<color=#FFFFFF>25%</color>，持续45秒；重复进入<color=#FFFFFF>[众愿一心]</color>状态时刷新持续时间。"
+          "挽昼发动招式造成的伤害均为锐化伤害，使用防御力作为招式伤害倍率，部分锐化伤害会积累残痕值，残痕值满时，敌人会进入<Term:3000038></Term>，<color=#FFFFFF>[残痕]</color>最多叠加3层，挽昼发动部分招式重击命中处于<color=#FFFFFF>[残痕]</color>状态下的敌人，且挽昼为操作中的代理人、<Term:1000057></Term>未达上限时，会消耗目标持有的所有<color=#FFFFFF>[残痕]</color>；持有<color=#FFFFFF>[残痕]</color>的敌人被击败时，也会消耗其持有的所有<color=#FFFFFF>[残痕]</color>；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n触发暴击时，锐化伤害不受暴击伤害加成，转而计算<Term:3000015></Term>加成；若暴击率超过100%且已经触发暴击，还将基于超过部分的暴击率再进行一次锐暴判定，触发锐暴则额外计算一次锐暴伤害加成；挽昼每拥有1%的初始暴击伤害，初始暴击率提升0.35%；\n挽昼进入战场时即可回复60点锐能，在勘域模式中此效果180秒内最多触发一次；\n进入接战状态时，挽昼获得<Term:1000063></Term>效果，暴击率提升<color=#2BAD00>31%</color>，造成伤害无视目标<color=#2BAD00>15.5%</color>的防御力，<color=#FFFFFF>[极昼]</color>状态持续20秒，主控德蕾琪娜或队伍中其他角色成为操作中代理人时，持续时间不会减少，挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>时重新获得<color=#FFFFFF>[极昼]</color>效果；\n德蕾琪娜发动<color=#FFFFFF>[招架支援]</color>造成的失衡值提升50%，成功招架敌人的攻击时，可为敌人积累少量[残痕]；艾尔妲与林德薇恩发动的<color=#FFFFFF>[支援突击]</color>残痕积蓄效率提升15%，造成的伤害提升20%；\n全队代理人触发<color=#FFFFFF>[毁伤]</color>时，每消除一层<color=#FFFFFF>[残痕]</color>，挽昼获得40点<color=#FFFFFF>[愿火]</color>，<color=#FFFFFF>[愿火]</color>最多获得160点；当<color=#FFFFFF>[愿火]</color>不少于120点，且未持有<Term:1000058></Term>、<Term:1000059></Term>、<Term:1000060></Term>时，可消耗120点<color=#FFFFFF>[愿火]</color>发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>；\n队友触发<color=#FFFFFF>[毁伤]</color>时，若挽昼的<color=#FFFFFF>[愿火]</color>足够，且未持有<color=#FFFFFF>[链齿]</color>、<color=#FFFFFF>[旗令]</color>、<color=#FFFFFF>[愿核]</color>，将触发<color=#FFFFFF>[快速支援]</color>；挽昼通过此次<color=#FFFFFF>[快速支援]</color>换入前场时，将消耗120点<color=#FFFFFF>[愿火]</color>直接发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>，此效果3秒内最多触发一次；\n挽昼发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[强化特殊技：焚夜·长暗终焉]</color>、<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>命中敌人造成伤害时，均可使目标积攒<Term:1000061></Term>，<color=#FFFFFF>[烬痕]</color>量等同于招式造成的实际伤害的60%；全队代理人造成的<color=#FFFFFF>[毁伤]</color>也可使目标积攒等同于该次实际伤害40%的<color=#FFFFFF>[烬痕]</color>；艾尔妲发动<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>的终结一击命中敌人时可消除所有<color=#FFFFFF>[烬痕]</color>造成一次<Term:1000062></Term>效果，直接扣除等量血量；\n挽昼发动攻击命中普通和精英敌人，或发动<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[连携技]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>重击命中首领级敌人时，若目标持有的<color=#FFFFFF>[烬痕]</color>已覆盖其全部剩余生命值，则直接击溃目标。",
+          "队伍中存在<color=#FFFFFF>[击破]</color>角色、<color=#FFFFFF>[防护]</color>角色或其他<color=#FFFFFF>[锋御]</color>角色时触发：\n进入战斗时，或挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[连携技]</color>、<color=#FFFFFF>[冲刺攻击：巡征·影域穿袭]</color>时，全队<color=#FFFFFF>[锋御]</color>代理人进入<Term:1000064></Term>状态，<color=#FFFFFF>[众愿一心]</color>状态下，<Term:3000015></Term>提升<color=#FFFFFF>25%</color>，持续45秒；重复进入<color=#FFFFFF>[众愿一心]</color>状态时刷新持续时间。"
         ],
         "extra_property": {},
         "potential": []
@@ -2997,8 +3029,8 @@
           "额外能力：领袖之证"
         ],
         "desc": [
-          "挽昼发动招式造成的伤害均为锐化伤害，使用防御力作为招式伤害倍率，部分锐化伤害会积累残痕值，残痕值满时，敌人会进入<color=#FFFFFF>[残痕]</color>，<color=#FFFFFF>[残痕]</color>最多叠加3层，挽昼发动部分招式重击命中处于<color=#FFFFFF>[残痕]</color>状态下的敌人，且挽昼为操作中的代理人时，会消耗目标持有的所有<color=#FFFFFF>[残痕]</color>；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<color=#FFFFFF>[毁伤]</color>，额外造成范围<color=#FF5521>燎源属性伤害</color>。\n触发暴击时，锐化伤害不受暴击伤害加成，转而计算锐暴伤害加成；若暴击率超过100%且已经触发暴击，还将基于超过部分的暴击率再进行一次锐暴判定，触发锐暴则额外计算一次锐暴伤害加成；挽昼每拥有1%的初始暴击伤害，初始暴击率提升0.35%；\n挽昼进入战场时即可回复60点锐能，在勘域模式中此效果180秒内最多触发一次；\n进入接战状态时，挽昼获得<color=#FFFFFF>[极昼]</color>效果，暴击率提升<color=#2BAD00>40%</color>，造成伤害无视目标<color=#2BAD00>20%</color>的防御力，<color=#FFFFFF>[极昼]</color>状态持续20秒，队伍中其他角色或德蕾琪娜为操作中的代理人时，持续时间不再减少，挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>时重新获得<color=#FFFFFF>[极昼]</color>效果；\n德蕾琪娜发动<color=#FFFFFF>[招架支援]</color>造成的失衡值提升<color=#2BAD00>50%</color>，成功招架敌人的攻击时，可为敌人积累少量[残痕]；艾尔妲与林德薇恩发动的<color=#FFFFFF>[支援突击]</color>残痕积蓄效率提升<color=#2BAD00>15%</color>，造成的伤害提升<color=#2BAD00>20%</color>；\n全队代理人触发<color=#FFFFFF>[毁伤]</color>时，每消除一层<color=#FFFFFF>[残痕]</color>，挽昼获得40点<color=#FFFFFF>[愿火]</color>，<color=#FFFFFF>[愿火]</color>最多获得160点；<color=#FFFFFF>[愿火]</color>不少于120点时，可消耗120点<color=#FFFFFF>[愿火]</color>发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>；\n队友触发<color=#FFFFFF>[毁伤]</color>时，若挽昼的<color=#FFFFFF>[愿火]</color>足够，将触发<color=#FFFFFF>[快速支援]</color>，挽昼通过<color=#FFFFFF>[快速支援]</color>换入前场时，将消耗120点<color=#FFFFFF>[愿火]</color>直接发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>，此效果3秒内最多触发一次；\n挽昼发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[强化特殊技：焚夜·长暗终焉]</color>、<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>命中敌人造成伤害时，均可使目标积攒<color=#FFFFFF>[烬痕]</color>，<color=#FFFFFF>[烬痕]</color>量等同于招式造成的实际伤害的<color=#2BAD00>60%</color>；全队代理人造成的<color=#FFFFFF>[毁伤]</color>也可使目标积攒等同于该次实际伤害<color=#2BAD00>40%</color>的<color=#FFFFFF>[烬痕]</color>；艾尔妲发动<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>的终结一击命中敌人时可消除所有<color=#FFFFFF>[烬痕]</color>造成一次<color=#FFFFFF>[烬灭]</color>效果，直接扣除等量血量。\n挽昼攻击命中普通或精英敌人时，若目标持有的<color=#FFFFFF>[烬痕]</color>已覆盖其全部剩余生命值，则直接击溃目标；敌人死亡时，回复挽昼40点<color=#FFFFFF>[愿火]</color>，每60秒最多触发一次。",
-          "队伍中存在<color=#FFFFFF>[击破]</color>角色、<color=#FFFFFF>[防护]</color>角色或其他<color=#FFFFFF>[锋御]</color>角色时触发：\n进入战斗时，或挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[连携技]</color>、<color=#FFFFFF>[冲刺攻击：巡征·影域穿袭]</color>时，全队<color=#FFFFFF>[锋御]</color>代理人进入<color=#FFFFFF>[众愿一心]</color>状态，<color=#FFFFFF>[众愿一心]</color>状态下，锐暴伤害提升<color=#FFFFFF>25%</color>，持续45秒；重复进入<color=#FFFFFF>[众愿一心]</color>状态时刷新持续时间。"
+          "挽昼发动招式造成的伤害均为锐化伤害，使用防御力作为招式伤害倍率，部分锐化伤害会积累残痕值，残痕值满时，敌人会进入<Term:3000038></Term>，<color=#FFFFFF>[残痕]</color>最多叠加3层，挽昼发动部分招式重击命中处于<color=#FFFFFF>[残痕]</color>状态下的敌人，且挽昼为操作中的代理人、<Term:1000057></Term>未达上限时，会消耗目标持有的所有<color=#FFFFFF>[残痕]</color>；持有<color=#FFFFFF>[残痕]</color>的敌人被击败时，也会消耗其持有的所有<color=#FFFFFF>[残痕]</color>；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n触发暴击时，锐化伤害不受暴击伤害加成，转而计算<Term:3000015></Term>加成；若暴击率超过100%且已经触发暴击，还将基于超过部分的暴击率再进行一次锐暴判定，触发锐暴则额外计算一次锐暴伤害加成；挽昼每拥有1%的初始暴击伤害，初始暴击率提升0.35%；\n挽昼进入战场时即可回复60点锐能，在勘域模式中此效果180秒内最多触发一次；\n进入接战状态时，挽昼获得<Term:1000063></Term>效果，暴击率提升<color=#2BAD00>34%</color>，造成伤害无视目标<color=#2BAD00>17%</color>的防御力，<color=#FFFFFF>[极昼]</color>状态持续20秒，主控德蕾琪娜或队伍中其他角色成为操作中代理人时，持续时间不会减少，挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>时重新获得<color=#FFFFFF>[极昼]</color>效果；\n德蕾琪娜发动<color=#FFFFFF>[招架支援]</color>造成的失衡值提升50%，成功招架敌人的攻击时，可为敌人积累少量[残痕]；艾尔妲与林德薇恩发动的<color=#FFFFFF>[支援突击]</color>残痕积蓄效率提升15%，造成的伤害提升20%；\n全队代理人触发<color=#FFFFFF>[毁伤]</color>时，每消除一层<color=#FFFFFF>[残痕]</color>，挽昼获得40点<color=#FFFFFF>[愿火]</color>，<color=#FFFFFF>[愿火]</color>最多获得160点；当<color=#FFFFFF>[愿火]</color>不少于120点，且未持有<Term:1000058></Term>、<Term:1000059></Term>、<Term:1000060></Term>时，可消耗120点<color=#FFFFFF>[愿火]</color>发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>；\n队友触发<color=#FFFFFF>[毁伤]</color>时，若挽昼的<color=#FFFFFF>[愿火]</color>足够，且未持有<color=#FFFFFF>[链齿]</color>、<color=#FFFFFF>[旗令]</color>、<color=#FFFFFF>[愿核]</color>，将触发<color=#FFFFFF>[快速支援]</color>；挽昼通过此次<color=#FFFFFF>[快速支援]</color>换入前场时，将消耗120点<color=#FFFFFF>[愿火]</color>直接发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>，此效果3秒内最多触发一次；\n挽昼发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[强化特殊技：焚夜·长暗终焉]</color>、<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>命中敌人造成伤害时，均可使目标积攒<Term:1000061></Term>，<color=#FFFFFF>[烬痕]</color>量等同于招式造成的实际伤害的60%；全队代理人造成的<color=#FFFFFF>[毁伤]</color>也可使目标积攒等同于该次实际伤害40%的<color=#FFFFFF>[烬痕]</color>；艾尔妲发动<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>的终结一击命中敌人时可消除所有<color=#FFFFFF>[烬痕]</color>造成一次<Term:1000062></Term>效果，直接扣除等量血量；\n挽昼发动攻击命中普通和精英敌人，或发动<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[连携技]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>重击命中首领级敌人时，若目标持有的<color=#FFFFFF>[烬痕]</color>已覆盖其全部剩余生命值，则直接击溃目标。",
+          "队伍中存在<color=#FFFFFF>[击破]</color>角色、<color=#FFFFFF>[防护]</color>角色或其他<color=#FFFFFF>[锋御]</color>角色时触发：\n进入战斗时，或挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[连携技]</color>、<color=#FFFFFF>[冲刺攻击：巡征·影域穿袭]</color>时，全队<color=#FFFFFF>[锋御]</color>代理人进入<Term:1000064></Term>状态，<color=#FFFFFF>[众愿一心]</color>状态下，<Term:3000015></Term>提升<color=#FFFFFF>25%</color>，持续45秒；重复进入<color=#FFFFFF>[众愿一心]</color>状态时刷新持续时间。"
         ],
         "extra_property": {},
         "potential": []
@@ -3011,8 +3043,8 @@
           "额外能力：领袖之证"
         ],
         "desc": [
-          "挽昼发动招式造成的伤害均为锐化伤害，使用防御力作为招式伤害倍率，部分锐化伤害会积累残痕值，残痕值满时，敌人会进入<color=#FFFFFF>[残痕]</color>，<color=#FFFFFF>[残痕]</color>最多叠加3层，挽昼发动部分招式重击命中处于<color=#FFFFFF>[残痕]</color>状态下的敌人，且挽昼为操作中的代理人时，会消耗目标持有的所有<color=#FFFFFF>[残痕]</color>；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<color=#FFFFFF>[毁伤]</color>，额外造成范围<color=#FF5521>燎源属性伤害</color>。\n触发暴击时，锐化伤害不受暴击伤害加成，转而计算锐暴伤害加成；若暴击率超过100%且已经触发暴击，还将基于超过部分的暴击率再进行一次锐暴判定，触发锐暴则额外计算一次锐暴伤害加成；挽昼每拥有1%的初始暴击伤害，初始暴击率提升0.35%；\n挽昼进入战场时即可回复60点锐能，在勘域模式中此效果180秒内最多触发一次；\n进入接战状态时，挽昼获得<color=#FFFFFF>[极昼]</color>效果，暴击率提升<color=#2BAD00>40%</color>，造成伤害无视目标<color=#2BAD00>20%</color>的防御力，<color=#FFFFFF>[极昼]</color>状态持续20秒，队伍中其他角色或德蕾琪娜为操作中的代理人时，持续时间不再减少，挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>时重新获得<color=#FFFFFF>[极昼]</color>效果；\n德蕾琪娜发动<color=#FFFFFF>[招架支援]</color>造成的失衡值提升<color=#2BAD00>50%</color>，成功招架敌人的攻击时，可为敌人积累少量[残痕]；艾尔妲与林德薇恩发动的<color=#FFFFFF>[支援突击]</color>残痕积蓄效率提升<color=#2BAD00>15%</color>，造成的伤害提升<color=#2BAD00>20%</color>；\n全队代理人触发<color=#FFFFFF>[毁伤]</color>时，每消除一层<color=#FFFFFF>[残痕]</color>，挽昼获得40点<color=#FFFFFF>[愿火]</color>，<color=#FFFFFF>[愿火]</color>最多获得160点；<color=#FFFFFF>[愿火]</color>不少于120点时，可消耗120点<color=#FFFFFF>[愿火]</color>发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>；\n队友触发<color=#FFFFFF>[毁伤]</color>时，若挽昼的<color=#FFFFFF>[愿火]</color>足够，将触发<color=#FFFFFF>[快速支援]</color>，挽昼通过<color=#FFFFFF>[快速支援]</color>换入前场时，将消耗120点<color=#FFFFFF>[愿火]</color>直接发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>，此效果3秒内最多触发一次；\n挽昼发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[强化特殊技：焚夜·长暗终焉]</color>、<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>命中敌人造成伤害时，均可使目标积攒<color=#FFFFFF>[烬痕]</color>，<color=#FFFFFF>[烬痕]</color>量等同于招式造成的实际伤害的<color=#2BAD00>60%</color>；全队代理人造成的<color=#FFFFFF>[毁伤]</color>也可使目标积攒等同于该次实际伤害<color=#2BAD00>40%</color>的<color=#FFFFFF>[烬痕]</color>；艾尔妲发动<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>的终结一击命中敌人时可消除所有<color=#FFFFFF>[烬痕]</color>造成一次<color=#FFFFFF>[烬灭]</color>效果，直接扣除等量血量。\n挽昼攻击命中普通或精英敌人时，若目标持有的<color=#FFFFFF>[烬痕]</color>已覆盖其全部剩余生命值，则直接击溃目标；敌人死亡时，回复挽昼40点<color=#FFFFFF>[愿火]</color>，每60秒最多触发一次。",
-          "队伍中存在<color=#FFFFFF>[击破]</color>角色、<color=#FFFFFF>[防护]</color>角色或其他<color=#FFFFFF>[锋御]</color>角色时触发：\n进入战斗时，或挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[连携技]</color>、<color=#FFFFFF>[冲刺攻击：巡征·影域穿袭]</color>时，全队<color=#FFFFFF>[锋御]</color>代理人进入<color=#FFFFFF>[众愿一心]</color>状态，<color=#FFFFFF>[众愿一心]</color>状态下，锐暴伤害提升<color=#FFFFFF>25%</color>，持续45秒；重复进入<color=#FFFFFF>[众愿一心]</color>状态时刷新持续时间。"
+          "挽昼发动招式造成的伤害均为锐化伤害，使用防御力作为招式伤害倍率，部分锐化伤害会积累残痕值，残痕值满时，敌人会进入<Term:3000038></Term>，<color=#FFFFFF>[残痕]</color>最多叠加3层，挽昼发动部分招式重击命中处于<color=#FFFFFF>[残痕]</color>状态下的敌人，且挽昼为操作中的代理人、<Term:1000057></Term>未达上限时，会消耗目标持有的所有<color=#FFFFFF>[残痕]</color>；持有<color=#FFFFFF>[残痕]</color>的敌人被击败时，也会消耗其持有的所有<color=#FFFFFF>[残痕]</color>；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n触发暴击时，锐化伤害不受暴击伤害加成，转而计算<Term:3000015></Term>加成；若暴击率超过100%且已经触发暴击，还将基于超过部分的暴击率再进行一次锐暴判定，触发锐暴则额外计算一次锐暴伤害加成；挽昼每拥有1%的初始暴击伤害，初始暴击率提升0.35%；\n挽昼进入战场时即可回复60点锐能，在勘域模式中此效果180秒内最多触发一次；\n进入接战状态时，挽昼获得<Term:1000063></Term>效果，暴击率提升<color=#2BAD00>37%</color>，造成伤害无视目标<color=#2BAD00>18.5%</color>的防御力，<color=#FFFFFF>[极昼]</color>状态持续20秒，主控德蕾琪娜或队伍中其他角色成为操作中代理人时，持续时间不会减少，挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>时重新获得<color=#FFFFFF>[极昼]</color>效果；\n德蕾琪娜发动<color=#FFFFFF>[招架支援]</color>造成的失衡值提升50%，成功招架敌人的攻击时，可为敌人积累少量[残痕]；艾尔妲与林德薇恩发动的<color=#FFFFFF>[支援突击]</color>残痕积蓄效率提升15%，造成的伤害提升20%；\n全队代理人触发<color=#FFFFFF>[毁伤]</color>时，每消除一层<color=#FFFFFF>[残痕]</color>，挽昼获得40点<color=#FFFFFF>[愿火]</color>，<color=#FFFFFF>[愿火]</color>最多获得160点；当<color=#FFFFFF>[愿火]</color>不少于120点，且未持有<Term:1000058></Term>、<Term:1000059></Term>、<Term:1000060></Term>时，可消耗120点<color=#FFFFFF>[愿火]</color>发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>；\n队友触发<color=#FFFFFF>[毁伤]</color>时，若挽昼的<color=#FFFFFF>[愿火]</color>足够，且未持有<color=#FFFFFF>[链齿]</color>、<color=#FFFFFF>[旗令]</color>、<color=#FFFFFF>[愿核]</color>，将触发<color=#FFFFFF>[快速支援]</color>；挽昼通过此次<color=#FFFFFF>[快速支援]</color>换入前场时，将消耗120点<color=#FFFFFF>[愿火]</color>直接发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>，此效果3秒内最多触发一次；\n挽昼发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[强化特殊技：焚夜·长暗终焉]</color>、<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>命中敌人造成伤害时，均可使目标积攒<Term:1000061></Term>，<color=#FFFFFF>[烬痕]</color>量等同于招式造成的实际伤害的60%；全队代理人造成的<color=#FFFFFF>[毁伤]</color>也可使目标积攒等同于该次实际伤害40%的<color=#FFFFFF>[烬痕]</color>；艾尔妲发动<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>的终结一击命中敌人时可消除所有<color=#FFFFFF>[烬痕]</color>造成一次<Term:1000062></Term>效果，直接扣除等量血量；\n挽昼发动攻击命中普通和精英敌人，或发动<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[连携技]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>重击命中首领级敌人时，若目标持有的<color=#FFFFFF>[烬痕]</color>已覆盖其全部剩余生命值，则直接击溃目标。",
+          "队伍中存在<color=#FFFFFF>[击破]</color>角色、<color=#FFFFFF>[防护]</color>角色或其他<color=#FFFFFF>[锋御]</color>角色时触发：\n进入战斗时，或挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[连携技]</color>、<color=#FFFFFF>[冲刺攻击：巡征·影域穿袭]</color>时，全队<color=#FFFFFF>[锋御]</color>代理人进入<Term:1000064></Term>状态，<color=#FFFFFF>[众愿一心]</color>状态下，<Term:3000015></Term>提升<color=#FFFFFF>25%</color>，持续45秒；重复进入<color=#FFFFFF>[众愿一心]</color>状态时刷新持续时间。"
         ],
         "extra_property": {},
         "potential": []
@@ -3025,8 +3057,8 @@
           "额外能力：领袖之证"
         ],
         "desc": [
-          "挽昼发动招式造成的伤害均为锐化伤害，使用防御力作为招式伤害倍率，部分锐化伤害会积累残痕值，残痕值满时，敌人会进入<color=#FFFFFF>[残痕]</color>，<color=#FFFFFF>[残痕]</color>最多叠加3层，挽昼发动部分招式重击命中处于<color=#FFFFFF>[残痕]</color>状态下的敌人，且挽昼为操作中的代理人时，会消耗目标持有的所有<color=#FFFFFF>[残痕]</color>；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<color=#FFFFFF>[毁伤]</color>，额外造成范围<color=#FF5521>燎源属性伤害</color>。\n触发暴击时，锐化伤害不受暴击伤害加成，转而计算锐暴伤害加成；若暴击率超过100%且已经触发暴击，还将基于超过部分的暴击率再进行一次锐暴判定，触发锐暴则额外计算一次锐暴伤害加成；挽昼每拥有1%的初始暴击伤害，初始暴击率提升0.35%；\n挽昼进入战场时即可回复60点锐能，在勘域模式中此效果180秒内最多触发一次；\n进入接战状态时，挽昼获得<color=#FFFFFF>[极昼]</color>效果，暴击率提升<color=#2BAD00>40%</color>，造成伤害无视目标<color=#2BAD00>20%</color>的防御力，<color=#FFFFFF>[极昼]</color>状态持续20秒，队伍中其他角色或德蕾琪娜为操作中的代理人时，持续时间不再减少，挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>时重新获得<color=#FFFFFF>[极昼]</color>效果；\n德蕾琪娜发动<color=#FFFFFF>[招架支援]</color>造成的失衡值提升<color=#2BAD00>50%</color>，成功招架敌人的攻击时，可为敌人积累少量[残痕]；艾尔妲与林德薇恩发动的<color=#FFFFFF>[支援突击]</color>残痕积蓄效率提升<color=#2BAD00>15%</color>，造成的伤害提升<color=#2BAD00>20%</color>；\n全队代理人触发<color=#FFFFFF>[毁伤]</color>时，每消除一层<color=#FFFFFF>[残痕]</color>，挽昼获得40点<color=#FFFFFF>[愿火]</color>，<color=#FFFFFF>[愿火]</color>最多获得160点；<color=#FFFFFF>[愿火]</color>不少于120点时，可消耗120点<color=#FFFFFF>[愿火]</color>发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>；\n队友触发<color=#FFFFFF>[毁伤]</color>时，若挽昼的<color=#FFFFFF>[愿火]</color>足够，将触发<color=#FFFFFF>[快速支援]</color>，挽昼通过<color=#FFFFFF>[快速支援]</color>换入前场时，将消耗120点<color=#FFFFFF>[愿火]</color>直接发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>，此效果3秒内最多触发一次；\n挽昼发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[强化特殊技：焚夜·长暗终焉]</color>、<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>命中敌人造成伤害时，均可使目标积攒<color=#FFFFFF>[烬痕]</color>，<color=#FFFFFF>[烬痕]</color>量等同于招式造成的实际伤害的<color=#2BAD00>60%</color>；全队代理人造成的<color=#FFFFFF>[毁伤]</color>也可使目标积攒等同于该次实际伤害<color=#2BAD00>40%</color>的<color=#FFFFFF>[烬痕]</color>；艾尔妲发动<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>的终结一击命中敌人时可消除所有<color=#FFFFFF>[烬痕]</color>造成一次<color=#FFFFFF>[烬灭]</color>效果，直接扣除等量血量。\n挽昼攻击命中普通或精英敌人时，若目标持有的<color=#FFFFFF>[烬痕]</color>已覆盖其全部剩余生命值，则直接击溃目标；敌人死亡时，回复挽昼40点<color=#FFFFFF>[愿火]</color>，每60秒最多触发一次。",
-          "队伍中存在<color=#FFFFFF>[击破]</color>角色、<color=#FFFFFF>[防护]</color>角色或其他<color=#FFFFFF>[锋御]</color>角色时触发：\n进入战斗时，或挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[连携技]</color>、<color=#FFFFFF>[冲刺攻击：巡征·影域穿袭]</color>时，全队<color=#FFFFFF>[锋御]</color>代理人进入<color=#FFFFFF>[众愿一心]</color>状态，<color=#FFFFFF>[众愿一心]</color>状态下，锐暴伤害提升<color=#FFFFFF>25%</color>，持续45秒；重复进入<color=#FFFFFF>[众愿一心]</color>状态时刷新持续时间。"
+          "挽昼发动招式造成的伤害均为锐化伤害，使用防御力作为招式伤害倍率，部分锐化伤害会积累残痕值，残痕值满时，敌人会进入<Term:3000038></Term>，<color=#FFFFFF>[残痕]</color>最多叠加3层，挽昼发动部分招式重击命中处于<color=#FFFFFF>[残痕]</color>状态下的敌人，且挽昼为操作中的代理人、<Term:1000057></Term>未达上限时，会消耗目标持有的所有<color=#FFFFFF>[残痕]</color>；持有<color=#FFFFFF>[残痕]</color>的敌人被击败时，也会消耗其持有的所有<color=#FFFFFF>[残痕]</color>；每消耗1层<color=#FFFFFF>[残痕]</color>，对目标触发1次<Term:3000039></Term>，额外造成范围<color=#FF5521>燎源属性伤害</color>；\n触发暴击时，锐化伤害不受暴击伤害加成，转而计算<Term:3000015></Term>加成；若暴击率超过100%且已经触发暴击，还将基于超过部分的暴击率再进行一次锐暴判定，触发锐暴则额外计算一次锐暴伤害加成；挽昼每拥有1%的初始暴击伤害，初始暴击率提升0.35%；\n挽昼进入战场时即可回复60点锐能，在勘域模式中此效果180秒内最多触发一次；\n进入接战状态时，挽昼获得<Term:1000063></Term>效果，暴击率提升<color=#2BAD00>40%</color>，造成伤害无视目标<color=#2BAD00>20%</color>的防御力，<color=#FFFFFF>[极昼]</color>状态持续20秒，主控德蕾琪娜或队伍中其他角色成为操作中代理人时，持续时间不会减少，挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>时重新获得<color=#FFFFFF>[极昼]</color>效果；\n德蕾琪娜发动<color=#FFFFFF>[招架支援]</color>造成的失衡值提升50%，成功招架敌人的攻击时，可为敌人积累少量[残痕]；艾尔妲与林德薇恩发动的<color=#FFFFFF>[支援突击]</color>残痕积蓄效率提升15%，造成的伤害提升20%；\n全队代理人触发<color=#FFFFFF>[毁伤]</color>时，每消除一层<color=#FFFFFF>[残痕]</color>，挽昼获得40点<color=#FFFFFF>[愿火]</color>，<color=#FFFFFF>[愿火]</color>最多获得160点；当<color=#FFFFFF>[愿火]</color>不少于120点，且未持有<Term:1000058></Term>、<Term:1000059></Term>、<Term:1000060></Term>时，可消耗120点<color=#FFFFFF>[愿火]</color>发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>；\n队友触发<color=#FFFFFF>[毁伤]</color>时，若挽昼的<color=#FFFFFF>[愿火]</color>足够，且未持有<color=#FFFFFF>[链齿]</color>、<color=#FFFFFF>[旗令]</color>、<color=#FFFFFF>[愿核]</color>，将触发<color=#FFFFFF>[快速支援]</color>；挽昼通过此次<color=#FFFFFF>[快速支援]</color>换入前场时，将消耗120点<color=#FFFFFF>[愿火]</color>直接发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>，此效果3秒内最多触发一次；\n挽昼发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[强化特殊技：焚夜·长暗终焉]</color>、<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>命中敌人造成伤害时，均可使目标积攒<Term:1000061></Term>，<color=#FFFFFF>[烬痕]</color>量等同于招式造成的实际伤害的60%；全队代理人造成的<color=#FFFFFF>[毁伤]</color>也可使目标积攒等同于该次实际伤害40%的<color=#FFFFFF>[烬痕]</color>；艾尔妲发动<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>、<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>的终结一击命中敌人时可消除所有<color=#FFFFFF>[烬痕]</color>造成一次<Term:1000062></Term>效果，直接扣除等量血量；\n挽昼发动攻击命中普通和精英敌人，或发动<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[连携技]</color>、<color=#FFFFFF>[终结技：「此行，共赴前路」]</color>重击命中首领级敌人时，若目标持有的<color=#FFFFFF>[烬痕]</color>已覆盖其全部剩余生命值，则直接击溃目标。",
+          "队伍中存在<color=#FFFFFF>[击破]</color>角色、<color=#FFFFFF>[防护]</color>角色或其他<color=#FFFFFF>[锋御]</color>角色时触发：\n进入战斗时，或挽昼发动任意<color=#FFFFFF>[强化特殊技]</color>、<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>、<color=#FFFFFF>[连携技]</color>、<color=#FFFFFF>[冲刺攻击：巡征·影域穿袭]</color>时，全队<color=#FFFFFF>[锋御]</color>代理人进入<Term:1000064></Term>状态，<color=#FFFFFF>[众愿一心]</color>状态下，<Term:3000015></Term>提升<color=#FFFFFF>25%</color>，持续45秒；重复进入<color=#FFFFFF>[众愿一心]</color>状态时刷新持续时间。"
         ],
         "extra_property": {},
         "potential": []
@@ -3046,18 +3078,18 @@
       },
       "4": {
         "10": 60000,
-        "110012": 2,
-        "110517": 9
+        "110517": 9,
+        "110012": 2
       },
       "5": {
         "10": 100000,
-        "110012": 3,
-        "110517": 15
+        "110517": 15,
+        "110012": 3
       },
       "6": {
         "10": 200000,
-        "110012": 4,
-        "110517": 30
+        "110517": 30,
+        "110012": 4
       }
     }
   },
@@ -3065,13 +3097,13 @@
     "1": {
       "level": 1,
       "name": "隐世的虚狩",
-      "desc": "挽昼进入战场时立即获得120点<color=#FFFFFF>[愿火]</color>，在勘域模式中此效果180秒内最多触发一次；挽昼的残痕积蓄效率提升10%，发动招式造成的伤害无视敌人15%的<color=#FF5521>火属性伤害抗性</color>。",
+      "desc": "挽昼进入战场时立即获得120点<Term:1000057></Term>，在勘域模式中此效果180秒内最多触发一次；敌人被击败时，挽昼回复80点<color=#FFFFFF>[愿火]</color>，该回复效果每60秒最多触发一次；挽昼的残痕积蓄效率提升10%，发动招式造成的伤害无视敌人15%的<color=#FF5521>火属性伤害抗性</color>。",
       "desc2": "..."
     },
     "2": {
       "level": 2,
       "name": "继承者的叛旗",
-      "desc": "全队触发毁伤和挽昼使敌人积攒的<color=#FFFFFF>[烬痕]</color>量提升30%；挽昼发动其他招式命中敌人造成锐化伤害时，也可使目标积攒<color=#FFFFFF>[烬痕]</color>，积攒量等同于该次实际伤害的22%。\n挽昼发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>后，额外回复150点喧响值；敌人死亡触发<color=#FFFFFF>[核心被动：梦现=源质重构]</color>的<color=#FFFFFF>[愿火]</color>回复效果时，挽昼额外回复40点<color=#FFFFFF>[愿火]</color>。\n挽昼发动<color=#FFFFFF>[强化特殊技]</color>或<color=#FFFFFF>[连携技]</color>重击命中首领级敌人时，若目标持有的<color=#FFFFFF>[烬痕]</color>已覆盖其全部剩余生命值，则直接击溃目标。",
+      "desc": "挽昼发动其他招式命中敌人造成锐化伤害时，也可使目标积攒<Term:1000061></Term>，积攒量等同于该次实际伤害的30%；全队触发<Term:3000039></Term>和挽昼使敌人积攒<color=#FFFFFF>[烬痕]</color>时，<color=#FFFFFF>[烬痕]</color>积攒量额外提升35%；挽昼发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>后，额外回复200点喧响值；挽昼的喧响值上限提升1000点。",
       "desc2": "..."
     },
     "3": {
@@ -3083,7 +3115,7 @@
     "4": {
       "level": 4,
       "name": "奉献者的虚像",
-      "desc": "挽昼造成的伤害提升15%；德蕾琪娜发动<color=#FFFFFF>[支援突击：灯塔，立于苍穹]</color>后，点按 <IconMap:Icon_Normal> 或 <IconMap:Icon_Special> 可直接衔接发动<color=#FFFFFF>[强化特殊技：焚夜·长暗终焉]</color>，且无需消耗<color=#FFFFFF>[链齿]</color>，该效果每60秒最多触发一次。",
+      "desc": "挽昼造成的伤害提升10%；进入战场时，挽昼立即获得1000点喧响值，在勘域模式中此效果180秒内最多触发一次；挽昼首次发动<color=#FFFFFF>[普通攻击：执旌·聚锋]</color>后，下次发动<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>或<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>使目标积攒<Term:1000061></Term>时，该招式的<color=#FFFFFF>[烬痕]</color>积攒量额外提升65%，在勘域模式中此效果改为此后每180秒可触发一次。",
       "desc2": "..."
     },
     "5": {
@@ -3095,7 +3127,7 @@
     "6": {
       "level": 6,
       "name": "破晓的希冀",
-      "desc": "挽昼发动<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>触发<color=#FFFFFF>[烬灭]</color>后，将快速衔接发动一次特殊的<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>，无需消耗<color=#FFFFFF>[旗令]</color>；\n该次<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>不造成实际伤害，但会使目标额外积攒<color=#FFFFFF>[烬痕]</color>，积攒量等同于前一次<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>为目标积攒的<color=#FFFFFF>[烬痕]</color>量的80%，随后消除目标所有<color=#FFFFFF>[烬痕]</color>，触发一次<color=#FFFFFF>[烬灭]</color>；\n挽昼发动招式造成的伤害无视目标15%的防御力。",
+      "desc": "挽昼发动招式造成的伤害无视目标15%的防御力；进入战场时，挽昼获得1次额外的<Term:1000065></Term>效果，在勘域模式中此效果改为每180秒可触发一次；挽昼发动<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>触发<Term:1000062></Term>后，将快速衔接发动一次特殊的<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>，无需消耗<color=#FFFFFF>[旗令]</color>；该次<color=#FFFFFF>[强化特殊技：燃灯·永昼之炬]</color>不造成实际伤害，但会直接为目标附加<Term:1000061></Term>，附加量等同于此次<color=#FFFFFF>[终结技：「此愿，重塑万象」]</color>为目标积攒的<color=#FFFFFF>[烬痕]</color>量的80%，随后消除目标所有<color=#FFFFFF>[烬痕]</color>，触发一次<color=#FFFFFF>[烬灭]</color>。",
       "desc2": "..."
     }
   },
@@ -3161,11 +3193,11 @@
     }
   },
   "strategy": [
-    "01",
-    "(Test1)占位文本占位文本",
-    "(Test1)占位文本占位文本",
-    "(Test1)占位文本占位文本",
-    "(Test1)占位文本占位文本"
+    "01;08",
+    "触发<Term:1000062></Term>造成高额真实伤害",
+    "<IconMap:Icon_GeneralBuff_GenesisFlare>燎源属性，<IconMap:Icon_AvatarClass_Armorer>锋御站场输出",
+    "三挽昼协同作战发动各种招式\t",
+    "双终结技机制带来爆发输出"
   ],
   "potential": [],
   "potential_detail": {}

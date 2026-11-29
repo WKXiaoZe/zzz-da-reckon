@@ -12,9 +12,9 @@
   },
   "special_element_type": {
     "id": 201,
-    "name": "ElementType_GenesisFlare",
-    "title": "ElementIconTitle_GenesisFlare",
-    "desc": "ElementIconText_GenesisFlare",
+    "name": "Genesis Flare",
+    "title": "Genesis Flare",
+    "desc": "<color=#FF5521>Genesis Flare</color> attribute resolves DMG and applies buffs based on <color=#FF5521>Fire</color> attribute. Dealing <color=#FF5521>Genesis Flare DMG</color> to enemies accumulates <color=#FF5521>Genesis Flare Anomaly Buildup</color>, which triggers a special <color=#FF5521>Burn</color> effect. \nThe special <color=#FF5521>Burn</color> interrupts enemy actions and deals <color=#FF5521>Fire DMG</color>. \nWhen triggering the special <color=#FF5521>Burn</color> effect, it also accumulates a small amount of Gash on the target. This effect can trigger once every 20s.",
     "icon": "UI/Sprite/A1DynamicLoad/IconGeneralBuff/Packer/IconGenesisFlare.png"
   },
   "hit_type": {
@@ -24,13 +24,21 @@
     "16": "Roscaelifer"
   },
   "gender": 2,
-  "partner_info": {},
+  "partner_info": {
+    "inter_knot_icon": "Assets/NapResources/UI/Sprite/A1DynamicLoad/InterKnot/UnPacker/IconInterknotAvatar/IconInterKnotRole1603.png"
+  },
   "skin": {
     "3116010": {
       "name": "AvatarSkin_Sunbringer_Name_000",
       "desc": "AvatarSkin_Sunbringer_Desc_000",
       "obtain_desc": "",
       "image": "IconRole1601"
+    },
+    "3116011": {
+      "name": "AvatarSkin_Sunbringer_Name_001",
+      "desc": "AvatarSkin_Sunbringer_Desc_001",
+      "obtain_desc": "",
+      "image": "IconRole1601_01"
     }
   },
   "stats": {
@@ -278,45 +286,50 @@
     "basic": {
       "description": [
         {
-          "name": "Lindverne_Skill_Normal_Title",
-          "desc": "Lindverne_Skill_Normal_Desc",
+          "name": "Basic Attack: Thornbreak",
+          "desc": "Press <IconMap:Icon_Normal> to activate:\nLindverne launches up to 4 attacks forward, dealing <color=#FF5521>Genesis Flare DMG</color>.\nDuring the 4th attack, repeatedly press to continue slashing the enemy.\nWhen the finishing heavy attack of the 4th attack hits an enemy with <Term:3000038></Term>, if <Term:1000057></Term> has not reached its maximum and Sunbringer remains the active Agent, consume all <color=#FFFFFF>Gash</color> stacks on the target, up to a maximum of 3 stacks. For each stack of <color=#FFFFFF>Gash</color> consumed, trigger 1 instance of <Term:3000039></Term> on the target, dealing additional area <color=#FF5521>Genesis Flare DMG</color>.\nCharacter is invulnerable during the 4th attack.\nDuring the 3rd and 4th attacks, Anti-Interrupt Level is increased, and DMG taken is reduced by 40%.",
           "potential": []
         },
         {
-          "name": "Eldreda_Skill_Normal_Title",
-          "desc": "Eldreda_Skill_Normal_Desc",
+          "name": "Basic Attack: Flagbearer",
+          "desc": "Press <IconMap:Icon_Normal> to activate:\nEldreda launches up to 4 attacks forward, dealing <color=#FF5521>Genesis Flare DMG</color>.\nWhen the finishing heavy attack of the 4th attack hits an enemy with <Term:3000038></Term>, if <Term:1000057></Term> has not reached its maximum and Sunbringer remains the active Agent, consume all <color=#FFFFFF>Gash</color> stacks on the target, up to a maximum of 3 stacks. For each stack of <color=#FFFFFF>Gash</color> consumed, trigger 1 instance of <Term:3000039></Term> on the target, dealing additional area <color=#FF5521>Genesis Flare DMG</color>.\nDuring the 3rd and 4th attacks, Anti-Interrupt Level is increased and DMG taken is reduced by 40%.",
           "potential": []
         },
         {
-          "name": "Eldreda_Skill_Normal_Enhance_Title",
-          "desc": "Eldreda_Skill_Normal_Enhance_Desc",
+          "name": "Basic Attack: Flagbearer - Gathering Blades",
+          "desc": "With enough <Term:1000057></Term> and no <Term:1000058></Term>, <Term:1000059></Term>, or <Term:1000060></Term>, hold <IconMap:Icon_Normal> to activate:\nSwitch to Eldreda and launch an attack, dealing <color=#FF5521>Genesis Flare DMG</color>.\nCharacter is invulnerable while using this skill.\nAfter using this skill, gain <color=#FFFFFF>Chain Teeth</color> and <color=#FFFFFF>Flag Order</color>.",
           "potential": []
         },
         {
-          "name": "Lindverne_Skill_Normal_Title",
+          "name": "Basic Attack: Hurled Light",
+          "desc": "Press <IconMap:Icon_Normal> to activate:\nDracaene hurls her shield forward to attack, dealing <color=#FF5521>Genesis Flare DMG</color>.\nAfter using this skill, for a brief window, if hit by an enemy attack, she will automatically block and throw her shield.",
+          "potential": []
+        },
+        {
+          "name": "Basic Attack: Thornbreak",
           "param": [
             {
               "name": "1st-Hit DMG Multiplier",
               "desc": "{Skill:1601101, Prop:1001}",
               "param": {
                 "1601101": {
-                  "main": 6910,
-                  "growth": 630,
+                  "main": 8310,
+                  "growth": 760,
                   "format": "%",
-                  "damage_percentage": 6910,
-                  "damage_percentage_growth": 630,
-                  "stun_ratio": 5400,
-                  "stun_ratio_growth": 250,
+                  "damage_percentage": 8310,
+                  "damage_percentage_growth": 760,
+                  "stun_ratio": 5640,
+                  "stun_ratio_growth": 260,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 163900,
+                  "fever_recovery": 202400,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 4900,
+                  "attribute_infliction": 7000,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 4901
+                  "ether_purify": 7001
                 }
               },
               "potential": []
@@ -326,23 +339,23 @@
               "desc": "{Skill:1601102, Prop:1001}",
               "param": {
                 "1601102": {
-                  "main": 9690,
-                  "growth": 890,
+                  "main": 9500,
+                  "growth": 870,
                   "format": "%",
-                  "damage_percentage": 9690,
-                  "damage_percentage_growth": 890,
-                  "stun_ratio": 7810,
-                  "stun_ratio_growth": 360,
+                  "damage_percentage": 9500,
+                  "damage_percentage_growth": 870,
+                  "stun_ratio": 6450,
+                  "stun_ratio_growth": 300,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 207625,
+                  "fever_recovery": 231000,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 7099,
+                  "attribute_infliction": 7999,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 7100
+                  "ether_purify": 8000
                 }
               },
               "potential": []
@@ -352,23 +365,23 @@
               "desc": "{Skill:1601103, Prop:1001}",
               "param": {
                 "1601103": {
-                  "main": 19380,
-                  "growth": 1770,
+                  "main": 17020,
+                  "growth": 1550,
                   "format": "%",
-                  "damage_percentage": 19380,
-                  "damage_percentage_growth": 1770,
-                  "stun_ratio": 15850,
-                  "stun_ratio_growth": 730,
+                  "damage_percentage": 17020,
+                  "damage_percentage_growth": 1550,
+                  "stun_ratio": 11550,
+                  "stun_ratio_growth": 530,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 395175,
+                  "fever_recovery": 414150,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 14403,
+                  "attribute_infliction": 14336,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 14404
+                  "ether_purify": 14337
                 }
               },
               "potential": []
@@ -378,23 +391,23 @@
               "desc": "{Skill:1601104, Prop:1001}",
               "param": {
                 "1601104": {
-                  "main": 36500,
-                  "growth": 3320,
+                  "main": 31060,
+                  "growth": 2830,
                   "format": "%",
-                  "damage_percentage": 36500,
-                  "damage_percentage_growth": 3320,
-                  "stun_ratio": 30190,
-                  "stun_ratio_growth": 1380,
+                  "damage_percentage": 31060,
+                  "damage_percentage_growth": 2830,
+                  "stun_ratio": 21080,
+                  "stun_ratio_growth": 960,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 714450,
+                  "fever_recovery": 755700,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 27437,
+                  "attribute_infliction": 26163,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 27438
+                  "ether_purify": 26164
                 }
               },
               "potential": []
@@ -404,23 +417,23 @@
               "desc": "{Skill:1601101, Prop:1002}",
               "param": {
                 "1601101": {
-                  "main": 5400,
-                  "growth": 250,
+                  "main": 5640,
+                  "growth": 260,
                   "format": "%",
-                  "damage_percentage": 6910,
-                  "damage_percentage_growth": 630,
-                  "stun_ratio": 5400,
-                  "stun_ratio_growth": 250,
+                  "damage_percentage": 8310,
+                  "damage_percentage_growth": 760,
+                  "stun_ratio": 5640,
+                  "stun_ratio_growth": 260,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 163900,
+                  "fever_recovery": 202400,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 4900,
+                  "attribute_infliction": 7000,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 4901
+                  "ether_purify": 7001
                 }
               },
               "potential": []
@@ -430,23 +443,23 @@
               "desc": "{Skill:1601102, Prop:1002}",
               "param": {
                 "1601102": {
-                  "main": 7810,
-                  "growth": 360,
+                  "main": 6450,
+                  "growth": 300,
                   "format": "%",
-                  "damage_percentage": 9690,
-                  "damage_percentage_growth": 890,
-                  "stun_ratio": 7810,
-                  "stun_ratio_growth": 360,
+                  "damage_percentage": 9500,
+                  "damage_percentage_growth": 870,
+                  "stun_ratio": 6450,
+                  "stun_ratio_growth": 300,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 207625,
+                  "fever_recovery": 231000,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 7099,
+                  "attribute_infliction": 7999,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 7100
+                  "ether_purify": 8000
                 }
               },
               "potential": []
@@ -456,23 +469,23 @@
               "desc": "{Skill:1601103, Prop:1002}",
               "param": {
                 "1601103": {
-                  "main": 15850,
-                  "growth": 730,
+                  "main": 11550,
+                  "growth": 530,
                   "format": "%",
-                  "damage_percentage": 19380,
-                  "damage_percentage_growth": 1770,
-                  "stun_ratio": 15850,
-                  "stun_ratio_growth": 730,
+                  "damage_percentage": 17020,
+                  "damage_percentage_growth": 1550,
+                  "stun_ratio": 11550,
+                  "stun_ratio_growth": 530,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 395175,
+                  "fever_recovery": 414150,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 14403,
+                  "attribute_infliction": 14336,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 14404
+                  "ether_purify": 14337
                 }
               },
               "potential": []
@@ -482,23 +495,23 @@
               "desc": "{Skill:1601104, Prop:1002}",
               "param": {
                 "1601104": {
-                  "main": 30190,
-                  "growth": 1380,
+                  "main": 21080,
+                  "growth": 960,
                   "format": "%",
-                  "damage_percentage": 36500,
-                  "damage_percentage_growth": 3320,
-                  "stun_ratio": 30190,
-                  "stun_ratio_growth": 1380,
+                  "damage_percentage": 31060,
+                  "damage_percentage_growth": 2830,
+                  "stun_ratio": 21080,
+                  "stun_ratio_growth": 960,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 714450,
+                  "fever_recovery": 755700,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 27437,
+                  "attribute_infliction": 26163,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 27438
+                  "ether_purify": 26164
                 }
               },
               "potential": []
@@ -508,11 +521,11 @@
               "desc": "{Skill:1601114, Prop:1001}",
               "param": {
                 "1601114": {
-                  "main": 16800,
-                  "growth": 1530,
+                  "main": 8050,
+                  "growth": 740,
                   "format": "%",
-                  "damage_percentage": 16800,
-                  "damage_percentage_growth": 1530,
+                  "damage_percentage": 8050,
+                  "damage_percentage_growth": 740,
                   "stun_ratio": 0,
                   "stun_ratio_growth": 0,
                   "sp_recovery": 0,
@@ -533,30 +546,30 @@
           "potential": []
         },
         {
-          "name": "Eldreda_Skill_Normal_Title",
+          "name": "Basic Attack: Flagbearer",
           "param": [
             {
               "name": "1st-Hit DMG Multiplier",
               "desc": "{Skill:1601001, Prop:1001}",
               "param": {
                 "1601001": {
-                  "main": 4440,
-                  "growth": 410,
+                  "main": 5350,
+                  "growth": 490,
                   "format": "%",
-                  "damage_percentage": 4440,
-                  "damage_percentage_growth": 410,
-                  "stun_ratio": 3470,
-                  "stun_ratio_growth": 160,
+                  "damage_percentage": 5350,
+                  "damage_percentage_growth": 490,
+                  "stun_ratio": 3630,
+                  "stun_ratio_growth": 170,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 105325,
+                  "fever_recovery": 130075,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 3152,
+                  "attribute_infliction": 4503,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 3153
+                  "ether_purify": 4504
                 }
               },
               "potential": []
@@ -566,23 +579,23 @@
               "desc": "{Skill:1601002, Prop:1001}",
               "param": {
                 "1601002": {
-                  "main": 9580,
-                  "growth": 880,
+                  "main": 9700,
+                  "growth": 890,
                   "format": "%",
-                  "damage_percentage": 9580,
-                  "damage_percentage_growth": 880,
-                  "stun_ratio": 7690,
-                  "stun_ratio_growth": 350,
+                  "damage_percentage": 9700,
+                  "damage_percentage_growth": 890,
+                  "stun_ratio": 6580,
+                  "stun_ratio_growth": 300,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 208450,
+                  "fever_recovery": 235950,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 6986,
+                  "attribute_infliction": 8169,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 6987
+                  "ether_purify": 8170
                 }
               },
               "potential": []
@@ -592,23 +605,23 @@
               "desc": "{Skill:1601003, Prop:1001}",
               "param": {
                 "1601003": {
-                  "main": 14400,
-                  "growth": 1310,
+                  "main": 12470,
+                  "growth": 1140,
                   "format": "%",
-                  "damage_percentage": 14400,
-                  "damage_percentage_growth": 1310,
-                  "stun_ratio": 11790,
-                  "stun_ratio_growth": 540,
+                  "damage_percentage": 12470,
+                  "damage_percentage_growth": 1140,
+                  "stun_ratio": 8460,
+                  "stun_ratio_growth": 390,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 291775,
+                  "fever_recovery": 303325,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 10717,
+                  "attribute_infliction": 10500,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 10718
+                  "ether_purify": 10501
                 }
               },
               "potential": []
@@ -618,23 +631,23 @@
               "desc": "{Skill:1601004, Prop:1001}",
               "param": {
                 "1601004": {
-                  "main": 21180,
-                  "growth": 1930,
+                  "main": 16230,
+                  "growth": 1480,
                   "format": "%",
-                  "damage_percentage": 21180,
-                  "damage_percentage_growth": 1930,
-                  "stun_ratio": 17590,
-                  "stun_ratio_growth": 800,
+                  "damage_percentage": 16230,
+                  "damage_percentage_growth": 1480,
+                  "stun_ratio": 11010,
+                  "stun_ratio_growth": 510,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 407825,
+                  "fever_recovery": 394625,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 15984,
+                  "attribute_infliction": 13666,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 15985
+                  "ether_purify": 13667
                 }
               },
               "potential": []
@@ -644,23 +657,23 @@
               "desc": "{Skill:1601001, Prop:1002}",
               "param": {
                 "1601001": {
-                  "main": 3470,
-                  "growth": 160,
+                  "main": 3630,
+                  "growth": 170,
                   "format": "%",
-                  "damage_percentage": 4440,
-                  "damage_percentage_growth": 410,
-                  "stun_ratio": 3470,
-                  "stun_ratio_growth": 160,
+                  "damage_percentage": 5350,
+                  "damage_percentage_growth": 490,
+                  "stun_ratio": 3630,
+                  "stun_ratio_growth": 170,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 105325,
+                  "fever_recovery": 130075,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 3152,
+                  "attribute_infliction": 4503,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 3153
+                  "ether_purify": 4504
                 }
               },
               "potential": []
@@ -670,23 +683,23 @@
               "desc": "{Skill:1601002, Prop:1002}",
               "param": {
                 "1601002": {
-                  "main": 7690,
-                  "growth": 350,
+                  "main": 6580,
+                  "growth": 300,
                   "format": "%",
-                  "damage_percentage": 9580,
-                  "damage_percentage_growth": 880,
-                  "stun_ratio": 7690,
-                  "stun_ratio_growth": 350,
+                  "damage_percentage": 9700,
+                  "damage_percentage_growth": 890,
+                  "stun_ratio": 6580,
+                  "stun_ratio_growth": 300,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 208450,
+                  "fever_recovery": 235950,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 6986,
+                  "attribute_infliction": 8169,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 6987
+                  "ether_purify": 8170
                 }
               },
               "potential": []
@@ -696,23 +709,23 @@
               "desc": "{Skill:1601003, Prop:1002}",
               "param": {
                 "1601003": {
-                  "main": 11790,
-                  "growth": 540,
+                  "main": 8460,
+                  "growth": 390,
                   "format": "%",
-                  "damage_percentage": 14400,
-                  "damage_percentage_growth": 1310,
-                  "stun_ratio": 11790,
-                  "stun_ratio_growth": 540,
+                  "damage_percentage": 12470,
+                  "damage_percentage_growth": 1140,
+                  "stun_ratio": 8460,
+                  "stun_ratio_growth": 390,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 291775,
+                  "fever_recovery": 303325,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 10717,
+                  "attribute_infliction": 10500,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 10718
+                  "ether_purify": 10501
                 }
               },
               "potential": []
@@ -722,23 +735,23 @@
               "desc": "{Skill:1601004, Prop:1002}",
               "param": {
                 "1601004": {
-                  "main": 17590,
-                  "growth": 800,
+                  "main": 11010,
+                  "growth": 510,
                   "format": "%",
-                  "damage_percentage": 21180,
-                  "damage_percentage_growth": 1930,
-                  "stun_ratio": 17590,
-                  "stun_ratio_growth": 800,
+                  "damage_percentage": 16230,
+                  "damage_percentage_growth": 1480,
+                  "stun_ratio": 11010,
+                  "stun_ratio_growth": 510,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 407825,
+                  "fever_recovery": 394625,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 15984,
+                  "attribute_infliction": 13666,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 15985
+                  "ether_purify": 13667
                 }
               },
               "potential": []
@@ -748,11 +761,11 @@
               "desc": "{Skill:1601114, Prop:1001}",
               "param": {
                 "1601114": {
-                  "main": 16800,
-                  "growth": 1530,
+                  "main": 8050,
+                  "growth": 740,
                   "format": "%",
-                  "damage_percentage": 16800,
-                  "damage_percentage_growth": 1530,
+                  "damage_percentage": 8050,
+                  "damage_percentage_growth": 740,
                   "stun_ratio": 0,
                   "stun_ratio_growth": 0,
                   "sp_recovery": 0,
@@ -773,23 +786,23 @@
           "potential": []
         },
         {
-          "name": "Eldreda_Skill_Normal_Enhance_Title",
+          "name": "Basic Attack: Flagbearer - Gathering Blades",
           "param": [
             {
               "name": "DMG Multiplier",
               "desc": "{Skill:1601015, Prop:1001}",
               "param": {
                 "1601015": {
-                  "main": 86120,
-                  "growth": 7830,
+                  "main": 98060,
+                  "growth": 8920,
                   "format": "%",
-                  "damage_percentage": 86120,
-                  "damage_percentage_growth": 7830,
-                  "stun_ratio": 15040,
-                  "stun_ratio_growth": 690,
+                  "damage_percentage": 98060,
+                  "damage_percentage_growth": 8920,
+                  "stun_ratio": 38140,
+                  "stun_ratio_growth": 1740,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 375925,
+                  "fever_recovery": 394625,
                   "fever_recovery_growth": 0,
                   "attribute_infliction": 13666,
                   "sp_consume": 0,
@@ -806,16 +819,16 @@
               "desc": "{Skill:1601015, Prop:1002}",
               "param": {
                 "1601015": {
-                  "main": 15040,
-                  "growth": 690,
+                  "main": 38140,
+                  "growth": 1740,
                   "format": "%",
-                  "damage_percentage": 86120,
-                  "damage_percentage_growth": 7830,
-                  "stun_ratio": 15040,
-                  "stun_ratio_growth": 690,
+                  "damage_percentage": 98060,
+                  "damage_percentage_growth": 8920,
+                  "stun_ratio": 38140,
+                  "stun_ratio_growth": 1740,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 375925,
+                  "fever_recovery": 394625,
                   "fever_recovery_growth": 0,
                   "attribute_infliction": 13666,
                   "sp_consume": 0,
@@ -823,6 +836,64 @@
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
                   "ether_purify": 13667
+                }
+              },
+              "potential": []
+            }
+          ],
+          "potential": []
+        },
+        {
+          "name": "Basic Attack: Hurled Light",
+          "param": [
+            {
+              "name": "DMG Multiplier",
+              "desc": "{Skill:1601209, Prop:1001}",
+              "param": {
+                "1601209": {
+                  "main": 8250,
+                  "growth": 750,
+                  "format": "%",
+                  "damage_percentage": 8250,
+                  "damage_percentage_growth": 750,
+                  "stun_ratio": 7890,
+                  "stun_ratio_growth": 360,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 207075,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 7166,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 7167
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "Daze Multiplier",
+              "desc": "{Skill:1601209, Prop:1002}",
+              "param": {
+                "1601209": {
+                  "main": 7890,
+                  "growth": 360,
+                  "format": "%",
+                  "damage_percentage": 8250,
+                  "damage_percentage_growth": 750,
+                  "stun_ratio": 7890,
+                  "stun_ratio_growth": 360,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 207075,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 7166,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 7167
                 }
               },
               "potential": []
@@ -883,63 +954,68 @@
     "dodge": {
       "description": [
         {
-          "name": "Lindverne_Skill_Evade_Title",
-          "desc": "Lindverne_Skill_Evade_Desc",
+          "name": "Dodge: Phase Collapse",
+          "desc": "Press <IconMap:Icon_Evade> to activate:\nLindverne performs a quick dash dodge.\nCharacter is invulnerable while using this skill.",
           "potential": []
         },
         {
-          "name": "Lindverne_Skill_Rush_Title",
-          "desc": "Lindverne_Skill_Rush_Desc",
+          "name": "Dash Attack: Void Cleave",
+          "desc": "Press <IconMap:Icon_Normal> during a dodge to activate:\nLindverne slashes enemies in front, dealing <color=#FF5521>Genesis Flare DMG</color>.",
           "potential": []
         },
         {
-          "name": "Lindverne_Skill_Counter_Title",
-          "desc": "Lindverne_Skill_Counter_Desc",
+          "name": "Dodge Counter: Rising Embers",
+          "desc": "When triggering a <color=#FFFFFF>Perfect Dodge</color>, press <IconMap:Icon_Normal> to activate:\nLindverne launches a series of attacks forward, dealing <color=#FF5521>Genesis Flare DMG</color>.\nAfter using this skill, press <IconMap:Icon_Normal> to quickly chain directly into the 3rd attack of <color=#FFFFFF>Basic Attack: Thornbreak</color>.\nCharacter is invulnerable while using this skill.",
           "potential": []
         },
         {
-          "name": "Eldreda_Skill_Evade_Title",
-          "desc": "Eldreda_Skill_Evade_Desc",
+          "name": "Dodge: Spatial Reconstruction",
+          "desc": "Press <IconMap:Icon_Evade> to activate:\nEldreda performs a quick dash dodge.\nCharacter is invulnerable while using this skill.",
           "potential": []
         },
         {
-          "name": "Eldreda_Skill_Rush_Title",
-          "desc": "Eldreda_Skill_Rush_Desc",
+          "name": "Dash Attack: Reality Reversal",
+          "desc": "Press <IconMap:Icon_Normal> during a dodge to activate:\nEldreda performs a forward thrust, dealing <color=#FF5521>Genesis Flare DMG</color>.",
           "potential": []
         },
         {
-          "name": "Eldreda_Skill_Dash_Title",
-          "desc": "Eldreda_Skill_Dash_Desc",
+          "name": "Dodge: Expedition",
+          "desc": "While moving the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick}, hold <IconMap:Icon_Evade> to activate:\nSwitch to Eldreda and enter the <color=#FFFFFF>Night Glide</color> state, allowing her to move at high speed.\nWhile in the <color=#FFFFFF>Night Glide</color> state, use the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} to control her direction. Release the {LAYOUT_CONSOLECONTROLLER#stick}{LAYOUT_FALLBACK#joystick} to stop.\nCharacter is invulnerable at the moment this skill activates.",
           "potential": []
         },
         {
-          "name": "Eldreda_Skill_Dash_Attack_Title",
-          "desc": "Eldreda_Skill_Dash_Attack_Desc",
+          "name": "Dash Attack: Expedition - Shadowrealm Assault",
+          "desc": "While in the <color=#FFFFFF>Night Glide</color> state, press <IconMap:Icon_Normal> to activate:\nEldreda performs a swift sweeping attack, dealing <color=#FF5521>Genesis Flare DMG</color>.",
           "potential": []
         },
         {
-          "name": "Eldreda_Skill_Counter_Title",
-          "desc": "Eldreda_Skill_Counter_Desc",
+          "name": "Dodge Counter: Frostflame Edge",
+          "desc": "When triggering a <color=#FFFFFF>Perfect Dodge</color>, press <IconMap:Icon_Normal> to activate:\nEldreda launches a series of attacks forward, dealing <color=#FF5521>Genesis Flare DMG</color>.\nAfter using this skill, press <IconMap:Icon_Normal> to chain directly into the 4th attack of <color=#FFFFFF>Basic Attack: Flagbearer</color>.\nCharacter is invulnerable while using this skill.",
           "potential": []
         },
         {
-          "name": "Lindverne_Skill_Rush_Title",
+          "name": "Switch Control: United as One",
+          "desc": "Hold <IconMap:Icon_Evade> to activate:\nWhen controlling Eldreda, switch Lindverne into battle.\nWhen controlling Lindverne, switch Dracaene into battle.\nWhen controlling Dracaene, switch Eldreda into battle.\nWhile controlling Dracaene, DMG received is reduced by 40%. If Dracaene is attacked or uses a <color=#FFFFFF>Special Attack</color> or <color=#FFFFFF>Ultimate</color> during this time, switch back to Eldreda or Lindverne.",
+          "potential": []
+        },
+        {
+          "name": "Dash Attack: Void Cleave",
           "param": [
             {
               "name": "DMG Multiplier",
               "desc": "{Skill:1601108, Prop:1001}",
               "param": {
                 "1601108": {
-                  "main": 3600,
-                  "growth": 330,
+                  "main": 3450,
+                  "growth": 320,
                   "format": "%",
-                  "damage_percentage": 3600,
-                  "damage_percentage_growth": 330,
+                  "damage_percentage": 3450,
+                  "damage_percentage_growth": 320,
                   "stun_ratio": 3300,
                   "stun_ratio_growth": 150,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 82500,
+                  "fever_recovery": 86625,
                   "fever_recovery_growth": 0,
                   "attribute_infliction": 2998,
                   "sp_consume": 0,
@@ -959,13 +1035,13 @@
                   "main": 3300,
                   "growth": 150,
                   "format": "%",
-                  "damage_percentage": 3600,
-                  "damage_percentage_growth": 330,
+                  "damage_percentage": 3450,
+                  "damage_percentage_growth": 320,
                   "stun_ratio": 3300,
                   "stun_ratio_growth": 150,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 82500,
+                  "fever_recovery": 86625,
                   "fever_recovery_growth": 0,
                   "attribute_infliction": 2998,
                   "sp_consume": 0,
@@ -981,23 +1057,23 @@
           "potential": []
         },
         {
-          "name": "Lindverne_Skill_Counter_Title",
+          "name": "Dodge Counter: Rising Embers",
           "param": [
             {
               "name": "DMG Multiplier",
               "desc": "{Skill:1601109, Prop:1001}",
               "param": {
                 "1601109": {
-                  "main": 38790,
-                  "growth": 3530,
+                  "main": 37170,
+                  "growth": 3380,
                   "format": "%",
-                  "damage_percentage": 38790,
-                  "damage_percentage_growth": 3530,
+                  "damage_percentage": 37170,
+                  "damage_percentage_growth": 3380,
                   "stun_ratio": 29890,
                   "stun_ratio_growth": 1360,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 472450,
+                  "fever_recovery": 495825,
                   "fever_recovery_growth": 0,
                   "attribute_infliction": 17170,
                   "sp_consume": 0,
@@ -1017,13 +1093,13 @@
                   "main": 29890,
                   "growth": 1360,
                   "format": "%",
-                  "damage_percentage": 38790,
-                  "damage_percentage_growth": 3530,
+                  "damage_percentage": 37170,
+                  "damage_percentage_growth": 3380,
                   "stun_ratio": 29890,
                   "stun_ratio_growth": 1360,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 472450,
+                  "fever_recovery": 495825,
                   "fever_recovery_growth": 0,
                   "attribute_infliction": 17170,
                   "sp_consume": 0,
@@ -1039,30 +1115,30 @@
           "potential": []
         },
         {
-          "name": "Eldreda_Skill_Rush_Title",
+          "name": "Dash Attack: Reality Reversal",
           "param": [
             {
               "name": "DMG Multiplier",
               "desc": "{Skill:1601008, Prop:1001}",
               "param": {
                 "1601008": {
-                  "main": 3610,
-                  "growth": 330,
+                  "main": 3650,
+                  "growth": 340,
                   "format": "%",
-                  "damage_percentage": 3610,
-                  "damage_percentage_growth": 330,
-                  "stun_ratio": 3310,
+                  "damage_percentage": 3650,
+                  "damage_percentage_growth": 340,
+                  "stun_ratio": 3490,
                   "stun_ratio_growth": 160,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 82775,
+                  "fever_recovery": 91575,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 3001,
+                  "attribute_infliction": 3168,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 3002
+                  "ether_purify": 3169
                 }
               },
               "potential": []
@@ -1072,23 +1148,23 @@
               "desc": "{Skill:1601008, Prop:1002}",
               "param": {
                 "1601008": {
-                  "main": 3310,
+                  "main": 3490,
                   "growth": 160,
                   "format": "%",
-                  "damage_percentage": 3610,
-                  "damage_percentage_growth": 330,
-                  "stun_ratio": 3310,
+                  "damage_percentage": 3650,
+                  "damage_percentage_growth": 340,
+                  "stun_ratio": 3490,
                   "stun_ratio_growth": 160,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 82775,
+                  "fever_recovery": 91575,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 3001,
+                  "attribute_infliction": 3168,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 3002
+                  "ether_purify": 3169
                 }
               },
               "potential": []
@@ -1097,23 +1173,23 @@
           "potential": []
         },
         {
-          "name": "Eldreda_Skill_Counter_Title",
+          "name": "Dodge Counter: Frostflame Edge",
           "param": [
             {
               "name": "DMG Multiplier",
               "desc": "{Skill:1601009, Prop:1001}",
               "param": {
                 "1601009": {
-                  "main": 35400,
-                  "growth": 3220,
+                  "main": 33930,
+                  "growth": 3090,
                   "format": "%",
-                  "damage_percentage": 35400,
-                  "damage_percentage_growth": 3220,
+                  "damage_percentage": 33930,
+                  "damage_percentage_growth": 3090,
                   "stun_ratio": 27500,
                   "stun_ratio_growth": 1250,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 412500,
+                  "fever_recovery": 433125,
                   "fever_recovery_growth": 0,
                   "attribute_infliction": 15000,
                   "sp_consume": 0,
@@ -1133,13 +1209,13 @@
                   "main": 27500,
                   "growth": 1250,
                   "format": "%",
-                  "damage_percentage": 35400,
-                  "damage_percentage_growth": 3220,
+                  "damage_percentage": 33930,
+                  "damage_percentage_growth": 3090,
                   "stun_ratio": 27500,
                   "stun_ratio_growth": 1250,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 412500,
+                  "fever_recovery": 433125,
                   "fever_recovery_growth": 0,
                   "attribute_infliction": 15000,
                   "sp_consume": 0,
@@ -1155,30 +1231,30 @@
           "potential": []
         },
         {
-          "name": "Eldreda_Skill_Dash_Attack_Title",
+          "name": "Dash Attack: Expedition - Shadowrealm Assault",
           "param": [
             {
               "name": "DMG Multiplier",
               "desc": "{Skill:1601014, Prop:1001}",
               "param": {
                 "1601014": {
-                  "main": 11400,
-                  "growth": 1040,
+                  "main": 13030,
+                  "growth": 1190,
                   "format": "%",
-                  "damage_percentage": 11400,
-                  "damage_percentage_growth": 1040,
-                  "stun_ratio": 10450,
-                  "stun_ratio_growth": 480,
+                  "damage_percentage": 13030,
+                  "damage_percentage_growth": 1190,
+                  "stun_ratio": 12470,
+                  "stun_ratio_growth": 570,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 261250,
+                  "fever_recovery": 327250,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 9496,
+                  "attribute_infliction": 11330,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 9497
+                  "ether_purify": 11331
                 }
               },
               "potential": []
@@ -1188,23 +1264,23 @@
               "desc": "{Skill:1601014, Prop:1002}",
               "param": {
                 "1601014": {
-                  "main": 10450,
-                  "growth": 480,
+                  "main": 12470,
+                  "growth": 570,
                   "format": "%",
-                  "damage_percentage": 11400,
-                  "damage_percentage_growth": 1040,
-                  "stun_ratio": 10450,
-                  "stun_ratio_growth": 480,
+                  "damage_percentage": 13030,
+                  "damage_percentage_growth": 1190,
+                  "stun_ratio": 12470,
+                  "stun_ratio_growth": 570,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 261250,
+                  "fever_recovery": 327250,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 9496,
+                  "attribute_infliction": 11330,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 9497
+                  "ether_purify": 11331
                 }
               },
               "potential": []
@@ -1265,70 +1341,70 @@
     "special": {
       "description": [
         {
-          "name": "Lindverne_Skill_Special_01_Title",
-          "desc": "Lindverne_Skill_Special_01_Desc",
+          "name": "Special Attack: Nightburn",
+          "desc": "Press <IconMap:Icon_Special> to activate:\nSwitch to Lindverne and launch an attack, dealing <color=#FF5521>Genesis Flare DMG</color>.",
           "potential": []
         },
         {
-          "name": "Lindverne_Skill_ExSpecial_01_Title",
-          "desc": "Lindverne_Skill_ExSpecial_01_Desc",
+          "name": "EX Special Attack: Nightburn - Dawnrise",
+          "desc": "With enough Sharpness, press <IconMap:Icon_SpecialReady_Ep> to activate:\nSwitch to Lindverne and launch a coordinated attack with Eldreda, dealing <color=#FF5521>Genesis Flare DMG</color>.\nWhen the heavy attack hits an enemy with <Term:3000038></Term> while Sunbringer is the active Agent and <Term:1000057></Term> has not reached its maximum, consume all <color=#FFFFFF>Gash</color> stacks on the target, up to a maximum of 3 stacks. For each stack of <color=#FFFFFF>Gash</color> consumed, trigger 1 instance of <Term:3000039></Term> on the target, dealing additional area <color=#FF5521>Genesis Flare DMG</color>.\nCharacter is invulnerable while using this skill.",
           "potential": []
         },
         {
-          "name": "Lindverne_Skill_ExSpecial_03_Title",
-          "desc": "Lindverne_Skill_ExSpecial_03_Desc",
+          "name": "EX Special Attack: Nightburn - Dawnrise (Modified)",
+          "desc": "With enough Sharpness, after the final attack of <color=#FFFFFF>Basic Attack: Flagbearer</color>, or after <color=#FFFFFF>Dodge Counter: Frostflame Edge</color>, <color=#FFFFFF>Assist Follow-Up: Unwavering Devotion</color>, <color=#FFFFFF>Ultimate: \"This Wish, Shall Reshape the World\"</color>, or <color=#FFFFFF>EX Special Attack: Kindled Light - Fading Darkness (Modified)</color>, press <IconMap:Icon_SpecialReady_Ep> to activate:\nSwitch Lindverne onto the field and launch a coordinated attack involving all three Sunbringers, dealing <color=#FF5521>Genesis Flare DMG</color>.\nWhen the heavy attack hits an enemy with <Term:3000038></Term>, if <Term:1000057></Term> has not reached its maximum and Sunbringer remains the active Agent, consume all <color=#FFFFFF>Gash</color> stacks on the target, up to a maximum of 3 stacks. For each stack of <color=#FFFFFF>Gash</color> consumed, trigger 1 instance of <Term:3000039></Term> on the target, dealing additional area <color=#FF5521>Genesis Flare DMG</color>.\nCharacter is invulnerable while using this skill.",
           "potential": []
         },
         {
-          "name": "Lindverne_Skill_ExSpecial_02_Title",
-          "desc": "Lindverne_Skill_ExSpecial_02_Desc",
+          "name": "EX Special Attack: Nightburn - Eternal Darkness's Demise",
+          "desc": "With <Term:1000058></Term>, press <IconMap:Icon_Special> to activate:\nConsume <color=#FFFFFF>Chain Teeth</color> to switch in Lindverne and launch a powerful coordinated attack involving all three Sunbringers, dealing massive <color=#FF5521>Genesis Flare DMG</color>.\nAfter using this skill, press <IconMap:Icon_Normal> to quickly chain into the 4th attack of <color=#FFFFFF>Basic Attack: Thornbreak</color>.\nCharacter is invulnerable while using this skill.",
           "potential": []
         },
         {
-          "name": "Eldreda_Skill_Special_01_Title",
-          "desc": "Eldreda_Skill_Special_01_Desc",
+          "name": "Special Attack: Kindled Light",
+          "desc": "Press <IconMap:Icon_Special> to activate:\nSwitch to Eldreda and launch an attack, dealing <color=#FF5521>Genesis Flare DMG</color>.",
           "potential": []
         },
         {
-          "name": "Eldreda_Skill_ExSpecial_01_Title",
-          "desc": "Eldreda_Skill_ExSpecial_01_Desc",
+          "name": "EX Special Attack: Kindled Light - Fading Darkness",
+          "desc": "With enough Sharpness, press <IconMap:Icon_SpecialReady_Ep> to activate:\nSwitch to Eldreda and launch a coordinated attack with Lindverne, dealing <color=#FF5521>Genesis Flare DMG</color>.\nWhen the heavy attack hits an enemy with <Term:3000038></Term> while Sunbringer is the active Agent and <Term:1000057></Term> has not reached its maximum, consume all <color=#FFFFFF>Gash</color> stacks on the target, up to a maximum of 3 stacks. For each stack of <color=#FFFFFF>Gash</color> consumed, trigger 1 instance of <Term:3000039></Term> on the target, dealing additional area <color=#FF5521>Genesis Flare DMG</color>.\nCharacter is invulnerable while using this skill.",
           "potential": []
         },
         {
-          "name": "Eldreda_Skill_ExSpecial_03_Title",
-          "desc": "Eldreda_Skill_ExSpecial_03_Desc",
+          "name": "EX Special Attack: Kindled Light - Fading Darkness (Modified)",
+          "desc": "With enough Sharpness, after the final attack of <color=#FFFFFF>Basic Attack: Thornbreak</color>, or after <color=#FFFFFF>Dodge Counter: Rising Embers</color>, <color=#FFFFFF>Assist Follow-Up: Unfaltering Zeal</color>, <color=#FFFFFF>Ultimate: \"Face the Road Ahead, Together\"</color>, or <color=#FFFFFF>EX Special Attack: Nightburn - Dawnrise (Modified)</color>, press <IconMap:Icon_SpecialReady_Ep> to activate:\nSwitch Eldreda onto the field and launch a coordinated attack involving all three Sunbringers, dealing <color=#FF5521>Genesis Flare DMG</color>.\nWhen the heavy attack hits an enemy with <Term:3000038></Term>, if <Term:1000057></Term> has not reached its maximum and Sunbringer remains the active Agent, consume all <color=#FFFFFF>Gash</color> stacks on the target, up to a maximum of 3 stacks. For each stack of <color=#FFFFFF>Gash</color> consumed, trigger 1 instance of <Term:3000039></Term> on the target, dealing additional area <color=#FF5521>Genesis Flare DMG</color>.\nCharacter is invulnerable while using this skill.",
           "potential": []
         },
         {
-          "name": "Eldreda_Skill_ExSpecial_02_Title",
-          "desc": "Eldreda_Skill_ExSpecial_02_Desc",
+          "name": "EX Special Attack: Kindled Light - Torch of Eternal Day",
+          "desc": "With <Term:1000059></Term>, press <IconMap:Icon_Special> to activate:\nConsume <color=#FFFFFF>Flag Order</color> to switch in Eldreda and launch a powerful coordinated attack involving all three Sunbringers, dealing massive <color=#FF5521>Genesis Flare DMG</color>. This also removes all <Term:1000061></Term> from enemies to trigger 1 instance of <Term:1000062></Term>.\nAfter using this skill, press <IconMap:Icon_Normal> to chain directly into the 4th attack of a <color=#FFFFFF>Basic Attack: Flagbearer</color>.\nCharacter is invulnerable while using this skill.",
           "potential": []
         },
         {
-          "name": "Lindverne_Skill_Special_01_Title",
+          "name": "Special Attack: Nightburn",
           "param": [
             {
               "name": "DMG Multiplier",
               "desc": "{Skill:1601105, Prop:1001}",
               "param": {
                 "1601105": {
-                  "main": 5110,
-                  "growth": 470,
+                  "main": 5470,
+                  "growth": 500,
                   "format": "%",
-                  "damage_percentage": 5110,
-                  "damage_percentage_growth": 470,
-                  "stun_ratio": 4680,
-                  "stun_ratio_growth": 220,
+                  "damage_percentage": 5470,
+                  "damage_percentage_growth": 500,
+                  "stun_ratio": 5230,
+                  "stun_ratio_growth": 240,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 117150,
+                  "fever_recovery": 137225,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 4250,
+                  "attribute_infliction": 4750,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 4251
+                  "ether_purify": 4751
                 }
               },
               "potential": []
@@ -1338,23 +1414,23 @@
               "desc": "{Skill:1601105, Prop:1002}",
               "param": {
                 "1601105": {
-                  "main": 4680,
-                  "growth": 220,
+                  "main": 5230,
+                  "growth": 240,
                   "format": "%",
-                  "damage_percentage": 5110,
-                  "damage_percentage_growth": 470,
-                  "stun_ratio": 4680,
-                  "stun_ratio_growth": 220,
+                  "damage_percentage": 5470,
+                  "damage_percentage_growth": 500,
+                  "stun_ratio": 5230,
+                  "stun_ratio_growth": 240,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 117150,
+                  "fever_recovery": 137225,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 4250,
+                  "attribute_infliction": 4750,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 4251
+                  "ether_purify": 4751
                 }
               },
               "potential": []
@@ -1363,30 +1439,30 @@
           "potential": []
         },
         {
-          "name": "Lindverne_Skill_ExSpecial_01_Title",
+          "name": "EX Special Attack: Nightburn - Dawnrise",
           "param": [
             {
               "name": "DMG Multiplier",
               "desc": "{Skill:1601106, Prop:1001}",
               "param": {
                 "1601106": {
-                  "main": 62010,
-                  "growth": 5640,
+                  "main": 70190,
+                  "growth": 6390,
                   "format": "%",
-                  "damage_percentage": 62010,
-                  "damage_percentage_growth": 5640,
-                  "stun_ratio": 49510,
-                  "stun_ratio_growth": 2260,
+                  "damage_percentage": 70190,
+                  "damage_percentage_growth": 6390,
+                  "stun_ratio": 43110,
+                  "stun_ratio_growth": 1960,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 1604350,
+                  "fever_recovery": 1576300,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 48337,
+                  "attribute_infliction": 44962,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 25004
+                  "ether_purify": 22504
                 }
               },
               "potential": []
@@ -1396,116 +1472,116 @@
               "desc": "{Skill:1601106, Prop:1002}",
               "param": {
                 "1601106": {
-                  "main": 49510,
-                  "growth": 2260,
+                  "main": 43110,
+                  "growth": 1960,
                   "format": "%",
-                  "damage_percentage": 62010,
-                  "damage_percentage_growth": 5640,
-                  "stun_ratio": 49510,
-                  "stun_ratio_growth": 2260,
+                  "damage_percentage": 70190,
+                  "damage_percentage_growth": 6390,
+                  "stun_ratio": 43110,
+                  "stun_ratio_growth": 1960,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 1604350,
+                  "fever_recovery": 1576300,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 48337,
+                  "attribute_infliction": 44962,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 25004
+                  "ether_purify": 22504
                 }
               },
               "potential": []
             },
             {
               "name": "Sharpness Cost",
-              "desc": "Sunbringer_Property_ExSpecial_CpCostValue_01",
+              "desc": "30",
               "potential": []
             }
           ],
           "potential": []
         },
         {
-          "name": "Lindverne_Skill_ExSpecial_03_Title",
+          "name": "EX Special Attack: Nightburn - Dawnrise (Modified)",
           "param": [
             {
               "name": "DMG Multiplier",
-              "desc": "{Skill:1601016, Prop:1001}",
+              "desc": "{Skill:1601115, Prop:1001}",
               "param": {
-                "1601016": {
-                  "main": 62350,
-                  "growth": 5670,
+                "1601115": {
+                  "main": 76230,
+                  "growth": 6930,
                   "format": "%",
-                  "damage_percentage": 62350,
-                  "damage_percentage_growth": 5670,
-                  "stun_ratio": 49470,
-                  "stun_ratio_growth": 2250,
+                  "damage_percentage": 76230,
+                  "damage_percentage_growth": 6930,
+                  "stun_ratio": 45530,
+                  "stun_ratio_growth": 2070,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 1473725,
+                  "fever_recovery": 1641200,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 44058,
+                  "attribute_infliction": 46983,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 21834
+                  "ether_purify": 24000
                 }
               },
               "potential": []
             },
             {
               "name": "Daze Multiplier",
-              "desc": "{Skill:1601016, Prop:1002}",
+              "desc": "{Skill:1601115, Prop:1002}",
               "param": {
-                "1601016": {
-                  "main": 49470,
-                  "growth": 2250,
+                "1601115": {
+                  "main": 45530,
+                  "growth": 2070,
                   "format": "%",
-                  "damage_percentage": 62350,
-                  "damage_percentage_growth": 5670,
-                  "stun_ratio": 49470,
-                  "stun_ratio_growth": 2250,
+                  "damage_percentage": 76230,
+                  "damage_percentage_growth": 6930,
+                  "stun_ratio": 45530,
+                  "stun_ratio_growth": 2070,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 1473725,
+                  "fever_recovery": 1641200,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 44058,
+                  "attribute_infliction": 46983,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 21834
+                  "ether_purify": 24000
                 }
               },
               "potential": []
             },
             {
               "name": "Sharpness Cost",
-              "desc": "Sunbringer_Property_ExSpecial_CpCostValue_01",
+              "desc": "30",
               "potential": []
             }
           ],
           "potential": []
         },
         {
-          "name": "Lindverne_Skill_ExSpecial_02_Title",
+          "name": "EX Special Attack: Nightburn - Eternal Darkness's Demise",
           "param": [
             {
               "name": "DMG Multiplier",
               "desc": "{Skill:1601107, Prop:1001}",
               "param": {
                 "1601107": {
-                  "main": 134530,
-                  "growth": 12230,
+                  "main": 96150,
+                  "growth": 8750,
                   "format": "%",
-                  "damage_percentage": 134530,
-                  "damage_percentage_growth": 12230,
-                  "stun_ratio": 40710,
-                  "stun_ratio_growth": 1860,
+                  "damage_percentage": 96150,
+                  "damage_percentage_growth": 8750,
+                  "stun_ratio": 63810,
+                  "stun_ratio_growth": 2910,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 1017775,
+                  "fever_recovery": 1068650,
                   "fever_recovery_growth": 0,
                   "attribute_infliction": 37003,
                   "sp_consume": 0,
@@ -1522,16 +1598,16 @@
               "desc": "{Skill:1601107, Prop:1002}",
               "param": {
                 "1601107": {
-                  "main": 40710,
-                  "growth": 1860,
+                  "main": 63810,
+                  "growth": 2910,
                   "format": "%",
-                  "damage_percentage": 134530,
-                  "damage_percentage_growth": 12230,
-                  "stun_ratio": 40710,
-                  "stun_ratio_growth": 1860,
+                  "damage_percentage": 96150,
+                  "damage_percentage_growth": 8750,
+                  "stun_ratio": 63810,
+                  "stun_ratio_growth": 2910,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 1017775,
+                  "fever_recovery": 1068650,
                   "fever_recovery_growth": 0,
                   "attribute_infliction": 37003,
                   "sp_consume": 0,
@@ -1547,30 +1623,30 @@
           "potential": []
         },
         {
-          "name": "Eldreda_Skill_Special_01_Title",
+          "name": "Special Attack: Kindled Light",
           "param": [
             {
               "name": "DMG Multiplier",
               "desc": "{Skill:1601005, Prop:1001}",
               "param": {
                 "1601005": {
-                  "main": 5000,
-                  "growth": 460,
+                  "main": 5560,
+                  "growth": 510,
                   "format": "%",
-                  "damage_percentage": 5000,
-                  "damage_percentage_growth": 460,
-                  "stun_ratio": 4590,
-                  "stun_ratio_growth": 210,
+                  "damage_percentage": 5560,
+                  "damage_percentage_growth": 510,
+                  "stun_ratio": 5320,
+                  "stun_ratio_growth": 250,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 114675,
+                  "fever_recovery": 139700,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 4165,
+                  "attribute_infliction": 4831,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 4166
+                  "ether_purify": 4832
                 }
               },
               "potential": []
@@ -1580,23 +1656,23 @@
               "desc": "{Skill:1601005, Prop:1002}",
               "param": {
                 "1601005": {
-                  "main": 4590,
-                  "growth": 210,
+                  "main": 5320,
+                  "growth": 250,
                   "format": "%",
-                  "damage_percentage": 5000,
-                  "damage_percentage_growth": 460,
-                  "stun_ratio": 4590,
-                  "stun_ratio_growth": 210,
+                  "damage_percentage": 5560,
+                  "damage_percentage_growth": 510,
+                  "stun_ratio": 5320,
+                  "stun_ratio_growth": 250,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 114675,
+                  "fever_recovery": 139700,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 4165,
+                  "attribute_infliction": 4831,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 4166
+                  "ether_purify": 4832
                 }
               },
               "potential": []
@@ -1605,30 +1681,30 @@
           "potential": []
         },
         {
-          "name": "Eldreda_Skill_ExSpecial_01_Title",
+          "name": "EX Special Attack: Kindled Light - Fading Darkness",
           "param": [
             {
               "name": "DMG Multiplier",
               "desc": "{Skill:1601006, Prop:1001}",
               "param": {
                 "1601006": {
-                  "main": 60880,
-                  "growth": 5540,
+                  "main": 69110,
+                  "growth": 6290,
                   "format": "%",
-                  "damage_percentage": 60880,
-                  "damage_percentage_growth": 5540,
-                  "stun_ratio": 48550,
-                  "stun_ratio_growth": 2210,
+                  "damage_percentage": 69110,
+                  "damage_percentage_growth": 6290,
+                  "stun_ratio": 40260,
+                  "stun_ratio_growth": 1830,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 1576850,
+                  "fever_recovery": 1473725,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 47433,
+                  "attribute_infliction": 44058,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 24334
+                  "ether_purify": 21834
                 }
               },
               "potential": []
@@ -1638,116 +1714,116 @@
               "desc": "{Skill:1601006, Prop:1002}",
               "param": {
                 "1601006": {
-                  "main": 48550,
-                  "growth": 2210,
+                  "main": 40260,
+                  "growth": 1830,
                   "format": "%",
-                  "damage_percentage": 60880,
-                  "damage_percentage_growth": 5540,
-                  "stun_ratio": 48550,
-                  "stun_ratio_growth": 2210,
+                  "damage_percentage": 69110,
+                  "damage_percentage_growth": 6290,
+                  "stun_ratio": 40260,
+                  "stun_ratio_growth": 1830,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 1576850,
+                  "fever_recovery": 1473725,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 47433,
+                  "attribute_infliction": 44058,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 24334
+                  "ether_purify": 21834
                 }
               },
               "potential": []
             },
             {
               "name": "Sharpness Cost",
-              "desc": "Sunbringer_Property_ExSpecial_CpCostValue_01",
+              "desc": "30",
               "potential": []
             }
           ],
           "potential": []
         },
         {
-          "name": "Eldreda_Skill_ExSpecial_03_Title",
+          "name": "EX Special Attack: Kindled Light - Fading Darkness (Modified)",
           "param": [
             {
               "name": "DMG Multiplier",
-              "desc": "{Skill:1601115, Prop:1001}",
+              "desc": "{Skill:1601016, Prop:1001}",
               "param": {
-                "1601115": {
-                  "main": 63890,
-                  "growth": 5810,
+                "1601016": {
+                  "main": 71160,
+                  "growth": 6470,
                   "format": "%",
-                  "damage_percentage": 63890,
-                  "damage_percentage_growth": 5810,
-                  "stun_ratio": 50780,
-                  "stun_ratio_growth": 2310,
+                  "damage_percentage": 71160,
+                  "damage_percentage_growth": 6470,
+                  "stun_ratio": 41020,
+                  "stun_ratio_growth": 1870,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 1508100,
+                  "fever_recovery": 1511125,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 45183,
+                  "attribute_infliction": 45080,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 22667
+                  "ether_purify": 22050
                 }
               },
               "potential": []
             },
             {
               "name": "Daze Multiplier",
-              "desc": "{Skill:1601115, Prop:1002}",
+              "desc": "{Skill:1601016, Prop:1002}",
               "param": {
-                "1601115": {
-                  "main": 50780,
-                  "growth": 2310,
+                "1601016": {
+                  "main": 41020,
+                  "growth": 1870,
                   "format": "%",
-                  "damage_percentage": 63890,
-                  "damage_percentage_growth": 5810,
-                  "stun_ratio": 50780,
-                  "stun_ratio_growth": 2310,
+                  "damage_percentage": 71160,
+                  "damage_percentage_growth": 6470,
+                  "stun_ratio": 41020,
+                  "stun_ratio_growth": 1870,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 1508100,
+                  "fever_recovery": 1511125,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 45183,
+                  "attribute_infliction": 45080,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 22667
+                  "ether_purify": 22050
                 }
               },
               "potential": []
             },
             {
               "name": "Sharpness Cost",
-              "desc": "Sunbringer_Property_ExSpecial_CpCostValue_01",
+              "desc": "30",
               "potential": []
             }
           ],
           "potential": []
         },
         {
-          "name": "Eldreda_Skill_ExSpecial_02_Title",
+          "name": "EX Special Attack: Kindled Light - Torch of Eternal Day",
           "param": [
             {
               "name": "DMG Multiplier",
               "desc": "{Skill:1601007, Prop:1001}",
               "param": {
                 "1601007": {
-                  "main": 122010,
-                  "growth": 11100,
+                  "main": 84150,
+                  "growth": 7650,
                   "format": "%",
-                  "damage_percentage": 122010,
-                  "damage_percentage_growth": 11100,
-                  "stun_ratio": 40340,
-                  "stun_ratio_growth": 1840,
+                  "damage_percentage": 84150,
+                  "damage_percentage_growth": 7650,
+                  "stun_ratio": 61790,
+                  "stun_ratio_growth": 2810,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 1008700,
+                  "fever_recovery": 1059025,
                   "fever_recovery_growth": 0,
                   "attribute_infliction": 36670,
                   "sp_consume": 0,
@@ -1764,16 +1840,16 @@
               "desc": "{Skill:1601007, Prop:1002}",
               "param": {
                 "1601007": {
-                  "main": 40340,
-                  "growth": 1840,
+                  "main": 61790,
+                  "growth": 2810,
                   "format": "%",
-                  "damage_percentage": 122010,
-                  "damage_percentage_growth": 11100,
-                  "stun_ratio": 40340,
-                  "stun_ratio_growth": 1840,
+                  "damage_percentage": 84150,
+                  "damage_percentage_growth": 7650,
+                  "stun_ratio": 61790,
+                  "stun_ratio_growth": 2810,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 1008700,
+                  "fever_recovery": 1059025,
                   "fever_recovery_growth": 0,
                   "attribute_infliction": 36670,
                   "sp_consume": 0,
@@ -1841,43 +1917,43 @@
     "chain": {
       "description": [
         {
-          "name": "Lindverne_Skill_QTE_Title",
-          "desc": "Lindverne_Skill_QTE_Desc",
+          "name": "Chain Attack: \"A Dream for All\"",
+          "desc": "When a <color=#FFFFFF>Chain Attack</color> is triggered, select the character to activate:\nLindverne launches an attack, assisted by Eldreda, dealing <color=#FF5521>Genesis Flare DMG</color>. Lindverne remains on the field afterward.\nWhen the heavy attack hits an enemy with <Term:3000038></Term>, if <Term:1000057></Term> has not reached its maximum and Sunbringer remains the active Agent, consume all <color=#FFFFFF>Gash</color> stacks on the target, up to a maximum of 3 stacks. For each stack of <color=#FFFFFF>Gash</color> consumed, trigger 1 instance of <Term:3000039></Term> on the target, dealing additional area <color=#FF5521>Genesis Flare DMG</color>.\nCharacter is invulnerable while using this skill.\nWhen Lindverne triggers a Stun Chain Attack window, Lindverne can be selected to activate this skill.",
           "potential": []
         },
         {
-          "name": "Lindverne_Skill_ExQTE_01_Title",
-          "desc": "Lindverne_Skill_ExQTE_01_Desc",
+          "name": "Ultimate: \"Face the Road Ahead, Together\"",
+          "desc": "When Decibel Rating is at <color=#FFFFFF>Maximum</color>, press <IconMap:Icon_UltimateReady> to activate:\nLindverne launches a Coordinated Attack with Eldreda and Dracaene, dealing massive <color=#FF5521>Genesis Flare DMG</color>, with Lindverne remaining on-field.\nAfter using this skill, if Sunbringer already has <Term:1000059></Term>, <color=#FFFFFF>Flag Order</color> is converted into <Term:1000060></Term>. If Sunbringer has no <color=#FFFFFF>Flag Order</color> and the skill hits a Stunned enemy, Sunbringer gains the <Term:1000065></Term> effect: The next time Sunbringer gains <color=#FFFFFF>Flag Order</color>, the <color=#FFFFFF>Preparations</color> effect is consumed, converting <color=#FFFFFF>Flag Order</color> into <color=#FFFFFF>Wishcore</color>. This effect does not stack.\nCharacter is invulnerable while using this skill.",
           "potential": []
         },
         {
-          "name": "Eldreda_Skill_QTE_Title",
-          "desc": "Eldreda_Skill_QTE_Desc",
+          "name": "Chain Attack: \"In the Name of Sunbringer\"",
+          "desc": "When a <color=#FFFFFF>Chain Attack</color> is triggered, select the character to activate:\nEldreda launches an attack, assisted by Lindverne, dealing <color=#FF5521>Genesis Flare DMG</color>. Eldreda remains on the field afterward.\nAfter using this skill, press <IconMap:Icon_Normal> to chain directly into the 4th attack of <color=#FFFFFF>Basic Attack: Flagbearer</color>.\nWhen the heavy attack hits an enemy with <Term:3000038></Term> while Sunbringer is the active Agent, and <Term:1000057></Term> is not at maximum, consume all <color=#FFFFFF>Gash</color> stacks on the target, up to a maximum of 3 stacks. For each stack of <color=#FFFFFF>Gash</color> consumed, trigger 1 instance of <Term:3000039></Term> on the target, dealing additional area <color=#FF5521>Genesis Flare DMG</color>.\nCharacter is invulnerable while using this skill.\nWhen Eldreda triggers a Stun Chain Attack window, Eldreda can be selected to activate this skill.",
           "potential": []
         },
         {
-          "name": "Eldreda_Skill_ExQTE_01_Title",
-          "desc": "Eldreda_Skill_ExQTE_01_Desc",
+          "name": "Ultimate: \"This Wish, Shall Reshape the World\"",
+          "desc": "With <Term:1000060></Term>, press <IconMap:Icon_UltimateReady> to activate:\nEldreda attacks using spatial distortion, then delivers a finishing move, dealing <color=#FF5521>Genesis Flare DMG</color> and removing all <Term:1000061></Term> from enemies to trigger 1 instance of <Term:1000062></Term>.\nUpon activating this skill, increase the Stun duration of all Stunned enemies by 1s.\nWhen both <color=#FFFFFF>Wishcore</color> and Decibels are sufficient, this skill takes priority.\nThis skill is not counted as a heavy attack.\nCharacter is invulnerable while using this skill.",
           "potential": []
         },
         {
-          "name": "Lindverne_Skill_QTE_Title",
+          "name": "Chain Attack: \"A Dream for All\"",
           "param": [
             {
               "name": "DMG Multiplier",
               "desc": "{Skill:1601110, Prop:1001}",
               "param": {
                 "1601110": {
-                  "main": 77480,
-                  "growth": 7050,
+                  "main": 89550,
+                  "growth": 8150,
                   "format": "%",
-                  "damage_percentage": 77480,
-                  "damage_percentage_growth": 7050,
+                  "damage_percentage": 89550,
+                  "damage_percentage_growth": 8150,
                   "stun_ratio": 27130,
                   "stun_ratio_growth": 1240,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 2507175,
+                  "fever_recovery": 2632575,
                   "fever_recovery_growth": 0,
                   "attribute_infliction": 44613,
                   "sp_consume": 0,
@@ -1897,13 +1973,13 @@
                   "main": 27130,
                   "growth": 1240,
                   "format": "%",
-                  "damage_percentage": 77480,
-                  "damage_percentage_growth": 7050,
+                  "damage_percentage": 89550,
+                  "damage_percentage_growth": 8150,
                   "stun_ratio": 27130,
                   "stun_ratio_growth": 1240,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 2507175,
+                  "fever_recovery": 2632575,
                   "fever_recovery_growth": 0,
                   "attribute_infliction": 44613,
                   "sp_consume": 0,
@@ -1919,18 +1995,18 @@
           "potential": []
         },
         {
-          "name": "Lindverne_Skill_ExQTE_01_Title",
+          "name": "Ultimate: \"Face the Road Ahead, Together\"",
           "param": [
             {
               "name": "DMG Multiplier",
               "desc": "{Skill:1601111, Prop:1001}",
               "param": {
                 "1601111": {
-                  "main": 194980,
-                  "growth": 17730,
+                  "main": 141740,
+                  "growth": 12890,
                   "format": "%",
-                  "damage_percentage": 194980,
-                  "damage_percentage_growth": 17730,
+                  "damage_percentage": 141740,
+                  "damage_percentage_growth": 12890,
                   "stun_ratio": 31720,
                   "stun_ratio_growth": 1450,
                   "sp_recovery": 0,
@@ -1955,8 +2031,8 @@
                   "main": 31720,
                   "growth": 1450,
                   "format": "%",
-                  "damage_percentage": 194980,
-                  "damage_percentage_growth": 17730,
+                  "damage_percentage": 141740,
+                  "damage_percentage_growth": 12890,
                   "stun_ratio": 31720,
                   "stun_ratio_growth": 1450,
                   "sp_recovery": 0,
@@ -1977,23 +2053,23 @@
           "potential": []
         },
         {
-          "name": "Eldreda_Skill_QTE_Title",
+          "name": "Chain Attack: \"In the Name of Sunbringer\"",
           "param": [
             {
               "name": "DMG Multiplier",
               "desc": "{Skill:1601010, Prop:1001}",
               "param": {
                 "1601010": {
-                  "main": 77480,
-                  "growth": 7050,
+                  "main": 89550,
+                  "growth": 8150,
                   "format": "%",
-                  "damage_percentage": 77480,
-                  "damage_percentage_growth": 7050,
+                  "damage_percentage": 89550,
+                  "damage_percentage_growth": 8150,
                   "stun_ratio": 27130,
                   "stun_ratio_growth": 1240,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 2507175,
+                  "fever_recovery": 2632575,
                   "fever_recovery_growth": 0,
                   "attribute_infliction": 44613,
                   "sp_consume": 0,
@@ -2013,13 +2089,13 @@
                   "main": 27130,
                   "growth": 1240,
                   "format": "%",
-                  "damage_percentage": 77480,
-                  "damage_percentage_growth": 7050,
+                  "damage_percentage": 89550,
+                  "damage_percentage_growth": 8150,
                   "stun_ratio": 27130,
                   "stun_ratio_growth": 1240,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 2507175,
+                  "fever_recovery": 2632575,
                   "fever_recovery_growth": 0,
                   "attribute_infliction": 44613,
                   "sp_consume": 0,
@@ -2035,20 +2111,20 @@
           "potential": []
         },
         {
-          "name": "Eldreda_Skill_ExQTE_01_Title",
+          "name": "Ultimate: \"This Wish, Shall Reshape the World\"",
           "param": [
             {
               "name": "DMG Multiplier",
               "desc": "{Skill:1601011, Prop:1001}",
               "param": {
                 "1601011": {
-                  "main": 141350,
-                  "growth": 12850,
+                  "main": 115370,
+                  "growth": 10490,
                   "format": "%",
-                  "damage_percentage": 141350,
-                  "damage_percentage_growth": 12850,
-                  "stun_ratio": 44920,
-                  "stun_ratio_growth": 2050,
+                  "damage_percentage": 115370,
+                  "damage_percentage_growth": 10490,
+                  "stun_ratio": 66370,
+                  "stun_ratio_growth": 3020,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
                   "fever_recovery": 0,
@@ -2068,13 +2144,13 @@
               "desc": "{Skill:1601011, Prop:1002}",
               "param": {
                 "1601011": {
-                  "main": 44920,
-                  "growth": 2050,
+                  "main": 66370,
+                  "growth": 3020,
                   "format": "%",
-                  "damage_percentage": 141350,
-                  "damage_percentage_growth": 12850,
-                  "stun_ratio": 44920,
-                  "stun_ratio_growth": 2050,
+                  "damage_percentage": 115370,
+                  "damage_percentage_growth": 10490,
+                  "stun_ratio": 66370,
+                  "stun_ratio_growth": 3020,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
                   "fever_recovery": 0,
@@ -2145,58 +2221,58 @@
     "assist": {
       "description": [
         {
-          "name": "Lindverne_Skill_BeHitAid_Title",
-          "desc": "Lindverne_Skill_BeHitAid_Desc",
+          "name": "Quick Assist: Fearless Aid",
+          "desc": "When the active character is launched, press <IconMap:Icon_Switch> to activate:\nLindverne launches a series of attacks forward, dealing <color=#FF5521>Genesis Flare DMG</color>.\nAfter using this skill, press <IconMap:Icon_Normal> to quickly chain directly into the 3rd attack of <color=#FFFFFF>Basic Attack: Thornbreak</color>.\nCharacter is invulnerable while using this skill.",
           "potential": []
         },
         {
-          "name": "Eldreda_Skill_BeHitAid_Title",
-          "desc": "Eldreda_Skill_BeHitAid_Desc",
+          "name": "Assist Follow-Up: Unfaltering Zeal",
+          "desc": "Press <IconMap:Icon_Normal> after a <color=#FFFFFF>Defensive Assist</color> to activate:\nLindverne performs a swift slash forward, then detonates an explosion, dealing <color=#FF5521>Genesis Flare DMG</color>.\nAfter using this skill, press <IconMap:Icon_Normal> to quickly chain directly into the 4th attack of <color=#FFFFFF>Basic Attack: Thornbreak</color>.\nDuring the skill, repeatedly press to continue slashing enemies.\nCharacter is invulnerable while using this skill.",
           "potential": []
         },
         {
-          "name": "Dracaene_Skill_ParryAid_Title",
-          "desc": "Dracaene_Skill_ParryAid_Desc",
+          "name": "Quick Assist: Blade's Path",
+          "desc": "When the active character is launched, press <IconMap:Icon_Switch> to activate:\nEldreda launches a series of attacks forward, dealing <color=#FF5521>Genesis Flare DMG</color>.\nAfter using this skill, press <IconMap:Icon_Normal> to chain directly into the 4th attack of <color=#FFFFFF>Basic Attack: Flagbearer</color>.\nCharacter is invulnerable while using this skill.",
           "potential": []
         },
         {
-          "name": "Dracaene_Skill_WrestleAid_Title",
-          "desc": "Dracaene_Skill_WrestleAid_Desc",
+          "name": "Assist Follow-Up: Unwavering Devotion",
+          "desc": "Press <IconMap:Icon_Normal> after a <color=#FFFFFF>Defensive Assist</color> to activate:\nEldreda performs a swift slash forward, then detonates an explosion, dealing <color=#FF5521>Genesis Flare DMG</color>.\nAfter using this skill, press <IconMap:Icon_Normal> to chain directly into the 4th attack of <color=#FFFFFF>Basic Attack: Flagbearer</color>.\nCharacter is invulnerable while using this skill.",
           "potential": []
         },
         {
-          "name": "Dracaene_Skill_AssaultAid_Title",
-          "desc": "Dracaene_Skill_AssaultAid_Desc",
+          "name": "Defensive Assist: Vow of Protection",
+          "desc": "When the on-field character is about to be attacked, press <IconMap:Icon_Switch> to activate:\nDracaene parries enemy attacks, accumulating a large amount of Daze.\nWhen Lindverne or Eldreda is on the field, this skill can also be activated by switching to the next character.\nWhen Sunbringer is in the squad, squad members are given higher priority for triggering <color=#FFFFFF>Defensive Assists</color>. When <IconMap:Icon_Switch> is pressed to switch to the next character just before the on-field character is attacked, Dracaene's <color=#FFFFFF>Defensive Assist</color> priority is further increased.\nThis skill has excellent parry capabilities, reducing the consumption of <color=#FFFFFF>Assist Points</color> when blocking powerful attacks.\nCharacter is invulnerable while using this skill.",
           "potential": []
         },
         {
-          "name": "Lindverne_Skill_AssaultAid_Title",
-          "desc": "Lindverne_Skill_AssaultAid_Desc",
+          "name": "Counter Assist: Bastion of Hope",
+          "desc": "When Sunbringer or the on-field character is about to be hit by certain enemies' Control Skills, press <IconMap:Icon_Switch> to activate:\nEngages the enemy in a power struggle. Win the struggle to neutralize the enemy's Control Skill and deal <color=#FF5521>Genesis Flare DMG</color>.\nWhen pressing <IconMap:Icon_Switch> to switch to the next character, Dracaene's priority for triggering a <color=#FFFFFF>Counter Assist</color> is further increased.\nCharacter is invulnerable while using this skill.",
           "potential": []
         },
         {
-          "name": "Eldreda_Skill_AssaultAid_Title",
-          "desc": "Eldreda_Skill_AssaultAid_Desc",
+          "name": "Assist Follow-Up: Lighthouse in the Sky",
+          "desc": "After performing a <color=#FFFFFF>Counter Assist</color>, press <IconMap:Icon_Normal> to activate:\nDracaene deals massive <color=#FF5521>Genesis Flare DMG</color>, directly applying 1 stack of <Term:3000038></Term> to enemies hit.\nAfter using this skill, automatically follow up with Eldreda's or Lindverne's <color=#FFFFFF>Assist Follow-Up</color>. When a heavy attack from this <color=#FFFFFF>Assist Follow-Up</color> hits an enemy with <color=#FFFFFF>Gash</color>, consume all <color=#FFFFFF>Gash</color> stacks on the target, up to a maximum of 3 stacks. For each stack of <color=#FFFFFF>Gash</color> consumed, trigger 1 instance of <Term:3000039></Term> on the target, dealing additional area <color=#FF5521>Genesis Flare DMG</color>.\nCharacter is invulnerable while using this skill.",
           "potential": []
         },
         {
-          "name": "Lindverne_Skill_BeHitAid_Title",
+          "name": "Quick Assist: Fearless Aid",
           "param": [
             {
               "name": "DMG Multiplier",
               "desc": "{Skill:1601112, Prop:1001}",
               "param": {
                 "1601112": {
-                  "main": 10310,
-                  "growth": 940,
+                  "main": 9880,
+                  "growth": 900,
                   "format": "%",
-                  "damage_percentage": 10310,
-                  "damage_percentage_growth": 940,
+                  "damage_percentage": 9880,
+                  "damage_percentage_growth": 900,
                   "stun_ratio": 9450,
                   "stun_ratio_growth": 430,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 236225,
+                  "fever_recovery": 248050,
                   "fever_recovery_growth": 0,
                   "attribute_infliction": 8585,
                   "sp_consume": 0,
@@ -2216,13 +2292,13 @@
                   "main": 9450,
                   "growth": 430,
                   "format": "%",
-                  "damage_percentage": 10310,
-                  "damage_percentage_growth": 940,
+                  "damage_percentage": 9880,
+                  "damage_percentage_growth": 900,
                   "stun_ratio": 9450,
                   "stun_ratio_growth": 430,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 236225,
+                  "fever_recovery": 248050,
                   "fever_recovery_growth": 0,
                   "attribute_infliction": 8585,
                   "sp_consume": 0,
@@ -2238,23 +2314,81 @@
           "potential": []
         },
         {
-          "name": "Eldreda_Skill_BeHitAid_Title",
+          "name": "Assist Follow-Up: Unfaltering Zeal",
+          "param": [
+            {
+              "name": "DMG Multiplier",
+              "desc": "{Skill:1601113, Prop:1001}",
+              "param": {
+                "1601113": {
+                  "main": 52760,
+                  "growth": 4800,
+                  "format": "%",
+                  "damage_percentage": 52760,
+                  "damage_percentage_growth": 4800,
+                  "stun_ratio": 44680,
+                  "stun_ratio_growth": 2040,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 1476750,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 43242,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 24830
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "Daze Multiplier",
+              "desc": "{Skill:1601113, Prop:1002}",
+              "param": {
+                "1601113": {
+                  "main": 44680,
+                  "growth": 2040,
+                  "format": "%",
+                  "damage_percentage": 52760,
+                  "damage_percentage_growth": 4800,
+                  "stun_ratio": 44680,
+                  "stun_ratio_growth": 2040,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 1476750,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 43242,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 24830
+                }
+              },
+              "potential": []
+            }
+          ],
+          "potential": []
+        },
+        {
+          "name": "Quick Assist: Blade's Path",
           "param": [
             {
               "name": "DMG Multiplier",
               "desc": "{Skill:1601012, Prop:1001}",
               "param": {
                 "1601012": {
-                  "main": 9000,
-                  "growth": 820,
+                  "main": 8630,
+                  "growth": 790,
                   "format": "%",
-                  "damage_percentage": 9000,
-                  "damage_percentage_growth": 820,
+                  "damage_percentage": 8630,
+                  "damage_percentage_growth": 790,
                   "stun_ratio": 8250,
                   "stun_ratio_growth": 380,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 206250,
+                  "fever_recovery": 216700,
                   "fever_recovery_growth": 0,
                   "attribute_infliction": 7500,
                   "sp_consume": 0,
@@ -2274,13 +2408,13 @@
                   "main": 8250,
                   "growth": 380,
                   "format": "%",
-                  "damage_percentage": 9000,
-                  "damage_percentage_growth": 820,
+                  "damage_percentage": 8630,
+                  "damage_percentage_growth": 790,
                   "stun_ratio": 8250,
                   "stun_ratio_growth": 380,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 206250,
+                  "fever_recovery": 216700,
                   "fever_recovery_growth": 0,
                   "attribute_infliction": 7500,
                   "sp_consume": 0,
@@ -2296,7 +2430,65 @@
           "potential": []
         },
         {
-          "name": "Dracaene_Skill_ParryAid_Title",
+          "name": "Assist Follow-Up: Unwavering Devotion",
+          "param": [
+            {
+              "name": "DMG Multiplier",
+              "desc": "{Skill:1601013, Prop:1001}",
+              "param": {
+                "1601013": {
+                  "main": 48200,
+                  "growth": 4390,
+                  "format": "%",
+                  "damage_percentage": 48200,
+                  "damage_percentage_growth": 4390,
+                  "stun_ratio": 40630,
+                  "stun_ratio_growth": 1850,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 1353825,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 39417,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 21997
+                }
+              },
+              "potential": []
+            },
+            {
+              "name": "Daze Multiplier",
+              "desc": "{Skill:1601013, Prop:1002}",
+              "param": {
+                "1601013": {
+                  "main": 40630,
+                  "growth": 1850,
+                  "format": "%",
+                  "damage_percentage": 48200,
+                  "damage_percentage_growth": 4390,
+                  "stun_ratio": 40630,
+                  "stun_ratio_growth": 1850,
+                  "sp_recovery": 0,
+                  "sp_recovery_growth": 0,
+                  "fever_recovery": 1353825,
+                  "fever_recovery_growth": 0,
+                  "attribute_infliction": 39417,
+                  "sp_consume": 0,
+                  "attack_data": [],
+                  "rp_recovery": 0,
+                  "rp_recovery_growth": 0,
+                  "ether_purify": 21997
+                }
+              },
+              "potential": []
+            }
+          ],
+          "potential": []
+        },
+        {
+          "name": "Defensive Assist: Vow of Protection",
           "param": [
             {
               "name": "Light Defensive Daze Multiplier",
@@ -2380,23 +2572,23 @@
           "potential": []
         },
         {
-          "name": "Dracaene_Skill_WrestleAid_Title",
+          "name": "Counter Assist: Bastion of Hope",
           "param": [
             {
               "name": "DMG Multiplier",
               "desc": "{Skill:1601204, Prop:1001}",
               "param": {
                 "1601204": {
-                  "main": 87870,
-                  "growth": 7990,
+                  "main": 84210,
+                  "growth": 7660,
                   "format": "%",
-                  "damage_percentage": 87870,
-                  "damage_percentage_growth": 7990,
+                  "damage_percentage": 84210,
+                  "damage_percentage_growth": 7660,
                   "stun_ratio": 61240,
                   "stun_ratio_growth": 2790,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 2001450,
+                  "fever_recovery": 2101550,
                   "fever_recovery_growth": 0,
                   "attribute_infliction": 59944,
                   "sp_consume": 0,
@@ -2416,13 +2608,13 @@
                   "main": 61240,
                   "growth": 2790,
                   "format": "%",
-                  "damage_percentage": 87870,
-                  "damage_percentage_growth": 7990,
+                  "damage_percentage": 84210,
+                  "damage_percentage_growth": 7660,
                   "stun_ratio": 61240,
                   "stun_ratio_growth": 2790,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 2001450,
+                  "fever_recovery": 2101550,
                   "fever_recovery_growth": 0,
                   "attribute_infliction": 59944,
                   "sp_consume": 0,
@@ -2438,30 +2630,30 @@
           "potential": []
         },
         {
-          "name": "Dracaene_Skill_AssaultAid_Title",
+          "name": "Assist Follow-Up: Lighthouse in the Sky",
           "param": [
             {
               "name": "DMG Multiplier",
               "desc": "{Skill:1601205, Prop:1001}",
               "param": {
                 "1601205": {
-                  "main": 46940,
-                  "growth": 4270,
+                  "main": 16900,
+                  "growth": 1540,
                   "format": "%",
-                  "damage_percentage": 46940,
-                  "damage_percentage_growth": 4270,
-                  "stun_ratio": 37770,
-                  "stun_ratio_growth": 1720,
+                  "damage_percentage": 16900,
+                  "damage_percentage_growth": 1540,
+                  "stun_ratio": 12430,
+                  "stun_ratio_growth": 570,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 1206975,
+                  "fever_recovery": 326425,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 36722,
+                  "attribute_infliction": 11300,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 20000
+                  "ether_purify": 11300
                 }
               },
               "potential": []
@@ -2471,139 +2663,23 @@
               "desc": "{Skill:1601205, Prop:1002}",
               "param": {
                 "1601205": {
-                  "main": 37770,
-                  "growth": 1720,
+                  "main": 12430,
+                  "growth": 570,
                   "format": "%",
-                  "damage_percentage": 46940,
-                  "damage_percentage_growth": 4270,
-                  "stun_ratio": 37770,
-                  "stun_ratio_growth": 1720,
+                  "damage_percentage": 16900,
+                  "damage_percentage_growth": 1540,
+                  "stun_ratio": 12430,
+                  "stun_ratio_growth": 570,
                   "sp_recovery": 0,
                   "sp_recovery_growth": 0,
-                  "fever_recovery": 1206975,
+                  "fever_recovery": 326425,
                   "fever_recovery_growth": 0,
-                  "attribute_infliction": 36722,
+                  "attribute_infliction": 11300,
                   "sp_consume": 0,
                   "attack_data": [],
                   "rp_recovery": 0,
                   "rp_recovery_growth": 0,
-                  "ether_purify": 20000
-                }
-              },
-              "potential": []
-            }
-          ],
-          "potential": []
-        },
-        {
-          "name": "Lindverne_Skill_AssaultAid_Title",
-          "param": [
-            {
-              "name": "DMG Multiplier",
-              "desc": "{Skill:1601113, Prop:1001}",
-              "param": {
-                "1601113": {
-                  "main": 55050,
-                  "growth": 5010,
-                  "format": "%",
-                  "damage_percentage": 55050,
-                  "damage_percentage_growth": 5010,
-                  "stun_ratio": 44680,
-                  "stun_ratio_growth": 2040,
-                  "sp_recovery": 0,
-                  "sp_recovery_growth": 0,
-                  "fever_recovery": 1406350,
-                  "fever_recovery_growth": 0,
-                  "attribute_infliction": 43242,
-                  "sp_consume": 0,
-                  "attack_data": [],
-                  "rp_recovery": 0,
-                  "rp_recovery_growth": 0,
-                  "ether_purify": 24830
-                }
-              },
-              "potential": []
-            },
-            {
-              "name": "Daze Multiplier",
-              "desc": "{Skill:1601113, Prop:1002}",
-              "param": {
-                "1601113": {
-                  "main": 44680,
-                  "growth": 2040,
-                  "format": "%",
-                  "damage_percentage": 55050,
-                  "damage_percentage_growth": 5010,
-                  "stun_ratio": 44680,
-                  "stun_ratio_growth": 2040,
-                  "sp_recovery": 0,
-                  "sp_recovery_growth": 0,
-                  "fever_recovery": 1406350,
-                  "fever_recovery_growth": 0,
-                  "attribute_infliction": 43242,
-                  "sp_consume": 0,
-                  "attack_data": [],
-                  "rp_recovery": 0,
-                  "rp_recovery_growth": 0,
-                  "ether_purify": 24830
-                }
-              },
-              "potential": []
-            }
-          ],
-          "potential": []
-        },
-        {
-          "name": "Eldreda_Skill_AssaultAid_Title",
-          "param": [
-            {
-              "name": "DMG Multiplier",
-              "desc": "{Skill:1601013, Prop:1001}",
-              "param": {
-                "1601013": {
-                  "main": 50290,
-                  "growth": 4580,
-                  "format": "%",
-                  "damage_percentage": 50290,
-                  "damage_percentage_growth": 4580,
-                  "stun_ratio": 40630,
-                  "stun_ratio_growth": 1850,
-                  "sp_recovery": 0,
-                  "sp_recovery_growth": 0,
-                  "fever_recovery": 1289475,
-                  "fever_recovery_growth": 0,
-                  "attribute_infliction": 39417,
-                  "sp_consume": 0,
-                  "attack_data": [],
-                  "rp_recovery": 0,
-                  "rp_recovery_growth": 0,
-                  "ether_purify": 21997
-                }
-              },
-              "potential": []
-            },
-            {
-              "name": "Daze Multiplier",
-              "desc": "{Skill:1601013, Prop:1002}",
-              "param": {
-                "1601013": {
-                  "main": 40630,
-                  "growth": 1850,
-                  "format": "%",
-                  "damage_percentage": 50290,
-                  "damage_percentage_growth": 4580,
-                  "stun_ratio": 40630,
-                  "stun_ratio_growth": 1850,
-                  "sp_recovery": 0,
-                  "sp_recovery_growth": 0,
-                  "fever_recovery": 1289475,
-                  "fever_recovery_growth": 0,
-                  "attribute_infliction": 39417,
-                  "sp_consume": 0,
-                  "attack_data": [],
-                  "rp_recovery": 0,
-                  "rp_recovery_growth": 0,
-                  "ether_purify": 21997
+                  "ether_purify": 11300
                 }
               },
               "potential": []
@@ -2662,20 +2738,243 @@
       }
     }
   },
-  "skill_priority": [],
-  "skill_list": {},
+  "skill_priority": [
+    {
+      "id": 1601001,
+      "avatar_id": 1601,
+      "first_priority": [
+        5,
+        1,
+        3
+      ],
+      "second_priority": [
+        0,
+        6
+      ],
+      "third_priority": [
+        2
+      ],
+      "potential_levels": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ]
+    }
+  ],
+  "skill_list": {
+    "1601001": {
+      "name": "Basic Attack: Thornbreak",
+      "desc": "<IconMap:Icon_Normal> (When controlling Lindverne)",
+      "element_type": 201,
+      "hit_type": 101,
+      "potential": []
+    },
+    "1601002": {
+      "name": "Basic Attack: Flagbearer",
+      "desc": "<IconMap:Icon_Normal> (When controlling Eldreda)",
+      "element_type": 201,
+      "hit_type": 101,
+      "potential": []
+    },
+    "1601003": {
+      "name": "Basic Attack: Hurled Light",
+      "desc": "<IconMap:Icon_Normal> (When controlling Dracaene)",
+      "element_type": 201,
+      "hit_type": 101,
+      "potential": []
+    },
+    "1601004": {
+      "name": "Basic Attack: Flagbearer - Gathering Blades",
+      "desc": "<IconMap:Icon_Normal> (Hold with 120 Wishfire)",
+      "element_type": 201,
+      "hit_type": 101,
+      "potential": []
+    },
+    "1601005": {
+      "name": "Special Attack: Nightburn",
+      "desc": "<IconMap:Icon_Special> (When controlling Eldreda)",
+      "element_type": 201,
+      "hit_type": 101,
+      "potential": []
+    },
+    "1601006": {
+      "name": "Special Attack: Kindled Light",
+      "desc": "<IconMap:Icon_Special> (When controlling Lindverne)",
+      "element_type": 201,
+      "hit_type": 101,
+      "potential": []
+    },
+    "1601007": {
+      "name": "EX Special Attack: Nightburn - Dawnrise",
+      "desc": "<IconMap:Icon_SpecialReady> (When controlling Eldreda)",
+      "element_type": 201,
+      "hit_type": 101,
+      "potential": []
+    },
+    "1601008": {
+      "name": "EX Special Attack: Nightburn - Dawnrise (Modified)",
+      "desc": "<IconMap:Icon_SpecialReady> (After using certain skills when controlling Eldreda)",
+      "element_type": 201,
+      "hit_type": 101,
+      "potential": []
+    },
+    "1601009": {
+      "name": "EX Special Attack: Nightburn - Eternal Darkness's Demise",
+      "desc": "<IconMap:Icon_Special> (When controlling Eldreda and with Chain Teeth)",
+      "element_type": 201,
+      "hit_type": 101,
+      "potential": []
+    },
+    "1601010": {
+      "name": "EX Special Attack: Kindled Light - Fading Darkness",
+      "desc": "<IconMap:Icon_SpecialReady> (When controlling Lindverne)",
+      "element_type": 201,
+      "hit_type": 101,
+      "potential": []
+    },
+    "1601011": {
+      "name": "EX Special Attack: Kindled Light - Fading Darkness (Modified)",
+      "desc": "<IconMap:Icon_SpecialReady> (After using certain skills when controlling Lindverne)",
+      "element_type": 201,
+      "hit_type": 101,
+      "potential": []
+    },
+    "1601012": {
+      "name": "EX Special Attack: Kindled Light - Torch of Eternal Day",
+      "desc": "<IconMap:Icon_Special> (When controlling Lindverne and with Flag Order)",
+      "element_type": 201,
+      "hit_type": 101,
+      "potential": []
+    },
+    "1601013": {
+      "name": "Dash Attack: Void Cleave",
+      "desc": "<IconMap:Icon_Evade> ; <IconMap:Icon_Normal> (When controlling Lindverne)",
+      "element_type": 201,
+      "hit_type": 101,
+      "potential": []
+    },
+    "1601014": {
+      "name": "Dash Attack: Reality Reversal",
+      "desc": "<IconMap:Icon_Evade> ; <IconMap:Icon_Normal> (When controlling Eldreda)",
+      "element_type": 201,
+      "hit_type": 101,
+      "potential": []
+    },
+    "1601015": {
+      "name": "Dash Attack: Expedition - Shadowrealm Assault",
+      "desc": "<IconMap:Icon_Normal> (While in the Night Glide state)",
+      "element_type": 201,
+      "hit_type": 101,
+      "potential": []
+    },
+    "1601016": {
+      "name": "Dodge Counter: Rising Embers",
+      "desc": "<IconMap:Icon_Evade> (Perfect) ; <IconMap:Icon_Normal> (When controlling Lindverne)",
+      "element_type": 201,
+      "hit_type": 101,
+      "potential": []
+    },
+    "1601017": {
+      "name": "Dodge Counter: Frostflame Edge",
+      "desc": "<IconMap:Icon_Evade> (Perfect) ; <IconMap:Icon_Normal> (When controlling Eldreda)",
+      "element_type": 201,
+      "hit_type": 101,
+      "potential": []
+    },
+    "1601018": {
+      "name": "Chain Attack: \"A Dream for All\"",
+      "desc": "<IconMap:Icon_QTE> (When controlling Lindverne)",
+      "element_type": 201,
+      "hit_type": 101,
+      "potential": []
+    },
+    "1601019": {
+      "name": "Chain Attack: \"In the Name of Sunbringer\"",
+      "desc": "<IconMap:Icon_QTE> (When controlling Eldreda)",
+      "element_type": 201,
+      "hit_type": 101,
+      "potential": []
+    },
+    "1601020": {
+      "name": "Ultimate: \"Face the Road Ahead, Together\"",
+      "desc": "<IconMap:Icon_UltimateReady>",
+      "element_type": 201,
+      "hit_type": 101,
+      "potential": []
+    },
+    "1601021": {
+      "name": "Ultimate: \"This Wish, Shall Reshape the World\"",
+      "desc": "<IconMap:Icon_UltimateReady> (With Wishcore)",
+      "element_type": 201,
+      "hit_type": 101,
+      "potential": []
+    },
+    "1601022": {
+      "name": "Quick Assist: Fearless Aid",
+      "desc": "<IconMap:Icon_Switch> (When Triggering Quick Assist as Lindverne)",
+      "element_type": 201,
+      "hit_type": 101,
+      "potential": []
+    },
+    "1601023": {
+      "name": "Quick Assist: Blade's Path",
+      "desc": "<IconMap:Icon_Switch> (When Triggering Quick Assist as Eldreda)",
+      "element_type": 201,
+      "hit_type": 101,
+      "potential": []
+    },
+    "1601024": {
+      "name": "Defensive Assist: Vow of Protection",
+      "desc": "<IconMap:Icon_Switch> (When Triggering Defensive Assist)",
+      "element_type": 0,
+      "hit_type": 0,
+      "potential": []
+    },
+    "1601025": {
+      "name": "Assist Follow-Up: Unfaltering Zeal",
+      "desc": "<IconMap:Icon_Normal> (After Defensive Assist as Lindverne)",
+      "element_type": 201,
+      "hit_type": 101,
+      "potential": []
+    },
+    "1601026": {
+      "name": "Assist Follow-Up: Unwavering Devotion",
+      "desc": "<IconMap:Icon_Normal> (After Defensive Assist as Eldreda)",
+      "element_type": 201,
+      "hit_type": 101,
+      "potential": []
+    },
+    "1601027": {
+      "name": "Counter Assist: Bastion of Hope",
+      "desc": "<IconMap:Icon_Switch> (When Triggering Counter Assist)",
+      "element_type": 0,
+      "hit_type": 0,
+      "potential": []
+    },
+    "1601028": {
+      "name": "Assist Follow-Up: Lighthouse in the Sky",
+      "desc": "<IconMap:Icon_Normal> (After Counter Assist)",
+      "element_type": 201,
+      "hit_type": 101,
+      "potential": []
+    }
+  },
   "passive": {
     "level": {
       "1601501": {
         "level": 1,
         "id": 1601501,
         "name": [
-          "Sunbringer_UniqueSkill_Title",
-          "Sunbringer_MathSkill_Title"
+          "Core Passive: Dream Manifestation = Genesis Reconstruction",
+          "Additional Ability: Mark of a Leader"
         ],
         "desc": [
-          "Sunbringer_UniqueSkill_01_Desc",
-          "Sunbringer_MathSkill_Desc"
+          "All DMG dealt by Sunbringer's skills is Sharp DMG, and skill DMG Multipliers are based on DEF. Some Sharp DMG builds up Gash. When Gash buildup is full, the enemy suffers <Term:3000038></Term> state. <color=#FFFFFF>Gash</color> can stack up to 3 times. When certain heavy attacks from Sunbringer's skills hit an enemy affected by <color=#FFFFFF>Gash</color>, while Sunbringer is the active Agent and <Term:1000057></Term> has not reached its maximum, all <color=#FFFFFF>Gash</color> stacks on the target are consumed. When an enemy affected by <color=#FFFFFF>Gash</color> is defeated, all of its <color=#FFFFFF>Gash</color> stacks are also consumed. For each stack of <color=#FFFFFF>Gash</color> consumed, trigger 1 instance of <Term:3000039></Term> on the target, dealing additional area <color=#FF5521>Genesis Flare DMG</color>.\nWhen a CRIT is triggered, Sharp DMG doesn't receive the CRIT DMG Bonus and instead uses the <Term:3000015></Term> bonus. If CRIT Rate exceeds 100% and a critical hit has already been triggered, an additional Laceration check is performed based on the excess CRIT Rate. If Laceration is triggered, the Laceration DMG Bonus is applied an additional time. For every 1% of Sunbringer's initial CRIT DMG, her initial CRIT Rate increases by 0.35%.\nUpon entering the battlefield, Sunbringer immediately recovers 60 Sharpness. In Investigation Zone mode, this effect can trigger once every 180s.\nUpon entering combat, Sunbringer gains the <Term:1000063></Term> effect, increasing CRIT Rate by <color=#2BAD00>22%</color> and ignoring <color=#2BAD00>11%</color> of the target's DEF when dealing DMG. The <color=#FFFFFF>Eternal Day</color> effect lasts 20s, and the duration of <color=#FFFFFF>Eternal Day</color> stops decreasing while another squad member or Dracaene is the active Agent. Sunbringer regains the <color=#FFFFFF>Eternal Day</color> effect upon using any <color=#FFFFFF>EX Special Attack</color> or <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>.\nDaze dealt by Dracaene's <color=#FFFFFF>Defensive Assist</color> increases by 50%. Successfully parrying an enemy attack accumulates a small amount of Gash Buildup on the enemy. Gash Buildup Rate from Eldreda's and Lindverne's <color=#FFFFFF>Assist Follow-Up</color> increases by 15%, and DMG dealt increases by 20%.\nWhen any Agent in the squad triggers <color=#FFFFFF>Maim</color>, Sunbringer gains 40 <color=#FFFFFF>Wishfire</color> for each stack of <color=#FFFFFF>Gash</color> removed, up to a maximum of 160 <color=#FFFFFF>Wishfire</color>. When Sunbringer has at least 120 <color=#FFFFFF>Wishfire</color> and has no <Term:1000058></Term>, <Term:1000059></Term>, or <Term:1000060></Term>, 120 <color=#FFFFFF>Wishfire</color> can be consumed to use <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>.\nWhen another squad member triggers <color=#FFFFFF>Maim</color>, if Sunbringer is off-field, has enough <color=#FFFFFF>Wishfire</color>, and holds no <color=#FFFFFF>Chain Teeth</color>, <color=#FFFFFF>Flag Order</color>, or <color=#FFFFFF>Wishcore</color>, a <color=#FFFFFF>Quick Assist</color> is triggered. When Sunbringer switches onto the field through this <color=#FFFFFF>Quick Assist</color>, 120 <color=#FFFFFF>Wishfire</color> is consumed to immediately activate <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>. This effect can trigger once every 3s.\nWhen Sunbringer hits an enemy and deals DMG with <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>, <color=#FFFFFF>EX Special Attack: Nightburn - Eternal Darkness's Demise</color>, <color=#FFFFFF>EX Special Attack: Kindled Light - Torch of Eternal Day</color>, <color=#FFFFFF>Ultimate: \"Face the Road Ahead, Together\"</color>, or <color=#FFFFFF>Ultimate: \"This Wish, Shall Reshape the World\"</color>, the target accumulates <Term:1000061></Term>, with the amount of <color=#FFFFFF>Embermark</color> equal to 60% of the actual DMG dealt by the skill. <color=#FFFFFF>Embermark</color> can also be accumulated when any Agent in the squad deals <color=#FFFFFF>Maim</color> DMG, equal to 40% of the actual DMG dealt. When the Finishing Move of Eldreda's <color=#FFFFFF>EX Special Attack: Kindled Light - Torch of Eternal Day</color> or <color=#FFFFFF>Ultimate: \"This Wish, Shall Reshape the World\"</color> hits an enemy, all <color=#FFFFFF>Embermark</color> is removed to trigger 1 instance of <Term:1000062></Term>, directly reducing the target's HP by an equivalent amount.\nWhen Sunbringer's attacks hit Normal or Elite enemies, or when the heavy attack of an <color=#FFFFFF>EX Special Attack</color>, <color=#FFFFFF>Chain Attack</color>, or <color=#FFFFFF>Ultimate: \"Face the Road Ahead, Together\"</color> hits a Boss enemy, if the target's accumulated <color=#FFFFFF>Embermark</color> is equal to or greater than its remaining HP, the target is executed.",
+          "When another character in your squad is a <color=#FFFFFF>Stun</color>, <color=#FFFFFF>Defense</color>, or <color=#FFFFFF>Armorer</color> character:\nUpon entering combat, or when Sunbringer uses any <color=#FFFFFF>EX Special Attack</color>, <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>, <color=#FFFFFF>Chain Attack</color>, or <color=#FFFFFF>Dash Attack: Expedition - Shadowrealm Assault</color>, all <color=#FFFFFF>Armorer</color> Agents in the squad enter the <Term:1000064></Term> state. While in the <color=#FFFFFF>All Wishes United</color> state, <Term:3000015></Term> is increased by <color=#FFFFFF>25%</color> for 45s. Entering the <color=#FFFFFF>All Wishes United</color> state again resets its duration."
         ],
         "extra_property": {},
         "potential": []
@@ -2684,12 +2983,12 @@
         "level": 2,
         "id": 1601502,
         "name": [
-          "Sunbringer_UniqueSkill_Title",
-          "Sunbringer_MathSkill_Title"
+          "Core Passive: Dream Manifestation = Genesis Reconstruction",
+          "Additional Ability: Mark of a Leader"
         ],
         "desc": [
-          "Sunbringer_UniqueSkill_02_Desc",
-          "Sunbringer_MathSkill_Desc"
+          "All DMG dealt by Sunbringer's skills is Sharp DMG, and skill DMG Multipliers are based on DEF. Some Sharp DMG builds up Gash. When Gash buildup is full, the enemy suffers <Term:3000038></Term> state. <color=#FFFFFF>Gash</color> can stack up to 3 times. When certain heavy attacks from Sunbringer's skills hit an enemy affected by <color=#FFFFFF>Gash</color>, while Sunbringer is the active Agent and <Term:1000057></Term> has not reached its maximum, all <color=#FFFFFF>Gash</color> stacks on the target are consumed. When an enemy affected by <color=#FFFFFF>Gash</color> is defeated, all of its <color=#FFFFFF>Gash</color> stacks are also consumed. For each stack of <color=#FFFFFF>Gash</color> consumed, trigger 1 instance of <Term:3000039></Term> on the target, dealing additional area <color=#FF5521>Genesis Flare DMG</color>.\nWhen a CRIT is triggered, Sharp DMG doesn't receive the CRIT DMG Bonus and instead uses the <Term:3000015></Term> bonus. If CRIT Rate exceeds 100% and a critical hit has already been triggered, an additional Laceration check is performed based on the excess CRIT Rate. If Laceration is triggered, the Laceration DMG Bonus is applied an additional time. For every 1% of Sunbringer's initial CRIT DMG, her initial CRIT Rate increases by 0.35%.\nUpon entering the battlefield, Sunbringer immediately recovers 60 Sharpness. In Investigation Zone mode, this effect can trigger once every 180s.\nUpon entering combat, Sunbringer gains the <Term:1000063></Term> effect, increasing CRIT Rate by <color=#2BAD00>25%</color> and ignoring <color=#2BAD00>12.5%</color> of the target's DEF when dealing DMG. The <color=#FFFFFF>Eternal Day</color> effect lasts 20s, and the duration of <color=#FFFFFF>Eternal Day</color> stops decreasing while another squad member or Dracaene is the active Agent. Sunbringer regains the <color=#FFFFFF>Eternal Day</color> effect upon using any <color=#FFFFFF>EX Special Attack</color> or <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>.\nDaze dealt by Dracaene's <color=#FFFFFF>Defensive Assist</color> increases by 50%. Successfully parrying an enemy attack accumulates a small amount of Gash Buildup on the enemy. Gash Buildup Rate from Eldreda's and Lindverne's <color=#FFFFFF>Assist Follow-Up</color> increases by 15%, and DMG dealt increases by 20%.\nWhen any Agent in the squad triggers <color=#FFFFFF>Maim</color>, Sunbringer gains 40 <color=#FFFFFF>Wishfire</color> for each stack of <color=#FFFFFF>Gash</color> removed, up to a maximum of 160 <color=#FFFFFF>Wishfire</color>. When Sunbringer has at least 120 <color=#FFFFFF>Wishfire</color> and has no <Term:1000058></Term>, <Term:1000059></Term>, or <Term:1000060></Term>, 120 <color=#FFFFFF>Wishfire</color> can be consumed to use <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>.\nWhen another squad member triggers <color=#FFFFFF>Maim</color>, if Sunbringer is off-field, has enough <color=#FFFFFF>Wishfire</color>, and holds no <color=#FFFFFF>Chain Teeth</color>, <color=#FFFFFF>Flag Order</color>, or <color=#FFFFFF>Wishcore</color>, a <color=#FFFFFF>Quick Assist</color> is triggered. When Sunbringer switches onto the field through this <color=#FFFFFF>Quick Assist</color>, 120 <color=#FFFFFF>Wishfire</color> is consumed to immediately activate <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>. This effect can trigger once every 3s.\nWhen Sunbringer hits an enemy and deals DMG with <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>, <color=#FFFFFF>EX Special Attack: Nightburn - Eternal Darkness's Demise</color>, <color=#FFFFFF>EX Special Attack: Kindled Light - Torch of Eternal Day</color>, <color=#FFFFFF>Ultimate: \"Face the Road Ahead, Together\"</color>, or <color=#FFFFFF>Ultimate: \"This Wish, Shall Reshape the World\"</color>, the target accumulates <Term:1000061></Term>, with the amount of <color=#FFFFFF>Embermark</color> equal to 60% of the actual DMG dealt by the skill. <color=#FFFFFF>Embermark</color> can also be accumulated when any Agent in the squad deals <color=#FFFFFF>Maim</color> DMG, equal to 40% of the actual DMG dealt. When the Finishing Move of Eldreda's <color=#FFFFFF>EX Special Attack: Kindled Light - Torch of Eternal Day</color> or <color=#FFFFFF>Ultimate: \"This Wish, Shall Reshape the World\"</color> hits an enemy, all <color=#FFFFFF>Embermark</color> is removed to trigger 1 instance of <Term:1000062></Term>, directly reducing the target's HP by an equivalent amount.\nWhen Sunbringer's attacks hit Normal or Elite enemies, or when the heavy attack of an <color=#FFFFFF>EX Special Attack</color>, <color=#FFFFFF>Chain Attack</color>, or <color=#FFFFFF>Ultimate: \"Face the Road Ahead, Together\"</color> hits a Boss enemy, if the target's accumulated <color=#FFFFFF>Embermark</color> is equal to or greater than its remaining HP, the target is executed.",
+          "When another character in your squad is a <color=#FFFFFF>Stun</color>, <color=#FFFFFF>Defense</color>, or <color=#FFFFFF>Armorer</color> character:\nUpon entering combat, or when Sunbringer uses any <color=#FFFFFF>EX Special Attack</color>, <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>, <color=#FFFFFF>Chain Attack</color>, or <color=#FFFFFF>Dash Attack: Expedition - Shadowrealm Assault</color>, all <color=#FFFFFF>Armorer</color> Agents in the squad enter the <Term:1000064></Term> state. While in the <color=#FFFFFF>All Wishes United</color> state, <Term:3000015></Term> is increased by <color=#FFFFFF>25%</color> for 45s. Entering the <color=#FFFFFF>All Wishes United</color> state again resets its duration."
         ],
         "extra_property": {},
         "potential": []
@@ -2698,12 +2997,12 @@
         "level": 3,
         "id": 1601503,
         "name": [
-          "Sunbringer_UniqueSkill_Title",
-          "Sunbringer_MathSkill_Title"
+          "Core Passive: Dream Manifestation = Genesis Reconstruction",
+          "Additional Ability: Mark of a Leader"
         ],
         "desc": [
-          "Sunbringer_UniqueSkill_03_Desc",
-          "Sunbringer_MathSkill_Desc"
+          "All DMG dealt by Sunbringer's skills is Sharp DMG, and skill DMG Multipliers are based on DEF. Some Sharp DMG builds up Gash. When Gash buildup is full, the enemy suffers <Term:3000038></Term> state. <color=#FFFFFF>Gash</color> can stack up to 3 times. When certain heavy attacks from Sunbringer's skills hit an enemy affected by <color=#FFFFFF>Gash</color>, while Sunbringer is the active Agent and <Term:1000057></Term> has not reached its maximum, all <color=#FFFFFF>Gash</color> stacks on the target are consumed. When an enemy affected by <color=#FFFFFF>Gash</color> is defeated, all of its <color=#FFFFFF>Gash</color> stacks are also consumed. For each stack of <color=#FFFFFF>Gash</color> consumed, trigger 1 instance of <Term:3000039></Term> on the target, dealing additional area <color=#FF5521>Genesis Flare DMG</color>.\nWhen a CRIT is triggered, Sharp DMG doesn't receive the CRIT DMG Bonus and instead uses the <Term:3000015></Term> bonus. If CRIT Rate exceeds 100% and a critical hit has already been triggered, an additional Laceration check is performed based on the excess CRIT Rate. If Laceration is triggered, the Laceration DMG Bonus is applied an additional time. For every 1% of Sunbringer's initial CRIT DMG, her initial CRIT Rate increases by 0.35%.\nUpon entering the battlefield, Sunbringer immediately recovers 60 Sharpness. In Investigation Zone mode, this effect can trigger once every 180s.\nUpon entering combat, Sunbringer gains the <Term:1000063></Term> effect, increasing CRIT Rate by <color=#2BAD00>28%</color> and ignoring <color=#2BAD00>14%</color> of the target's DEF when dealing DMG. The <color=#FFFFFF>Eternal Day</color> effect lasts 20s, and the duration of <color=#FFFFFF>Eternal Day</color> stops decreasing while another squad member or Dracaene is the active Agent. Sunbringer regains the <color=#FFFFFF>Eternal Day</color> effect upon using any <color=#FFFFFF>EX Special Attack</color> or <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>.\nDaze dealt by Dracaene's <color=#FFFFFF>Defensive Assist</color> increases by 50%. Successfully parrying an enemy attack accumulates a small amount of Gash Buildup on the enemy. Gash Buildup Rate from Eldreda's and Lindverne's <color=#FFFFFF>Assist Follow-Up</color> increases by 15%, and DMG dealt increases by 20%.\nWhen any Agent in the squad triggers <color=#FFFFFF>Maim</color>, Sunbringer gains 40 <color=#FFFFFF>Wishfire</color> for each stack of <color=#FFFFFF>Gash</color> removed, up to a maximum of 160 <color=#FFFFFF>Wishfire</color>. When Sunbringer has at least 120 <color=#FFFFFF>Wishfire</color> and has no <Term:1000058></Term>, <Term:1000059></Term>, or <Term:1000060></Term>, 120 <color=#FFFFFF>Wishfire</color> can be consumed to use <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>.\nWhen another squad member triggers <color=#FFFFFF>Maim</color>, if Sunbringer is off-field, has enough <color=#FFFFFF>Wishfire</color>, and holds no <color=#FFFFFF>Chain Teeth</color>, <color=#FFFFFF>Flag Order</color>, or <color=#FFFFFF>Wishcore</color>, a <color=#FFFFFF>Quick Assist</color> is triggered. When Sunbringer switches onto the field through this <color=#FFFFFF>Quick Assist</color>, 120 <color=#FFFFFF>Wishfire</color> is consumed to immediately activate <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>. This effect can trigger once every 3s.\nWhen Sunbringer hits an enemy and deals DMG with <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>, <color=#FFFFFF>EX Special Attack: Nightburn - Eternal Darkness's Demise</color>, <color=#FFFFFF>EX Special Attack: Kindled Light - Torch of Eternal Day</color>, <color=#FFFFFF>Ultimate: \"Face the Road Ahead, Together\"</color>, or <color=#FFFFFF>Ultimate: \"This Wish, Shall Reshape the World\"</color>, the target accumulates <Term:1000061></Term>, with the amount of <color=#FFFFFF>Embermark</color> equal to 60% of the actual DMG dealt by the skill. <color=#FFFFFF>Embermark</color> can also be accumulated when any Agent in the squad deals <color=#FFFFFF>Maim</color> DMG, equal to 40% of the actual DMG dealt. When the Finishing Move of Eldreda's <color=#FFFFFF>EX Special Attack: Kindled Light - Torch of Eternal Day</color> or <color=#FFFFFF>Ultimate: \"This Wish, Shall Reshape the World\"</color> hits an enemy, all <color=#FFFFFF>Embermark</color> is removed to trigger 1 instance of <Term:1000062></Term>, directly reducing the target's HP by an equivalent amount.\nWhen Sunbringer's attacks hit Normal or Elite enemies, or when the heavy attack of an <color=#FFFFFF>EX Special Attack</color>, <color=#FFFFFF>Chain Attack</color>, or <color=#FFFFFF>Ultimate: \"Face the Road Ahead, Together\"</color> hits a Boss enemy, if the target's accumulated <color=#FFFFFF>Embermark</color> is equal to or greater than its remaining HP, the target is executed.",
+          "When another character in your squad is a <color=#FFFFFF>Stun</color>, <color=#FFFFFF>Defense</color>, or <color=#FFFFFF>Armorer</color> character:\nUpon entering combat, or when Sunbringer uses any <color=#FFFFFF>EX Special Attack</color>, <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>, <color=#FFFFFF>Chain Attack</color>, or <color=#FFFFFF>Dash Attack: Expedition - Shadowrealm Assault</color>, all <color=#FFFFFF>Armorer</color> Agents in the squad enter the <Term:1000064></Term> state. While in the <color=#FFFFFF>All Wishes United</color> state, <Term:3000015></Term> is increased by <color=#FFFFFF>25%</color> for 45s. Entering the <color=#FFFFFF>All Wishes United</color> state again resets its duration."
         ],
         "extra_property": {},
         "potential": []
@@ -2712,12 +3011,12 @@
         "level": 4,
         "id": 1601504,
         "name": [
-          "Sunbringer_UniqueSkill_Title",
-          "Sunbringer_MathSkill_Title"
+          "Core Passive: Dream Manifestation = Genesis Reconstruction",
+          "Additional Ability: Mark of a Leader"
         ],
         "desc": [
-          "Sunbringer_UniqueSkill_04_Desc",
-          "Sunbringer_MathSkill_Desc"
+          "All DMG dealt by Sunbringer's skills is Sharp DMG, and skill DMG Multipliers are based on DEF. Some Sharp DMG builds up Gash. When Gash buildup is full, the enemy suffers <Term:3000038></Term> state. <color=#FFFFFF>Gash</color> can stack up to 3 times. When certain heavy attacks from Sunbringer's skills hit an enemy affected by <color=#FFFFFF>Gash</color>, while Sunbringer is the active Agent and <Term:1000057></Term> has not reached its maximum, all <color=#FFFFFF>Gash</color> stacks on the target are consumed. When an enemy affected by <color=#FFFFFF>Gash</color> is defeated, all of its <color=#FFFFFF>Gash</color> stacks are also consumed. For each stack of <color=#FFFFFF>Gash</color> consumed, trigger 1 instance of <Term:3000039></Term> on the target, dealing additional area <color=#FF5521>Genesis Flare DMG</color>.\nWhen a CRIT is triggered, Sharp DMG doesn't receive the CRIT DMG Bonus and instead uses the <Term:3000015></Term> bonus. If CRIT Rate exceeds 100% and a critical hit has already been triggered, an additional Laceration check is performed based on the excess CRIT Rate. If Laceration is triggered, the Laceration DMG Bonus is applied an additional time. For every 1% of Sunbringer's initial CRIT DMG, her initial CRIT Rate increases by 0.35%.\nUpon entering the battlefield, Sunbringer immediately recovers 60 Sharpness. In Investigation Zone mode, this effect can trigger once every 180s.\nUpon entering combat, Sunbringer gains the <Term:1000063></Term> effect, increasing CRIT Rate by <color=#2BAD00>31%</color> and ignoring <color=#2BAD00>15.5%</color> of the target's DEF when dealing DMG. The <color=#FFFFFF>Eternal Day</color> effect lasts 20s, and the duration of <color=#FFFFFF>Eternal Day</color> stops decreasing while another squad member or Dracaene is the active Agent. Sunbringer regains the <color=#FFFFFF>Eternal Day</color> effect upon using any <color=#FFFFFF>EX Special Attack</color> or <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>.\nDaze dealt by Dracaene's <color=#FFFFFF>Defensive Assist</color> increases by 50%. Successfully parrying an enemy attack accumulates a small amount of Gash Buildup on the enemy. Gash Buildup Rate from Eldreda's and Lindverne's <color=#FFFFFF>Assist Follow-Up</color> increases by 15%, and DMG dealt increases by 20%.\nWhen any Agent in the squad triggers <color=#FFFFFF>Maim</color>, Sunbringer gains 40 <color=#FFFFFF>Wishfire</color> for each stack of <color=#FFFFFF>Gash</color> removed, up to a maximum of 160 <color=#FFFFFF>Wishfire</color>. When Sunbringer has at least 120 <color=#FFFFFF>Wishfire</color> and has no <Term:1000058></Term>, <Term:1000059></Term>, or <Term:1000060></Term>, 120 <color=#FFFFFF>Wishfire</color> can be consumed to use <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>.\nWhen another squad member triggers <color=#FFFFFF>Maim</color>, if Sunbringer is off-field, has enough <color=#FFFFFF>Wishfire</color>, and holds no <color=#FFFFFF>Chain Teeth</color>, <color=#FFFFFF>Flag Order</color>, or <color=#FFFFFF>Wishcore</color>, a <color=#FFFFFF>Quick Assist</color> is triggered. When Sunbringer switches onto the field through this <color=#FFFFFF>Quick Assist</color>, 120 <color=#FFFFFF>Wishfire</color> is consumed to immediately activate <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>. This effect can trigger once every 3s.\nWhen Sunbringer hits an enemy and deals DMG with <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>, <color=#FFFFFF>EX Special Attack: Nightburn - Eternal Darkness's Demise</color>, <color=#FFFFFF>EX Special Attack: Kindled Light - Torch of Eternal Day</color>, <color=#FFFFFF>Ultimate: \"Face the Road Ahead, Together\"</color>, or <color=#FFFFFF>Ultimate: \"This Wish, Shall Reshape the World\"</color>, the target accumulates <Term:1000061></Term>, with the amount of <color=#FFFFFF>Embermark</color> equal to 60% of the actual DMG dealt by the skill. <color=#FFFFFF>Embermark</color> can also be accumulated when any Agent in the squad deals <color=#FFFFFF>Maim</color> DMG, equal to 40% of the actual DMG dealt. When the Finishing Move of Eldreda's <color=#FFFFFF>EX Special Attack: Kindled Light - Torch of Eternal Day</color> or <color=#FFFFFF>Ultimate: \"This Wish, Shall Reshape the World\"</color> hits an enemy, all <color=#FFFFFF>Embermark</color> is removed to trigger 1 instance of <Term:1000062></Term>, directly reducing the target's HP by an equivalent amount.\nWhen Sunbringer's attacks hit Normal or Elite enemies, or when the heavy attack of an <color=#FFFFFF>EX Special Attack</color>, <color=#FFFFFF>Chain Attack</color>, or <color=#FFFFFF>Ultimate: \"Face the Road Ahead, Together\"</color> hits a Boss enemy, if the target's accumulated <color=#FFFFFF>Embermark</color> is equal to or greater than its remaining HP, the target is executed.",
+          "When another character in your squad is a <color=#FFFFFF>Stun</color>, <color=#FFFFFF>Defense</color>, or <color=#FFFFFF>Armorer</color> character:\nUpon entering combat, or when Sunbringer uses any <color=#FFFFFF>EX Special Attack</color>, <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>, <color=#FFFFFF>Chain Attack</color>, or <color=#FFFFFF>Dash Attack: Expedition - Shadowrealm Assault</color>, all <color=#FFFFFF>Armorer</color> Agents in the squad enter the <Term:1000064></Term> state. While in the <color=#FFFFFF>All Wishes United</color> state, <Term:3000015></Term> is increased by <color=#FFFFFF>25%</color> for 45s. Entering the <color=#FFFFFF>All Wishes United</color> state again resets its duration."
         ],
         "extra_property": {},
         "potential": []
@@ -2726,12 +3025,12 @@
         "level": 5,
         "id": 1601505,
         "name": [
-          "Sunbringer_UniqueSkill_Title",
-          "Sunbringer_MathSkill_Title"
+          "Core Passive: Dream Manifestation = Genesis Reconstruction",
+          "Additional Ability: Mark of a Leader"
         ],
         "desc": [
-          "Sunbringer_UniqueSkill_05_Desc",
-          "Sunbringer_MathSkill_Desc"
+          "All DMG dealt by Sunbringer's skills is Sharp DMG, and skill DMG Multipliers are based on DEF. Some Sharp DMG builds up Gash. When Gash buildup is full, the enemy suffers <Term:3000038></Term> state. <color=#FFFFFF>Gash</color> can stack up to 3 times. When certain heavy attacks from Sunbringer's skills hit an enemy affected by <color=#FFFFFF>Gash</color>, while Sunbringer is the active Agent and <Term:1000057></Term> has not reached its maximum, all <color=#FFFFFF>Gash</color> stacks on the target are consumed. When an enemy affected by <color=#FFFFFF>Gash</color> is defeated, all of its <color=#FFFFFF>Gash</color> stacks are also consumed. For each stack of <color=#FFFFFF>Gash</color> consumed, trigger 1 instance of <Term:3000039></Term> on the target, dealing additional area <color=#FF5521>Genesis Flare DMG</color>.\nWhen a CRIT is triggered, Sharp DMG doesn't receive the CRIT DMG Bonus and instead uses the <Term:3000015></Term> bonus. If CRIT Rate exceeds 100% and a critical hit has already been triggered, an additional Laceration check is performed based on the excess CRIT Rate. If Laceration is triggered, the Laceration DMG Bonus is applied an additional time. For every 1% of Sunbringer's initial CRIT DMG, her initial CRIT Rate increases by 0.35%.\nUpon entering the battlefield, Sunbringer immediately recovers 60 Sharpness. In Investigation Zone mode, this effect can trigger once every 180s.\nUpon entering combat, Sunbringer gains the <Term:1000063></Term> effect, increasing CRIT Rate by <color=#2BAD00>34%</color> and ignoring <color=#2BAD00>17%</color> of the target's DEF when dealing DMG. The <color=#FFFFFF>Eternal Day</color> effect lasts 20s, and the duration of <color=#FFFFFF>Eternal Day</color> stops decreasing while another squad member or Dracaene is the active Agent. Sunbringer regains the <color=#FFFFFF>Eternal Day</color> effect upon using any <color=#FFFFFF>EX Special Attack</color> or <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>.\nDaze dealt by Dracaene's <color=#FFFFFF>Defensive Assist</color> increases by 50%. Successfully parrying an enemy attack accumulates a small amount of Gash Buildup on the enemy. Gash Buildup Rate from Eldreda's and Lindverne's <color=#FFFFFF>Assist Follow-Up</color> increases by 15%, and DMG dealt increases by 20%.\nWhen any Agent in the squad triggers <color=#FFFFFF>Maim</color>, Sunbringer gains 40 <color=#FFFFFF>Wishfire</color> for each stack of <color=#FFFFFF>Gash</color> removed, up to a maximum of 160 <color=#FFFFFF>Wishfire</color>. When Sunbringer has at least 120 <color=#FFFFFF>Wishfire</color> and has no <Term:1000058></Term>, <Term:1000059></Term>, or <Term:1000060></Term>, 120 <color=#FFFFFF>Wishfire</color> can be consumed to use <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>.\nWhen another squad member triggers <color=#FFFFFF>Maim</color>, if Sunbringer is off-field, has enough <color=#FFFFFF>Wishfire</color>, and holds no <color=#FFFFFF>Chain Teeth</color>, <color=#FFFFFF>Flag Order</color>, or <color=#FFFFFF>Wishcore</color>, a <color=#FFFFFF>Quick Assist</color> is triggered. When Sunbringer switches onto the field through this <color=#FFFFFF>Quick Assist</color>, 120 <color=#FFFFFF>Wishfire</color> is consumed to immediately activate <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>. This effect can trigger once every 3s.\nWhen Sunbringer hits an enemy and deals DMG with <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>, <color=#FFFFFF>EX Special Attack: Nightburn - Eternal Darkness's Demise</color>, <color=#FFFFFF>EX Special Attack: Kindled Light - Torch of Eternal Day</color>, <color=#FFFFFF>Ultimate: \"Face the Road Ahead, Together\"</color>, or <color=#FFFFFF>Ultimate: \"This Wish, Shall Reshape the World\"</color>, the target accumulates <Term:1000061></Term>, with the amount of <color=#FFFFFF>Embermark</color> equal to 60% of the actual DMG dealt by the skill. <color=#FFFFFF>Embermark</color> can also be accumulated when any Agent in the squad deals <color=#FFFFFF>Maim</color> DMG, equal to 40% of the actual DMG dealt. When the Finishing Move of Eldreda's <color=#FFFFFF>EX Special Attack: Kindled Light - Torch of Eternal Day</color> or <color=#FFFFFF>Ultimate: \"This Wish, Shall Reshape the World\"</color> hits an enemy, all <color=#FFFFFF>Embermark</color> is removed to trigger 1 instance of <Term:1000062></Term>, directly reducing the target's HP by an equivalent amount.\nWhen Sunbringer's attacks hit Normal or Elite enemies, or when the heavy attack of an <color=#FFFFFF>EX Special Attack</color>, <color=#FFFFFF>Chain Attack</color>, or <color=#FFFFFF>Ultimate: \"Face the Road Ahead, Together\"</color> hits a Boss enemy, if the target's accumulated <color=#FFFFFF>Embermark</color> is equal to or greater than its remaining HP, the target is executed.",
+          "When another character in your squad is a <color=#FFFFFF>Stun</color>, <color=#FFFFFF>Defense</color>, or <color=#FFFFFF>Armorer</color> character:\nUpon entering combat, or when Sunbringer uses any <color=#FFFFFF>EX Special Attack</color>, <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>, <color=#FFFFFF>Chain Attack</color>, or <color=#FFFFFF>Dash Attack: Expedition - Shadowrealm Assault</color>, all <color=#FFFFFF>Armorer</color> Agents in the squad enter the <Term:1000064></Term> state. While in the <color=#FFFFFF>All Wishes United</color> state, <Term:3000015></Term> is increased by <color=#FFFFFF>25%</color> for 45s. Entering the <color=#FFFFFF>All Wishes United</color> state again resets its duration."
         ],
         "extra_property": {},
         "potential": []
@@ -2740,12 +3039,12 @@
         "level": 6,
         "id": 1601506,
         "name": [
-          "Sunbringer_UniqueSkill_Title",
-          "Sunbringer_MathSkill_Title"
+          "Core Passive: Dream Manifestation = Genesis Reconstruction",
+          "Additional Ability: Mark of a Leader"
         ],
         "desc": [
-          "Sunbringer_UniqueSkill_06_Desc",
-          "Sunbringer_MathSkill_Desc"
+          "All DMG dealt by Sunbringer's skills is Sharp DMG, and skill DMG Multipliers are based on DEF. Some Sharp DMG builds up Gash. When Gash buildup is full, the enemy suffers <Term:3000038></Term> state. <color=#FFFFFF>Gash</color> can stack up to 3 times. When certain heavy attacks from Sunbringer's skills hit an enemy affected by <color=#FFFFFF>Gash</color>, while Sunbringer is the active Agent and <Term:1000057></Term> has not reached its maximum, all <color=#FFFFFF>Gash</color> stacks on the target are consumed. When an enemy affected by <color=#FFFFFF>Gash</color> is defeated, all of its <color=#FFFFFF>Gash</color> stacks are also consumed. For each stack of <color=#FFFFFF>Gash</color> consumed, trigger 1 instance of <Term:3000039></Term> on the target, dealing additional area <color=#FF5521>Genesis Flare DMG</color>.\nWhen a CRIT is triggered, Sharp DMG doesn't receive the CRIT DMG Bonus and instead uses the <Term:3000015></Term> bonus. If CRIT Rate exceeds 100% and a critical hit has already been triggered, an additional Laceration check is performed based on the excess CRIT Rate. If Laceration is triggered, the Laceration DMG Bonus is applied an additional time. For every 1% of Sunbringer's initial CRIT DMG, her initial CRIT Rate increases by 0.35%.\nUpon entering the battlefield, Sunbringer immediately recovers 60 Sharpness. In Investigation Zone mode, this effect can trigger once every 180s.\nUpon entering combat, Sunbringer gains the <Term:1000063></Term> effect, increasing CRIT Rate by <color=#2BAD00>37%</color> and ignoring <color=#2BAD00>18.5%</color> of the target's DEF when dealing DMG. The <color=#FFFFFF>Eternal Day</color> effect lasts 20s, and the duration of <color=#FFFFFF>Eternal Day</color> stops decreasing while another squad member or Dracaene is the active Agent. Sunbringer regains the <color=#FFFFFF>Eternal Day</color> effect upon using any <color=#FFFFFF>EX Special Attack</color> or <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>.\nDaze dealt by Dracaene's <color=#FFFFFF>Defensive Assist</color> increases by 50%. Successfully parrying an enemy attack accumulates a small amount of Gash Buildup on the enemy. Gash Buildup Rate from Eldreda's and Lindverne's <color=#FFFFFF>Assist Follow-Up</color> increases by 15%, and DMG dealt increases by 20%.\nWhen any Agent in the squad triggers <color=#FFFFFF>Maim</color>, Sunbringer gains 40 <color=#FFFFFF>Wishfire</color> for each stack of <color=#FFFFFF>Gash</color> removed, up to a maximum of 160 <color=#FFFFFF>Wishfire</color>. When Sunbringer has at least 120 <color=#FFFFFF>Wishfire</color> and has no <Term:1000058></Term>, <Term:1000059></Term>, or <Term:1000060></Term>, 120 <color=#FFFFFF>Wishfire</color> can be consumed to use <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>.\nWhen another squad member triggers <color=#FFFFFF>Maim</color>, if Sunbringer is off-field, has enough <color=#FFFFFF>Wishfire</color>, and holds no <color=#FFFFFF>Chain Teeth</color>, <color=#FFFFFF>Flag Order</color>, or <color=#FFFFFF>Wishcore</color>, a <color=#FFFFFF>Quick Assist</color> is triggered. When Sunbringer switches onto the field through this <color=#FFFFFF>Quick Assist</color>, 120 <color=#FFFFFF>Wishfire</color> is consumed to immediately activate <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>. This effect can trigger once every 3s.\nWhen Sunbringer hits an enemy and deals DMG with <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>, <color=#FFFFFF>EX Special Attack: Nightburn - Eternal Darkness's Demise</color>, <color=#FFFFFF>EX Special Attack: Kindled Light - Torch of Eternal Day</color>, <color=#FFFFFF>Ultimate: \"Face the Road Ahead, Together\"</color>, or <color=#FFFFFF>Ultimate: \"This Wish, Shall Reshape the World\"</color>, the target accumulates <Term:1000061></Term>, with the amount of <color=#FFFFFF>Embermark</color> equal to 60% of the actual DMG dealt by the skill. <color=#FFFFFF>Embermark</color> can also be accumulated when any Agent in the squad deals <color=#FFFFFF>Maim</color> DMG, equal to 40% of the actual DMG dealt. When the Finishing Move of Eldreda's <color=#FFFFFF>EX Special Attack: Kindled Light - Torch of Eternal Day</color> or <color=#FFFFFF>Ultimate: \"This Wish, Shall Reshape the World\"</color> hits an enemy, all <color=#FFFFFF>Embermark</color> is removed to trigger 1 instance of <Term:1000062></Term>, directly reducing the target's HP by an equivalent amount.\nWhen Sunbringer's attacks hit Normal or Elite enemies, or when the heavy attack of an <color=#FFFFFF>EX Special Attack</color>, <color=#FFFFFF>Chain Attack</color>, or <color=#FFFFFF>Ultimate: \"Face the Road Ahead, Together\"</color> hits a Boss enemy, if the target's accumulated <color=#FFFFFF>Embermark</color> is equal to or greater than its remaining HP, the target is executed.",
+          "When another character in your squad is a <color=#FFFFFF>Stun</color>, <color=#FFFFFF>Defense</color>, or <color=#FFFFFF>Armorer</color> character:\nUpon entering combat, or when Sunbringer uses any <color=#FFFFFF>EX Special Attack</color>, <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>, <color=#FFFFFF>Chain Attack</color>, or <color=#FFFFFF>Dash Attack: Expedition - Shadowrealm Assault</color>, all <color=#FFFFFF>Armorer</color> Agents in the squad enter the <Term:1000064></Term> state. While in the <color=#FFFFFF>All Wishes United</color> state, <Term:3000015></Term> is increased by <color=#FFFFFF>25%</color> for 45s. Entering the <color=#FFFFFF>All Wishes United</color> state again resets its duration."
         ],
         "extra_property": {},
         "potential": []
@@ -2754,12 +3053,12 @@
         "level": 7,
         "id": 1601507,
         "name": [
-          "Sunbringer_UniqueSkill_Title",
-          "Sunbringer_MathSkill_Title"
+          "Core Passive: Dream Manifestation = Genesis Reconstruction",
+          "Additional Ability: Mark of a Leader"
         ],
         "desc": [
-          "Sunbringer_UniqueSkill_07_Desc",
-          "Sunbringer_MathSkill_Desc"
+          "All DMG dealt by Sunbringer's skills is Sharp DMG, and skill DMG Multipliers are based on DEF. Some Sharp DMG builds up Gash. When Gash buildup is full, the enemy suffers <Term:3000038></Term> state. <color=#FFFFFF>Gash</color> can stack up to 3 times. When certain heavy attacks from Sunbringer's skills hit an enemy affected by <color=#FFFFFF>Gash</color>, while Sunbringer is the active Agent and <Term:1000057></Term> has not reached its maximum, all <color=#FFFFFF>Gash</color> stacks on the target are consumed. When an enemy affected by <color=#FFFFFF>Gash</color> is defeated, all of its <color=#FFFFFF>Gash</color> stacks are also consumed. For each stack of <color=#FFFFFF>Gash</color> consumed, trigger 1 instance of <Term:3000039></Term> on the target, dealing additional area <color=#FF5521>Genesis Flare DMG</color>.\nWhen a CRIT is triggered, Sharp DMG doesn't receive the CRIT DMG Bonus and instead uses the <Term:3000015></Term> bonus. If CRIT Rate exceeds 100% and a critical hit has already been triggered, an additional Laceration check is performed based on the excess CRIT Rate. If Laceration is triggered, the Laceration DMG Bonus is applied an additional time. For every 1% of Sunbringer's initial CRIT DMG, her initial CRIT Rate increases by 0.35%.\nUpon entering the battlefield, Sunbringer immediately recovers 60 Sharpness. In Investigation Zone mode, this effect can trigger once every 180s.\nUpon entering combat, Sunbringer gains the <Term:1000063></Term> effect, increasing CRIT Rate by <color=#2BAD00>40%</color> and ignoring <color=#2BAD00>20%</color> of the target's DEF when dealing DMG. The <color=#FFFFFF>Eternal Day</color> effect lasts 20s, and the duration of <color=#FFFFFF>Eternal Day</color> stops decreasing while another squad member or Dracaene is the active Agent. Sunbringer regains the <color=#FFFFFF>Eternal Day</color> effect upon using any <color=#FFFFFF>EX Special Attack</color> or <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>.\nDaze dealt by Dracaene's <color=#FFFFFF>Defensive Assist</color> increases by 50%. Successfully parrying an enemy attack accumulates a small amount of Gash Buildup on the enemy. Gash Buildup Rate from Eldreda's and Lindverne's <color=#FFFFFF>Assist Follow-Up</color> increases by 15%, and DMG dealt increases by 20%.\nWhen any Agent in the squad triggers <color=#FFFFFF>Maim</color>, Sunbringer gains 40 <color=#FFFFFF>Wishfire</color> for each stack of <color=#FFFFFF>Gash</color> removed, up to a maximum of 160 <color=#FFFFFF>Wishfire</color>. When Sunbringer has at least 120 <color=#FFFFFF>Wishfire</color> and has no <Term:1000058></Term>, <Term:1000059></Term>, or <Term:1000060></Term>, 120 <color=#FFFFFF>Wishfire</color> can be consumed to use <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>.\nWhen another squad member triggers <color=#FFFFFF>Maim</color>, if Sunbringer is off-field, has enough <color=#FFFFFF>Wishfire</color>, and holds no <color=#FFFFFF>Chain Teeth</color>, <color=#FFFFFF>Flag Order</color>, or <color=#FFFFFF>Wishcore</color>, a <color=#FFFFFF>Quick Assist</color> is triggered. When Sunbringer switches onto the field through this <color=#FFFFFF>Quick Assist</color>, 120 <color=#FFFFFF>Wishfire</color> is consumed to immediately activate <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>. This effect can trigger once every 3s.\nWhen Sunbringer hits an enemy and deals DMG with <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>, <color=#FFFFFF>EX Special Attack: Nightburn - Eternal Darkness's Demise</color>, <color=#FFFFFF>EX Special Attack: Kindled Light - Torch of Eternal Day</color>, <color=#FFFFFF>Ultimate: \"Face the Road Ahead, Together\"</color>, or <color=#FFFFFF>Ultimate: \"This Wish, Shall Reshape the World\"</color>, the target accumulates <Term:1000061></Term>, with the amount of <color=#FFFFFF>Embermark</color> equal to 60% of the actual DMG dealt by the skill. <color=#FFFFFF>Embermark</color> can also be accumulated when any Agent in the squad deals <color=#FFFFFF>Maim</color> DMG, equal to 40% of the actual DMG dealt. When the Finishing Move of Eldreda's <color=#FFFFFF>EX Special Attack: Kindled Light - Torch of Eternal Day</color> or <color=#FFFFFF>Ultimate: \"This Wish, Shall Reshape the World\"</color> hits an enemy, all <color=#FFFFFF>Embermark</color> is removed to trigger 1 instance of <Term:1000062></Term>, directly reducing the target's HP by an equivalent amount.\nWhen Sunbringer's attacks hit Normal or Elite enemies, or when the heavy attack of an <color=#FFFFFF>EX Special Attack</color>, <color=#FFFFFF>Chain Attack</color>, or <color=#FFFFFF>Ultimate: \"Face the Road Ahead, Together\"</color> hits a Boss enemy, if the target's accumulated <color=#FFFFFF>Embermark</color> is equal to or greater than its remaining HP, the target is executed.",
+          "When another character in your squad is a <color=#FFFFFF>Stun</color>, <color=#FFFFFF>Defense</color>, or <color=#FFFFFF>Armorer</color> character:\nUpon entering combat, or when Sunbringer uses any <color=#FFFFFF>EX Special Attack</color>, <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>, <color=#FFFFFF>Chain Attack</color>, or <color=#FFFFFF>Dash Attack: Expedition - Shadowrealm Assault</color>, all <color=#FFFFFF>Armorer</color> Agents in the squad enter the <Term:1000064></Term> state. While in the <color=#FFFFFF>All Wishes United</color> state, <Term:3000015></Term> is increased by <color=#FFFFFF>25%</color> for 45s. Entering the <color=#FFFFFF>All Wishes United</color> state again resets its duration."
         ],
         "extra_property": {},
         "potential": []
@@ -2797,43 +3096,109 @@
   "talent": {
     "1": {
       "level": 1,
-      "name": "TestKey_PlaceHolder",
-      "desc": "TestKey_PlaceHolder",
-      "desc2": "TestKey_PlaceHolder"
+      "name": "The Reclusive Void Hunter",
+      "desc": "Upon entering the battlefield, Sunbringer immediately gains 120 <Term:1000057></Term>. This effect can trigger once every 180s in Investigation Zone mode. When an enemy is defeated, Sunbringer gains 80 <color=#FFFFFF>Wishfire</color>. This effect can trigger once every 60s. Sunbringer's Gash Buildup Rate increases by 10%, and DMG dealt by skills ignores 15% of the enemy's <color=#FF5521>Fire DMG RES</color>.",
+      "desc2": "..."
     },
     "2": {
       "level": 2,
-      "name": "TestKey_PlaceHolder",
-      "desc": "TestKey_PlaceHolder",
-      "desc2": "TestKey_PlaceHolder"
+      "name": "Heir's Rebel Flag",
+      "desc": "When Sunbringer hits enemies with other skills and deals Sharp DMG, the target also accumulates <Term:1000061></Term> equal to 30% of the actual DMG dealt. When any Agent in the squad triggers <Term:3000039></Term> or Sunbringer causes enemies to accumulate <color=#FFFFFF>Embermark</color>, the final calculated amount of <color=#FFFFFF>Embermark</color> increases by 35%. After performing <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color>, Sunbringer recovers an additional 200 Decibels. Sunbringer's maximum Decibels increase by 1,000.",
+      "desc2": "..."
     },
     "3": {
       "level": 3,
-      "name": "TestKey_PlaceHolder",
-      "desc": "TestKey_PlaceHolder",
-      "desc2": "TestKey_PlaceHolder"
+      "name": "Three Glimmers of Hope",
+      "desc": "<color=#FFFFFF>Basic Attack</color>, <color=#FFFFFF>Dodge</color>, <color=#FFFFFF>Assist</color>, <color=#FFFFFF>Special Attack</color>, and <color=#FFFFFF>Chain Attack</color> Lv. +2",
+      "desc2": "..."
     },
     "4": {
       "level": 4,
-      "name": "TestKey_PlaceHolder",
-      "desc": "TestKey_PlaceHolder",
-      "desc2": "TestKey_PlaceHolder"
+      "name": "The Devotee's Phantom",
+      "desc": "Upon entering the battlefield, Sunbringer immediately gains 1,000 Decibels. This effect can trigger once every 180s in Investigation Zone mode. After Sunbringer performs <color=#FFFFFF>Basic Attack: Flagbearer - Gathering Blades</color> for the first time after entering the battlefield, the next time <color=#FFFFFF>EX Special Attack: Kindled Light - Torch of Eternal Day</color> or <color=#FFFFFF>Ultimate: \"This Wish, Shall Reshape the World\"</color> causes the target to accumulate <Term:1000061></Term>, the bonus to <color=#FFFFFF>Embermark</color> accumulation from <color=#FFFFFF>Mindscape: Heir's Rebel Flag</color> increases by an additional 65%. This effect can trigger once every 180s in Investigation Zone mode. DMG dealt by Sunbringer increases by 10%.",
+      "desc2": "..."
     },
     "5": {
       "level": 5,
-      "name": "TestKey_PlaceHolder",
-      "desc": "TestKey_PlaceHolder",
-      "desc2": "TestKey_PlaceHolder"
+      "name": "Where We Belong",
+      "desc": "<color=#FFFFFF>Basic Attack</color>, <color=#FFFFFF>Dodge</color>, <color=#FFFFFF>Assist</color>, <color=#FFFFFF>Special Attack</color>, and <color=#FFFFFF>Chain Attack</color> Lv. +2",
+      "desc2": "..."
     },
     "6": {
       "level": 6,
-      "name": "TestKey_PlaceHolder",
-      "desc": "TestKey_PlaceHolder",
-      "desc2": "TestKey_PlaceHolder"
+      "name": "The Hope of Day Break",
+      "desc": "Upon entering the battlefield, Sunbringer gains 1 additional instance of the <Term:1000065></Term> effect. This effect can trigger once every 180s in Investigation Zone mode. After Sunbringer uses <color=#FFFFFF>Ultimate: \"This Wish, Shall Reshape the World\"</color> to trigger <Term:1000062></Term>, a special <color=#FFFFFF>EX Special Attack: Kindled Light - Torch of Eternal Day</color> quickly follows without consuming <color=#FFFFFF>Flag Order</color>. This <color=#FFFFFF>EX Special Attack: Kindled Light - Torch of Eternal Day</color> deals no actual DMG but directly applies <Term:1000061></Term> to the target equal to 80% of the <color=#FFFFFF>Embermark</color> accumulated on the target from the preceding <color=#FFFFFF>Ultimate: \"This Wish, Shall Reshape the World\"</color>. All <color=#FFFFFF>Embermark</color> on the target is then removed, triggering <color=#FFFFFF>Emberburst</color> once. DMG dealt by skills used by Sunbringer ignores 15% of the target's DEF.",
+      "desc2": "..."
     }
   },
-  "fairy_recommend": {},
-  "strategy": {},
+  "fairy_recommend": {
+    "slot4": 34300,
+    "slot2": 31000,
+    "slot_sub": 34200,
+    "part_sub_list": [
+      20103,
+      13102,
+      21103
+    ],
+    "alt_build": [
+      {
+        "suit_list": [
+          34300,
+          31000
+        ],
+        "part_sub_list": [
+          20103,
+          21103
+        ]
+      },
+      {
+        "suit_list": [
+          34300,
+          34200
+        ],
+        "part_sub_list": [
+          31603
+        ]
+      },
+      {
+        "suit_list": [],
+        "part_sub_list": [
+          13102
+        ]
+      }
+    ],
+    "part4": {
+      "prop": 20103,
+      "name": "CRIT Rate",
+      "format": "{0:0.#%}",
+      "icon": "UI/Sprite/A1DynamicLoad/IconAttribute/UnPacker/Role/IconCrit.png"
+    },
+    "part5": {
+      "prop": 31603,
+      "name": "Fire DMG Bonus",
+      "format": "{0:0.#%}",
+      "icon": "UI/Sprite/A1DynamicLoad/IconGeneralBuff/Packer/IconFire.png"
+    },
+    "part6": {
+      "prop": 13102,
+      "name": "DEF",
+      "format": "{0:0.#%}",
+      "icon": "UI/Sprite/A1DynamicLoad/IconAttribute/UnPacker/Role/IconDef.png"
+    },
+    "part_sub": {
+      "prop": 21103,
+      "name": "CRIT DMG",
+      "format": "{0:0.#%}",
+      "icon": "UI/Sprite/A1DynamicLoad/IconAttribute/UnPacker/Role/IconCritDam.png"
+    }
+  },
+  "strategy": [
+    "01;08",
+    "Triggering <Term:1000062></Term> deals high true DMG",
+    "<IconMap:Icon_GeneralBuff_GenesisFlare>Genesis Flare, <IconMap:Icon_AvatarClass_Armorer>on-field Armorer DMG dealer",
+    "Three Sunbringers teaming up to unleash a variety of skills",
+    "Dual Ultimate mechanic brings burst DMG"
+  ],
   "potential": [],
   "potential_detail": {}
 }

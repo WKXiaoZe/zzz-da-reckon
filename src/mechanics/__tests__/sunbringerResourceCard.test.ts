@@ -28,6 +28,8 @@ interface SunbringerLoopLike {
   gashFromChain: number
   gashFromParry: number
   gashFromAssistFollowUp: number
+  /** 3.5.0：反制支援后自动衔接的[支援突击]（每组 1 发，进积累括号） */
+  gashFromCounterAutoFollowUp: number
   gashFromCounterGift: number
   teamGranted: number | null
   wishUnused: number
@@ -71,7 +73,8 @@ describe('1601 挽昼 · 资源卡（残痕积蓄 / 毁伤次数 / 专属条）'
   it('② 残痕点数的来源拆分闭合：各来源之和 = 总点数（含灯塔白送层，不含折层）', async () => {
     const { loop } = await slot0With('1621')
     const parts = loop!.gashFromBasic + loop!.gashFromEx + loop!.gashFromChain
-      + loop!.gashFromParry + loop!.gashFromAssistFollowUp + loop!.gashFromCounterGift
+      + loop!.gashFromParry + loop!.gashFromAssistFollowUp + loop!.gashFromCounterAutoFollowUp
+      + loop!.gashFromCounterGift
     expect(parts).toBeCloseTo(loop!.gash, 6)
     expect(loop!.gashLayers).toBe(Math.floor(loop!.gash / 600))
   }, 120000)

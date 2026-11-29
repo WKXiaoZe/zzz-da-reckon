@@ -102,12 +102,16 @@ describe('1601 招架支援残痕（3.4.3）', () => {
     // ② 负控：若招架被写在乘法**外面**，差分只会是基线 × 0.1 ⇒ 与实测差出 parryPart × 0.1
     const ifOutside = noParryC0.gash * (SUNBRINGER_C1_GASH_EFFICIENCY - 1)
     expect(Math.abs((c1.gash - c0.gash) - ifOutside), '证明不是写在乘法外面').toBeGreaterThan(parryPart * 0.09)
-    // 对照负控：灯塔白送层**不吃**效率 ⇒ 在同一命座下，每多一组只 +600（不被 ×1.1 放大）。
+    // 对照负控：灯塔白送层**不吃**效率 ⇒ 每组恒定 +600（不被 ×1.1 放大）。
     // （不能拿 C0/C1 的绝对值相减：C1 会同时放大 basic/ex/chain，那不是验证白送层。）
+    // ⚠ 3.5.0 起每组还有一笔「自动衔接的支援突击」残痕（186.98 × 1.15 = 215.027/组）——它属于
+    //   **积累**（吃 ×1.1，见本文件 ⑧），故这里把两条分开写：白送层恒定 600、追击项吃效率。
     for (const cinemaLevel of [0, 1]) {
       const g0 = solveSunbringerLoops({ ...base, cinemaLevel, counterAssistCount: 0 })
       const g2 = solveSunbringerLoops({ ...base, cinemaLevel, counterAssistCount: 2 })
-      expect(g2.gash - g0.gash, `C${cinemaLevel}: 2 组白送 = 1200 点，不吃效率`).toBeCloseTo(2 * GASH_PER_LAYER, 6)
+      const eff = cinemaLevel >= 1 ? SUNBRINGER_C1_GASH_EFFICIENCY : 1
+      expect(g2.gash - g0.gash, `C${cinemaLevel}: 2 组 = 白送 1200 + 追击 2×215.027`).toBeCloseTo(
+        2 * GASH_PER_LAYER + 2 * 186.98 * SUNBRINGER_ASSIST_FOLLOW_UP_GASH_EFFICIENCY * eff, 6)
     }
   })
 
@@ -195,5 +199,33 @@ describe('1601 招架支援残痕（3.4.3）', () => {
       cfg: cfg2, skills: catalogSkills, agent: catalogAgent, cinemaLevel: 0,
     } as unknown as AgentCharConfigInput)
     expect((cfg2.sunbringerMeta as { assistFollowUp?: unknown }).assistFollowUp).toBeUndefined()
+  })
+
+  /**
+   * ⑧ **反制支援后自动衔接的[支援突击]**（3.5.0 新增；用户 2026-11-29「一次反制会跟2个招式」）。
+   * 原文：灯塔「招式发动后，将自动衔接艾尔妲或林德薇恩的[支援突击]；此次自动衔接的[支援突击]重击命中
+   * 持有[残痕]的敌人时…将消耗目标持有的所有[残痕]，最多消耗3层」。
+   * ⇒ 每组控制技 = 白送 1 层（600）+ 一发支援突击的积累（186.98 × 1.15）+ 3 段消耗槽。
+   */
+  it(`⑧ 反制支援自动追击：每组多一发支援突击的残痕（×1.15 进积累括号）+ 3 段毁伤需求`, () => {
+    const perCast = 186.98 * SUNBRINGER_ASSIST_FOLLOW_UP_GASH_EFFICIENCY
+    const zero = solveSunbringerLoops({ ...base, counterAssistCount: 0 })
+    const two = solveSunbringerLoops({ ...base, counterAssistCount: 2 })
+    // ① 拆项：白送层恒定 600/组（不吃效率），追击项 215.027/组（进括号）
+    expect(two.counterAutoFollowUpGashPerCast).toBeCloseTo(perCast, 6)
+    expect(two.gashFromCounterAutoFollowUp).toBeCloseTo(2 * perCast, 6)
+    expect(two.gashFromCounterGift).toBeCloseTo(2 * GASH_PER_LAYER, 6)
+    expect(two.gash - zero.gash).toBeCloseTo(2 * GASH_PER_LAYER + 2 * perCast, 6)
+    // ② 吃影画1：追击项在积累括号里（×1.1），白送层不在 ⇒ 差分 = 1200 + 2×215.027×1.1
+    const twoC1 = solveSunbringerLoops({ ...base, cinemaLevel: 1, counterAssistCount: 2 })
+    expect(twoC1.gash - zero.gash).toBeCloseTo(
+      2 * GASH_PER_LAYER + 2 * perCast * SUNBRINGER_C1_GASH_EFFICIENCY + (zero.gash * (SUNBRINGER_C1_GASH_EFFICIENCY - 1)), 6)
+    // ③ 消耗槽：每组 +3 段（「消耗所有[残痕]，最多 3 层」）
+    expect(zero.maimDemand).toBe(3 * (zero.exCount + 1))
+    expect(two.maimDemand - zero.maimDemand).toBe(6)
+    // ④ 门控：没有支援突击行（actionTime 0）⇒ 追击项 0，白送层照旧
+    const noRow = solveSunbringerLoops({ ...base, meta: { ...meta, assistFollowUp: { ...meta.assistFollowUp, actionTime: 0 } } as any, counterAssistCount: 2 })
+    expect(noRow.counterAutoFollowUpGash).toBe(0)
+    expect(noRow.gashFromCounterGift).toBeCloseTo(2 * GASH_PER_LAYER, 6)
   })
 })

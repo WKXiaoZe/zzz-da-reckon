@@ -193,38 +193,32 @@ describe('挽昼 / 知更鸟 接入后的整链（引擎真跑一次）', () => 
     expect(withGift, '灯塔送层不得反而减少毁伤次数').toBeGreaterThanOrEqual(withoutGift)
   })
 
-  it('知更鸟 1661019：队友发动反制支援 ⇒ 自动段按 1:1 触发（不占前台、不产喧响）', async () => {
-    // 克拉蕾（有反制支援，承接槽 0） + 知更鸟（槽 2，自己不承接）
-    const { config } = await setupHarness([{ agentId: '1611' }, { agentId: '1201' }, { agentId: '1661' }])
-    applyBoss(config, [4, 3]) // 2 组控制技
-    expect(config.counterAssistSlot, '承接槽 = 克拉蕾').toBe(0)
+  /**
+   * 用户口径 2026-11-29：「一次反制会跟2个招式」——灯塔之后还有一发**自动衔接**的[支援突击]。
+   * 它与希望堡垒/灯塔不是同一次点按（融合组只收那两段），行由模块单独产，时间经 extraNecessaryAction 进账本。
+   * ⚠ 判据按「行存在 + 次数 + 时长」认，不按 skillTableNote/moveName：`enrichExecutionPlan` 会把它们
+   *   重写成倍率表回填说明（规则 3：执行行匹配一律用 moveId，不按 name/note）。
+   */
+  it(`挽昼：反制支援后自动衔接一发[支援突击]（每组 1 次，与灯塔分属两个招式）`, async () => {
+    const { config } = await setupHarness([{ agentId: '1601', cinemaLevel: 0 }, { agentId: '1101' }, { agentId: '1661' }])
+    config.setActionCount(0, 'parryCount', 0) // 本判据只看反制支援这一条通道
+    applyBoss(config, [3, 4]) // 2 组控制技
     const calc = useResourceCalc()
-    const robin = () => calc.resourceResult.value?.characters.find(c => c.agentId === '1661')
-    const rows = () => (robin()?.executions ?? []).filter(e => String(e.moveId) === ROBIN_COUNTER_ASSIST.followUpMoveId)
-    const row = rows()[0]
-    expect(row, '应产出角力协同突击行').toBeTruthy()
-    expect(row!.count, '触发次数 = 队友反制支援次数（2 组）').toBe(2)
-    expect(row!.actionTime, '自动段不占前台时间').toBe(0)
-    expect(row!.decibelRecovery, '不产喧响').toBe(0)
-    expect(row!.damageMultiplier).toBeCloseTo(rowOf(moveOf('1661', ROBIN_COUNTER_ASSIST.followUpMoveId), 'damage'), 1)
-
-    // 负控 A：没有队友有反制支援 ⇒ 一行都不产
-    const solo = await setupHarness([{ agentId: '1661' }, { agentId: '1201' }])
-    solo.config.setAgent(2, '1101')
-    expect(solo.config.counterAssistSlot).toBe(-1)
-    const soloCalc = useResourceCalc()
-    solo.config.applyBossPreset(
-      { id: '40000' } as never,
-      (JSON.parse(readFileSync(new URL('../../../public/static/boss-presets.json', import.meta.url), 'utf8'))
-        .bosses.find((b: { id: string }) => b.id === '40000')).phases[0],
-      (JSON.parse(readFileSync(new URL('../../../public/static/boss-presets.json', import.meta.url), 'utf8'))
-        .bosses.find((b: { id: string }) => b.id === '40000')).monster,
-      { ...(JSON.parse(readFileSync(new URL('../../../public/static/boss-presets.json', import.meta.url), 'utf8'))
-        .bosses.find((b: { id: string }) => b.id === '40000')).defaults, counterAssistGroups: [4] },
-    )
-    const soloRows = (soloCalc.resourceResult.value?.characters.find(c => c.agentId === '1661')?.executions ?? [])
-      .filter(e => String(e.moveId) === ROBIN_COUNTER_ASSIST.followUpMoveId)
-    expect(soloRows.length, '队友无反制支援 ⇒ 不触发').toBe(0)
+    const rowsOf = () => (calc.resourceResult.value?.characters.find(c => c.agentId === '1601')?.executions ?? [])
+      .filter(e => String(e.moveId) === '1601013')
+    const auto = rowsOf()
+    expect(auto, '应有自动衔接的支援突击行').toHaveLength(1)
+    expect(auto[0]!.count, '2 组控制技 ⇒ 2 次自动追击').toBe(2)
+    expect(auto[0]!.actionTime, '时间取表值（1601013 = 2.2s）').toBeCloseTo(2.2, 3)
+    expect(auto[0]!.totalTime).toBeCloseTo(2 * 2.2, 3)
+    // 倍率取表值（1601013 = 964.9% / 609.8 失衡），并吃到「支援突击伤害 +20%」这条被动
+    expect(auto[0]!.damageMultiplier).toBeCloseTo(964.9, 1)
+    expect(auto[0]!.dazeMultiplier).toBeCloseTo(609.8, 1)
+    expect((auto[0] as { dmgBonus?: number }).dmgBonus).toBe(20)
+    // 负控：不化解控制技（组数 0）⇒ 这一行不产（招架也是 0 ⇒ 整条支援突击通道为空）
+    applyBoss(config)
+    await new Promise(r => setTimeout(r, 0))
+    expect(rowsOf()).toHaveLength(0)
   })
 
   it('知更鸟 1661019：只数「队友」的反制支援——她自己承接时不算触发（原文「队伍中其他角色」）', async () => {

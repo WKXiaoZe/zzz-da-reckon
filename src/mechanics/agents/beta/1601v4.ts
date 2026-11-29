@@ -236,21 +236,6 @@ interface SunbringerMeta {
  */
 export type SunbringerLoop = ReturnType<typeof solveSunbringerLoops>
 
-declare module '@/types/resource/agentResources' {
-  interface CharacterResourceResult {
-    /**
-     * 挽昼对**团队残痕池**的申报（双锋御队；单锋御时无人读）。
-     * 形状由 `gashMaim#SharpenGashClaimLike` 约束（结构子类型，无 import 耦合）。
-     */
-    sunbringerGashSource?: { points: number; demandLayers: number; gashLayers?: number; maimCount?: number }
-    /**
-     * **本局循环解**（残痕/毁伤/愿火/链齿/旗令/愿核/锐能 全部读数）：资源卡唯一数据源。
-     * 由 `buildResourceResult` 每轮写入（与 `sunbringerGashSource` 同一个 `solveSunbringerLoops` 结果）。
-     */
-    sunbringerLoopSource?: SunbringerLoop
-  }
-}
-
 /**
  * D2（CC-359/360）：本模块自产自读的跨轮反馈键（`nextRoundFeedback` 产出、下一轮本模块读回），声明随模块走，不堆在 `mechanics/types.ts`。
  * 仍是 `ModuleFeedback` 的成员（模块扩充，纯类型、零运行时）；被第二处引用时请迁回公共接口。
@@ -826,7 +811,8 @@ export function buildSunbringerResourceResult({ cfg, state }: AgentResourceResul
   return {
     sunbringerGashSource,
     // 资源卡的孩子：同一份循环解（不重算），展示层只读它
-    sunbringerLoopSource: loops,
+    // 冻结副本：字段形状跟随**正主**模块（本文件的循环解是历史快照，缺少正主后加的字段）
+    sunbringerLoopSource: loops as unknown as NonNullable<Partial<CharacterResourceResult>['sunbringerLoopSource']>,
   }
 }
 
