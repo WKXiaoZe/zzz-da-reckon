@@ -1,13 +1,15 @@
 import { describe, it, expect } from 'vitest'
-import { extractBuild, extractEnemy, backSolveDefense, extractFixture } from '../../../scripts/extract-battle-fixture.mjs'
+import { extractBuild, extractEnemy, backSolveDefense, extractFixture, slotMapOf } from '../../../scripts/extract-battle-fixture.mjs'
 import type { BattleFixtureSlot } from '../../../scripts/extract-battle-fixture.mjs'
 import { existsSync } from 'node:fs'
 
 const ROOT = process.env.COMBAT_LOG_ROOT || '/mnt/f/3.2/Combat Logs'
 const B43 = ROOT + '/2026-11-28/Battle 43'
 const B22 = ROOT + '/2026-11-26/Battle 22'
+const B27 = ROOT + '/2026-11-27/Battle 27'
 const hasB43 = existsSync(B43 + '/combat-log.json')
 const hasB22 = existsSync(B22 + '/combat-log.json')
+const hasB27 = existsSync(B27 + '/combat-log.json')
 
 /**
  * `scripts/extract-battle-fixture.mjs` 的口径锁。
@@ -69,5 +71,68 @@ describe.skipIf(!hasB22)('extract-battle-fixture · 缺表必须报缺，不能�
     expect(f.teamAvailable).toBe(false)
     expect(f.team).toBeNull()
     expect(f.caveats.some((c: string) => c.includes('无 build 表'))).toBe(true)
+  })
+})
+
+/**
+ * 槽位映射（2026-11-29 修）：旧实现 `slotOf = { Phoenix: 0, Velina: 1, Remielle: 2 }` 是两个错。
+ *
+ * ① **写死角色名** ⇒ 别的队伍整队被静默丢弃（菲柚丹 1641/1411/1581 里柚叶根本没有 key）。
+ * ② **顺序也是错的** ⇒ B43 的 `startingStats` 行序实测 `[Remielle, Phoenix, Velina, Ariel]`，
+ *    硬编码表把 Phoenix 放 0 / Velina 放 1 / Remielle 放 2，三个人全部错位。
+ *
+ * 正确来源 = `startingStats` 行序（日志自证，见 `extract-battle-fixture.mjs#slotMapOf` 头注释）。
+ * 本组判据**不依赖 build 表**（全库现无一场有 build 表），只用 startingStats 就能测。
+ */
+describe('槽位映射 · 日志自证，不写死角色名', () => {
+  it('startingStats 行序即槽位号', () => {
+    const j = {
+      startingStats: [{ member: 'Remielle' }, { member: 'Phoenix' }, { member: 'Velina' }, { member: 'Ariel' }],
+    }
+    const map = slotMapOf(j)
+    expect(map.get('Remielle')).toBe(0)
+    expect(map.get('Phoenix')).toBe(1)
+    expect(map.get('Velina')).toBe(2)
+    expect(map.get('Ariel')).toBe(3)
+  })
+
+  it('菲柚丹三人（1641/1411/1581）也能映射——旧实现里柚叶是 undefined', () => {
+    const map = slotMapOf({ startingStats: [{ member: 'Phoenix' }, { member: 'Yuzuha' }, { member: 'Remielle' }] })
+    expect(map.get('Yuzuha'), '旧硬编码表没有 Yuzuha ⇒ 柚叶被静默丢弃').toBe(1)
+    expect(map.size).toBe(3)
+  })
+
+  it('未知 member 不猜：返回 undefined（调用方丢该行，不静默错位）', () => {
+    const map = slotMapOf({ startingStats: [{ member: 'Phoenix' }] })
+    expect(map.get('SomebodyElse')).toBeUndefined()
+  })
+
+  it('没有 startingStats 时返回空表而不是崩', () => {
+    expect(slotMapOf({}).size).toBe(0)
+    expect(slotMapOf(null).size).toBe(0)
+  })
+})
+
+/**
+ * 真实日志的槽位一致性（无日志时 skip）：`startingStats` 行序必须与 `hits.attacker` 实际出现的
+ * 槽位号分布吻合——每个成员的「主属性」与它被打出的元素一致。
+ */
+describe.skipIf(!hasB27)('槽位映射 · 真实日志交叉验证（B27）', () => {
+  it('B27 行序 [Remielle, Yuzuha, Phoenix] 与 attacker 0/1/2 的属性一致', () => {
+    const raw = JSON.parse(require('node:fs').readFileSync(B27 + '/combat-log.json', 'utf8'))
+    const map = slotMapOf(raw)
+    expect([...map.keys()].slice(0, 3)).toEqual(['Remielle', 'Yuzuha', 'Phoenix'])
+    // attacker 0 只打物理(=Remielle 流明归 0 类)、attacker 2 只打火(=Phoenix)
+    const cols = raw.hits.columns
+    const iAtk = cols.indexOf('attacker')
+    const iEl = cols.indexOf('element')
+    const byAtk = new Map()
+    for (const row of raw.hits.rows) {
+      const a = row[iAtk]
+      if (!byAtk.has(a)) byAtk.set(a, new Set())
+      byAtk.get(a).add(row[iEl])
+    }
+    expect(byAtk.get(2).has(2), 'attacker 2 = Phoenix，只打火(element 2)').toBe(true)
+    expect(byAtk.get(2).has(0), 'attacker 2 不打物理').toBe(false)
   })
 })

@@ -52,6 +52,36 @@ function substatStepTable() {
 }
 
 /**
+ * `member` 名 → 槽位号。
+ *
+ * 为什么不能写死一张表（2026-11-29 实测）：旧实现是
+ * `{ Phoenix: 0, Velina: 1, Remielle: 2 }` —— 三个角色名硬编码，导致
+ * ① 任何别的队伍（菲柚丹 1641/1411/1581、B43 的蕾米+菲+维）里 `slot` 全落 −1，
+ *    整队被**静默丢弃**，`extractBuild` 只返回 2 条甚至 0 条；
+ * ② 就算名字对上，**顺序也是错的**：B43 的 `startingStats` 行序实测是
+ *    `[Remielle, Phoenix, Velina, Ariel]`，硬编码表却把 Phoenix 放 0、Velina 放 1、Remielle 放 2
+ *    ⇒ 三个人全部错位。
+ *
+ * 正确来源 = `startingStats` 的**行序**：日志自己给出「本场参战者按槽位排列」，且有两条独立佐证
+ * （B27 与 B43 均实测成立）：
+ *   ① 每行的 `basis: derived:first_hit_live` + `time_s` 递增，与换人顺序一致；
+ *   ② 各成员的首个命中 `attacker` 槽位号与行号一一对应（B27：attacker 0/1/2 分别只打
+ *      物理/物理/火，与 Remielle/Yuzuha/Phoenix 的属性一致）。
+ *
+ * 名对不上时**不猜**：返回 −1 由调用方丢弃该行（与旧行为一致，但不静默错位）。
+ */
+export function slotMapOf(j) {
+  const rows = Array.isArray(j?.startingStats) ? j.startingStats : []
+  const map = new Map()
+  rows.forEach((row, i) => {
+    const member = row?.member
+    if (member == null) return
+    map.set(String(member), i)
+  })
+  return map
+}
+
+/**
  * 从 combat-log 还原一局的配装。
  *
  * `buildDiscSubs` 每行给 `stat` + `value`（原始值）+ `rolls`；引擎吃的是**步数**
@@ -64,13 +94,13 @@ export function extractBuild(j) {
   const buildRows = table(j.build, ['member', 'agent_id', 'cinema_level', 'wengine_id', 'wengine_mod_level', 'set_4pc', 'set_2pc'])
   if (buildRows.length === 0) return null
   const step = substatStepTable()
-  const slotOf = { Phoenix: 0, Velina: 1, Remielle: 2 }
+  const slotOf = slotMapOf(j)
   const discs = table(j.buildDiscs, ['member', 'slot', 'set_id', 'main_stat'])
   const subs = table(j.buildDiscSubs, ['member', 'stat', 'value'])
   return buildRows
     .map(b => {
-      const slot = slotOf[b.member] ?? -1
-      if (slot < 0) return null
+      const slot = slotOf.get(b.member)
+      if (slot == null) return null
       const mine = discs.filter(d => d.member === b.member)
       const mainStats = {}
       for (const d of mine) {
