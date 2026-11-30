@@ -22,7 +22,7 @@ import { activeRowFusionRulesSnapshot } from '@/logicEditor/fusion'
 import { withAnalysisScenario, type AnalysisContext } from '@/composables/analysisScenario'
 import type { TeamGoldState } from '@/composables/teamTimeline'
 import { batchReporter, type BatchProgress, type BatchTaskOptions } from '@/composables/batchTask'
-import { ladderRung, type PlannerBossRoom, type PlannerPeriod, type TeamOracle } from '@/composables/pullPlanner'
+import { ladderRung, PURCHASE_LADDER, type PlannerBossRoom, type PlannerPeriod, type TeamOracle } from '@/composables/pullPlanner'
 
 import { scoreForDamageRatio } from '@/data/deadlyAssaultScore'
 
@@ -304,6 +304,16 @@ import { computeCardValuesVcg, planPullStrategy, type CardValueVcg, type Planner
 import { improveWithLns, planWithLns, type LnsStats } from '@/composables/pullPlannerLns'
 import { PLANNER_FILM_PER_VERSION } from '@/data/filmEconomy'
 
+export interface PlannerCardPresetMeta {
+  /** 自选持有编辑器的逐卡选项；档位数与文案统一派生自购买阶梯。 */
+  tierOptions: Array<{ value: number; label: string }>
+}
+export type PlannerCardWithPresetMeta = PlannerCard & { presetMeta: PlannerCardPresetMeta }
+const PLANNER_TIER_OPTIONS: PlannerCardPresetMeta['tierOptions'] = [
+  { value: 0, label: '未持有' },
+  ...PURCHASE_LADDER.map((rung, index) => ({ value: index + 1, label: rung.label })),
+]
+
 /** 起点预设 → 卡清单（窗口 = [首 UP 节点日期, 下一个卡池节点日期)，复刻不建模）：
  * - fresh：无任何限定（起点前实装的卡也 0 持有，全部待抽）
  * - established：常驻 S + A 免费可用（freeMemberPool），0 限定
@@ -312,10 +322,10 @@ export function buildPlannerCards(
   preset: StartPresetKind,
   startDate: string,
   customHoldings: Record<string, number> = {},
-): PlannerCard[] {
+): PlannerCardWithPresetMeta[] {
   void startDate // 窗口日期来自版本节点；起点只影响规划期过滤（runPullPlanner 内做）
   const catalog = useCatalogStore()
-  const out: PlannerCard[] = []
+  const out: PlannerCardWithPresetMeta[] = []
   for (const [agentId, nodeId] of Object.entries(AGENT_RELEASE_NODE)) {
     const idx = nodeIndexOf(nodeId)
     const date = VERSION_NODES[idx]?.date
@@ -329,7 +339,13 @@ export function buildPlannerCards(
     if (!catalog.displayWEngines.some(w => w.ownerAgentId === agentId)) continue
     let initialTier = 0
     if (preset === 'custom') initialTier = customHoldings[agentId] ?? 0
-    out.push({ agentId, windowStart: date, windowEnd, ...(initialTier ? { initialTier } : {}) })
+    out.push({
+      agentId,
+      windowStart: date,
+      windowEnd,
+      presetMeta: { tierOptions: PLANNER_TIER_OPTIONS },
+      ...(initialTier ? { initialTier } : {}),
+    })
   }
   return out
 }

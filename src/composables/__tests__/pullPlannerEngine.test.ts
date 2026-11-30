@@ -17,7 +17,7 @@ import { withAnalysisScenario } from '@/composables/analysisScenario'
 import { setupHarness } from '@/test/harness'
 import { buildPlannerCards, buildPlannerPeriods, createEngineOracle, freeMemberPool, freePoolRepresentatives, PLANNER_MIN_FREE_MEMBERS, holdingStateFor, plannerTestServerVersions, runPullPlanner } from '@/composables/pullPlannerEngine'
 import { DEADLY_ASSAULT_SCORE_CAP as DAMAGE_SCORE_CAP } from '@/data/deadlyAssaultScore'
-import { PURCHASE_LADDER } from '@/composables/pullPlanner'
+import { planPullStrategy, PURCHASE_LADDER, tierCost, type TeamOracle } from '@/composables/pullPlanner'
 import { isLimitedSWengineId } from '@/composables/limitedGold'
 import type { BossPresetFile } from '@/types/bossPreset'
 
@@ -49,6 +49,13 @@ describe('pullPlannerEngine · 期轴与卡清单', () => {
     const fresh = buildPlannerCards('fresh', '2026-01-01')
     expect(fresh.length).toBeGreaterThan(30) // 1.0 后的全部限定 S
     expect(fresh.every(c => (c.initialTier ?? 0) === 0)).toBe(true)
+    const expectedTierOptions = [
+      { value: 0, label: '未持有' },
+      ...PURCHASE_LADDER.map((rung, index) => ({ value: index + 1, label: rung.label })),
+    ]
+    expect(fresh.every(c => c.presetMeta.tierOptions.length === PURCHASE_LADDER.length + 1)).toBe(true)
+    expect(fresh.every(c => c.presetMeta.tierOptions.every((option, index) =>
+      option.value === expectedTierOptions[index].value && option.label === expectedTierOptions[index].label))).toBe(true)
     const ids = new Set(fresh.map(c => c.agentId))
     expect(ids.has('1021')).toBe(false) // 猫又常驻
     expect(ids.has('1421')).toBe(false) // 潘引壶 A 级
@@ -56,6 +63,11 @@ describe('pullPlannerEngine · 期轴与卡清单', () => {
     expect(ids.has('1371')).toBe(true) // 仪玄限定
     const custom = buildPlannerCards('custom', '2026-01-01', { '1371': 2 })
     expect(custom.find(c => c.agentId === '1371')!.initialTier).toBe(2)
+    // customHoldings 只服务 custom；其他预设即使意外收到该参数也逐字保持原卡清单。
+    for (const preset of ['fresh', 'established'] as const) {
+      expect(buildPlannerCards(preset, '2026-01-01', { '1371': 2 }))
+        .toEqual(buildPlannerCards(preset, '2026-01-01'))
+    }
     // 首 UP 窗口上界 = 下一个卡池节点（2026-09-29 arena-B）：窗口非空，且绝大多数卡有上界
     expect(fresh.every(c => c.windowEnd === null || c.windowEnd > c.windowStart)).toBe(true)
     expect(fresh.filter(c => c.windowEnd !== null).length).toBeGreaterThan(30)
@@ -64,6 +76,40 @@ describe('pullPlannerEngine · 期轴与卡清单', () => {
     const catalog = useCatalogStore()
     const sigOf = (id: string) => catalog.displayWEngines.find(w => w.ownerAgentId === id)?.id ?? ''
     expect(fresh.filter(c => !isLimitedSWengineId(sigOf(c.agentId))).map(c => c.agentId)).toEqual([])
+  })
+
+  it('自定义目标卡档位改变 initialTier 与后续购买，另一张卡不受影响', async () => {
+    await boot()
+    const cards = buildPlannerCards('custom', '2026-01-01', { '1371': 2 })
+    const target = cards.find(c => c.agentId === '1371')!
+    const other = cards.find(c => c.agentId !== target.agentId)!
+    expect(target.initialTier).toBe(2)
+    expect(other.initialTier ?? 0).toBe(0)
+
+    // 只给升到 3 档的预算；目标卡分数随档位提高，规划器必须选择该次后续购买。
+    const oracle: TeamOracle = {
+      candidates: (_room, holdings) => {
+        const tier = holdings[target.agentId] ?? 0
+        return tier > 0 ? [{ team: [target.agentId, 'free-a', 'free-b'], score: tier * 100 }] : []
+      },
+    }
+    const result = planPullStrategy({
+      cards: [target, other],
+      periods: [{
+        id: 'custom-period', label: '自定义期', date: target.windowStart,
+        bosses: [{ bossId: 'boss', phaseId: 'custom-period', bossName: 'Boss', hp: 1 }],
+      }],
+      startDate: target.windowStart,
+      initialBank: tierCost(3),
+      filmPerVersion: 0,
+      versionStartDates: [],
+      beamWidth: 4,
+      oracle,
+    })
+    expect(result.holdings[target.agentId]).toBe(3)
+    expect(result.holdings[other.agentId] ?? 0).toBe(0)
+    expect(result.steps[0].purchases).toEqual([{ agentId: target.agentId, tier: 3, cost: tierCost(3) }])
+    expect(result.totalScore).toBe(300)
   })
 
   it('免费池：常驻 S + A 级 + 赠送/特例在内；限定 S 不在', async () => {

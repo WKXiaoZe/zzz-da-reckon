@@ -7,6 +7,7 @@
 import { describe, expect, it } from 'vitest'
 import { PP_LANE_DEFS, buildPlannerChart, ppTierLabelOf } from '@/composables/pullPlannerChart'
 import type { PlannerStep } from '@/composables/pullPlanner'
+import { withCustomHolding } from '@/components/charts/PullPlannerHoldingsEditor.vue'
 
 const pick = (o: { bossName?: string; team?: [string, string, string]; score?: number } = {}) => ({
   bossRoom: { bossName: o.bossName ?? 'Boss' },
@@ -107,6 +108,17 @@ describe('房间泳道', () => {
   it('图例定义：2 固定 + 3 房间，房号 1..3', () => {
     expect(PP_LANE_DEFS.map(d => d.id)).toEqual(['purchase', 'score', 'room1', 'room2', 'room3'])
     expect(PP_LANE_DEFS.filter(d => 'fixed' in d && d.fixed)).toHaveLength(2)
+  })
+})
+
+describe('自定义持有编辑', () => {
+  it('逐卡更新互不干扰；0 档回到缺省未持有，且不改动旧快照', () => {
+    const initial: Record<string, number> = {}
+    const target = withCustomHolding(initial, 'target', 2)
+    expect(initial).toEqual({})
+    const both = withCustomHolding(target, 'other', 1)
+    expect(both).toEqual({ target: 2, other: 1 })
+    expect(withCustomHolding(both, 'target', 0)).toEqual({ other: 1 })
   })
 })
 
