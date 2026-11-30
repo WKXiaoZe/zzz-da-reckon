@@ -65,7 +65,7 @@ describe('点覆盖 · 旋钮白名单', () => {
       interactionsLocked: '', timeWeightStrategy: '', globalBuffs: '',
     }
     for (const k of POINT_KNOBS) {
-      const param = samples[k.id] ?? k.sampleParam
+      const param = samples[k.id] ?? k.sampleParam ?? ''
       expect(param, `旋钮 ${k.id} 没有给样本参数`).toBeDefined()
       const path = k.pathOf(param!)
       expect(path, `旋钮 ${k.id} 在典型参数下产不出路径`).not.toBeNull()

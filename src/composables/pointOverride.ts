@@ -32,6 +32,8 @@ import {
 } from '@/stores/config'
 import type { PointKnobParamOption, PointKnobValueOption, PointOverride, PointOverrideControl, PointOverrideScope } from '@/types/pointOverride'
 import type { PointScene } from '@/types/configDelta'
+import { getRegisteredMechanicSettings } from '@/mechanics'
+import { STANDARD_ENEMY_DEBUFF_ELEMENTS } from '@/utils/damageElements'
 
 /**
  * 一类可调旋钮。
@@ -75,12 +77,12 @@ const MOD_MAX = 5
 /** 槽位路径（0/1/2）；越界返回 null —— 不静默钳到 0（那会把「槽位填错」变成「改了主 C」） */
 function slotPath(slot: number, field: string): string | null {
   if (!Number.isInteger(slot) || slot < 0 || slot > 2) return null
-  return `team.${slot}.${field}`
+  return field ? `team.${slot}.${field}` : `team.${slot}`
 }
 
 /** 动态 id 是单个路径段；点号也必须编码，否则引擎按原 id 读取时会静默落空。 */
 function pathSegment(raw: string): string | null {
-  if (!raw || raw.includes('\0')) return null
+  if (!raw || raw.includes('\0') || raw === '__proto__' || raw === 'prototype' || raw === 'constructor') return null
   return encodeURIComponent(raw).replace(/\./g, '%2E')
 }
 
@@ -105,6 +107,172 @@ function slotParams(baseline: Record<string, unknown>): readonly PointKnobParamO
   })
 }
 
+
+const BOOL_OPTIONS = [
+  { value: 0, label: '关' },
+  { value: 1, label: '开' },
+] as const
+
+function fixedPath(path: string): (param: string) => string | null {
+  return param => (param === '' ? path : null)
+}
+
+function finite(_param: string, value: number): number | null {
+  return Number.isFinite(value) ? value : null
+}
+
+function nonNegative(_param: string, value: number): number | null {
+  return Number.isFinite(value) && value >= 0 ? value : null
+}
+
+function nonNegativeInt(_param: string, value: number): number | null {
+  return Number.isFinite(value) && value >= 0 ? Math.round(value) : null
+}
+
+function ratio(_param: string, value: number): number | null {
+  return Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : null
+}
+
+function percent(_param: string, value: number): number | null {
+  return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : null
+}
+
+function mapParams(root: string): (baseline: Record<string, unknown>) => readonly PointKnobParamOption[] {
+  return baseline => {
+    const value = baseline[root]
+    if (value === null || typeof value !== 'object' || Array.isArray(value)) return []
+    return Object.keys(value as Record<string, unknown>).map(key => ({ value: key, label: key }))
+  }
+}
+
+function indexedParams(root: string): (baseline: Record<string, unknown>) => readonly PointKnobParamOption[] {
+  return baseline => {
+    const value = baseline[root]
+    return Array.isArray(value)
+      ? value.map((_row, index) => ({ value: String(index), label: `第 ${index + 1} 行` }))
+      : []
+  }
+}
+
+function mainStatParams(baseline: Record<string, unknown>): readonly PointKnobParamOption[] {
+  return slotParams(baseline).flatMap(slot => [4, 5, 6].map(position => ({
+    value: `${slot.value}.${position}`,
+    label: `${slot.label}·${position} 号位`,
+  })))
+}
+
+function actionParams(baseline: Record<string, unknown>): readonly PointKnobParamOption[] {
+  return slotParams(baseline).flatMap(slot => Object.keys(ACTION_COUNT_BOUNDS).map(field => ({
+    value: `${slot.value}.${field}`,
+    label: `${slot.label}·${field}`,
+  })))
+}
+
+function teamAgentParams(baseline: Record<string, unknown>): readonly PointKnobParamOption[] {
+  const team = Array.isArray(baseline.team) ? baseline.team : []
+  return team.flatMap((raw, slot) => {
+    const agentId = (raw as Record<string, unknown> | null)?.agentId
+    return typeof agentId === 'string' && agentId ? [{ value: agentId, label: `槽位 ${slot + 1}·${agentId}` }] : []
+  })
+}
+
+const COMMON_MECHANIC_IDS = [
+  'optimizer.substatCap', 'optimizer.totalSteps2', 'optimizer.totalSteps3', 'optimizer.totalSteps4',
+  'guarantee.stun', 'guarantee.fury', 'time.comboAlignAbsorbRatio', 'time.noAxisVulnShare',
+  'wind.infectionCoverage', 'wind.infectionTargetSlot', 'boss.counterAssistReplace', 'boss.counterAssistSlot',
+] as const
+
+function mechanicParams(baseline: Record<string, unknown>): readonly PointKnobParamOption[] {
+  const current = baseline.mechanicSettings
+  const ids = new Set<string>(COMMON_MECHANIC_IDS)
+  if (current && typeof current === 'object' && !Array.isArray(current)) Object.keys(current).forEach(id => ids.add(id))
+  for (const setting of getRegisteredMechanicSettings()) ids.add(setting.id)
+  return [...ids].sort().map(id => ({ value: id, label: id }))
+}
+
+function resistanceParams(): readonly PointKnobParamOption[] {
+  return (['damage', 'stun', 'anomaly'] as const).flatMap(kind =>
+    STANDARD_ENEMY_DEBUFF_ELEMENTS.map(element => ({ value: `${kind}.${element}`, label: `${kind}·${element}` })),
+  )
+}
+
+function resistanceTableParams(): readonly PointKnobParamOption[] {
+  return ['damage', 'stun', 'anomaly'].map(kind => ({ value: kind, label: kind }))
+}
+
+function comboAlignParams(baseline: Record<string, unknown>): readonly PointKnobParamOption[] {
+  const table = baseline.comboAlignOverrides
+  if (!table || typeof table !== 'object' || Array.isArray(table)) return []
+  return Object.entries(table as Record<string, unknown>).flatMap(([agentId, moves]) => {
+    if (!moves || typeof moves !== 'object' || Array.isArray(moves)) return []
+    return Object.keys(moves).map(moveId => ({ value: `${agentId}:${moveId}`, label: `${agentId}·${moveId}` }))
+  })
+}
+
+function axisActionParams(baseline: Record<string, unknown>): readonly PointKnobParamOption[] {
+  const axes = baseline.stunAxes
+  if (!Array.isArray(axes)) return []
+  return axes.flatMap((raw, axisIndex) => {
+    const actions = (raw as Record<string, unknown> | null)?.actions
+    if (!Array.isArray(actions)) return []
+    return actions.map((_action, actionIndex) => ({ value: `${axisIndex}.${actionIndex}`, label: `轴 ${axisIndex + 1}·动作 ${actionIndex + 1}` }))
+  })
+}
+
+function jsonKnob(
+  id: string,
+  label: string,
+  scope: PointOverrideScope,
+  path: string | ((param: string) => string | null),
+  jsonShape: PointOverrideControl['jsonShape'],
+  extra: Partial<PointKnob> = {},
+): PointKnob {
+  return {
+    id, label, scope, kind: 'json', jsonShape,
+    pathOf: typeof path === 'string' ? fixedPath(path) : path,
+    clamp: () => null,
+    ...extra,
+  }
+}
+
+function numericKnob(
+  id: string,
+  label: string,
+  scope: PointOverrideScope,
+  path: string | ((param: string) => string | null),
+  clamp: PointKnob['clamp'] = nonNegative,
+  extra: Partial<PointKnob> = {},
+): PointKnob {
+  return { id, label, scope, kind: 'float', pathOf: typeof path === 'string' ? fixedPath(path) : path, clamp, ...extra }
+}
+
+function enemyNumericKnobs(): PointKnob[] {
+  const rows: Array<[string, string, string, PointKnob['clamp']?]> = [
+    ['enemyStunValue', '失衡值', 'stunValue', nonNegative],
+    ['enemyStunTime', '失衡时间', 'stunTime', nonNegative],
+    ['enemyStunVuln', '失衡易伤倍率', 'stunVuln', nonNegative],
+    ['enemyDefense', '怪物防御', 'defense', nonNegative],
+    ['enemyLevel', '怪物等级', 'level', nonNegativeInt],
+    ['enemyAnomalyCoeff', '异常条系数', 'anomalyCoeff', nonNegative],
+    ['enemyBossAnomalyCoeff', '危局异常系数', 'bossAnomalyCoeff', nonNegative],
+    ['enemyBossStunGift', 'Boss 赠送失衡', 'bossStunGift', finite],
+    ['enemyShieldCount', '秽盾数量', 'shieldCount', nonNegativeInt],
+    ['enemyEnergyShield', '能量盾数量', 'energyShield', nonNegativeInt],
+    ['enemyInvincibleTime', 'Boss 无敌时间', 'invincibleTime', nonNegative],
+  ]
+  return rows.map(([id, label, field, clamp]) => numericKnob(id, label, 'enemy', `enemy.${field}`, clamp, { group: '敌人与抗性', ...(field === 'stunTime' || field === 'invincibleTime' ? { unit: 's' } : {}) }))
+}
+
+function isObject(value: unknown): boolean {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function validTeam(value: unknown): boolean {
+  return Array.isArray(value) && value.length === 3 && value.every((member, slot) =>
+    isObject(member) && (member as Record<string, unknown>).slot === slot && typeof (member as Record<string, unknown>).agentId === 'string',
+  )
+}
+
 /**
  * **可调项注册表**（唯一事实源）。
  *
@@ -118,48 +286,58 @@ export const POINT_KNOBS: ReadonlyArray<PointKnob> = [
     pathOf: p => slotPath(Number(p), 'agentId'),
     clamp: () => null,
   },
+  jsonKnob('team', '队伍（三人完整数组）', 'team', 'team', 'array', { group: '队伍与配装', validate: validTeam }),
+  jsonKnob('teamMember', '队伍成员（完整对象）', 'team', p => slotPath(Number(p), ''), 'object', {
+    group: '队伍与配装', paramsOf: slotParams, sampleParam: '0', paramLabel: '槽位', validate: isObject,
+  }),
+  jsonKnob('driveDisc', '驱动盘配置（完整对象）', 'team', p => slotPath(Number(p), 'driveDisc'), 'object', {
+    group: '队伍与配装', paramsOf: slotParams, sampleParam: '0', paramLabel: '槽位', validate: isObject,
+  }),
+  jsonKnob('subStatAllocation', '副词条分配（完整表）', 'team', p => slotPath(Number(p), 'driveDisc.subStatAllocation'), 'object', {
+    group: '队伍与配装', paramsOf: slotParams, sampleParam: '0', paramLabel: '槽位', validate: isObject,
+  }),
   {
-    id: 'cinema', label: '影画', scope: 'team', kind: 'int', unit: '命', paramLabel: '槽位',
+    id: 'cinema', label: '影画', scope: 'team', kind: 'int', unit: '命', paramLabel: '槽位', group: '队伍与配装', paramsOf: slotParams, sampleParam: '0',
     pathOf: p => slotPath(Number(p), 'cinemaLevel'),
     clamp: (_p, v) => (Number.isFinite(v) ? Math.max(CINEMA_MIN, Math.min(CINEMA_MAX, Math.round(v))) : null),
   },
   {
-    id: 'wengineMod', label: '音擎精炼', scope: 'team', kind: 'int', unit: '精', paramLabel: '槽位',
+    id: 'wengineMod', label: '音擎精炼', scope: 'team', kind: 'int', unit: '精', paramLabel: '槽位', group: '队伍与配装', paramsOf: slotParams, sampleParam: '0',
     pathOf: p => slotPath(Number(p), 'wEngineModLevel'),
     clamp: (_p, v) => (Number.isFinite(v) ? Math.max(MOD_MIN, Math.min(MOD_MAX, Math.round(v))) : null),
   },
   {
-    id: 'wengine', label: '音擎', scope: 'team', kind: 'string', paramLabel: '槽位',
+    id: 'wengine', label: '音擎', scope: 'team', kind: 'string', paramLabel: '槽位', group: '队伍与配装', paramsOf: slotParams, sampleParam: '0',
     pathOf: p => slotPath(Number(p), 'wEngineId'),
     clamp: () => null,
   },
   {
-    id: 'potentialLevel', label: '潜能等级', scope: 'team', kind: 'int', unit: '级', paramLabel: '槽位',
+    id: 'potentialLevel', label: '潜能等级', scope: 'team', kind: 'int', unit: '级', paramLabel: '槽位', group: '队伍与配装', paramsOf: slotParams, sampleParam: '0',
     pathOf: p => slotPath(Number(p), 'potentialLevel'),
     clamp: (_p, v) => (Number.isFinite(v) ? Math.max(1, Math.min(6, Math.round(v))) : null),
   },
   {
-    id: 'potentialEnabled', label: '潜能开关', scope: 'team', kind: 'bool', paramLabel: '槽位',
+    id: 'potentialEnabled', label: '潜能开关', scope: 'team', kind: 'bool', paramLabel: '槽位', group: '队伍与配装', paramsOf: slotParams, sampleParam: '0', options: BOOL_OPTIONS,
     pathOf: p => slotPath(Number(p), 'potentialEnabled'),
     clamp: (_p, v) => (v === 0 ? 0 : 1),
   },
   {
-    id: 'fourPieceSet', label: '四件套', scope: 'team', kind: 'string', paramLabel: '槽位',
+    id: 'fourPieceSet', label: '四件套', scope: 'team', kind: 'string', paramLabel: '槽位', group: '队伍与配装', paramsOf: slotParams, sampleParam: '0',
     pathOf: p => slotPath(Number(p), 'driveDisc.fourPieceSetId'),
     clamp: () => null,
   },
   {
-    id: 'twoPieceSet', label: '二件套', scope: 'team', kind: 'string', paramLabel: '槽位',
+    id: 'twoPieceSet', label: '二件套', scope: 'team', kind: 'string', paramLabel: '槽位', group: '队伍与配装', paramsOf: slotParams, sampleParam: '0',
     pathOf: p => slotPath(Number(p), 'driveDisc.twoPieceSetId'),
     clamp: () => null,
   },
   {
-    id: 'thirdTwoPieceSet', label: '第三件二件套', scope: 'team', kind: 'string', paramLabel: '槽位',
+    id: 'thirdTwoPieceSet', label: '第三件二件套', scope: 'team', kind: 'string', paramLabel: '槽位', group: '队伍与配装', paramsOf: slotParams, sampleParam: '0',
     pathOf: p => slotPath(Number(p), 'driveDisc.thirdTwoPieceSetId'),
     clamp: () => null,
   },
   {
-    id: 'mainStat', label: '驱动盘主词条', scope: 'team', kind: 'string', paramLabel: '槽位·号位',
+    id: 'mainStat', label: '驱动盘主词条', scope: 'team', kind: 'string', paramLabel: '槽位·号位', group: '队伍与配装', paramsOf: mainStatParams, sampleParam: '0.4',
     /** `param` 形态 = `<slot>.<4|5|6>`（如 `1.5` = 槽位 1 的 5 号位） */
     pathOf: p => {
       const [slotRaw, posRaw] = p.split('.')
@@ -170,7 +348,7 @@ export const POINT_KNOBS: ReadonlyArray<PointKnob> = [
     clamp: () => null,
   },
   {
-    id: 'actionCount', label: '交互次数', scope: 'team', kind: 'int', unit: '次', paramLabel: '槽位·字段',
+    id: 'actionCount', label: '交互次数', scope: 'team', kind: 'int', unit: '次', paramLabel: '槽位·字段', group: '交互与战斗口径', paramsOf: actionParams, sampleParam: '0.parryCount',
     pathOf: p => {
       const [slotRaw, field] = p.split('.')
       if (!field || !(field in ACTION_COUNT_BOUNDS)) return null
@@ -190,6 +368,29 @@ export const POINT_KNOBS: ReadonlyArray<PointKnob> = [
     validate: value => Array.isArray(value),
   },
 
+  jsonKnob('globalBuffRow', '全局 Buff 行（完整对象）', 'buffs', p => /^\d+$/.test(p) ? `globalBuffs.${p}` : null, 'object', {
+    group: '全局 Buff', paramsOf: indexedParams('globalBuffs'), sampleParam: '0', paramLabel: '行号', validate: isObject,
+  }),
+  numericKnob('globalBuffValue', '全局 Buff 数值', 'buffs', p => /^\d+$/.test(p) ? `globalBuffs.${p}.value` : null, finite, {
+    group: '全局 Buff', paramsOf: indexedParams('globalBuffs'), sampleParam: '0', paramLabel: '行号',
+  }),
+  {
+    id: 'globalBuffEnabled', label: '全局 Buff 开关', scope: 'buffs', kind: 'bool', group: '全局 Buff',
+    paramsOf: indexedParams('globalBuffs'), sampleParam: '0', paramLabel: '行号', options: BOOL_OPTIONS,
+    pathOf: p => /^\d+$/.test(p) ? `globalBuffs.${p}.enabled` : null,
+    clamp: (_p, v) => (v === 0 ? 0 : 1),
+  },
+  ...(['name', 'stat', 'targetSkillType'] as const).map(field => ({
+    id: `globalBuff${field === 'targetSkillType' ? 'TargetSkill' : field[0]!.toUpperCase() + field.slice(1)}`,
+    label: `全局 Buff ${field}`, scope: 'buffs' as const, kind: 'string' as const, group: '全局 Buff',
+    paramsOf: indexedParams('globalBuffs'), sampleParam: '0', paramLabel: '行号',
+    pathOf: (p: string) => /^\d+$/.test(p) ? `globalBuffs.${p}.${field}` : null,
+    clamp: () => null,
+  })),
+  jsonKnob('globalBuffCond', '全局 Buff 条件（完整值）', 'buffs', p => /^\d+$/.test(p) ? `globalBuffs.${p}.cond` : null, 'any', {
+    group: '全局 Buff', paramsOf: indexedParams('globalBuffs'), sampleParam: '0', paramLabel: '行号',
+  }),
+
   // ── ② 敌人 ──
   {
     id: 'enemyHp', label: '敌人血量', scope: 'enemy', kind: 'float',
@@ -207,51 +408,133 @@ export const POINT_KNOBS: ReadonlyArray<PointKnob> = [
     clamp: (_p, v) => (Number.isFinite(v) ? Math.max(-1, Math.round(v)) : null),
   },
 
+  jsonKnob('enemyConfig', '敌人（完整对象）', 'enemy', 'enemy', 'object', { group: '敌人与抗性', validate: isObject }),
+  ...enemyNumericKnobs(),
+  {
+    id: 'enemyBodySize', label: '敌人体型', scope: 'enemy', kind: 'string', group: '敌人与抗性',
+    options: [{ value: 'small', label: '小' }, { value: 'medium', label: '中' }, { value: 'large', label: '大' }],
+    pathOf: fixedPath('enemy.bodySize'), clamp: () => null,
+  },
+  jsonKnob('enemyWeakness', '敌人弱点（完整数组）', 'enemy', 'enemy.weakness', 'array', { group: '敌人与抗性' }),
+  jsonKnob('enemyResistanceTable', '敌人抗性表（完整对象）', 'enemy', p =>
+    p === 'damage' || p === 'stun' || p === 'anomaly' ? `enemy.${p}Resistances` : null, 'object', {
+    group: '敌人与抗性', paramsOf: resistanceTableParams, sampleParam: 'damage', paramLabel: '通道', validate: isObject,
+  }),
+  numericKnob('enemyResistance', '敌人单元素抗性', 'enemy', p => {
+    const [kind, element] = p.split('.')
+    if ((kind !== 'damage' && kind !== 'stun' && kind !== 'anomaly') || !element) return null
+    if (!STANDARD_ENEMY_DEBUFF_ELEMENTS.some(e => e === element)) return null
+    return `enemy.${kind}Resistances.${element}`
+  }, finite, { group: '敌人与抗性', paramsOf: resistanceParams, sampleParam: 'damage.physical', paramLabel: '通道·元素' }),
+  jsonKnob('appliedBoss', 'Boss 预设现场（完整对象或 null）', 'enemy', 'appliedBoss', 'object-or-null', { group: '敌人与抗性' }),
+  jsonKnob('counterAssistGroups', 'Boss 控制技组（完整数组）', 'enemy', 'appliedBoss.counterAssistGroups', 'array', { group: '敌人与抗性' }),
+
   // ── ③ 机制 / 覆盖率 / 队友 Buff ──
   {
-    id: 'mechanic', label: '机制滑块', scope: 'mechanics', kind: 'float', paramLabel: '设置 id',
+    id: 'mechanic', label: '机制滑块', scope: 'mechanics', kind: 'float', paramLabel: '设置 id', group: '机制与队伍机制', paramsOf: mechanicParams, sampleParam: 'time.comboAlignAbsorbRatio', allowCustomParam: true,
     pathOf: p => { const id = pathSegment(p); return id ? `mechanicSettings.${id}` : null },
     clamp: (_p, v) => (Number.isFinite(v) ? v : null),
   },
   {
-    id: 'teamMechanic', label: '队伍机制', scope: 'mechanics', kind: 'float', paramLabel: '设置 id',
+    id: 'teamMechanic', label: '队伍机制', scope: 'mechanics', kind: 'float', paramLabel: '设置 id', group: '机制与队伍机制', paramsOf: mapParams('teamMechanicSettings'), sampleParam: 'team.someKey', allowCustomParam: true,
     pathOf: p => { const id = pathSegment(p); return id ? `teamMechanicSettings.${id}` : null },
     clamp: (_p, v) => (Number.isFinite(v) ? v : null),
   },
   {
-    id: 'teammateBuffEnabled', label: '队友 Buff 开关', scope: 'teammateBuff', kind: 'bool', paramLabel: 'buff id',
+    id: 'teammateBuffEnabled', label: '队友 Buff 开关', scope: 'teammateBuff', kind: 'bool', paramLabel: 'buff id', group: '队友 Buff', paramsOf: mapParams('teammateBuffSelections'), sampleParam: 'buff-a', allowCustomParam: true, options: BOOL_OPTIONS,
     pathOf: p => { const id = pathSegment(p); return id ? `teammateBuffSelections.${id}.enabled` : null },
     clamp: (_p, v) => (v === 0 ? 0 : 1),
   },
   {
-    id: 'teammateBuffCoverage', label: '队友 Buff 覆盖率', scope: 'teammateBuff', kind: 'percent', unit: '%', paramLabel: 'buff id',
+    id: 'teammateBuffCoverage', label: '队友 Buff 覆盖率', scope: 'teammateBuff', kind: 'percent', unit: '%', paramLabel: 'buff id', group: '队友 Buff', paramsOf: mapParams('teammateBuffSelections'), sampleParam: 'buff-a', allowCustomParam: true,
     pathOf: p => { const id = pathSegment(p); return id ? `teammateBuffSelections.${id}.coverage` : null },
     clamp: (_p, v) => (Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : null),
   },
   {
-    id: 'wEngineCoverage', label: '音擎效果覆盖率', scope: 'coverage', kind: 'percent', unit: '%', paramLabel: '效果 id',
+    id: 'wEngineCoverage', label: '音擎效果覆盖率', scope: 'coverage', kind: 'percent', unit: '%', paramLabel: '效果 id', group: '装备覆盖率', paramsOf: mapParams('wEngineEffectCoverages'), sampleParam: 'effect-a', allowCustomParam: true,
     pathOf: p => { const id = pathSegment(p); return id ? `wEngineEffectCoverages.${id}` : null },
     clamp: (_p, v) => (Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : null),
   },
   {
-    id: 'discCoverage', label: '驱动盘效果覆盖率', scope: 'coverage', kind: 'percent', unit: '%', paramLabel: '效果 id',
+    id: 'discCoverage', label: '驱动盘效果覆盖率', scope: 'coverage', kind: 'percent', unit: '%', paramLabel: '效果 id', group: '装备覆盖率', paramsOf: mapParams('discEffectCoverages'), sampleParam: 'effect-a', allowCustomParam: true,
     pathOf: p => { const id = pathSegment(p); return id ? `discEffectCoverages.${id}` : null },
     clamp: (_p, v) => (Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : null),
   },
   {
-    id: 'anomalyRate', label: '异常利用率', scope: 'anomaly', kind: 'percent', unit: '%', paramLabel: '角色 id',
+    id: 'anomalyRate', label: '异常利用率', scope: 'anomaly', kind: 'percent', unit: '%', paramLabel: '角色 id', group: '异常与资源利用率', paramsOf: teamAgentParams, sampleParam: '1021', allowCustomParam: true,
     pathOf: p => { const id = pathSegment(p); return id ? `anomalyUtilizationRates.${id}` : null },
     clamp: (_p, v) => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : null),
   },
 
+  jsonKnob('mechanicSettings', '机制设置（完整表）', 'mechanics', 'mechanicSettings', 'object', { group: '机制与队伍机制', validate: isObject }),
+  jsonKnob('teamMechanicSettings', '队伍机制设置（完整表）', 'mechanics', 'teamMechanicSettings', 'object', { group: '机制与队伍机制', validate: isObject }),
+  jsonKnob('teammateBuffSelections', '队友 Buff 选择（完整表）', 'teammateBuff', 'teammateBuffSelections', 'object', { group: '队友 Buff', validate: isObject }),
+  jsonKnob('teammateBuffSelection', '队友 Buff 选择项（完整对象）', 'teammateBuff', p => {
+    const id = pathSegment(p); return id ? `teammateBuffSelections.${id}` : null
+  }, 'object', { group: '队友 Buff', paramsOf: mapParams('teammateBuffSelections'), sampleParam: 'buff-a', allowCustomParam: true, paramLabel: 'buff id', validate: isObject }),
+  jsonKnob('teammateBuffManualCoverages', '队友 Buff 手调覆盖率（完整表）', 'teammateBuff', 'teammateBuffManualCoverages', 'object', { group: '队友 Buff', validate: isObject }),
+  numericKnob('teammateBuffManualCoverage', '队友 Buff 手调覆盖率', 'teammateBuff', p => {
+    const id = pathSegment(p); return id ? `teammateBuffManualCoverages.${id}` : null
+  }, percent, { group: '队友 Buff', paramsOf: mapParams('teammateBuffManualCoverages'), sampleParam: 'buff-a', allowCustomParam: true, paramLabel: 'buff id', unit: '%' }),
+  jsonKnob('wEngineEffectCoverages', '音擎效果覆盖率（完整表）', 'coverage', 'wEngineEffectCoverages', 'object', { group: '装备覆盖率', validate: isObject }),
+  jsonKnob('discEffectCoverages', '驱动盘效果覆盖率（完整表）', 'coverage', 'discEffectCoverages', 'object', { group: '装备覆盖率', validate: isObject }),
+  jsonKnob('resourceUtilization', '资源利用率（完整表）', 'resource', 'resourceUtilization', 'object', { group: '异常与资源利用率', validate: isObject }),
+  jsonKnob('resourceUtilizationEntry', '资源利用率项（完整对象）', 'resource', p => {
+    const id = pathSegment(p); return id ? `resourceUtilization.${id}` : null
+  }, 'object', { group: '异常与资源利用率', paramsOf: mapParams('resourceUtilization'), sampleParam: '1021:basic_attack', allowCustomParam: true, paramLabel: '角色:动作', validate: isObject }),
+  numericKnob('resourceRate', '资源释放率', 'resource', p => {
+    const id = pathSegment(p); return id ? `resourceUtilization.${id}.rate` : null
+  }, ratio, { group: '异常与资源利用率', paramsOf: mapParams('resourceUtilization'), sampleParam: '1021:basic_attack', allowCustomParam: true, paramLabel: '角色:动作' }),
+  jsonKnob('resourceCap', '资源释放上限', 'resource', p => {
+    const id = pathSegment(p); return id ? `resourceUtilization.${id}.cap` : null
+  }, 'number-or-null', { group: '异常与资源利用率', paramsOf: mapParams('resourceUtilization'), sampleParam: '1021:basic_attack', allowCustomParam: true, paramLabel: '角色:动作' }),
+  jsonKnob('anomalyUtilizationRates', '异常利用率（完整表）', 'anomaly', 'anomalyUtilizationRates', 'object', { group: '异常与资源利用率', validate: isObject }),
+  numericKnob('anomalyOpeningGapSeconds', '异常开局空窗', 'anomaly', 'anomalyOpeningGapSeconds', nonNegative, { group: '异常与资源利用率', unit: 's' }),
+  jsonKnob('anomalySettlementShares', '异常结算占比（完整表）', 'anomaly', 'anomalySettlementShares', 'object', { group: '异常与资源利用率', validate: isObject }),
+  numericKnob('anomalySettlementShare', '异常结算占比', 'anomaly', p => {
+    const id = pathSegment(p); return id ? `anomalySettlementShares.${id}` : null
+  }, ratio, { group: '异常与资源利用率', paramsOf: mapParams('anomalySettlementShares'), sampleParam: 'physical:1021', allowCustomParam: true, paramLabel: '元素:角色' }),
+  jsonKnob('comboAlignOverrides', '合轴率（完整表）', 'mechanics', 'comboAlignOverrides', 'object', { group: '机制与队伍机制', validate: isObject }),
+  numericKnob('comboAlignOverride', '单招式合轴率', 'mechanics', p => {
+    const separator = p.indexOf(':')
+    if (separator <= 0 || separator === p.length - 1) return null
+    const agent = pathSegment(p.slice(0, separator))
+    const move = pathSegment(p.slice(separator + 1))
+    return agent && move ? `comboAlignOverrides.${agent}.${move}` : null
+  }, ratio, { group: '机制与队伍机制', paramsOf: comboAlignParams, sampleParam: '1021:basic_attack', allowCustomParam: true, paramLabel: '角色:招式' }),
+  jsonKnob('stunAxes', '固定失衡轴（完整数组）', 'axis', 'stunAxes', 'array', { group: '失衡轴与 plans' }),
+  jsonKnob('stunAxis', '单条固定失衡轴（完整对象）', 'axis', p => /^\d+$/.test(p) ? `stunAxes.${p}` : null, 'object', {
+    group: '失衡轴与 plans', paramsOf: indexedParams('stunAxes'), sampleParam: '0', paramLabel: '轴下标', validate: isObject,
+  }),
+  jsonKnob('stunAxisAction', '失衡轴动作（完整对象）', 'axis', p => {
+    const [axis, action] = p.split('.').map(Number)
+    return Number.isInteger(axis) && axis >= 0 && Number.isInteger(action) && action >= 0 ? `stunAxes.${axis}.actions.${action}` : null
+  }, 'object', { group: '失衡轴与 plans', paramsOf: axisActionParams, sampleParam: '0.0', paramLabel: '轴·动作', validate: isObject }),
+  jsonKnob('stunAxisPlans', '条件轴 plans（完整数组）', 'axis', 'stunAxisPlans', 'array', { group: '失衡轴与 plans' }),
+  jsonKnob('stunAxisPlan', '单个条件轴 plan（完整对象）', 'axis', p => /^\d+$/.test(p) ? `stunAxisPlans.${p}` : null, 'object', {
+    group: '失衡轴与 plans', paramsOf: indexedParams('stunAxisPlans'), sampleParam: '0', paramLabel: 'plan 下标', validate: isObject,
+  }),
+  {
+    id: 'useStunAxis', label: '启用失衡轴', scope: 'axis', kind: 'bool', group: '失衡轴与 plans', options: BOOL_OPTIONS,
+    pathOf: fixedPath('useStunAxis'), clamp: (_p, v) => (v === 0 ? 0 : 1),
+  },
+  {
+    id: 'autoYidhariAxis', label: '伊德海莉自动轴', scope: 'axis', kind: 'bool', group: '失衡轴与 plans', options: BOOL_OPTIONS,
+    pathOf: fixedPath('autoYidhariAxis'), clamp: (_p, v) => (v === 0 ? 0 : 1),
+  },
+  jsonKnob('subStatAllocationManual', '副词条手调标记（完整表）', 'team', 'subStatAllocationManual', 'object', { group: '队伍与配装', validate: isObject }),
+
   // ── ④ 战斗口径标量 ──
   {
-    id: 'interactionsLocked', label: '交互锁定', scope: 'misc', kind: 'bool',
+    id: 'interactionsLocked', label: '交互锁定', scope: 'misc', kind: 'bool', group: '交互与战斗口径', options: BOOL_OPTIONS,
     pathOf: () => 'interactionsLocked',
     clamp: (_p, v) => (v === 0 ? 0 : 1),
   },
   {
-    id: 'timeWeightStrategy', label: '平A权重策略', scope: 'misc', kind: 'string',
+    id: 'timeWeightStrategy', label: '平A权重策略', scope: 'misc', kind: 'string', group: '交互与战斗口径', options: [
+      { value: 'static', label: '静态' }, { value: 'balanced', label: '边际均衡' }, { value: 'joint', label: '联合策略' },
+      { value: 'zero', label: '零交互' }, { value: 'interaction-optimum', label: '自动最优交互' }, { value: 'max', label: '最高操作难度' },
+    ],
     pathOf: () => 'timeWeightStrategy',
     clamp: () => null,
   },
@@ -260,26 +543,14 @@ export const POINT_KNOBS: ReadonlyArray<PointKnob> = [
 /** knob id → 定义（诊断 / 反查标签用） */
 export const POINT_KNOB_BY_ID: ReadonlyMap<string, PointKnob> = new Map(POINT_KNOBS.map(k => [k.id, k]))
 
-/**
- * 允许被覆盖的 `$state` 根键（白名单）。
- *
- * 只收「用户在点级真的会改」的那几个根：`team` 决定配装、`enemy` 决定尺子、
- * `mechanicSettings` / 覆盖率 / 队友 buff 决定拐力。**不收** `appliedBoss` / `stunAxes` 这类
- * 结构复杂且没有单点语义的键（要换轴请换轴预设，别在点里改一半）。
- */
+/** 用户在点级可改的真实 $state 根；叶路径仍须由 POINT_KNOBS + knobId/param 反解校验。 */
 export const POINT_OVERRIDE_ROOTS: ReadonlySet<string> = new Set([
-  'team',
-  'globalBuffs',
-  'enemy',
-  'mechanicSettings',
-  'teamMechanicSettings',
-  'teammateBuffSelections',
-  'wEngineEffectCoverages',
-  'discEffectCoverages',
-  'anomalyUtilizationRates',
-  'anomalySettlementShares',
-  'interactionsLocked',
-  'timeWeightStrategy',
+  'team', 'globalBuffs', 'teammateBuffSelections', 'teammateBuffManualCoverages',
+  'wEngineEffectCoverages', 'discEffectCoverages', 'subStatAllocationManual',
+  'resourceUtilization', 'mechanicSettings', 'teamMechanicSettings',
+  'anomalyUtilizationRates', 'anomalyOpeningGapSeconds', 'anomalySettlementShares',
+  'enemy', 'comboAlignOverrides', 'stunAxes', 'stunAxisPlans', 'useStunAxis', 'autoYidhariAxis',
+  'interactionsLocked', 'timeWeightStrategy', 'appliedBoss',
 ])
 
 
@@ -292,6 +563,7 @@ function cloneJsonValue(value: unknown): JsonCloneResult {
   if (Array.isArray(value)) {
     const out: unknown[] = []
     for (const item of value) {
+      if (item === undefined) { out.push(null); continue }
       const cloned = cloneJsonValue(item)
       if (!cloned.ok) return { ok: false }
       out.push(cloned.value)
@@ -302,6 +574,7 @@ function cloneJsonValue(value: unknown): JsonCloneResult {
     const out: Record<string, unknown> = {}
     for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
       if (key === '__proto__' || key === 'prototype' || key === 'constructor') return { ok: false }
+      if (item === undefined) continue
       const cloned = cloneJsonValue(item)
       if (!cloned.ok) return { ok: false }
       out[key] = cloned.value
@@ -492,24 +765,38 @@ export function applyOverridesToConfig(
     else valid.push(o)
   }
   let applied = 0
-  const structural = valid.filter(o => o.knobId === 'agent' || o.knobId === 'team' || o.knobId === 'teamMember')
+  const structural = valid
+    .filter(o => o.knobId === 'agent' || o.knobId === 'team' || o.knobId === 'teamMember')
+    .sort((a, b) => a.path.split('.').length - b.path.split('.').length)
+  let structuralApplied = 0
   for (const o of structural) {
     let ok = false
+    const slot = Number(o.param)
     if (o.knobId === 'agent') {
-      const slot = Number(o.param)
       if (Number.isInteger(slot) && slot >= 0 && slot <= 2 && typeof o.value === 'string') {
         config.setAgent(slot, o.value)
         ok = config.team[slot]?.agentId === o.value
       }
-    } else {
-      ok = writePath(state, o.path.split('.').filter(Boolean), o.value)
+    } else if (o.knobId === 'team' && validTeam(o.value)) {
+      const next = cloneValue(o.value) as EvalConfig['team']
+      next.forEach((member, index) => {
+        if (config.team[index]?.agentId !== member.agentId) config.setAgent(index, member.agentId)
+      })
+      ok = writePath(state, ['team'], next)
+    } else if (o.knobId === 'teamMember' && isObject(o.value)) {
+      const member = o.value as Record<string, unknown>
+      if (Number.isInteger(slot) && slot >= 0 && slot <= 2 && member.slot === slot && typeof member.agentId === 'string') {
+        if (config.team[slot]?.agentId !== member.agentId) config.setAgent(slot, member.agentId)
+        ok = writePath(state, ['team', String(slot)], member)
+      }
     }
-    if (ok) applied++
+    if (ok) { applied++; structuralApplied++ }
     else skipped.push(o.path)
   }
-  if (structural.length > 0) config.syncTeammateBuffsFromTeam()
+  if (structuralApplied > 0) config.syncTeammateBuffsFromTeam()
 
-  for (const o of valid) {
+  const remaining = valid.filter(o => !structural.includes(o)).sort((a, b) => a.path.split('.').length - b.path.split('.').length)
+  for (const o of remaining) {
     if (structural.includes(o)) continue
     const slot = Number(o.param?.split('.')[0])
     let ok = true
@@ -534,12 +821,26 @@ export function applyOverridesToConfig(
       }
       case 'teammateBuffEnabled': config.toggleTeammateBuff(o.param ?? '', Boolean(o.value)); break
       case 'teammateBuffCoverage': config.setTeammateBuffCoverage(o.param ?? '', Number(o.value)); break
+      case 'subStatAllocation': config.setSubStatAllocation(slot, o.value as Record<string, number>); break
+      case 'enemyResistance': {
+        const [kind, element] = (o.param ?? '').split('.')
+        if ((kind !== 'damage' && kind !== 'stun' && kind !== 'anomaly') || !element) { ok = false; break }
+        config.setResistance(kind, element as import('@/utils/damageElements').StandardEnemyDebuffElement, Number(o.value))
+        break
+      }
+      case 'stunAxes': config.setAxisState({ ...config.getAxisState(), stunAxes: cloneValue(o.value) as EvalConfig['stunAxes'] }); break
+      case 'stunAxisPlans': config.setAxisState({ ...config.getAxisState(), stunAxisPlans: cloneValue(o.value) as EvalConfig['stunAxisPlans'] }); break
+      case 'useStunAxis': config.setAxisState({ ...config.getAxisState(), useStunAxis: Boolean(o.value) }); break
+      case 'counterAssistGroups': config.setCounterAssistGroups(cloneValue(o.value) as number[]); break
       case 'timeWeightStrategy': config.setTimeWeightStrategy(o.value as Parameters<EvalConfig['setTimeWeightStrategy']>[0]); break
       default: {
         const knob = o.knobId ? POINT_KNOB_BY_ID.get(o.knobId) : undefined
         const value = knob?.kind === 'bool' ? Boolean(o.value) : o.value
         ok = writePath(state, o.path.split('.').filter(Boolean), value)
       }
+    }
+    if (ok && (o.knobId === 'stunAxis' || o.knobId === 'stunAxisAction' || o.knobId === 'stunAxisPlan')) {
+      config.setAxisState(config.getAxisState())
     }
     if (ok) applied++
     else skipped.push(o.path)
