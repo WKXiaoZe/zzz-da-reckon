@@ -62,7 +62,7 @@ describe('点覆盖 · 旋钮白名单', () => {
       mechanic: 'time.comboAlignAbsorbRatio', teamMechanic: 'team.someKey',
       teammateBuffEnabled: 'buff-a', teammateBuffCoverage: 'buff-a',
       wEngineCoverage: 'effect-a', discCoverage: 'effect-a', anomalyRate: '1021',
-      interactionsLocked: '', timeWeightStrategy: '',
+      interactionsLocked: '', timeWeightStrategy: '', globalBuffs: '',
     }
     for (const k of POINT_KNOBS) {
       const param = samples[k.id]

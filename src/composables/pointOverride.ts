@@ -29,7 +29,8 @@ import {
   clampActionCount,
   type ActionCountField,
 } from '@/stores/config'
-import type { PointOverride, PointOverrideScope } from '@/types/pointOverride'
+import type { PointKnobParamOption, PointKnobValueOption, PointOverride, PointOverrideControl, PointOverrideScope } from '@/types/pointOverride'
+import type { PointScene } from '@/types/configDelta'
 
 /**
  * 一类可调旋钮。
@@ -46,8 +47,17 @@ export interface PointKnob {
   pathOf(param: string): string | null
   /** 值域钳制（`null` = 该值不合法，拒绝写入） */
   clamp(param: string, value: number): number | null
-  /** 数值类型（决定输入控件与展示格式） */
-  kind: 'int' | 'float' | 'percent' | 'bool' | 'string'
+  /** 值类型；json = 对象/数组/可空值的完整替换，不是 patch。 */
+  kind: 'int' | 'float' | 'percent' | 'bool' | 'string' | 'json'
+  /** 展示分组与可选值/参数选项（加法元数据，不改变既有调用方）。 */
+  group?: string
+  options?: readonly PointKnobValueOption[]
+  paramsOf?: (baseline: Record<string, unknown>) => readonly PointKnobParamOption[]
+  sampleParam?: string
+  allowCustomParam?: boolean
+  jsonShape?: PointOverrideControl['jsonShape']
+  /** 应用覆盖时的附加形状校验。 */
+  validate?: (value: unknown) => boolean
   /** 单位后缀（展示用；无单位省略） */
   unit?: string
   /** 标签里的参数说明（如「槽位」/「机制」）；省略 = 该旋钮无参数 */
@@ -65,6 +75,25 @@ const MOD_MAX = 5
 function slotPath(slot: number, field: string): string | null {
   if (!Number.isInteger(slot) || slot < 0 || slot > 2) return null
   return `team.${slot}.${field}`
+}
+
+/** 动态 id 是单个路径段；点号也必须编码，否则引擎按原 id 读取时会静默落空。 */
+function pathSegment(raw: string): string | null {
+  if (!raw || raw.includes('\0')) return null
+  return encodeURIComponent(raw).replace(/\./g, '%2E')
+}
+
+function decodeSegment(raw: string): string | null {
+  try {
+    const value = decodeURIComponent(raw)
+    return value === '__proto__' || value === 'prototype' || value === 'constructor' ? null : value
+  } catch {
+    return null
+  }
+}
+
+function staticParams(): readonly PointKnobParamOption[] {
+  return [{ value: '', label: '' }]
 }
 
 /**
@@ -140,6 +169,13 @@ export const POINT_KNOBS: ReadonlyArray<PointKnob> = [
     },
   },
 
+  {
+    id: 'globalBuffs', label: '全局 Buff（整表）', scope: 'buffs', kind: 'json', group: '全局 Buff', jsonShape: 'array', sampleParam: '',
+    pathOf: p => (p === '' ? 'globalBuffs' : null),
+    clamp: () => null,
+    validate: value => Array.isArray(value),
+  },
+
   // ── ② 敌人 ──
   {
     id: 'enemyHp', label: '敌人血量', scope: 'enemy', kind: 'float',
@@ -160,37 +196,37 @@ export const POINT_KNOBS: ReadonlyArray<PointKnob> = [
   // ── ③ 机制 / 覆盖率 / 队友 Buff ──
   {
     id: 'mechanic', label: '机制滑块', scope: 'mechanics', kind: 'float', paramLabel: '设置 id',
-    pathOf: p => (p ? `mechanicSettings.${p}` : null),
+    pathOf: p => { const id = pathSegment(p); return id ? `mechanicSettings.${id}` : null },
     clamp: (_p, v) => (Number.isFinite(v) ? v : null),
   },
   {
     id: 'teamMechanic', label: '队伍机制', scope: 'mechanics', kind: 'float', paramLabel: '设置 id',
-    pathOf: p => (p ? `teamMechanicSettings.${p}` : null),
+    pathOf: p => { const id = pathSegment(p); return id ? `teamMechanicSettings.${id}` : null },
     clamp: (_p, v) => (Number.isFinite(v) ? v : null),
   },
   {
     id: 'teammateBuffEnabled', label: '队友 Buff 开关', scope: 'teammateBuff', kind: 'bool', paramLabel: 'buff id',
-    pathOf: p => (p ? `teammateBuffSelections.${p}.enabled` : null),
+    pathOf: p => { const id = pathSegment(p); return id ? `teammateBuffSelections.${id}.enabled` : null },
     clamp: (_p, v) => (v === 0 ? 0 : 1),
   },
   {
     id: 'teammateBuffCoverage', label: '队友 Buff 覆盖率', scope: 'teammateBuff', kind: 'percent', unit: '%', paramLabel: 'buff id',
-    pathOf: p => (p ? `teammateBuffSelections.${p}.coverage` : null),
+    pathOf: p => { const id = pathSegment(p); return id ? `teammateBuffSelections.${id}.coverage` : null },
     clamp: (_p, v) => (Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : null),
   },
   {
     id: 'wEngineCoverage', label: '音擎效果覆盖率', scope: 'coverage', kind: 'percent', unit: '%', paramLabel: '效果 id',
-    pathOf: p => (p ? `wEngineEffectCoverages.${p}` : null),
+    pathOf: p => { const id = pathSegment(p); return id ? `wEngineEffectCoverages.${id}` : null },
     clamp: (_p, v) => (Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : null),
   },
   {
     id: 'discCoverage', label: '驱动盘效果覆盖率', scope: 'coverage', kind: 'percent', unit: '%', paramLabel: '效果 id',
-    pathOf: p => (p ? `discEffectCoverages.${p}` : null),
+    pathOf: p => { const id = pathSegment(p); return id ? `discEffectCoverages.${id}` : null },
     clamp: (_p, v) => (Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : null),
   },
   {
     id: 'anomalyRate', label: '异常利用率', scope: 'anomaly', kind: 'percent', unit: '%', paramLabel: '角色 id',
-    pathOf: p => (p ? `anomalyUtilizationRates.${p}` : null),
+    pathOf: p => { const id = pathSegment(p); return id ? `anomalyUtilizationRates.${id}` : null },
     clamp: (_p, v) => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : null),
   },
 
@@ -219,6 +255,7 @@ export const POINT_KNOB_BY_ID: ReadonlyMap<string, PointKnob> = new Map(POINT_KN
  */
 export const POINT_OVERRIDE_ROOTS: ReadonlySet<string> = new Set([
   'team',
+  'globalBuffs',
   'enemy',
   'mechanicSettings',
   'teamMechanicSettings',
@@ -230,6 +267,90 @@ export const POINT_OVERRIDE_ROOTS: ReadonlySet<string> = new Set([
   'interactionsLocked',
   'timeWeightStrategy',
 ])
+
+
+type JsonCloneResult = { ok: true; value: unknown } | { ok: false }
+
+/** PointOverride.value 的 JSON 边界：拒绝 undefined/NaN/函数与原型污染键。 */
+function cloneJsonValue(value: unknown): JsonCloneResult {
+  if (value === null || typeof value === 'string' || typeof value === 'boolean') return { ok: true, value }
+  if (typeof value === 'number') return Number.isFinite(value) ? { ok: true, value } : { ok: false }
+  if (Array.isArray(value)) {
+    const out: unknown[] = []
+    for (const item of value) {
+      const cloned = cloneJsonValue(item)
+      if (!cloned.ok) return { ok: false }
+      out.push(cloned.value)
+    }
+    return { ok: true, value: out }
+  }
+  if (typeof value === 'object') {
+    const out: Record<string, unknown> = {}
+    for (const [key, item] of Object.entries(value as Record<string, unknown>)) {
+      if (key === '__proto__' || key === 'prototype' || key === 'constructor') return { ok: false }
+      const cloned = cloneJsonValue(item)
+      if (!cloned.ok) return { ok: false }
+      out[key] = cloned.value
+    }
+    return { ok: true, value: out }
+  }
+  return { ok: false }
+}
+
+function jsonShapeAccepts(shape: PointOverrideControl['jsonShape'], value: unknown): boolean {
+  if (!shape || shape === 'any') return true
+  if (shape === 'array') return Array.isArray(value)
+  if (shape === 'object') return value !== null && typeof value === 'object' && !Array.isArray(value)
+  if (shape === 'object-or-null') return value === null || (typeof value === 'object' && !Array.isArray(value))
+  if (shape === 'number-or-null') return value === null || (typeof value === 'number' && Number.isFinite(value))
+  return true
+}
+
+function cloneValue<T>(value: T): T {
+  if (value === null || typeof value !== 'object') return value
+  if (Array.isArray(value)) return value.map(item => cloneValue(item)) as T
+  const out: Record<string, unknown> = {}
+  for (const [key, item] of Object.entries(value as Record<string, unknown>)) out[key] = cloneValue(item)
+  return out as T
+}
+
+/** 旧调用方手写的覆盖没有 knobId/param，只允许首版已经公开的这些精确叶路径。 */
+const LEGACY_OVERRIDE_PATHS: ReadonlyArray<readonly [RegExp, PointKnob['kind']]> = [
+  [/^team\.[0-2]\.(cinemaLevel|wEngineModLevel|potentialLevel|potentialEnabled|parryCount|dodgeCounterCount|blockCount|perfectBlockCount|dualCounterCount|assaultOrderCount)$/, 'float'],
+  [/^team\.[0-2]\.wEngineId$/, 'string'],
+  [/^team\.[0-2]\.driveDisc\.(fourPieceSetId|twoPieceSetId|thirdTwoPieceSetId)$/, 'string'],
+  [/^team\.[0-2]\.driveDisc\.mainStats\.[456]$/, 'string'],
+  [/^enemy\.(hp|battleTime|stunCountLock)$/, 'float'],
+  [/^(mechanicSettings|teamMechanicSettings|wEngineEffectCoverages|discEffectCoverages|anomalyUtilizationRates)\.[^.]+$/, 'float'],
+  [/^teammateBuffSelections\.[^.]+\.(enabled|coverage)$/, 'float'],
+  [/^interactionsLocked$/, 'bool'],
+  [/^timeWeightStrategy$/, 'string'],
+  [/^globalBuffs$/, 'json'],
+]
+
+function valueAccepted(kind: PointKnob['kind'], value: unknown, knob?: PointKnob): boolean {
+  if (kind === 'string') return typeof value === 'string'
+  if (kind === 'json') {
+    const cloned = cloneJsonValue(value)
+    return cloned.ok && jsonShapeAccepts(knob?.jsonShape, cloned.value) && knob?.validate?.(cloned.value) !== false
+  }
+  return typeof value === 'number' && Number.isFinite(value)
+}
+
+function isWhitelistedOverride(o: PointOverride): boolean {
+  if (o.knobId) {
+    const knob = POINT_KNOB_BY_ID.get(o.knobId)
+    return !!knob && knob.pathOf(o.param ?? '') === o.path && valueAccepted(knob.kind, o.value, knob)
+  }
+  return LEGACY_OVERRIDE_PATHS.some(([pattern, kind]) => pattern.test(o.path) && valueAccepted(kind, o.value))
+}
+
+/** 把 PointScene 合并成只读语义的深拷贝；delta 根键仍是完整值。 */
+export function stateOfPointScene(scene: PointScene): Record<string, unknown> {
+  const state = cloneValue(scene.base)
+  for (const [key, value] of Object.entries(scene.delta)) state[key] = cloneValue(value)
+  return state
+}
 
 /** 一条覆盖的稳定 id（同一点内唯一：同一 config 路径只留一条） */
 export function overrideIdOf(path: string): string {
@@ -246,7 +367,7 @@ export function upsertOverride(
   list: readonly PointOverride[],
   knob: PointKnob,
   param: string,
-  value: number | string,
+  value: unknown,
   opts: { source?: PointOverride['source']; label?: string } = {},
 ): PointOverride[] {
   const path = knob.pathOf(param)
@@ -255,7 +376,18 @@ export function upsertOverride(
   if (!POINT_OVERRIDE_ROOTS.has(rootKey)) {
     throw new Error(`[pointOverride] 旋钮「${knob.id}」产出了不在白名单内的路径「${path}」`)
   }
-  const normalized = knob.kind === 'string' ? value : clampKnobValue(knob, param, Number(value))
+  let normalized: unknown
+  if (knob.kind === 'string') {
+    if (typeof value !== 'string') return [...list]
+    normalized = value
+  } else if (knob.kind === 'json') {
+    const cloned = cloneJsonValue(value)
+    if (!cloned.ok || !jsonShapeAccepts(knob.jsonShape, cloned.value) || knob.validate?.(cloned.value) === false) return [...list]
+    normalized = cloned.value
+  } else {
+    if (value === null || value === '') return [...list]
+    normalized = clampKnobValue(knob, param, Number(value))
+  }
   if (normalized === null) return [...list]
   const next: PointOverride = {
     id: overrideIdOf(path),
@@ -264,6 +396,8 @@ export function upsertOverride(
     scope: knob.scope,
     label: opts.label ?? (param ? `${knob.label}·${param}` : knob.label),
     source: opts.source ?? 'user',
+    knobId: knob.id,
+    param,
     ...(knob.unit ? { unit: knob.unit } : {}),
   }
   const rest = list.filter(o => o.path !== path)
@@ -273,7 +407,7 @@ export function upsertOverride(
 
 /** 数值钳制入口（非法值返回 `null`，调用方据此**不写**而不是写 0） */
 export function clampKnobValue(knob: PointKnob, param: string, value: number): number | null {
-  if (knob.kind === 'string') return null
+  if (knob.kind === 'string' || knob.kind === 'json') return null
   return knob.clamp(param, value)
 }
 
@@ -290,7 +424,8 @@ export function clearOverrides(): PointOverride[] {
 /** 覆盖条目的展示文案（图注 / tooltip 共用同一份，避免两处措辞漂移） */
 export function describeOverride(o: PointOverride): string {
   const unit = o.unit ?? ''
-  const value = typeof o.value === 'boolean' ? (o.value ? '开' : '关') : `${String(o.value)}${unit}`
+  const rendered = typeof o.value === 'object' ? JSON.stringify(o.value) : String(o.value)
+  const value = typeof o.value === 'boolean' ? (o.value ? '开' : '关') : `${rendered}${unit}`
   return `${o.label} → ${value}`
 }
 
@@ -321,7 +456,7 @@ export function applyOverridesToState(
   for (const o of overrides) {
     const segments = o.path.split('.').filter(Boolean)
     const rootKey = segments[0]
-    if (!rootKey || !POINT_OVERRIDE_ROOTS.has(rootKey)) { skipped.push(o.path); continue }
+    if (!rootKey || !POINT_OVERRIDE_ROOTS.has(rootKey) || !isWhitelistedOverride(o)) { skipped.push(o.path); continue }
     const ok = writePath(state, segments, o.value)
     if (ok) applied++
     else skipped.push(o.path)
@@ -333,8 +468,8 @@ export function applyOverridesToState(
 function writePath(root: Record<string, unknown>, segments: string[], value: unknown): boolean {
   let node: unknown = root
   for (let i = 0; i < segments.length - 1; i++) {
-    const key = segments[i]!
-    if (node === null || typeof node !== 'object') return false
+    const key = decodeSegment(segments[i]!)
+    if (!key || node === null || typeof node !== 'object') return false
     const record = node as Record<string, unknown>
     const current = record[key]
     if (current === null || typeof current !== 'object') {
@@ -343,20 +478,60 @@ function writePath(root: Record<string, unknown>, segments: string[], value: unk
     }
     node = record[key]
   }
-  const last = segments[segments.length - 1]!
-  if (node === null || typeof node !== 'object') return false
-  ;(node as Record<string, unknown>)[last] = value
+  const last = decodeSegment(segments[segments.length - 1]!)
+  if (!last || node === null || typeof node !== 'object') return false
+  ;(node as Record<string, unknown>)[last] = cloneValue(value)
   return true
 }
 
 /** 读路径（测试 / 诊断用；读不到返回 `undefined`） */
 export function readPath(root: unknown, path: string): unknown {
   let node: unknown = root
-  for (const key of path.split('.').filter(Boolean)) {
-    if (node === null || typeof node !== 'object') return undefined
+  for (const raw of path.split('.').filter(Boolean)) {
+    const key = decodeSegment(raw)
+    if (!key || node === null || typeof node !== 'object') return undefined
     node = (node as Record<string, unknown>)[key]
   }
   return node
+}
+
+/**
+ * 从冻结的点级 state 物化面板控件。返回的每个值都深拷贝，调用方改它不会反写 scene。
+ * 没有 paramsOf 的旋钮是无参数控件；动态参数枚举由注册表自己的 paramsOf 提供。
+ */
+export function buildPointOverrideControls(
+  baseline: Record<string, unknown>,
+  overrides: readonly PointOverride[] = [],
+): PointOverrideControl[] {
+  const byPath = new Map(overrides.map(o => [o.path, o]))
+  const out: PointOverrideControl[] = []
+  for (const knob of POINT_KNOBS) {
+    const params = knob.paramsOf?.(baseline) ?? staticParams()
+    for (const param of params) {
+      const path = knob.pathOf(param.value)
+      if (!path) continue
+      const override = byPath.get(path)
+      const baselineValue = cloneValue(readPath(baseline, path))
+      out.push({
+        knobId: knob.id,
+        param: param.value,
+        path,
+        group: knob.group ?? knob.scope,
+        scope: knob.scope,
+        kind: knob.kind,
+        label: param.label ? `${knob.label}·${param.label}` : knob.label,
+        ...(knob.paramLabel ? { paramLabel: knob.paramLabel } : {}),
+        ...(knob.unit ? { unit: knob.unit } : {}),
+        baselineValue,
+        value: override ? cloneValue(override.value) : cloneValue(baselineValue),
+        overridden: override !== undefined,
+        ...(knob.options ? { options: knob.options } : {}),
+        ...(knob.allowCustomParam ? { allowCustomParam: true } : {}),
+        ...(knob.jsonShape ? { jsonShape: knob.jsonShape } : {}),
+      })
+    }
+  }
+  return out
 }
 
 /**
