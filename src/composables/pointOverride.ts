@@ -28,6 +28,7 @@ import {
   ACTION_COUNT_BOUNDS,
   clampActionCount,
   type ActionCountField,
+  type EvalConfig,
 } from '@/stores/config'
 import type { PointKnobParamOption, PointKnobValueOption, PointOverride, PointOverrideControl, PointOverrideScope } from '@/types/pointOverride'
 import type { PointScene } from '@/types/configDelta'
@@ -96,6 +97,14 @@ function staticParams(): readonly PointKnobParamOption[] {
   return [{ value: '', label: '' }]
 }
 
+function slotParams(baseline: Record<string, unknown>): readonly PointKnobParamOption[] {
+  const team = Array.isArray(baseline.team) ? baseline.team : []
+  return team.map((raw, slot) => {
+    const agentId = (raw as Record<string, unknown> | null)?.agentId
+    return { value: String(slot), label: `槽位 ${slot + 1}${agentId ? `·${String(agentId)}` : ''}` }
+  })
+}
+
 /**
  * **可调项注册表**（唯一事实源）。
  *
@@ -104,6 +113,11 @@ function staticParams(): readonly PointKnobParamOption[] {
  */
 export const POINT_KNOBS: ReadonlyArray<PointKnob> = [
   // ── ① 队伍 / 配装 ──
+  {
+    id: 'agent', label: '角色', scope: 'team', kind: 'string', group: '队伍与配装', paramLabel: '槽位', sampleParam: '0', paramsOf: slotParams,
+    pathOf: p => slotPath(Number(p), 'agentId'),
+    clamp: () => null,
+  },
   {
     id: 'cinema', label: '影画', scope: 'team', kind: 'int', unit: '命', paramLabel: '槽位',
     pathOf: p => slotPath(Number(p), 'cinemaLevel'),
@@ -458,6 +472,75 @@ export function applyOverridesToState(
     const rootKey = segments[0]
     if (!rootKey || !POINT_OVERRIDE_ROOTS.has(rootKey) || !isWhitelistedOverride(o)) { skipped.push(o.path); continue }
     const ok = writePath(state, segments, o.value)
+    if (ok) applied++
+    else skipped.push(o.path)
+  }
+  return { applied, skipped }
+}
+
+/** 在隔离 config 上应用覆盖；角色等结构性变化走同一套 setter/同步动作。 */
+export function applyOverridesToConfig(
+  config: EvalConfig,
+  overrides: readonly PointOverride[],
+): { applied: number; skipped: string[] } {
+  const state = config.$state as unknown as Record<string, unknown>
+  const valid: PointOverride[] = []
+  const skipped: string[] = []
+  for (const o of overrides) {
+    const root = o.path.split('.')[0]
+    if (!root || !POINT_OVERRIDE_ROOTS.has(root) || !isWhitelistedOverride(o)) skipped.push(o.path)
+    else valid.push(o)
+  }
+  let applied = 0
+  const structural = valid.filter(o => o.knobId === 'agent' || o.knobId === 'team' || o.knobId === 'teamMember')
+  for (const o of structural) {
+    let ok = false
+    if (o.knobId === 'agent') {
+      const slot = Number(o.param)
+      if (Number.isInteger(slot) && slot >= 0 && slot <= 2 && typeof o.value === 'string') {
+        config.setAgent(slot, o.value)
+        ok = config.team[slot]?.agentId === o.value
+      }
+    } else {
+      ok = writePath(state, o.path.split('.').filter(Boolean), o.value)
+    }
+    if (ok) applied++
+    else skipped.push(o.path)
+  }
+  if (structural.length > 0) config.syncTeammateBuffsFromTeam()
+
+  for (const o of valid) {
+    if (structural.includes(o)) continue
+    const slot = Number(o.param?.split('.')[0])
+    let ok = true
+    switch (o.knobId) {
+      case 'cinema': config.setCinemaLevel(slot, Number(o.value)); break
+      case 'wengineMod': config.setWEngineModLevel(slot, Number(o.value)); break
+      case 'potentialLevel': config.setPotentialLevel(slot, Number(o.value)); break
+      case 'potentialEnabled': config.setPotentialEnabled(slot, Boolean(o.value)); break
+      case 'wengine': config.setWEngine(slot, String(o.value)); break
+      case 'fourPieceSet': config.setFourPieceSet(slot, String(o.value)); break
+      case 'twoPieceSet': config.setTwoPieceSet(slot, String(o.value)); break
+      case 'thirdTwoPieceSet': config.setThirdTwoPieceSet(slot, String(o.value)); break
+      case 'mainStat': {
+        const position = Number(o.param?.split('.')[1])
+        if (position !== 4 && position !== 5 && position !== 6) { ok = false; break }
+        config.setMainStat(slot, position, String(o.value)); break
+      }
+      case 'actionCount': {
+        const field = o.param?.split('.')[1] as ActionCountField | undefined
+        if (!field || !(field in ACTION_COUNT_BOUNDS)) { ok = false; break }
+        config.setActionCount(slot, field, Number(o.value)); break
+      }
+      case 'teammateBuffEnabled': config.toggleTeammateBuff(o.param ?? '', Boolean(o.value)); break
+      case 'teammateBuffCoverage': config.setTeammateBuffCoverage(o.param ?? '', Number(o.value)); break
+      case 'timeWeightStrategy': config.setTimeWeightStrategy(o.value as Parameters<EvalConfig['setTimeWeightStrategy']>[0]); break
+      default: {
+        const knob = o.knobId ? POINT_KNOB_BY_ID.get(o.knobId) : undefined
+        const value = knob?.kind === 'bool' ? Boolean(o.value) : o.value
+        ok = writePath(state, o.path.split('.').filter(Boolean), value)
+      }
+    }
     if (ok) applied++
     else skipped.push(o.path)
   }

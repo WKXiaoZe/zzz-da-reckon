@@ -137,7 +137,7 @@ export const usePointOverrideStore = defineStore('pointOverride', () => {
   }
 
   /** 便捷写一个旋钮（面板内已封装，页面要脚本化改点时用它） */
-  function setKnob(id: string, knobId: string, param: string, value: number | string): void {
+  function setKnob(id: string, knobId: string, param: string, value: unknown): void {
     const knob = POINT_KNOB_BY_ID.get(knobId)
     if (!knob) return
     setOverrides(id, upsertOverride(overridesOf(id), knob, param, value))

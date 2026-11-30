@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest'
 import { setupHarness } from '@/test/harness'
 import { createResourceCalc } from '@/composables/useResourceCalc'
+import { cloneConfigState } from '@/composables/analysisScenario'
 import { useCatalogStore } from '@/stores/catalog'
 import {
   POINT_KNOB_BY_ID,
@@ -13,6 +14,7 @@ import {
   upsertOverride,
 } from '@/composables/pointOverride'
 import { recomputePointWithOverrides } from '@/composables/pointRecompute'
+import { usePointOverride } from '@/composables/usePointOverride'
 import type { PointOverride } from '@/types/pointOverride'
 
 function knob(id: string) {
@@ -59,5 +61,46 @@ describe('点覆盖完整参数面 · 路径与完整值', () => {
     const restored = await recomputePointWithOverrides({ overrides: [], baseDamage })
     expect(restored.damage).toBeCloseTo(baseDamage, 8)
     expect(JSON.stringify(config.$state)).toBe(uiBefore)
+  })
+
+  it('角色覆盖走隔离 setAgent 同步，真实改伤害且删除恢复，UI 队伍逐字节不变', async () => {
+    const { config } = await setupHarness(
+      [{ agentId: '1191' }, { agentId: '1031' }, { agentId: '1131' }],
+      { recommendedBuild: true },
+    )
+    const baseDamage = await damageOfCurrent(config)
+    const uiBefore = JSON.stringify(config.$state)
+    const overrides = upsertOverride([], knob('agent'), '0', '1021')
+    const changed = await recomputePointWithOverrides({ overrides, baseDamage })
+    expect(changed.damage).not.toBe(baseDamage)
+    expect(JSON.stringify(config.$state)).toBe(uiBefore)
+
+    const restored = await recomputePointWithOverrides({ overrides: [], baseDamage })
+    expect(restored.damage).toBeCloseTo(baseDamage, 8)
+    expect(JSON.stringify(config.$state)).toBe(uiBefore)
+  })
+
+  it('controls 与 panelProps.controls 同源，基线冻结在注册时 scene，不读后续 UI 修改', async () => {
+    const { config } = await setupHarness(
+      [{ agentId: '1021' }, { agentId: '1031' }, { agentId: '1131' }],
+      { recommendedBuild: true },
+    )
+    const point = usePointOverride('full-surface:controls')
+    expect(point.controls.value).toEqual([])
+    expect(point.panelProps.value.controls).toEqual([])
+    expect(point.panelProps.value.error).toBeNull()
+
+    const registeredBuffs = cloneConfigState(config.globalBuffs)
+    point.register({ label: '冻结现场', baseDamage: 1 })
+    const before = point.controls.value.find(c => c.knobId === 'globalBuffs')
+    expect(before?.baselineValue).toEqual(registeredBuffs)
+    config.addGlobalBuff()
+    expect(config.globalBuffs).toHaveLength(registeredBuffs.length + 1)
+
+    const after = point.controls.value.find(c => c.knobId === 'globalBuffs')
+    expect(after?.baselineValue).toEqual(registeredBuffs)
+    expect(point.panelProps.value.controls).toEqual(point.controls.value)
+    expect(point.panelProps.value.error).toBeNull()
+    point.unregister()
   })
 })

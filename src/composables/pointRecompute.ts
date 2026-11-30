@@ -35,7 +35,7 @@
  */
 import { withAnalysisScenario } from '@/composables/analysisScenario'
 import { restoreStateDelta } from '@/composables/configDelta'
-import { applyOverridesToState } from '@/composables/pointOverride'
+import { applyOverridesToConfig } from '@/composables/pointOverride'
 import { memberLimitedGold } from '@/composables/limitedGold'
 import { getActivePinia } from 'pinia'
 import { useCatalogStore } from '@/stores/catalog'
@@ -229,7 +229,10 @@ export async function recomputePointWithOverrides(
     if (needBase) baseDamage = numericOf(scenario.calc.teamTotalDamage.value)
 
     // ── ② 盖一层用户覆盖，再求值 ──
-    applyOverridesToState(state, overrides)
+    const applied = applyOverridesToConfig(config, overrides)
+    if (applied.skipped.length > 0) {
+      throw new Error(`[pointOverride] 覆盖未应用：${applied.skipped.join('、')}；已中止重算，不返回静默旧值`)
+    }
     const damage = numericOf(scenario.calc.teamTotalDamage.value)
     const after = cloneState(state)
 

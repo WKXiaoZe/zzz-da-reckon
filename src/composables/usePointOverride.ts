@@ -36,7 +36,10 @@
  */
 import { computed, watch, type ComputedRef, type MaybeRefOrGetter, toValue } from 'vue'
 import { usePointOverrideStore, type RegisteredPoint } from '@/stores/pointOverride'
-import type { PointModLegendRow, PointOverride, PointRecomputeResult } from '@/types/pointOverride'
+import { buildPointOverrideControls, stateOfPointScene } from '@/composables/pointOverride'
+import { captureState } from '@/composables/configDelta'
+import { useConfigStore } from '@/stores/config'
+import type { PointModLegendRow, PointOverride, PointOverrideControl, PointRecomputeResult } from '@/types/pointOverride'
 import type { PointOverrideSlotRow } from '@/components/PointOverridePanel.vue'
 
 /** 登记入参：id 由 composable 提供，其余由页面给 */
@@ -57,7 +60,13 @@ export interface PointOverrideApi {
     result: PointRecomputeResult | null
     loading: boolean
     disabledReason?: string
+    /** 点级完整控件面；与 controls 返回值同源，供页面 v-bind 直接传入。 */
+    controls?: PointOverrideControl[]
+    /** 最近一次重算错误；null = 无错。 */
+    error?: string | null
   }>
+  /** 完整参数控件（只读该点冻结的 scene；未登记/无现场 = []）。 */
+  controls: ComputedRef<PointOverrideControl[]>
   /** 登记 / 更新这一点（重复调用 = 更新现场与读数，**不清**已有改动） */
   register(reg: PointRegistration): void
   /** 注销（页面切走时清掉，避免下次复活旧改动） */
@@ -97,6 +106,11 @@ export function usePointOverride(
   const loading = computed(() => (idRef.value ? store.isBusy(idRef.value) : false))
   const error = computed(() => (idRef.value ? store.errorOf(idRef.value) : null))
   const legend = computed(() => (idRef.value ? store.legendOf(idRef.value) : null))
+  const controls = computed<PointOverrideControl[]>(() => {
+    const scene = point.value?.scene
+    if (!scene) return []
+    return buildPointOverrideControls(stateOfPointScene(scene), overrides.value)
+  })
 
   const disabledReason = computed(() => {
     if (!idRef.value) return '未选中点'
@@ -117,6 +131,8 @@ export function usePointOverride(
       stunCountLock: p?.enemy?.stunCountLock ?? null,
       result: result.value,
       loading: loading.value,
+      controls: controls.value,
+      error: error.value,
       ...(disabledReason.value ? { disabledReason: disabledReason.value } : {}),
     }
   })
@@ -124,9 +140,12 @@ export function usePointOverride(
   return {
     id: idRef,
     panelProps,
+    controls,
     register(reg: PointRegistration) {
       if (!idRef.value) return
-      store.register({ id: idRef.value, ...reg, registeredAt: Date.now() })
+      // 文档口径一直是「注册时的 UI 现场」；这里真正冻结，避免重算/面板读到后来移动的全局现场。
+      const scene = reg.scene ?? { base: captureState(useConfigStore()), delta: {} }
+      store.register({ id: idRef.value, ...reg, scene, registeredAt: Date.now() })
     },
     unregister() {
       if (idRef.value) store.unregister(idRef.value)
