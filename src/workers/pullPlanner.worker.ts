@@ -4,6 +4,7 @@
  * 静态目录三件套由 Worker 自己 fetch；用户现场、Boss、beta 开关与行融合规则随请求传入。
  * 计算调用与主线程历史入口完全相同的 runPullPlanner，不存在 Worker 专用近似算法。
  */
+import '@/mechanics' // 入口显式注册：不依赖 stores/config 的传递导入碰巧带上注册副作用。
 import { createPinia, setActivePinia } from 'pinia'
 import { reactive } from 'vue'
 import { createAnalysisScenario } from '@/composables/analysisScenario'

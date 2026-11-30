@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { createBatchOwner } from '@/composables/batchTask'
 import type { PlannerRunResult } from '@/composables/pullPlannerEngine'
@@ -65,6 +66,16 @@ function setup() {
 }
 
 describe('pullPlanner Worker 协议与生命周期', () => {
+  it('每个独立 Worker 入口都显式注册角色机制，不依赖传递导入的副作用', () => {
+    const entries = readdirSync(new URL('.', import.meta.url))
+      .filter(name => name.endsWith('.worker.ts'))
+    expect(entries.length).toBeGreaterThan(0)
+    for (const name of entries) {
+      const source = readFileSync(new URL(`./${name}`, import.meta.url), 'utf8')
+      expect(source, `${name} 必须自行注册机制；Worker 不继承主线程注册表`).toContain("import '@/mechanics'")
+    }
+  })
+
   it('发送纯数据请求；进度单调并保留阶段文案；result 完整返回', async () => {
     const { client, worker } = setup()
     const progress: Array<{ pct: number; text: string }> = []
