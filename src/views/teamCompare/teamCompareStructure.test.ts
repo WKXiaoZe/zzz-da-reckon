@@ -6,6 +6,9 @@ const root = fileURLToPath(new URL('../../..', import.meta.url))
 const read = (path: string) => readFileSync(root + path, 'utf8')
 const shell = read('src/views/TeamComparePage.vue')
 const controller = read('src/views/teamCompare/controller.ts')
+const modules = ['pointPool', 'curveDisplay', 'uplift', 'configurationGenerator']
+  .map(name => read(`src/views/teamCompare/${name}.ts`))
+const implementation = [controller, ...modules].join('\n')
 const modes = ['ScatterMode', 'CurveMode', 'SweepMode'] as const
 
 describe('TeamComparePage 三模式结构拆分', () => {
@@ -40,7 +43,16 @@ describe('TeamComparePage 三模式结构拆分', () => {
       'generateGoldConfigurations(scenario, source, {',
       "'zzz-compare-difficulty-weights'",
       'computeInteractionTierRows(s, {',
-    ]) expect(controller).toContain(snippet)
+    ]) expect(implementation).toContain(snippet)
+  })
+
+  it('controller 只组合拥有真实状态的模块，不再堆点池与图表实现', () => {
+    expect(controller.split('\n').length).toBeLessThan(1400)
+    expect(modules[0]).toContain('const poolPick = ref<ComparePoolPick | null>(null)')
+    expect(modules[0]).toContain('async function runTierComparison()')
+    expect(modules[1]).toContain('const curveSeriesPx = computed(() =>')
+    expect(modules[2]).toContain('async function runUpliftGrid()')
+    expect(modules[3]).toContain('async function generateConfigurations(copyOnly: boolean)')
   })
 
   it('共享点编辑器在曲线摘要之前，其余模式仍在结果表之前', () => {
