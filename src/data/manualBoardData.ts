@@ -28,10 +28,10 @@
 import type { BoardPoint } from '@/composables/manualBoard'
 import type { PointScene } from '@/types/configDelta'
 
-/** 真实配装探针的总伤害；原 223140000 只是 0.01M 展示精度的舍入值。 */
-const FEIWEIDAN_POOL_DAMAGE = 223143673.59422022
-// 现代 48 施放簇 + hit_split/池次数口径的全精度重放；旧值来自 35 块 hit 占比轴，详见 provenance。
-const FEIWEIDAN_AXIS_DAMAGE = 236077838.17812225
+/** 真实配装探针的总伤害；0da410be 补齐风蚀替换广域执行行后，于同一 scene 重录完整精度。 */
+const FEIWEIDAN_POOL_DAMAGE = 232274267.5715665
+// 现代 48 施放簇 + hit_split/池次数口径；与池值使用同一 0da410be 引擎基线，旧口径详见 provenance。
+const FEIWEIDAN_AXIS_DAMAGE = 245548779.32041624
 
 /** B43 实战配装 + 训练木桩 + 无全局 buff + 记录交互；非轴池模式。 */
 const FEIWEIDAN_SCENE = {
@@ -127,7 +127,7 @@ export const MANUAL_BOARD_POINTS: BoardPoint[] = [
     teammates: ['1561', '1581'],
     versionNodeId: '',
     label: '菲维丹 · 训练木桩',
-    // 池模式 DPS = 标准强度；保留完整引擎精度，页面格式化后仍显示 223.14M / 180s。
+    // 池模式 DPS = 标准强度；保留完整引擎精度，页面格式化后仍显示 232.27M / 180s。
     dps: FEIWEIDAN_POOL_DAMAGE / 180,
     dpsDeviation: (FEIWEIDAN_AXIS_DAMAGE - FEIWEIDAN_POOL_DAMAGE) / 180,
     scene: FEIWEIDAN_SCENE,
@@ -150,14 +150,15 @@ export const MANUAL_BOARD_POINTS: BoardPoint[] = [
       '弹刀 2/6 是「适度」假设值，不是实测；上下限见 stunProfile.bounds',
     ],
     derivedFrom: null,
-    note: '池模式 223.14M / 6000 分；48 簇轴模式 236.08M / 6346 分（+5.79%）',
+    note: '池模式 232.27M / 6245 分；48 簇轴模式 245.55M / 6602 分（+5.72%）',
     createdAt: '2026-11-29',
     dpsSource: 'engine',
     stunProfile: {
       poolDps: FEIWEIDAN_POOL_DAMAGE / 180,
       axisDps: FEIWEIDAN_AXIS_DAMAGE / 180,
-      coverage: 0.2111,
-      axisBaseCoverage: 0.27729440376154435,
+      // 0da410be 补回风蚀替换广域的失衡执行行后，池/轴基数加权窗内占比同步重录。
+      coverage: 0.23821298803617258,
+      axisBaseCoverage: 0.39259334753370134,
       stunVuln: 1.5,
       /**
        * 48 块由日志派生后固化，运行时不再读 /tmp。

@@ -71,7 +71,7 @@ describe('人工记录板点 scene 重放', () => {
     expect(pointAxisSceneOf(restored)?.delta).toMatchObject({ stunAxes: preset.axes, stunAxisPlans: [], useStunAxis: true })
     expect(pointAxisSceneOf(restored)?.base).toBe(pointPoolSceneOf(restored)?.base)
     expect(pointSceneOf(restored)).toEqual(pointPoolSceneOf(restored))
-    expect(Math.abs(restored.dps - 1239687.0755234456)).toBeLessThanOrEqual(1e-6)
+    expect(Math.abs(restored.dps - point.dps)).toBeLessThanOrEqual(1e-6)
     expect(Math.abs(restored.dpsDeviation - (restored.stunProfile!.axisDps - restored.dps))).toBeLessThanOrEqual(1e-6)
   })
 
@@ -84,10 +84,14 @@ describe('人工记录板点 scene 重放', () => {
     for (const point of MANUAL_BOARD_POINTS) {
       const scene = pointSceneOf(point)
       expect(scene, `${point.id} 缺少可重放现场`).toBeDefined()
-      const damage = await withAnalysisScenario(scenario => {
+      const replay = await withAnalysisScenario(scenario => {
         restoreStateDelta(scenario.config, scene!.base, scene!.delta)
-        return scenario.calc.teamTotalDamage.value
+        return {
+          damage: scenario.calc.teamTotalDamage.value,
+          coverage: stunBurstAggregateOf(scenario.calc.damagePoolRows.value).baseWeightedCoverage,
+        }
       })
+      const damage = replay.damage
       const enemy = (scene!.delta.enemy ?? scene!.base.enemy) as { battleTime?: number }
       const battleTime = enemy.battleTime ?? 0
       expect(battleTime, `${point.id} 必须有有效战斗时间`).toBeGreaterThan(0)
@@ -96,6 +100,11 @@ describe('人工记录板点 scene 重放', () => {
         Math.abs(replayDps - point.dps),
         `${point.id}: 重放总伤 ${damage} / ${battleTime}s = ${replayDps} DPS，记录 ${point.dps}`,
       ).toBeLessThanOrEqual(1e-6)
+      if (point.stunProfile) {
+        expect(Math.abs(replay.coverage - point.stunProfile.coverage),
+          `池覆盖率实际 ${replay.coverage} / 存档 ${point.stunProfile.coverage}`,
+        ).toBeLessThanOrEqual(1e-12)
+      }
     }
 
     expect(JSON.stringify(config.$state), '重放不能污染 UI store').toBe(uiBefore)
@@ -131,8 +140,10 @@ describe('人工记录板点 scene 重放', () => {
     expect(Math.abs(replayDps - point.stunProfile!.axisDps),
       '48 簇轴总伤 ' + replay.damage + ' / 180s，存档 ' + point.stunProfile!.axisDps,
     ).toBeLessThanOrEqual(1e-6)
-    expect(replay.damage).not.toBe(223143673.59422022)
-    expect(Math.abs(replay.coverage - point.stunProfile!.axisBaseCoverage!)).toBeLessThanOrEqual(1e-12)
+    expect(replay.damage).not.toBe(point.dps * 180)
+    expect(Math.abs(replay.coverage - point.stunProfile!.axisBaseCoverage!),
+      `轴覆盖率实际 ${replay.coverage} / 存档 ${point.stunProfile!.axisBaseCoverage!}`,
+    ).toBeLessThanOrEqual(1e-12)
     expect(replay.axisDetails).toHaveLength(3)
     expect(replay.traversal?.windowTrace).toHaveLength(3)
     expect(replay.traversal?.skipped).toEqual(expect.arrayContaining([
