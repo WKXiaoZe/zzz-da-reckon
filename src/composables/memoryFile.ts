@@ -7,7 +7,8 @@
  * 所以这里需要用户修改前决定该修改是否持久。此外保存了记忆后可以恢复默认值或者某个记忆文件。」
  *
  * 落地为**两层**（用户裁决）：
- * - **全局层**（`global`）：默认承载队友 buff **覆盖率**；局内机制滑块、招式利用率和配装效果覆盖率只记这一层。
+ * - **全局层**（`global`）：默认承载队友 buff **覆盖率**；局内机制滑块、招式利用率、配装效果覆盖率、
+ *   按 agentId 的主词条/手动副词条分配（B 类）与敌人配置（C 类）只记这一层。
  * - **队伍层**（`teams[teamKey]`）：绑定到某支队伍的低成本局部调整。当前承载 = 队友 buff **开关**
  *   （勾选随队伍组成变；同角色换到别队往往不该沿用）。
  * 解析顺序 = **队伍层优先，其次全局层，都没有 = 临时改动**（回落派生默认值，用户明示可接受）。
@@ -32,10 +33,13 @@
  */
 
 import type { ResourceUtilizationRule } from '@/types/resource'
+import type { EnemyConfig } from '@/stores/config'
 import { clampRatio } from '@/utils/finiteClamp'
+import { STANDARD_ENEMY_DEBUFF_ELEMENTS } from '@/utils/damageElements'
+import type { ResistanceTable } from '@/utils/enemyDebuffStats'
 
 /** 当前 schema 版本。改结构 ⇒ +1 并在 `MIGRATIONS` 加一步（旧文件必须能读回）。 */
-export const MEMORY_SCHEMA_VERSION = 3
+export const MEMORY_SCHEMA_VERSION = 4
 
 /** 当前记忆的 localStorage 键（自动存；键不随文件 schema 迁移而变） */
 export const MEMORY_STORAGE_KEY = 'zzz-config-memory:v1'
@@ -59,6 +63,16 @@ export interface TeamMemory {
 /** 只记实际手调的字段；缺省 cap 未调，null 则是显式取消上限。 */
 export type ResourceUtilizationMemory = Partial<ResourceUtilizationRule>
 
+/** B 类：按 agentId 记主词条与手动副词条分配；不包括全局 optimizer.* 标量。 */
+export interface AgentPanelMemory {
+  mainStats?: Partial<Record<4 | 5 | 6, string>>
+  subStatAllocation?: Record<string, number>
+  subStatAllocationManual?: boolean
+}
+
+/** C 类：用户可见的敌人配置；分析器内部 stunClipLock 刻意不进入记忆。 */
+export type EnemyMemory = Partial<Omit<EnemyConfig, 'stunClipLock'>>
+
 /** 全局层（跨队伍通用的改动） */
 export interface GlobalMemory {
   teammateBuffs: Record<string, BuffMemory>
@@ -69,6 +83,9 @@ export interface GlobalMemory {
   /** 按 effectId 记实际手调值；0 和 100 都不等于自动折算。 */
   wEngineEffectCoverages: Record<string, number>
   discEffectCoverages: Record<string, number>
+  /** B/C 只住全局层；缺省 enemy = 这份文件没有敌人记忆，载入时不碰现场。 */
+  agentPanels: Record<string, AgentPanelMemory>
+  enemy?: EnemyMemory
 }
 
 /** 记忆文件本体 */
@@ -166,14 +183,81 @@ function sanitizeResourceUtilization(raw: unknown): ResourceUtilizationMemory | 
   return Object.keys(out).length > 0 ? out : undefined
 }
 
+function sanitizeAgentPanel(raw: unknown): AgentPanelMemory | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const source = raw as Record<string, unknown>
+  const out: AgentPanelMemory = {}
+  const rawMainStats = source.mainStats
+  if (rawMainStats && typeof rawMainStats === 'object' && !Array.isArray(rawMainStats)) {
+    const mainSource = rawMainStats as Record<string, unknown>
+    const mainStats: NonNullable<AgentPanelMemory['mainStats']> = {}
+    for (const slot of [4, 5, 6] as const) {
+      const value = mainSource[String(slot)]
+      if (typeof value === 'string' && value) mainStats[slot] = value
+    }
+    if (Object.keys(mainStats).length > 0) out.mainStats = mainStats
+  }
+  if ('subStatAllocation' in source) {
+    const allocation = sanitizeIdTable(source.subStatAllocation, value => {
+      const n = sanitizeFinite(value)
+      return n === undefined ? undefined : Math.max(0, Math.min(54, n))
+    })
+    for (const [id, n] of Object.entries(allocation)) if (n <= 0) delete allocation[id]
+    if (Object.keys(allocation).length > 0) out.subStatAllocation = allocation
+  }
+  if (source.subStatAllocationManual === true) out.subStatAllocationManual = true
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
+const ENEMY_NUMBER_FIELDS = [
+  'hp', 'stunValue', 'stunTime', 'stunVuln', 'defense', 'level', 'anomalyCoeff',
+  'bossAnomalyCoeff', 'bossStunGift', 'shieldCount', 'energyShield', 'invincibleTime',
+  'battleTime', 'stunCountLock',
+] as const
+
+function sanitizeResistanceTable(raw: unknown): ResistanceTable | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const source = raw as Record<string, unknown>
+  const out = {} as ResistanceTable
+  for (const element of STANDARD_ENEMY_DEBUFF_ELEMENTS) {
+    const value = source[element]
+    const n = sanitizeFinite(value)
+    if (n === undefined) return undefined
+    out[element] = n
+  }
+  return out
+}
+
+export function sanitizeEnemyMemory(raw: unknown): EnemyMemory | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined
+  const source = raw as Record<string, unknown>
+  const out: EnemyMemory = {}
+  for (const key of ENEMY_NUMBER_FIELDS) {
+    const n = sanitizeFinite(source[key])
+    if (n !== undefined) out[key] = n
+  }
+  if (source.bodySize === 'small' || source.bodySize === 'medium' || source.bodySize === 'large') out.bodySize = source.bodySize
+  for (const key of ['damageResistances', 'stunResistances', 'anomalyResistances'] as const) {
+    const table = sanitizeResistanceTable(source[key])
+    if (table) out[key] = table
+  }
+  if (Array.isArray(source.weakness)) {
+    out.weakness = source.weakness.filter((v): v is string => typeof v === 'string' && !!v)
+  }
+  return Object.keys(out).length > 0 ? out : undefined
+}
+
 function sanitizeGlobal(raw: unknown): GlobalMemory {
   const fields = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {}
+  const enemy = sanitizeEnemyMemory('enemy' in fields ? fields.enemy : undefined)
   return {
     teammateBuffs: sanitizeBuffTable('teammateBuffs' in fields ? fields.teammateBuffs : undefined),
     mechanicSettings: sanitizeIdTable('mechanicSettings' in fields ? fields.mechanicSettings : undefined, sanitizeFinite),
     resourceUtilization: sanitizeIdTable('resourceUtilization' in fields ? fields.resourceUtilization : undefined, sanitizeResourceUtilization),
     wEngineEffectCoverages: sanitizeIdTable('wEngineEffectCoverages' in fields ? fields.wEngineEffectCoverages : undefined, sanitizeCoverage),
     discEffectCoverages: sanitizeIdTable('discEffectCoverages' in fields ? fields.discEffectCoverages : undefined, sanitizeCoverage),
+    agentPanels: sanitizeIdTable('agentPanels' in fields ? fields.agentPanels : undefined, sanitizeAgentPanel),
+    ...(enemy ? { enemy } : {}),
   }
 }
 
@@ -226,6 +310,11 @@ const MIGRATIONS: Record<number, (raw: Record<string, unknown>) => Record<string
     // 新增三张全局表由 normalizeMemory 填空；v2 只承认当时已有的两张表。
     return { ...raw, global: { teammateBuffs, mechanicSettings } }
   },
+  3: raw => {
+    const { teammateBuffs, mechanicSettings, resourceUtilization, wEngineEffectCoverages, discEffectCoverages } = sanitizeGlobal(raw.global)
+    // v3 没有 B/C；即使旧文件夹带同名字段也不许越版注入。
+    return { ...raw, global: { teammateBuffs, mechanicSettings, resourceUtilization, wEngineEffectCoverages, discEffectCoverages } }
+  },
 }
 
 /**
@@ -274,7 +363,8 @@ export function parseMemory(raw: unknown): MemoryParseResult {
 
 /** 记忆文件摘要（UI 展示「全局 N 条 / 队伍 M 支」，不复制统计口径到组件里） */
 export function memorySummary(file: MemoryFile): { globalEntries: number; teams: number; teamEntries: number } {
-  const globalEntries = Object.values(file.global).reduce((sum, table) => sum + Object.keys(table).length, 0)
+  const globalEntries = Object.entries(file.global).reduce((sum, [key, table]) => key === 'enemy' ? sum : sum + Object.keys(table).length, 0)
+    + (file.global.enemy ? 1 : 0)
   const teamList = Object.values(file.teams)
   return {
     globalEntries,

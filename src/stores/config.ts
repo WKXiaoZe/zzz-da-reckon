@@ -40,7 +40,7 @@ import {
   teammateBuffCoverageOf,
   teammateBuffEnabledOf,
 } from './selectionReads'
-import { teamKeyOf, teamLabelOf } from '@/composables/memoryFile'
+import { teamKeyOf, teamLabelOf, type AgentPanelMemory } from '@/composables/memoryFile'
 import { useMemoryStore, type ConfigMemoryPort } from './memory'
 import type { ResourceUtilizationRule, TimeWeightMode } from '@/types/resource'
 
@@ -865,10 +865,16 @@ export function createConfigModel(
     if (char) char.driveDisc.thirdTwoPieceSetId = setId || undefined
   }
 
+  function rememberAgentPanel(slot: number, patch: AgentPanelMemory) {
+    const agentId = team.value[slot]?.agentId
+    if (agentId) memoryPort?.()?.recordAgentPanel(agentId, patch)
+  }
+
   function setMainStat(slot: number, slotNum: 4 | 5 | 6, statId: string) {
     const char = team.value[slot]
     if (!char?.driveDisc.mainStats) return
     char.driveDisc.mainStats[slotNum] = statId
+    rememberAgentPanel(slot, { mainStats: { ...char.driveDisc.mainStats } })
   }
 
   /**
@@ -887,6 +893,7 @@ export function createConfigModel(
     if (!char?.driveDisc) return
     char.driveDisc.subStatAllocation = normalizeSubstatAllocation(alloc)
     subStatAllocationManual.value[slot] = true
+    rememberAgentPanel(slot, { subStatAllocation: { ...char.driveDisc.subStatAllocation }, subStatAllocationManual: true })
   }
 
   function setSubStatCount(slot: number, statId: string, count: number) {
@@ -902,6 +909,7 @@ export function createConfigModel(
     else char.driveDisc.subStatAllocation[statId] = safeCount
     // 手改即离开「自动分配」：之后改预算设置不再覆盖这一槽（用户 2026-10-18 裁决）
     subStatAllocationManual.value[slot] = true
+    rememberAgentPanel(slot, { subStatAllocation: { ...char.driveDisc.subStatAllocation }, subStatAllocationManual: true })
   }
 
   // ========== 角色动作次数：唯一写入通道 ==========
@@ -1315,6 +1323,19 @@ export function createConfigModel(
     wEngineEffectCoverages.value = { ...saved.wEngineEffectCoverages }
     discEffectCoverages.value = { ...saved.discEffectCoverages }
 
+    // B 类只恢复当前队伍中同 agentId 的条目；setAgent / applyTeamPreset 不调这里，换人不会套旧值。
+    for (const char of team.value) {
+      const savedPanel = saved.agentPanels[char.agentId]
+      if (!savedPanel) continue
+      if (savedPanel.mainStats) Object.assign(char.driveDisc.mainStats ??= {}, savedPanel.mainStats)
+      if (savedPanel.subStatAllocation) {
+        char.driveDisc.subStatAllocation = normalizeSubstatAllocation(savedPanel.subStatAllocation)
+        subStatAllocationManual.value[char.slot] = savedPanel.subStatAllocationManual === true
+      }
+    }
+    // C 类仅显式载入/导入时合并；Boss 预设仍直接写现场，不读旧 enemy。
+    if (saved.enemy) Object.assign(enemy.value, cloneJson(saved.enemy))
+
     applyRememberedMechanicSettings(port)
   }
 
@@ -1422,11 +1443,13 @@ export function createConfigModel(
 
   function setEnemy(patch: Partial<EnemyConfig>) {
     Object.assign(enemy.value, patch)
+    memoryPort?.()?.recordEnemy(enemy.value)
   }
 
   function setResistance(kind: 'damage' | 'stun' | 'anomaly', element: StandardEnemyDebuffElement, value: number) {
     const key = kind === 'damage' ? 'damageResistances' : kind === 'stun' ? 'stunResistances' : 'anomalyResistances'
     enemy.value[key][element] = value
+    memoryPort?.()?.recordEnemy(enemy.value)
   }
 
   /**

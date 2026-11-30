@@ -31,6 +31,19 @@ const sample = (): MemoryFile => ({
     resourceUtilization: { '1211:1211009': { rate: 0.4 }, '1141:ex': { cap: null } },
     wEngineEffectCoverages: { 'engine-effect': 0 },
     discEffectCoverages: { 'disc-effect': 100 },
+    agentPanels: {
+      '1211': {
+        mainStats: { 4: 'critRate', 5: 'electricDmg' },
+        subStatAllocation: { critRate: 3, atkPct: 2 },
+        subStatAllocationManual: true,
+      },
+    },
+    enemy: {
+      hp: 123456,
+      bodySize: 'large',
+      damageResistances: { physical: 0, fire: 0.2, ice: 0, electric: 0, ether: 0, wind: 0 },
+      weakness: ['火'],
+    },
   },
   teams: {
     '1081+1211': {
@@ -74,6 +87,26 @@ describe('memoryFile · 往返幂等', () => {
         },
         wEngineEffectCoverages: { low: -1, high: 103, invalid: null, constructor: 5 },
         discEffectCoverages: { zero: 0, full: 100, invalid: Infinity },
+        agentPanels: {
+          '1211': {
+            mainStats: { 4: 'critRate', 5: 7, 6: '' },
+            subStatAllocation: { critRate: 3, bad: Number.NaN, negative: -2, huge: 99, constructor: 4 },
+            subStatAllocationManual: true,
+            unknown: 'drop',
+          },
+          constructor: { subStatAllocation: { critRate: 2 } },
+          bad: null,
+        },
+        enemy: {
+          hp: 123456,
+          battleTime: Number.NaN,
+          bodySize: 'giant',
+          stunClipLock: 0.4,
+          damageResistances: { physical: 0, fire: 0.2, ice: 0, electric: 0, ether: 0, wind: 0 },
+          stunResistances: { physical: 'bad' },
+          weakness: ['火', 7, ''],
+          unknown: 'drop',
+        },
       },
       teams: {},
     }
@@ -89,6 +122,18 @@ describe('memoryFile · 往返幂等', () => {
     })
     expect(parsed.file.global.wEngineEffectCoverages).toEqual({ low: 0, high: 100 })
     expect(parsed.file.global.discEffectCoverages).toEqual({ zero: 0, full: 100 })
+    expect(parsed.file.global.agentPanels).toEqual({
+      '1211': {
+        mainStats: { 4: 'critRate' },
+        subStatAllocation: { critRate: 3, huge: 54 },
+        subStatAllocationManual: true,
+      },
+    })
+    expect(parsed.file.global.enemy).toEqual({
+      hp: 123456,
+      damageResistances: { physical: 0, fire: 0.2, ice: 0, electric: 0, ether: 0, wind: 0 },
+      weakness: ['火'],
+    })
     // 幂等：再走一轮导出→导入，字节不变（NaN/Infinity 没有被「洗」成 null 或 0）
     const second = parseMemory(serializeMemory(parsed.file))
     expect(second.ok).toBe(true)
@@ -159,6 +204,22 @@ describe('memoryFile · 损坏与版本（可见报错）', () => {
     expect(again).toMatchObject({ ok: true, migratedFrom: null })
     if (!again.ok) throw new Error(again.error)
     expect(serializeMemory(again.file)).toBe(upgraded)
+  })
+
+  it('v3 能迁到 v4：五张旧表保留，B/C 为空且旧文件未知字段不越版注入', () => {
+    const prior = sample()
+    const { teammateBuffs, mechanicSettings, resourceUtilization, wEngineEffectCoverages, discEffectCoverages } = prior.global
+    const global = { teammateBuffs, mechanicSettings, resourceUtilization, wEngineEffectCoverages, discEffectCoverages,
+      agentPanels: prior.global.agentPanels, enemy: prior.global.enemy, unknown: 'drop' }
+    const migrated = parseMemory({ ...prior, schemaVersion: 3, global })
+    expect(migrated).toMatchObject({ ok: true, migratedFrom: 3 })
+    if (!migrated.ok) throw new Error(migrated.error)
+    expect(migrated.file.schemaVersion).toBe(4)
+    expect(migrated.file.global).toEqual({ ...createEmptyMemory().global,
+      teammateBuffs, mechanicSettings, resourceUtilization, wEngineEffectCoverages, discEffectCoverages })
+    expect(migrated.file.global.agentPanels).toEqual({})
+    expect(migrated.file.global.enemy).toBeUndefined()
+    expect(migrated.file.global).not.toHaveProperty('unknown')
   })
 
   it('出厂记忆 = 全为「不修改」：两层都空', () => {

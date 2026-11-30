@@ -35,7 +35,10 @@ import {
   memorySummary,
   parseMemory,
   serializeMemory,
+  sanitizeEnemyMemory,
+  type AgentPanelMemory,
   type BuffMemory,
+  type EnemyMemory,
   type GlobalMemory,
   type MemoryFile,
   type ResourceUtilizationMemory,
@@ -50,7 +53,7 @@ export interface MemorySlot {
 }
 
 type EquipmentCoverageField = 'wEngineEffectCoverages' | 'discEffectCoverages'
-type RememberedOverrides = Pick<GlobalMemory, 'resourceUtilization' | EquipmentCoverageField>
+type RememberedOverrides = Pick<GlobalMemory, 'resourceUtilization' | EquipmentCoverageField | 'agentPanels' | 'enemy'>
 
 /** config model 读写的记忆端口（注入式：独立分析场景不注入 ⇒ 无记忆，行为不变） */
 export interface ConfigMemoryPort {
@@ -69,6 +72,9 @@ export interface ConfigMemoryPort {
   recordResourceUtilization: (key: string, patch: ResourceUtilizationMemory) => void
   clearResourceUtilization: (matches?: (key: string) => boolean) => void
   recordEquipmentCoverage: (field: EquipmentCoverageField, effectId: string, coverage: number) => void
+  /** B/C 只写全局层；调用方传当前 agentId / 完整敌人快照，不新增现场状态源。 */
+  recordAgentPanel: (agentId: string, patch: AgentPanelMemory) => void
+  recordEnemy: (enemy: EnemyMemory) => void
 }
 
 /** 具名槽存档的净化（损坏/异形一律丢弃整槽，不静默塞半份进去） */
@@ -233,11 +239,29 @@ export const useMemoryStore = defineStore('memory', () => {
     file.value.global[field][effectId] = coverage
   }
 
+  function recordAgentPanel(agentId: string, patch: AgentPanelMemory) {
+    if (!recording.value || !agentId || Object.hasOwn(Object.prototype, agentId) || Object.keys(patch).length === 0) return
+    const previous = file.value.global.agentPanels[agentId] ?? {}
+    file.value.global.agentPanels[agentId] = {
+      ...previous,
+      ...patch,
+      ...(patch.mainStats ? { mainStats: { ...patch.mainStats } } : {}),
+      ...(patch.subStatAllocation ? { subStatAllocation: { ...patch.subStatAllocation } } : {}),
+    }
+  }
+
+  function recordEnemy(enemy: EnemyMemory) {
+    if (!recording.value) return
+    const clean = sanitizeEnemyMemory(enemy)
+    if (clean) file.value.global.enemy = clean
+  }
+
   /** 供 config model 注入的端口（见文件头注释：场景不注入 ⇒ 无记忆） */
   function port(): ConfigMemoryPort {
     return {
       resolveEnabled, resolveCoverage, recordEnabled, recordCoverage, resolveMechanicSetting, recordMechanicSetting,
       readOverrides: () => file.value.global, recordResourceUtilization, clearResourceUtilization, recordEquipmentCoverage,
+      recordAgentPanel, recordEnemy,
     }
   }
 
