@@ -3,6 +3,33 @@
     <!-- 顶部导航 -->
     <AppHeader />
 
+    <!-- 用户目标导航：四个一级桶；AppHeader 只保留品牌、设置、日志与主题工具。 -->
+    <nav class="goal-navigation" aria-label="用户目标导航">
+      <n-tabs
+        :value="activeGoal"
+        type="line"
+        size="large"
+        class="goal-tabs"
+        @update:value="selectGoal"
+      >
+        <n-tab-pane v-for="goal in goals" :key="goal.key" :name="goal.key" :tab="goal.label" />
+      </n-tabs>
+      <n-tabs
+        v-if="activeGoal !== 'workbench'"
+        :value="uiStore.activeTab"
+        type="line"
+        class="goal-page-tabs"
+        @update:value="selectPage"
+      >
+        <n-tab-pane
+          v-for="page in currentGoal.pages"
+          :key="page.key"
+          :name="page.key"
+          :tab="page.label"
+        />
+      </n-tabs>
+    </nav>
+
     <!-- 内容区域 -->
     <div class="calc-content" :data-startup-status="startupStatus">
       <n-spin :show="startupStatus === 'loading'">
@@ -38,8 +65,8 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, defineAsyncComponent, h, type AsyncComponentLoader, type Component } from 'vue'
-import { NSpin, NAlert, NButton } from 'naive-ui'
+import { computed, onMounted, watch, defineAsyncComponent, h, type AsyncComponentLoader, type Component } from 'vue'
+import { NSpin, NAlert, NButton, NTabs, NTabPane } from 'naive-ui'
 import { useUiStore } from '@/stores/ui'
 import { useConfigStore } from '@/stores/config'
 import { useResourceCalc } from '@/composables/useResourceCalc'
@@ -47,7 +74,7 @@ import { useTimeWeightAutoAllocation } from '@/composables/timeWeightAllocation'
 import { useCalculatorStartup } from '@/composables/calculatorStartup'
 import AppHeader from '@/components/AppHeader.vue'
 import RecordWindow from '@/components/RecordWindow.vue'
-// 默认页保持 eager（首屏即时渲染）；其余 13 页懒加载按需拆 chunk，降低首包 JS（原全量打进 index ~1.6MB）。
+// 默认页保持 eager（首屏即时渲染）；其余页面懒加载按需拆 chunk，降低首包 JS（原全量打进 index ~1.6MB）。
 import TeamConfigPage from '@/views/TeamConfigPage.vue'
 
 const uiStore = useUiStore()
@@ -100,9 +127,102 @@ const pageMap: Record<string, Component> = {
   charIncrement: lazyPage(() => import('@/views/CharIncrementPage.vue')),
   bossHp: lazyPage(() => import('@/views/BossHpInflationPage.vue')),
   agentProfile: lazyPage(() => import('@/views/AgentProfilePage.vue')),
+  workbench: lazyPage(() => import('@/views/WorkbenchPage.vue')),
+  // 旧入口别名：不改 key、不丢 query，统一由工作台内部选择对应工具。
+  positionCompare: lazyPage(() => import('@/views/WorkbenchPage.vue')),
+  timeCharts: lazyPage(() => import('@/views/WorkbenchPage.vue')),
+  pullPlanner: lazyPage(() => import('@/views/WorkbenchPage.vue')),
 }
 
-const currentPage = computed(() => pageMap[uiStore.activeTab] ?? TeamConfigPage)
+type GoalKey = 'calculate' | 'loadout' | 'review' | 'workbench'
+type PageKey = keyof typeof pageMap
+
+const goals: ReadonlyArray<{
+  key: GoalKey
+  label: string
+  pages: ReadonlyArray<{ key: PageKey; label: string }>
+}> = [
+  {
+    key: 'calculate',
+    label: '计算',
+    pages: [
+      { key: 'stunAxis', label: '失衡轴' },
+      { key: 'axisSequenceCompare', label: '轴对比' },
+      { key: 'resourceUtilization', label: '资源利用率' },
+      { key: 'interactionSweep', label: '交互扫描' },
+      { key: 'resource', label: '倍率表' },
+      { key: 'multiplierCoeff', label: '倍率系数记录' },
+    ],
+  },
+  {
+    key: 'loadout',
+    label: '配装',
+    pages: [
+      { key: 'team', label: '队伍配置' },
+      { key: 'attribute', label: '属性配置' },
+    ],
+  },
+  {
+    key: 'review',
+    label: '复盘',
+    pages: [
+      { key: 'result', label: '资源池' },
+      { key: 'upliftAnalysis', label: '收益分析' },
+      { key: 'attributeLedger', label: '属性贡献账' },
+      { key: 'runArchive', label: '实战复盘' },
+      { key: 'agentProfile', label: '代理人六维' },
+      { key: 'bossHp', label: '血量膨胀' },
+      { key: 'manualBoard', label: '人工记录板' },
+    ],
+  },
+  { key: 'workbench', label: '对比与规划', pages: [] },
+]
+
+const workbenchPages = new Set<PageKey>([
+  'workbench', 'teamCompare', 'freeCompare', 'breakerCompare', 'positionCompare',
+  'timeline', 'timeCharts', 'charIncrement', 'pullPlanner',
+])
+const goalByPage = new Map<PageKey, GoalKey>()
+for (const goal of goals) {
+  for (const page of goal.pages) goalByPage.set(page.key, goal.key)
+}
+for (const page of workbenchPages) goalByPage.set(page, 'workbench')
+
+const activeGoal = computed<GoalKey>(() => goalByPage.get(uiStore.activeTab) ?? 'loadout')
+const currentGoal = computed(() => goals.find(goal => goal.key === activeGoal.value) ?? goals[1])
+
+function selectGoal(goal: string) {
+  const target = goals.find(item => item.key === goal)
+  if (!target) return
+  uiStore.activeTab = target.key === 'workbench' ? 'teamCompare' : target.pages[0]?.key ?? 'team'
+}
+
+function selectPage(page: string) {
+  if (pageMap[page]) uiStore.activeTab = page
+}
+
+// 书签与刷新恢复：接受原 page key（page/view/tab 三种旧写法），其余 query 与 hash 原样保留。
+if (typeof window !== 'undefined') {
+  const params = new URLSearchParams(window.location.search)
+  const requested = params.get('page') ?? params.get('view') ?? params.get('tab') ?? ''
+  if (pageMap[requested]) uiStore.activeTab = requested
+}
+
+watch(() => uiStore.activeTab, tab => {
+  if (typeof window === 'undefined' || !pageMap[tab]) return
+  const url = new URL(window.location.href)
+  url.searchParams.set('page', tab)
+  if (url.searchParams.has('view')) url.searchParams.set('view', tab)
+  if (url.searchParams.has('tab') && pageMap[url.searchParams.get('tab') ?? '']) {
+    url.searchParams.set('tab', tab)
+  }
+  window.history.replaceState(window.history.state, '', url)
+}, { immediate: true })
+
+const currentPage = computed(() => {
+  if (workbenchPages.has(uiStore.activeTab)) return pageMap.workbench
+  return pageMap[uiStore.activeTab] ?? TeamConfigPage
+})
 
 // 完整依赖成功前不挂编辑页；重试复用同一入口，默认队伍的防覆写由 config store 自身保证。
 onMounted(() => { void start() })
@@ -114,6 +234,32 @@ onMounted(() => { void start() })
   display: flex;
   flex-direction: column;
   background: var(--app-bg, #0f0f12);
+}
+
+.calc-root :deep(.app-header) {
+  justify-content: space-between;
+}
+
+.calc-root :deep(.app-header .header-center) {
+  display: none;
+}
+
+.goal-navigation {
+  position: sticky;
+  top: 60px;
+  z-index: var(--z-sticky);
+  padding: 0 24px;
+  background: var(--app-header-bg);
+  border-bottom: 1px solid var(--app-border);
+  backdrop-filter: blur(10px);
+}
+
+.goal-tabs {
+  --n-tab-font-size: 15px;
+}
+
+.goal-page-tabs {
+  --n-tab-font-size: 13px;
 }
 
 .calc-content {
@@ -135,6 +281,10 @@ onMounted(() => { void start() })
 }
 
 @media (max-width: 768px) {
+  .goal-navigation {
+    padding: 0 10px;
+  }
+
   .calc-content {
     padding: 12px 10px 24px;
   }
