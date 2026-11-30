@@ -3,11 +3,12 @@
     <div v-if="!hasTeam" class="placeholder">请先配置队伍</div>
     <template v-else>
       <div class="sap-topbar">
-        <n-switch v-model:value="useAxes" /> <span class="sap-top-label">启用失衡轴</span>
+        <n-switch v-model:value="useAxes" /> <span class="sap-top-label">启用轴</span>
         <n-switch v-model:value="configStore.autoYidhariAxis" size="small" style="margin-left:12px" />
-        <span class="sap-top-label">自动轴（预设队伍匹配到预设失衡轴即自动选用）</span>
-        <n-button size="small" @click="addAxis" style="margin-left:12px">+ 新建轴</n-button>
-        <n-button size="small" type="info" ghost @click="exportPreset" style="margin-left:8px">导出预设</n-button>
+        <span class="sap-top-label" title="当前队伍命中预设时自动选用；手动轴优先">自动轴</span>
+        <n-button size="small" @click="addAxis" style="margin-left:12px">+ 轴</n-button>
+        <n-button size="small" quaternary type="primary" @click="openResource">查倍率表</n-button>
+        <n-button size="small" type="info" ghost @click="exportPreset">导出</n-button>
       </div>
 
       <!-- 通用自动轴状态（队伍匹配到预设失衡轴即自动选用） -->
@@ -40,11 +41,11 @@
 
       <!-- 预设轴 -->
       <div class="sap-presets" v-if="matchedPresets.length > 0">
-        <div class="sap-section-title">预设轴（当前队伍命中，一键应用）</div>
+        <div class="sap-section-title">匹配预设</div>
         <div v-for="p in matchedPresets" :key="p.id" class="sap-preset-row">
           <n-button size="tiny" type="primary" ghost @click="applyPreset(p)">应用</n-button>
           <span class="sap-preset-name">{{ p.name }}</span>
-          <span v-if="p.note" class="sap-preset-note">{{ p.note }}</span>
+          <span v-if="p.note" class="sap-preset-note" :title="p.note">{{ p.note }}</span>
         </div>
       </div>
 
@@ -52,12 +53,11 @@
            旧实现写死 `stunAxes[length-1]`，前面几条轴根本收不到点击） -->
       <div class="sap-pool" v-if="useAxes">
         <div class="sap-section-title sap-pool-title">
-          <span>动作池（点击追加到</span>
+          <span>动作池 →</span>
           <n-select v-if="axes.length > 0" :value="activeAxis" @update:value="v => activateAxis(Number(v))"
-            size="tiny" style="width: 160px" :options="axisTargetOptions" title="点哪条轴就投到哪条轴" />
-          <span v-else>当前轴未创建</span>
-          <span>，按槽位进对应平行道）</span>
-          <n-button size="tiny" quaternary type="primary" @click="addAxis">+ 新建轴并投到它</n-button>
+            size="tiny" style="width: 140px" :options="axisTargetOptions" title="点击招式追加到这条轴" />
+          <span v-else>先建轴</span>
+          <n-button size="tiny" quaternary type="primary" @click="addAxis">+ 轴</n-button>
         </div>
         <div v-for="s in [0,1,2]" :key="s" class="sap-slot-row">
           <span class="sap-slot-name">{{ agentName(s) }}</span>
@@ -96,36 +96,21 @@
             <span class="sap-label">兜底平A</span>
             <n-select :value="fillerValue(ai)" @update:value="v => setFiller(ai, v)" size="small" style="width:110px" :options="fillerOptions"
               title="窗尾空档由谁打平A兜底。未显式选槽 = 回落轴内主C（必要时间，不可被克扣）；引擎不提供真关闭——平A填充本身是产出端、不回抽窗外池，没有坏处" />
-            <span class="sap-label">初始状态</span>
-            <n-select :value="axis.entryAnomaly ?? 0" size="small" style="width:96px" :options="entryAnomalyOptions"
-              :disabled="hasPlans" :title="hasPlans ? '条件轴方案模式下只读' : undefined"
-              @update:value="v => setEntryAnomaly(ai, v ?? 0)" />
-            <span class="sap-label">异常条</span>
-            <template v-for="el in entryBarList(axis)" :key="el">
-              <span class="sap-label">{{ entryBarLabel(el) }}</span>
-              <n-input-number :value="axis.entryBars?.[el] ?? 0" size="small" style="width:92px"
-                :min="0" :max="100" :step="10" suffix="%" :disabled="hasPlans"
-                @update:value="v => setEntryBar(ai, el, v)" />
-            </template>
-            <n-select
-              v-if="!hasPlans && entryBarCandidates(axis).length > 0"
-              size="small" style="width:86px" placeholder="+异常条"
-              :options="entryBarCandidates(axis).map(el => ({ label: entryBarLabel(el), value: el }))"
-              @update:value="v => v && addEntryBar(ai, String(v))"
-            />
-            <!-- 进轴残痕值（克拉蕾）：与「异常条」同族 = 进这段失衡时敌人身上已攒了多少。
-                 用户口径 2026-10-12「我想设置1800残痕进入也没显示」⇒ 1800 点 = 3 层，进轴即可打 3 次毁伤。 -->
-            <template v-if="gashAxisOwner(ai)">
-              <span class="sap-label">残痕</span>
-              <n-input-number :value="axis.entryGash ?? 0" size="small" style="width:100px"
-                :min="0" :max="99999" :step="600" suffix="点" :disabled="hasPlans"
-                :title="`进轴时敌人身上已有的残痕值（600 点 = 1 层）。当前 ${fmt((axis.entryGash ?? 0) / 600, 2)} 层`"
-                @update:value="v => setEntryGash(ai, v)" />
-              <span class="sap-stat">{{ fmt(Math.floor((axis.entryGash ?? 0) / 600), 0) }} 层起手</span>
-            </template>
             <n-button size="tiny" quaternary type="warning" @click="removeAxis(ai)">删除</n-button>
             <span class="sap-stat">实际 ×{{ fmt(axisResult?.axisDetails?.[ai]?.times, 1) }} 次 · 单轮 {{ (axisResult?.axisDetails?.[ai]?.axisDuration ?? 0).toFixed(1) }}s · 窗口 {{ fmt(maxDur, 1) }}s</span>
           </div>
+          <StunAxisInitialState
+            :entry-anomaly="axis.entryAnomaly"
+            :entry-bars="axis.entryBars"
+            :entry-gash="axis.entryGash"
+            :show-gash="gashAxisOwner(ai)"
+            :gash-per-layer="axisGashDecl?.perLayer ?? 1"
+            :gash-max-points="GASH_STACK_CAP_POINTS || 1"
+            :disabled="hasPlans"
+            @update:anomaly="v => setEntryAnomaly(ai, v)"
+            @update:bars="v => setEntryBars(ai, v)"
+            @update:gash="v => setEntryGash(ai, v)"
+          />
 
           <!-- 三槽平行时间轴（合轴：各角色独立道，可拖拽 startTime）
                ⚠ 高度随「角色道 + 专属窗口道 + 事件道」条数走（内联 height）：写死高度会让新增的事件道溢出到下一个轴。 -->
@@ -225,9 +210,8 @@
       <!-- 失衡内异常状态（逐窗积蓄模拟，从资源利用率页迁入）：说明 + 每元素摘要 + 逐窗状态链 + 逐条目事件 -->
       <n-collapse v-if="inStunAnomalyState && useAxes" style="margin-top:10px">
         <n-collapse-item title="失衡内异常状态（状态链 / 触发标注 / 状态判定事件）" name="board">
-      <div v-if="inStunAnomalyState && useAxes" style="font-weight:600;margin-bottom:6px;font-size:12px">
-        失衡内异常状态（窗口独立模拟：每次失衡都是中间态——跨出窗口是非失衡期且未建模，每窗按条目声明的初始状态/异常条初始化；满槽经触发块清空并触发，下一波重新积蓄；✕ 抑制=满槽保持不触发（施加者后台/CD 无法判断时用），恢复即重新生效）<br>
-        积蓄浪费：动作末尾才结算，一击过阈后溢出的积蓄<b>不会结转给下一发</b>（那一招已经打出去了）⇒ 被清零丢掉的部分单独记「浪费」；显示为「浪费 N」只在有溢出时出现。
+      <div v-if="inStunAnomalyState && useAxes" class="sap-anomaly-note">
+        每窗独立模拟；✕ 抑制本次触发。动作末尾结算，过量积蓄不结转。
       </div>
       <div v-if="inStunAnomalyState" style="font-size:12px;color:var(--wa-750);display:flex;flex-direction:column;gap:4px;margin-bottom:8px">
         <div style="display:flex;flex-wrap:wrap;gap:4px">
@@ -254,7 +238,7 @@
             </n-button>
           </span>
         </div>
-        <div style="color:var(--wa-400);margin-top:2px">动作块上的「触X」标签 = 该招式在此段首窗触发的异常；带·紊乱 = 触发时替换了原状态。极性紊乱/异放的归因与基数都按触发时刻的当前状态结算。</div>
+        <div style="color:var(--wa-400);margin-top:2px">「触X」= 该块触发异常；「紊乱」= 替换原状态。异放／极性紊乱按触发时刻结算。</div>
         <div style="border-top:1px dashed var(--wa-100);margin-top:4px;padding-top:4px;max-height:180px;overflow:auto">
           <span style="font-size:12px;font-weight:600">状态判定事件（异放/极性紊乱：元素与失衡易伤按触发时刻当前状态结算）</span>
           <div v-for="row in stateJudgedRows" :key="row.key" style="font-size:12px;color:var(--wa-650)">
@@ -335,7 +319,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, type DeepReadonly } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch, type DeepReadonly } from 'vue'
 import { NCollapse, NCollapseItem, NButton, NInput, NInputNumber, NSelect, NSwitch, useMessage } from 'naive-ui'
 import { useResourceCalc } from '@/composables/useResourceCalc'
 import { useConfigStore } from '@/stores/config'
@@ -364,8 +348,12 @@ import { axisKindOfView } from '@/composables/stunAxisView'
 import { BOSS_ENTRY_ANOMALY_OPTIONS } from '@/data/bossEntryAnomalyOptions'
 import { findMoveById as findMove } from '@/data/moveTableQueries'
 import { findUltimateMove, chainMoveKind } from '@/data/chainMoveKind'
+import { useUiStore } from '@/stores/ui'
+import StunAxisInitialState from '@/components/StunAxisInitialState.vue'
+import { loadStunAxisDraft, saveStunAxisDraft, stunAxisTeamKey } from '@/composables/stunAxisDraft'
 
 const configStore = useConfigStore()
+const uiStore = useUiStore()
 const catalogStore = useCatalogStore()
 /**
  * CC-389 残留块：换人后留在本槽、属于别的角色的动作。引擎已在 `roundInputs#resolveAxes` 出口丢弃（不执行），
@@ -487,10 +475,6 @@ function setFiller(ai: number, v: number) {
 
 // 进窗初始异常状态/异常条（随预设导出；引擎取首个生效轴条目上的显式设置，未填回落全局 boss.*）
 // CC-447：进窗异常元素中文名走 CC-214 单一来源 `damageElementLabel`（原页面私有 6 键表，CC-214 登记为「有意的子集」，但子集不需要自己的文案）
-const entryAnomalyOptions = [
-  { label: '无', value: 0 },
-  ...BOSS_ENTRY_ANOMALY_OPTIONS.filter(o => o.value > 0).map(o => ({ label: damageElementLabel(o.element), value: o.value })),
-]
 // ===== 轴编辑的**唯一写入口** =====
 // 自动命中/条件方案模式下展示的是解析副本，直接改不落盘（且会污染计算缓存）——
 // 自动模式下首次编辑把展示的轴物化为手动轴（自动轴让路）；条件方案无法写回，提示后拒绝。
@@ -500,6 +484,8 @@ function beginEdit(): boolean {
   if (hasPlans.value) { message.warning('条件轴方案为只读，请在 JSON 预设里修改方案'); return false }
   if (editingEphemeral.value) {
     configStore.stunAxes.splice(0, configStore.stunAxes.length, ...cloneStunAxes(axes.value as StunAxis[]))
+    configStore.autoYidhariAxis = false
+    configStore.useStunAxis = true
     message.info('已从自动命中的预设轴派生为手动轴，后续编辑直接生效')
   }
   return true
@@ -574,17 +560,9 @@ function setEntryAnomaly(ai: number, v: number) {
   })
 }
 
-// 多条异常条（v2.8 用户口径：多个角色各攒各的条，两条接近满进窗一碰即连续触发紊乱）
-function entryBarList(axis: DeepReadonly<StunAxis>): string[] {
-  return Object.keys(axis.entryBars ?? {})
-}
-function entryBarCandidates(axis: DeepReadonly<StunAxis>): string[] {
-  const used = new Set(entryBarList(axis))
-  return BOSS_ENTRY_ANOMALY_OPTIONS.filter(o => o.value > 0 && !used.has(o.element)).map(o => o.element)
-}
 function entryBarLabel(el: string): string { return damageElementLabel(el) }
-function addEntryBar(ai: number, el: string) {
-  editAxis(ai, target => { (target.entryBars ??= {})[el] = 50 })
+function setEntryBars(ai: number, bars: Record<string, number>) {
+  editAxis(ai, target => { target.entryBars = Object.keys(bars).length > 0 ? bars : undefined })
 }
 /** 队内是否有残痕类轴内资源（克拉蕾）——决定「进轴残痕值」输入框是否渲染（能力声明驱动，不认 id） */
 const axisGashDecl = computed(() => teamOwnsAxisGash(configStore.team))
@@ -666,17 +644,6 @@ function setEntryGash(ai: number, v: number | null) {
     const n = Math.max(0, Math.round(Number(v ?? 0)))
     if (n <= 0) delete axis.entryGash
     else axis.entryGash = n
-  })
-}
-
-function setEntryBar(ai: number, el: string, v: number | null) {
-  editAxis(ai, axis => {
-    if (v === null || !Number.isFinite(v) || v <= 0) {
-      // 清空 = 移除该元素的条
-      if (axis.entryBars) delete axis.entryBars[el]
-      return
-    }
-    axis.entryBars = { ...(axis.entryBars ?? {}), [el]: Math.min(100, Math.round(v)) }
   })
 }
 
@@ -1264,7 +1231,9 @@ function activateAxis(ai: number) {
 const resolvedActiveAxis = computed(() => resolveActiveAxisIndex(activeAxis.value, axes.value.length))
 function addAxis() {
   if (!beginEdit()) return
-  configStore.stunAxes.push({ name: `轴${axes.value.length+1}`, actions: [] })
+  configStore.autoYidhariAxis = false
+  configStore.useStunAxis = true
+  configStore.stunAxes.push({ name: `轴${configStore.stunAxes.length+1}`, actions: [] })
   // 新建的轴自动成为当前轴（用户点了「+ 新建轴」就是要往它里面放东西）
   activeAxis.value = configStore.stunAxes.length - 1
 }
@@ -1283,6 +1252,38 @@ function addToCurrentAxis(s: number, mid: string, promoteVariant?: '60' | '90', 
   canonicalizeAxisInPlace(axis)
 }
 
+const draftTeamKey = computed(() => stunAxisTeamKey(configStore.team))
+function openResource() { uiStore.activeTab = 'resource' }
+
+// 同队伍刷新恢复：目录可能晚于页面挂载，等队伍键可用再读；跨页不覆盖内存现场。
+const restoredDraftTeams = new Set<string>()
+watch(draftTeamKey, key => {
+  if (!hasTeam.value || restoredDraftTeams.has(key)) return
+  restoredDraftTeams.add(key)
+  const saved = loadStunAxisDraft(key)
+  if (!saved) return
+  if (configStore.stunAxes.length === 0 && configStore.stunAxisPlans.length === 0) {
+    configStore.setAxisState({ stunAxes: saved.axes, stunAxisPlans: [], useStunAxis: saved.useStunAxis })
+    configStore.autoYidhariAxis = saved.autoYidhariAxis
+  }
+  activeAxis.value = Math.max(0, resolveActiveAxisIndex(saved.activeAxis, axes.value.length))
+}, { immediate: true })
+watch(
+  [() => configStore.stunAxes, () => configStore.useStunAxis, () => configStore.autoYidhariAxis, activeAxis, draftTeamKey],
+  () => {
+    if (!hasTeam.value || hasPlans.value) return
+    saveStunAxisDraft({
+      version: 1,
+      teamKey: draftTeamKey.value,
+      axes: configStore.stunAxes,
+      useStunAxis: configStore.useStunAxis,
+      autoYidhariAxis: configStore.autoYidhariAxis,
+      activeAxis: resolvedActiveAxis.value < 0 ? 0 : resolvedActiveAxis.value,
+    })
+  },
+  { deep: true, flush: 'post' },
+)
+
 function agentName(s: number) {
   const c = configStore.team[s]; if (!c?.agentId) return `槽${s+1}`
   return catalogStore.agentName(c.agentId, '').slice(0, 5) || `槽${s+1}`
@@ -1292,7 +1293,7 @@ function agentName(s: number) {
 <style scoped>
 .sap-root { width: 100%; min-height: 300px; padding: 16px 20px; }
 .placeholder { text-align: center; color: var(--wa-300); padding: 60px 0; }
-.sap-topbar { display: flex; align-items: center; margin-bottom: 14px; }
+.sap-topbar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
 .sap-top-label { font-size: 12px; color: var(--wa-550); margin-left: 6px; }
 .sap-plan-banner { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; padding: 6px 10px; background: var(--c-success-soft); border: 1px solid var(--c-success); border-radius: 6px; }
 .sap-plan-label { font-size: 11px; color: var(--c-success); }
@@ -1316,7 +1317,11 @@ function agentName(s: number) {
 /* 当前投放轴（动作池点击落到哪条）：左侧一道强调条，**不靠颜色单独表达**——按钮文字也写着「当前轴」 */
 .sap-axis.active { border-color: var(--app-accent-gold); box-shadow: inset 3px 0 0 var(--app-accent-gold); }
 .sap-pool-title { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.sap-axis-head { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+.sap-axis-head { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.sap-anomaly-note { margin-bottom: 6px; font-size: 12px; color: var(--fg-3); }
+.sap-preset-row { display: flex; align-items: center; gap: 8px; }
+.sap-preset-name { flex: 0 0 auto; }
+.sap-preset-note { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sap-label { font-size: 11px; color: var(--wa-350); }
 .sap-stat { font-size: 11px; color: var(--wa-450); margin-left: auto; }
 /* 时间轴 */
