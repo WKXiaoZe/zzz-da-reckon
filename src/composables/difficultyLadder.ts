@@ -16,8 +16,8 @@
  * ## 新结构：**单一难度轴 + 四个关键点**
  *
  * 旋钮只有两个（用户 §1(3)：纯收益**拉满**、非纯收益**取最优分配**）：
- * - **操作难度** `interactions`：交互次数配置。非纯收益 ⇒ **取最优分配**（`joint-levers` 联合搜索，
- *   它自己带「伤害不降 + 不新增截断」守卫）；
+ * - **操作难度** `interactions`：交互次数配置。非纯收益 ⇒ **取最优分配**（②③④ 统一
+ *   `interaction-optimum`；②③保留当前吸收率，④先拉满净收益项）；
  * - **时间压力** `absorb`：动态合轴吸收率。纯收益 ⇒ **拉满**（= `absorbCap`），不参与竞争。
  *
  * | # | 点名 | 定义 |
@@ -25,7 +25,7 @@
  * | ① | `baseline` 最低 | 全关基线（`clearDifficultyLevers` 语义不变），交互取角色默认 |
  * | ② | `axis` 刚好实现轴模式 | 求**最小** `(joint 交互, 吸收率)` 使**轴成立**（`axisStands`）；无轴队 / 本就成立则**如实跳过** |
  * | ③ | `progress` 重大进步 | 在 ② 之上继续推进到**下一个关键跃迁**（Δ伤害 ≥ 阈值 **且** 出现 ≥1 次离散动作增量） |
- * | ④ | `max` 最高 | 纯收益拉满（吸收 = cap）+ 非纯收益取最优（joint） |
+ * | ④ | `max` 最高 | 纯收益拉满（吸收 = cap）+ 非纯收益取最优（interaction-optimum） |
  *
  * ## ④ 为什么不含「计数取整」（G4）—— 实测证据，**不是**设计偏好
  *
@@ -61,7 +61,6 @@
 import { type StunAxisState, type ConfigModel, type ComboAlignState } from '@/stores/config'
 import type { ResourceCalc } from '@/composables/useResourceCalc'
 import { applyTimeWeightAllocation, type TimeWeightAllocationResult } from '@/composables/timeWeightAllocation'
-import { DEEP_TIME_WEIGHT_STRATEGY_ID } from '@/composables/timeWeightAllocation'
 import { INTERACTION_OPTIMUM_STRATEGY_ID } from '@/composables/interactionOptimum'
 import { absorbCapOf, clearInteractions, applyRoleInteractionBaseline, INTERACTION_COUNT_KEYS } from '@/composables/interactionControls'
 import { axisStateOf, axisStands, axisRequirementMet, axisTruncationReason, partialAxisContributes, type AxisState } from '@/composables/difficultyAxis'
@@ -135,22 +134,25 @@ export function scanAbsorbGrid(
 
 /** 曲线只负责选档；交互搜索统一交给注册策略。 */
 export type InteractionKnob = 'zero' | 'default' | 'joint' | 'slotLadder' | 'optimum'
+function withInteractionKnobRestored<T>(ctx: LadderCtx, run: () => T): T {
+  const before = snapshot(ctx)
+  try {
+    return run()
+  } catch (error) {
+    // 正常搜索必须保留胜出现场；异常则不能漏出权重、轴、合轴或交互的半截写入。
+    restore(ctx, before)
+    throw error
+  }
+}
+
 export function applyInteractionKnob(ctx: LadderCtx, knob: InteractionKnob): TimeWeightAllocationResult | null {
   if (knob === 'zero') { clearInteractions(ctx); return null }
   if (knob === 'default') return null
-  if (knob === 'optimum' || knob === 'slotLadder') {
-    /**
-     * ④「最高操作难度」= 净收益拉满 + 交互取边际驻点 ⇒ 与主页/散点/实战**同一策略**。
-     * 返回读数（`evaluations` 等）供调用方判断「策略真的跑过搜索」。
-     */
-    return applyTimeWeightAllocation({ calc: ctx.calc, configStore: ctx.config,
-      interactionOptions: { maximizeNetGains: false, exhaustiveSearch: true, absorbCap: ctx.absorbCap } }, INTERACTION_OPTIMUM_STRATEGY_ID)
-  }
 
-  /** ②③ 中间档：轻量 joint-levers（曲线要跑多档，完整策略代价仍偏高）。 */
-  applyTimeWeightAllocation({ calc: ctx.calc, configStore: ctx.config,
-    interactionOptions: { maximizeNetGains: false, exhaustiveSearch: true, absorbCap: ctx.absorbCap } }, DEEP_TIME_WEIGHT_STRATEGY_ID)
-  return null
+  /** 外部 `'joint'` 档名不变；②③与④只在「是否先拉满净收益项」上不同。 */
+  const maximizeNetGains = knob === 'optimum' || knob === 'slotLadder'
+  return withInteractionKnobRestored(ctx, () => applyTimeWeightAllocation({ calc: ctx.calc, configStore: ctx.config,
+    interactionOptions: { maximizeNetGains, exhaustiveSearch: true, absorbCap: ctx.absorbCap } }, INTERACTION_OPTIMUM_STRATEGY_ID))
 }
 
 
@@ -728,12 +730,11 @@ export function climbDifficultyLadder(
   /**
    * ## 成本契约（改扫描前先读）
    *
-   * 每队的总求值次数 = **1（①）+ 1 次 joint 搜索（~15-20 求值）+ ② 网格（≤ `scanSteps`）
-   * + ③ 网格（≤ `scanSteps`）+ 1（④）**，即 ≈ 45~65 次全队求值。
+   * 每队的求值 = **① + ②③的统一交互搜索（中间档预算）+ ②③网格（各 ≤ `scanSteps`）
+   * + ④每条入口臂的统一交互搜索（完整预算）**；②的既有轴修复分支可重入中间档搜索。
    *
-   * ⚠ **`joint` 只施加一次**（它是本函数里最贵的单项）。② 与 ③ 的网格**只改吸收率**、复用同一份
-   * joint 配置——若在网格里重复调用 `applyInteractionKnob(ctx,'joint')`，每步会重跑一次联合搜索
-   * ⇒ 成本 ×20（实测初版写法 ≈ 400 次求值/队）。**这是本函数唯一的成本纪律。**
+   * ⚠ ② 与 ③ 的网格**只改吸收率**、复用同一份交互配置——若在网格里重复调用
+   * `applyInteractionKnob(ctx,'joint')`，每步都会重跑搜索。**网格内不得重入，这是本函数唯一的成本纪律。**
    *
    * 网格步长 = `scanAbsorbGrid` 的 `steps`（缺省 20 = 5%）；单测可调小控成本。
    */
@@ -777,8 +778,8 @@ export function climbDifficultyLadder(
      * ⚠ **只影响 ②③④，不影响 ①**：① 仍是「全 0 交互」的难度原点（T141 用户口径）。
      */
     applyRoleInteractionBaseline(ctx)
-    // ② 的第一步：交互取最优（守卫在 joint-levers 内部：伤害不降 + 不新增截断 + 吸收量不增）。
-    // ⚠ 这一次调用之后，**joint 写下的权重/弹刀/嘲讽取消一直留在现场**，②③④ 都在它之上取值。
+    // ② 的第一步：交互取最优（统一策略守卫：伤害不降 + 截断不增 + 轴无缺口；中间档不改吸收率）。
+    // ⚠ 这一次调用之后，**joint 档写下的权重/交互/嘲讽取消一直留在现场**，②③在其上取值。
     applyInteractionKnob(ctx, 'joint')
     /**
      * ⚠ **为什么交互先于吸收**（实测，`.zc/perf/T140cPredict6.perf.ts`）：
