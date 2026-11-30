@@ -37,8 +37,21 @@
         </div>
       </div>
 
-      <!-- ===== 系列（被比的东西）===== -->
+      <!-- ===== 主体 A/B：编译成既有 agent 系列，不新增求值模式 ===== -->
       <div class="ctl-block">
+        <FreeCompareSubjectTemplate
+          v-model:a="subjectA"
+          v-model:b="subjectB"
+          :series-count="series.length"
+          @apply="applySubjectTemplate"
+          @read-series="readSubjectsFromSeries"
+        />
+      </div>
+
+      <!-- ===== 完整系列：任意数量/整队仍走原输入，默认折叠降低卡片密度 ===== -->
+      <n-collapse v-model:expanded-names="advancedSections" class="advanced-controls">
+        <n-collapse-item title="完整系列（任意数量 / 整队 / 三人命座边际）" name="series">
+      <div class="ctl-block ctl-block-in-collapse">
         <div class="ctl-block-title">
           系列（被比的东西）
           <span class="ctl-hint">配置码 = 两位数字：<b>左 = 影画 0-6，右 = 专武精炼 1-5</b>（21 = 2命+精1，01 = 0命+本体，<b>右位 0 = 无专武</b>）</span>
@@ -100,6 +113,8 @@
           <span class="ctl-hint">同一支队，三条线各只变一人的影画（另两人固定 01）；会替换当前系列</span>
         </div>
       </div>
+        </n-collapse-item>
+      </n-collapse>
 
       <!-- ===== x / y ===== -->
       <div class="ctl-block">
@@ -148,8 +163,10 @@
         </div>
       </div>
 
-      <!-- ===== 条件（约束）===== -->
-      <div class="ctl-block">
+      <!-- ===== 高级条件：按用途分区；会话内记住展开状态 ===== -->
+      <n-collapse v-model:expanded-names="advancedSections" class="advanced-controls">
+        <n-collapse-item title="队伍与敌人（Boss / 队友 / 锁定条件）" name="scene">
+      <div class="ctl-block ctl-block-in-collapse">
         <div class="ctl-block-title">
           条件（约束 · 改它不动系列与 x）
           <span class="ctl-hint">例：「维琳娜 0命/1命/2命」就是条件——维琳娜是被锁的场景，柏妮思 vs 菲欧妮才是被比的系列</span>
@@ -199,13 +216,6 @@
             />
             <span class="ctl-hint">{{ mateCodeHint }}</span>
           </div>
-          <div class="ctl-field">
-            <n-checkbox v-model:checked="autoBuild" size="small">推荐配装（慢很多，数值更接近实战）</n-checkbox>
-          </div>
-          <div class="ctl-field">
-            <n-checkbox v-model:checked="stunLock" size="small">锁失衡次数（命座口径）</n-checkbox>
-            <span class="ctl-hint">首档自由收敛值逐档钉死（与资源利用率页同口径）；不开 = 含失衡通道</span>
-          </div>
         </div>
         <div class="ctl-row">
           <div class="ctl-field">
@@ -221,6 +231,26 @@
           </div>
         </div>
       </div>
+        </n-collapse-item>
+        <n-collapse-item title="模型与覆盖（配装 / 失衡口径）" name="model">
+          <div class="ctl-row advanced-panel-row">
+            <div class="ctl-field">
+              <n-checkbox v-model:checked="autoBuild" size="small">推荐配装（慢很多，数值更接近实战）</n-checkbox>
+            </div>
+            <div class="ctl-field">
+              <n-checkbox v-model:checked="stunLock" size="small">锁失衡次数（命座口径）</n-checkbox>
+              <span class="ctl-hint">首档自由收敛值逐档钉死（与资源利用率页同口径）；不开 = 含失衡通道</span>
+            </div>
+          </div>
+        </n-collapse-item>
+        <n-collapse-item title="展示（逐档提升标注）" name="display">
+          <div class="ctl-row advanced-panel-row">
+            <n-checkbox v-model:checked="showStepGain" size="small">标注逐档提升</n-checkbox>
+            <n-checkbox v-if="showStepGain" v-model:checked="stepLabelAll" size="small">三线都标</n-checkbox>
+            <span class="ctl-hint">只改结果标注，不触发重新求值；表格 / 折线共用既有结果</span>
+          </div>
+        </n-collapse-item>
+      </n-collapse>
 
       <!-- ===== 从其他页导入（只读结果，不重新求值） ===== -->
       <div class="ctl-row import-row">
@@ -316,10 +346,6 @@
         <div v-if="viewMode === 'delta'" class="ctl-field">
           <span class="ctl-label">基准</span>
           <n-select v-model:value="baselineEntityId" :options="baselineOptions" size="small" style="width: 210px" />
-        </div>
-        <div v-if="result.levels.length > 2" class="ctl-field">
-          <n-checkbox v-model:checked="showStepGain" size="small">标注逐档提升</n-checkbox>
-          <n-checkbox v-if="showStepGain" v-model:checked="stepLabelAll" size="small">三线都标</n-checkbox>
         </div>
         <button
           class="fc-view-btn fc-export"
@@ -488,13 +514,20 @@
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import { FREE_COMPARE_AGENTS } from '@/data/viewAgentDefaults'
-import { NAlert, NButton, NCard, NCheckbox, NInput, NInputNumber, NProgress, NSelect, NTag } from 'naive-ui'
+import { NAlert, NButton, NCard, NCheckbox, NCollapse, NCollapseItem, NInput, NInputNumber, NProgress, NSelect, NTag } from 'naive-ui'
 import { useCatalogStore } from '@/stores/catalog'
 import SliceGridChart from '@/components/charts/SliceGridChart.vue'
 import FreeCompare3DChart from '@/components/charts/FreeCompare3DChart.vue'
 import ChartLegend from '@/components/charts/ChartLegend.vue'
 import FreeCompareTable from '@/components/FreeCompareTable.vue'
 import FreeCompareLevelDelta from '@/components/FreeCompareLevelDelta.vue'
+import FreeCompareSubjectTemplate from '@/components/freeCompare/FreeCompareSubjectTemplate.vue'
+import {
+  parseAdvancedSections,
+  subjectFromCode,
+  subjectToCode,
+  type FreeCompareSubjectInput,
+} from '@/components/freeCompare/input'
 import StepGainMatrix from '@/components/charts/StepGainMatrix.vue'
 import { BUILTIN_ANALYSIS_PRESETS } from '@/data/analysisPresets'
 import { withAnalysisScenario } from '@/composables/analysisScenario'
@@ -610,6 +643,23 @@ let keySeq = 0
 const series = ref<SeriesRow[]>([{
   key: keySeq++, kind: 'agent', agentId: '', members: ['', '', ''], variedSlot: 0, code: '01',
 }])
+const subjectA = ref<FreeCompareSubjectInput | null>(null)
+const subjectB = ref<FreeCompareSubjectInput | null>(null)
+
+const ADVANCED_SECTIONS_SESSION_KEY = 'free-compare-advanced-sections-v1'
+function restoreAdvancedSections(): string[] {
+  try {
+    return typeof window === 'undefined' ? [] : parseAdvancedSections(window.sessionStorage.getItem(ADVANCED_SECTIONS_SESSION_KEY))
+  } catch {
+    return []
+  }
+}
+/** 默认 []；用户展开后跨本页卸载/重进仍在同一浏览器会话保留，不写长期偏好。 */
+const advancedSections = ref<string[]>(restoreAdvancedSections())
+watch(advancedSections, names => {
+  try { window.sessionStorage.setItem(ADVANCED_SECTIONS_SESSION_KEY, JSON.stringify(names)) } catch { /* 私密模式：仅不记忆 */ }
+})
+
 function addSeries() {
   series.value.push({ key: keySeq++, kind: 'agent', agentId: '', members: ['', '', ''], variedSlot: 0, code: '01' })
 }
@@ -651,6 +701,49 @@ function buildMarginalLines() {
 }
 function removeSeries(i: number) {
   series.value.splice(i, 1)
+}
+
+function currentSubjectDrafts(): Array<FreeCompareSubjectInput | null> {
+  return series.value
+    .filter(s => s.kind === 'agent')
+    .slice(0, 2)
+    .map(s => subjectFromCode(s.agentId, s.code))
+}
+/** 套用预设时，只有能完整映射的前两条单人系列才回填草稿；整队/多系列原值仍留在完整列表。 */
+function syncSubjectDraftsFromSeries() {
+  const drafts = currentSubjectDrafts()
+  if (drafts.length === 2 && drafts[0] && drafts[1]) {
+    subjectA.value = drafts[0]
+    subjectB.value = drafts[1]
+  }
+}
+function readSubjectsFromSeries() {
+  const drafts = currentSubjectDrafts()
+  if (drafts.length < 2 || !drafts[0] || !drafts[1]) {
+    error.value = '当前系列里需要至少两条合法的单人系列，才能读取为主体 A/B'
+    return
+  }
+  subjectA.value = drafts[0]
+  subjectB.value = drafts[1]
+  error.value = ''
+}
+/** A/B 只是原系列的输入模板：产出的 rows 与手填两条 agent 系列逐字段相同。 */
+function applySubjectTemplate(a: FreeCompareSubjectInput, b: FreeCompareSubjectInput) {
+  const codes = [subjectToCode(a), subjectToCode(b)]
+  if (!codes[0] || !codes[1]) {
+    error.value = '主体 A/B 都要选角色，并使用合法的影画与精炼档位'
+    return
+  }
+  series.value = [a, b].map((subject, i) => ({
+    key: keySeq++, kind: 'agent' as const, agentId: subject.agentId,
+    members: ['', '', ''], variedSlot: 0, code: codes[i]!,
+  }))
+  presetId.value = ''
+  result.value = null
+  imported.value = null
+  selectedSliceId.value = ''
+  baselineEntityId.value = ''
+  error.value = ''
 }
 
 const axisId = ref<AxisId>(DEFAULT_AXIS_ID)
@@ -786,6 +879,7 @@ function applyPresetById(id: string) {
   series.value = p.series.map(s => s.members && s.members.length > 0
     ? { key: keySeq++, kind: 'team' as const, agentId: '', members: [...s.members], variedSlot: s.variedSlot ?? 0, code: s.code }
     : { key: keySeq++, kind: 'agent' as const, agentId: s.agentId ?? '', members: ['', '', ''], variedSlot: 0, code: s.code })
+  syncSubjectDraftsFromSeries()
   // 整队系列把三人回填到快捷构建区，改完点「生成三条线」即可重出
   const teamRow = series.value.find(s => s.kind === 'team')
   if (teamRow) {
@@ -1352,6 +1446,18 @@ onMounted(async () => {
 .ctl-block:first-of-type {
   border-top: none;
   margin-top: 0;
+}
+.advanced-controls {
+  margin-top: 10px;
+}
+.ctl-block-in-collapse {
+  border-top: none;
+  margin-top: 0;
+  padding-top: 2px;
+}
+.advanced-panel-row {
+  padding: 4px 0 8px;
+  margin-bottom: 0;
 }
 .ctl-block-title {
   font-size: 13px;
