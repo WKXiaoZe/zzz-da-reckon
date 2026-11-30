@@ -1,18 +1,10 @@
 <template>
   <div class="position-compare">
     <n-card title="位置对比" class="compare-card">
-      <p class="intro">
-        本页用于回答「某个位置选谁」：同一支队伍只换该位置的角色（如击破手 诺姆 ↔ 琉音、辅助 卢西娅 ↔ 丽娜），
-        按各自的预设轴跑完整局计算，横向对比该位置的贡献构成——
-        ① <b>主C</b>：自身总伤拆成 直伤 / 异放 / 紊乱 / 其他异常 四块，另给 失衡值/占比 与 积蓄量/占比；
-        ② <b>击破手 / 辅助</b>：总伤拆成 自身直伤 / 送连携·赠送 / 拐力(差分) / 其他 四块，另给 失衡值/占比。
-        每支队伍自动匹配各自的预设轴（如琉音队用琉音转大轴）；失衡能力不单拆，效果已体现在失衡次数与总伤里。
-        拐力提升 = 关掉该角色 teammate-buffs（失衡易伤/增伤/减抗等）重算的总伤差值（含拐力带来的失衡次数变化）。
-        勾选多个预设队伍即可横向对比。
-      </p>
+      <p class="intro">选择队伍和对比号位。预设队使用固定基础配置，自定义队可通过配置码调整各槽位的限定金投入。</p>
       <div class="controls">
         <div class="control">
-          <span class="label">位置</span>
+          <span class="label">对比号位</span>
           <n-select v-model:value="position" :options="positionOptions" size="small" style="width: 130px" />
         </div>
         <div class="control">
@@ -24,7 +16,7 @@
           <n-select v-model:value="selectedPhaseId" :options="phaseOptions" size="small" style="width: 220px" />
         </div>
         <div class="control">
-          <span class="label">预设队伍（各自自动轴）</span>
+          <span class="label">选择队伍</span>
           <n-select
             v-model:value="presetGroupSel"
             :options="presetGroupOptionsC"
@@ -62,14 +54,19 @@
             clearable
           />
         </div>
-        <CustomTeamsEditor v-model:selected-ids="selectedPresetIds" />
-        <div class="control">
-          <span class="label">限定金</span>
-          <n-input-number v-model:value="gold" :min="0" :max="20" size="small" style="width: 90px" />
-        </div>
+      </div>
+      <CustomTeamsEditor v-model:selected-ids="selectedPresetIds" numbered-slots />
+      <div class="controls">
         <n-button type="primary" size="small" :loading="computing" :disabled="!canRun" @click="run">
           对比
         </n-button>
+        <n-button v-if="computing" size="small" @click="cancelRun">取消</n-button>
+        <span v-if="computing || stage" class="batch-status" role="status">
+          {{ stage }}<template v-if="progress.total > 0"> · 已完成 {{ progress.completed }} / {{ progress.total }} 队</template>
+        </span>
+        <span v-if="teamsWithoutPosition.length" class="hint">
+          {{ teamsWithoutPosition.map(team => team.name).join('、') }} 的{{ selectedPositionLabel }}为空，跳过对比。
+        </span>
       </div>
     </n-card>
 
@@ -83,36 +80,34 @@
           </div>
         </div>
       </template>
-      <PositionCompareChart :rows="displayRows" :is-main="isMain" :position-label="positionLabel" />
+      <PositionCompareChart :rows="displayRows" :position-label="positionLabel" />
       <h4 class="detail-title">明细</h4>
       <ChartTable :columns="tableColumns" table-class="position-table chart-table-nowrap" align="right" dense>
           <tr v-for="r in displayRows" :key="r.presetId">
             <td>{{ r.presetName }}</td>
             <td>{{ r.agentName }}</td>
+            <td>{{ r.goldCount }}</td>
             <td>{{ r.stunCount }}</td>
             <td class="num">{{ fmt(r.daze) }}</td>
             <td class="num">{{ r.dazeShare.toFixed(1) }}%</td>
-            <template v-if="isMain">
+            <td class="num">{{ fmt(r.totalDamage) }}</td>
+            <td class="num">{{ fmt(r.selfDamage) }} <span class="pct">{{ pct(r.selfDamage, r.totalDamage) }}</span></td>
+            <template v-if="hasMainRows">
               <td class="num">{{ fmt(r.buildUp) }}</td>
               <td class="num">{{ r.buildUpShare.toFixed(1) }}%</td>
-              <td class="num">{{ fmt(r.totalDamage) }}</td>
-              <td class="num">{{ fmt(r.selfDamage) }} <span class="pct">{{ pct(r.selfDamage, r.totalDamage) }}</span></td>
-              <td class="num">{{ fmt(r.directDamage) }} <span class="pct">{{ pct(r.directDamage, r.totalDamage) }}</span></td>
-              <td class="num">{{ fmt(r.releaseDamage) }} <span class="pct">{{ pct(r.releaseDamage, r.totalDamage) }}</span></td>
-              <td class="num">{{ fmt(r.disorderDamage) }} <span class="pct">{{ pct(r.disorderDamage, r.totalDamage) }}</span></td>
-              <td class="num">{{ fmt(r.anomalyOtherDamage) }} <span class="pct">{{ pct(r.anomalyOtherDamage, r.totalDamage) }}</span></td>
+              <td class="num"><template v-if="r.isMain">{{ fmt(r.directDamage) }} <span class="pct">{{ pct(r.directDamage, r.totalDamage) }}</span></template><span v-else>—</span></td>
+              <td class="num"><template v-if="r.isMain">{{ fmt(r.releaseDamage) }} <span class="pct">{{ pct(r.releaseDamage, r.totalDamage) }}</span></template><span v-else>—</span></td>
+              <td class="num"><template v-if="r.isMain">{{ fmt(r.disorderDamage) }} <span class="pct">{{ pct(r.disorderDamage, r.totalDamage) }}</span></template><span v-else>—</span></td>
+              <td class="num"><template v-if="r.isMain">{{ fmt(r.anomalyOtherDamage) }} <span class="pct">{{ pct(r.anomalyOtherDamage, r.totalDamage) }}</span></template><span v-else>—</span></td>
             </template>
-            <template v-else>
-              <td class="num">{{ fmt(r.totalDamage) }}</td>
-              <td class="num">{{ fmt(r.selfDamage) }} <span class="pct">{{ pct(r.selfDamage, r.totalDamage) }}</span></td>
-              <td class="num">{{ fmt(r.giftDamage) }} <span class="pct">{{ pct(r.giftDamage, r.totalDamage) }}</span></td>
-              <td class="num">{{ fmt(r.buffContribution) }} <span class="pct">{{ pct(r.buffContribution, r.totalDamage) }}</span></td>
-              <td class="num">{{ fmt(r.otherDamage) }} <span class="pct">{{ pct(r.otherDamage, r.totalDamage) }}</span></td>
+            <template v-if="hasOtherRows">
+              <td class="num"><template v-if="!r.isMain">{{ fmt(r.giftDamage) }} <span class="pct">{{ pct(r.giftDamage, r.totalDamage) }}</span></template><span v-else>—</span></td>
+              <td class="num"><template v-if="!r.isMain">{{ fmt(r.buffContribution) }} <span class="pct">{{ pct(r.buffContribution, r.totalDamage) }}</span></template><span v-else>—</span></td>
+              <td class="num"><template v-if="!r.isMain">{{ fmt(r.otherDamage) }} <span class="pct">{{ pct(r.otherDamage, r.totalDamage) }}</span></template><span v-else>—</span></td>
             </template>
           </tr>
       </ChartTable>
       <p class="hint">
-        同款限定金数：所有参比队伍先按同一金档应用各自预设 goldSteps 再比较（公平换人边际）。
         失衡值/占比来自失衡池逐槽统计，后台自动招式（莱卡恩围猎闪反、橘福福虎威、露西、丽娜邦布、仪玄合轴等）的失衡贡献已计入。
         积蓄量/占比按「异属性赠送归接收人」口径逐槽归因（与资源池页同口径）。
         拐力提升 = 关掉该位置角色 teammate-buffs（失衡易伤/增伤/减抗等）重算的总伤差值（含拐力带来的失衡次数变化）。
@@ -123,15 +118,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
-import { NCard, NSelect, NButton, NInputNumber } from 'naive-ui'
+import { computed, onMounted, ref, watch } from 'vue'
+import { NCard, NSelect, NButton } from 'naive-ui'
 import { usePresetTeamPicker } from '@/composables/usePresetTeamPicker'
 import { useCustomTeamsStore, resolveSelectedPresets } from '@/composables/customTeams'
 import CustomTeamsEditor from '@/components/CustomTeamsEditor.vue'
 import { useCatalogStore } from '@/stores/catalog'
 import { withAnalysisScenario } from '@/composables/analysisScenario'
 import { useBatchOwner } from '@/composables/batchTask'
-import { computePositionCompare, MAIN_SPECIALTIES, type ComparePosition, type PositionCompareRow } from '@/composables/positionCompare'
+import { computePositionCompare, type ComparePosition, type PositionCompareRow } from '@/composables/positionCompare'
 import PositionCompareChart from '@/components/charts/PositionCompareChart.vue'
 import ChartTable from '@/components/charts/ChartTable.vue'
 import type { BossPreset } from '@/types/bossPreset'
@@ -147,10 +142,9 @@ const selectedPresets = computed(() =>
 )
 const results = ref<PositionCompareRow[]>([])
 const computing = ref(false)
-/** 对比位置：主C / 击破手 / 辅助 */
+const progress = ref({ completed: 0, total: 0 })
+const stage = ref('')
 const position = ref<ComparePosition>(1)
-/** 同款限定金数：所有参比队伍按同一金档应用各自预设 goldSteps */
-const gold = ref(6)
 
 /**
  * 位置选项 = **槽位号**（T180，用户口径 2026-10-16）。
@@ -166,22 +160,12 @@ const positionOptions: { value: ComparePosition; label: string }[] = [
   { value: 1, label: '2 号位' },
   { value: 2, label: '3 号位' },
 ]
-/**
- * 展示名 = **该号位实际是谁**（动态，不再是职业名）。
- *
- * ⚠ 各队的同一号位可能是**不同角色**（本页正是「同一号位换人对比」）⇒ 取**首行**的角色名做标题；
- * 无结果时回落号位名。
- */
-const positionLabel = computed(() => {
-  const opts = positionOptions.find(p => p.value === position.value)?.label ?? '号位'
-  const who = results.value[0]?.agentName
-  return who ? `${opts}·${who}` : opts
-})
-/** 该号位是否本队主C（决定是否显示伤害构成列）——按**该槽角色职业**判，与号位顺序无关 */
-const isMain = computed(() => {
-  const r = results.value[0]
-  return !!r && MAIN_SPECIALTIES.has(useCatalogStore().getAgent(r.agentId)?.specialty ?? '')
-})
+const selectedPositionLabel = computed(() => positionOptions[position.value].label)
+const positionLabel = computed(() => positionOptions[results.value[0]?.position ?? position.value].label)
+const hasMainRows = computed(() => results.value.some(row => row.isMain))
+const hasOtherRows = computed(() => results.value.some(row => !row.isMain))
+const eligiblePresets = computed(() => selectedPresets.value.filter(team => team.team[position.value]))
+const teamsWithoutPosition = computed(() => selectedPresets.value.filter(team => !team.team[position.value]))
 
 type SortKey = 'order' | 'damage' | 'daze' | 'buildUp'
 const sortKey = ref<SortKey>('order')
@@ -204,25 +188,25 @@ const tableColumns = computed(() => {
   const cols = [
     { key: 'preset', label: '队伍' },
     { key: 'agent', label: positionLabel.value },
+    { key: 'gold', label: '限定金' },
     { key: 'stun', label: '失衡次数' },
     { key: 'daze', label: '失衡值' },
     { key: 'dazeShare', label: '失衡占比' },
+    { key: 'total', label: '总伤' },
+    { key: 'self', label: '自身伤害' },
   ]
-  if (isMain.value) {
+  if (hasMainRows.value) {
     cols.push(
       { key: 'buildUp', label: '积蓄量' },
       { key: 'buildUpShare', label: '积蓄占比' },
-      { key: 'total', label: '总伤' },
-      { key: 'self', label: '主C自身' },
       { key: 'direct', label: '直伤' },
       { key: 'release', label: '异放' },
       { key: 'disorder', label: '紊乱' },
       { key: 'anomaly', label: '其他异常' },
     )
-  } else {
+  }
+  if (hasOtherRows.value) {
     cols.push(
-      { key: 'total', label: '总伤' },
-      { key: 'self', label: '自身' },
       { key: 'gift', label: '送连携/赠送' },
       { key: 'buff', label: '拐力提升(差分)' },
       { key: 'other', label: '其他' },
@@ -248,29 +232,55 @@ const selectedPhase = computed(() =>
   selectedBoss.value?.phases.find(p => p.phaseId === selectedPhaseId.value)
   ?? selectedBoss.value?.phases[0] ?? null,
 )
-const canRun = computed(() => selectedPresetIds.value.length >= 1 && selectedBoss.value && selectedPhase.value)
+const canRun = computed(() => eligiblePresets.value.length >= 1 && selectedBoss.value && selectedPhase.value)
 
 /** 批任务归属（S4，CC-343）：重算吊销上一次，离开页面也吊销 */
 const owner = useBatchOwner()
+watch([position, selectedPresets, selectedBoss, selectedPhase], () => {
+  owner.cancel()
+  results.value = []
+  progress.value = { completed: 0, total: 0 }
+  stage.value = ''
+}, { flush: 'sync' })
 
 async function run() {
   if (!canRun.value) return
-  const presets = selectedPresets.value
+  const presets = eligiblePresets.value
+  const selectedPosition = position.value
   const boss = selectedBoss.value!
   const phase = selectedPhase.value!
   const run = owner.start()
   computing.value = true
+  progress.value = { completed: 0, total: presets.length }
+  stage.value = '正在加载数据'
   try {
     // useResourceCalc 的 load 是 fire-and-forget：先显式等 catalog/teammateBuffs 就绪，
     // 否则 teammateBuffGroups 为空 → 面板缺拐力 → 差分恒 0（此前页面显示拐力 0 的根因）
     const catalog = useCatalogStore()
     await catalog.load()
     await catalog.loadTeammateBuffs()
-    const res = await withAnalysisScenario(scenario => computePositionCompare(scenario, presets, boss, phase, { gold: gold.value, position: position.value }))
-    run.commit(() => { results.value = res })
+    if (run.signal.aborted) return
+    const res = await withAnalysisScenario(scenario => computePositionCompare(scenario, presets, boss, phase, {
+      position: selectedPosition,
+      signal: run.signal,
+      onProgress: next => run.commit(() => {
+        progress.value = { completed: next.completed, total: next.total }
+        stage.value = next.stage
+      }),
+    }))
+    if (!run.signal.aborted) run.commit(() => {
+      results.value = res
+      stage.value = '计算完成'
+    })
   } finally {
     run.commit(() => { computing.value = false })
   }
+}
+
+function cancelRun() {
+  if (!computing.value) return
+  owner.cancel()
+  stage.value = '已取消'
 }
 
 function fmt(n: number): string {
@@ -342,6 +352,11 @@ function pct(part: number, total: number): string {
   color: #888;
   font-size: 12px;
   margin-left: 4px;
+}
+.batch-status {
+  font-size: 12px;
+  color: var(--fg-2);
+  font-variant-numeric: tabular-nums;
 }
 .hint {
   font-size: 12px;

@@ -17,11 +17,8 @@
  * 对比基准（用户口径）：各自用预设队伍 + 自动匹配的预设轴（不同位置角色轴不同——
  * 如琉音必须有琉音转大轴，换人不同轴是预期行为）。
  *
- * 同款限定金数（用户口径）：所有参比队伍按同一金档应用各自预设 goldSteps
- * （options.gold，缺省 6），复用队伍对比页 applyGoldSteps——公平比较「换该位置」的边际。
- *
- * 位置识别按 specialty：主C = attack/anomaly/rupture；击破手 = stun；辅助 = support/defense。
- * 无对应位置角色时跳过该队伍（如 2 异常 + 1 击破 的队伍没有 support）。
+ * 预设队用固定基础配置，自定义队用保存的逐槽配置码。
+ * 位置直接按队伍槽位取人，目标槽为空时跳过该队。
  *
  * 失衡占比：该槽位失衡 / 全队失衡（失衡池 perSlotStun），后台自动招式
  * （莱卡恩围猎闪反/橘福福虎威/露西/丽娜邦布/仪玄合轴等）的 daze 已计入分子分母。
@@ -34,8 +31,10 @@ import { useCatalogStore } from '@/stores/catalog'
 import type { BossPreset, BossPresetPhase } from '@/types/bossPreset'
 import type { TeamPreset } from '@/types/teamPreset'
 import type { AnomalyPoolResult } from '@/types/resource'
-import { applyGoldToStore, applyAxisBinding, applyTeamToStore } from '@/composables/teamCompare' // CC-254：原私有副本漏 tauntCancel
+import { applyGoldSteps, applyGoldAllocationToStore, applyAxisBinding, applyTeamToStore, teamGoldOf } from '@/composables/teamCompare' // CC-254：原私有副本漏 tauntCancel
+import { applySlotOverrides } from '@/composables/presetSlotOverrides'
 import type { AnalysisContext } from '@/composables/analysisScenario'
+import { isBatchAborted, yieldToMacrotask } from '@/composables/batchTask'
 
 /** 对比位置 */
 /**
@@ -65,6 +64,8 @@ export interface PositionCompareRow {
   position: ComparePosition
   agentId: string
   agentName: string
+  goldCount: number
+  isMain: boolean
   slot: number
 
   /** 失衡次数（团队级，来自失衡池） */
@@ -144,23 +145,53 @@ export function computePerSlotBuildUp(
   return perSlot
 }
 
-export function computePositionCompare(
+export interface PositionCompareProgress {
+  completed: number
+  total: number
+  stage: string
+}
+
+export interface PositionCompareOptions {
+  position?: ComparePosition
+  signal?: AbortSignal
+  onProgress?: (progress: PositionCompareProgress) => void
+}
+
+/**
+ * 单场景顺序逐队求值；取消时返回已算部分，由页面决定是否发布。
+ * 每队前后检查取消，队间让出宏任务，保证页面能重绘并响应取消；结果始终按 presets 原序。
+ */
+export async function computePositionCompare(
   scenario: AnalysisContext,
   presets: TeamPreset[],
   boss: BossPreset,
   phase: BossPresetPhase,
-  options: { gold?: number; position?: ComparePosition } = {},
-): PositionCompareRow[] {
+  options: PositionCompareOptions = {},
+): Promise<PositionCompareRow[]> {
   const { config: configStore, calc } = scenario
   const catalogStore = useCatalogStore()
   const position = options.position ?? 1
   const baseAxis = configStore.getAxisState()
   const out: PositionCompareRow[] = []
-  const gold = options.gold ?? 6
-  for (const preset of presets) {
+  const eligiblePresets = presets.filter(rawPreset =>
+    findPositionSlot(rawPreset.team.map(agentId => ({ agentId })), position) >= 0,
+  )
+  const teamCount = eligiblePresets.length
+  const report = (completed: number, stage: string) => options.onProgress?.({ completed, total: teamCount, stage })
+  report(0, teamCount > 0 ? '准备逐队求值' : '没有可对比队伍')
+  for (let index = 0; index < eligiblePresets.length; index++) {
+    if (isBatchAborted(options)) break
+    const rawPreset = eligiblePresets[index]
+    const posSlot = findPositionSlot(rawPreset.team.map(agentId => ({ agentId })), position)
+    const { preset, locked } = applySlotOverrides(rawPreset, undefined, catalogStore)
     applyTeamToStore(configStore, preset)
-    // 同款限定金数：所有参比队伍按同一金档应用预设 goldSteps（复用队伍对比页 applyGoldToStore 口径，CC-337）
-    applyGoldToStore(configStore, preset, gold)
+    // @fact 位置对比·队伍配置 口径: 预设队用固定基础配置，自定义队使用逐槽配置码 | 据 用户@2026-11-24 | 验 src/composables/__tests__/positionCompare.test.ts | 锚 src/composables/positionCompare.ts#computePositionCompare | 信 确认
+    const allocation = applyGoldSteps([], 0, 0, preset.standardSteps ?? [], preset.wEngines ?? [])
+    applyGoldAllocationToStore(configStore, {
+      ...allocation,
+      cinemas: allocation.cinemas.map((value, slot) => locked[slot]?.cinema ?? value),
+      wengineMods: allocation.wengineMods.map((value, slot) => Math.max(1, locked[slot]?.wengine ?? value)),
+    })
     // 各自预设轴：applyAxisBinding 内部先恢复快照轴状态，再按 preset.stunAxisPresetId 绑定变体轴（CC-337 删重复恢复）
     applyAxisBinding(configStore, baseAxis, preset)
     configStore.syncTeammateBuffsFromTeam()
@@ -168,8 +199,6 @@ export function computePositionCompare(
 
     // 识别目标位置角色
     const team = configStore.team.map(c => ({ agentId: c.agentId }))
-    const posSlot = findPositionSlot(team, position)
-    if (posSlot < 0) continue
     const agentId = configStore.team[posSlot]?.agentId ?? ''
     const agentName = catalogStore.agentName(agentId)
 
@@ -241,6 +270,13 @@ export function computePositionCompare(
       position,
       agentId,
       agentName,
+      isMain: posIsMain,
+      goldCount: teamGoldOf(
+        preset.team,
+        configStore.team.map(c => c.wEngineId),
+        configStore.team.map(c => c.cinemaLevel),
+        configStore.team.map(c => c.wEngineModLevel),
+      ),
       slot: posSlot,
       stunCount,
       totalDamage: total,
@@ -257,6 +293,9 @@ export function computePositionCompare(
       buildUp,
       buildUpShare,
     })
+    report(index + 1, index + 1 === teamCount ? '逐队求值完成' : '准备下一队')
+    if (isBatchAborted(options)) break
+    if (index + 1 < eligiblePresets.length) await yieldToMacrotask()
   }
   return out
 }

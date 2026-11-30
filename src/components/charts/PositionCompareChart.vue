@@ -88,7 +88,6 @@ import type { PositionCompareRow } from '@/composables/positionCompare'
 
 const props = defineProps<{
   rows: ReadonlyArray<PositionCompareRow>
-  isMain: boolean
   positionLabel: string
 }>()
 
@@ -102,36 +101,40 @@ interface Segment {
 }
 
 /** 主C：自身四块 + 队友/其他；非主C：自身/赠送/拐力/其他（四项按定义加总 = 总伤） */
-const legend = computed<Segment[]>(() => props.isMain
-  ? [
-      { key: 'direct', label: '直伤', cls: 'pcc-seg-direct' },
-      { key: 'release', label: '异放', cls: 'pcc-seg-release' },
-      { key: 'disorder', label: '紊乱', cls: 'pcc-seg-disorder' },
-      { key: 'anomaly', label: '其他异常', cls: 'pcc-seg-anomaly' },
-      { key: 'team', label: '队友/其他', cls: 'pcc-seg-other' },
-    ]
-  : [
-      { key: 'self', label: '自身直伤', cls: 'pcc-seg-direct' },
-      { key: 'gift', label: '送连携/赠送', cls: 'pcc-seg-release' },
-      { key: 'buff', label: '拐力提升', cls: 'pcc-seg-disorder' },
-      { key: 'other', label: '其他', cls: 'pcc-seg-other' },
-    ])
+const mainSegments: Segment[] = [
+  { key: 'direct', label: '直伤', cls: 'pcc-seg-direct' },
+  { key: 'release', label: '异放', cls: 'pcc-seg-release' },
+  { key: 'disorder', label: '紊乱', cls: 'pcc-seg-disorder' },
+  { key: 'anomaly', label: '其他异常', cls: 'pcc-seg-anomaly' },
+  { key: 'team', label: '队友/其他', cls: 'pcc-seg-other' },
+]
+const otherSegments: Segment[] = [
+  { key: 'self', label: '自身伤害', cls: 'pcc-seg-direct' },
+  { key: 'gift', label: '送连携/赠送', cls: 'pcc-seg-gift' },
+  { key: 'buff', label: '拐力提升', cls: 'pcc-seg-buff' },
+  { key: 'other', label: '其他', cls: 'pcc-seg-other' },
+]
+
+const legend = computed(() => [
+  ...(props.rows.some(row => row.isMain) ? mainSegments : []),
+  ...(props.rows.some(row => !row.isMain) ? otherSegments : []),
+])
 
 function segmentsOf(r: PositionCompareRow): Array<Segment & { value: number }> {
-  if (props.isMain) {
+  if (r.isMain) {
     return [
-      { ...legend.value[0], value: r.directDamage },
-      { ...legend.value[1], value: r.releaseDamage },
-      { ...legend.value[2], value: r.disorderDamage },
-      { ...legend.value[3], value: r.anomalyOtherDamage },
-      { ...legend.value[4], value: Math.max(0, r.totalDamage - r.selfDamage) },
+      { ...mainSegments[0], value: r.directDamage },
+      { ...mainSegments[1], value: r.releaseDamage },
+      { ...mainSegments[2], value: r.disorderDamage },
+      { ...mainSegments[3], value: r.anomalyOtherDamage },
+      { ...mainSegments[4], value: Math.max(0, r.totalDamage - r.selfDamage) },
     ]
   }
   return [
-    { ...legend.value[0], value: r.selfDamage },
-    { ...legend.value[1], value: r.giftDamage },
-    { ...legend.value[2], value: r.buffContribution },
-    { ...legend.value[3], value: r.otherDamage },
+    { ...otherSegments[0], value: r.selfDamage },
+    { ...otherSegments[1], value: r.giftDamage },
+    { ...otherSegments[2], value: r.buffContribution },
+    { ...otherSegments[3], value: r.otherDamage },
   ]
 }
 
@@ -258,6 +261,8 @@ function clampPct(v: number): number {
 .pcc-seg-release { background: var(--c-success); }
 .pcc-seg-disorder { background: var(--c-warning); }
 .pcc-seg-anomaly { background: var(--c-danger); }
+.pcc-seg-gift { background: var(--c-success); background-image: repeating-linear-gradient(45deg, transparent 0 3px, var(--app-inset) 3px 5px); }
+.pcc-seg-buff { background: var(--c-warning); background-image: repeating-linear-gradient(45deg, transparent 0 3px, var(--app-inset) 3px 5px); }
 .pcc-seg-other { background: var(--fg-3); }
 .pcc-mini-row {
   display: flex;
