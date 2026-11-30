@@ -49,7 +49,67 @@
     </div>
 
     <template v-else>
-          <div class="pool-summary-row">
+      <!-- 默认紧凑摘要：重型表格、角色明细与图形只在用户选择分类后挂载。 -->
+      <section class="rpv-compact" data-testid="resource-pool-compact" aria-label="资源池紧凑摘要">
+        <div class="rpv-compact-grid">
+          <div class="rpv-metric rpv-metric-primary">
+            <span class="rpv-metric-label">总伤害</span>
+            <strong class="rpv-metric-value">{{ fmt(teamTotalDamage, 0) }}</strong>
+            <span class="rpv-metric-detail">{{ damagePoolRows.length }} 条伤害池原始行</span>
+          </div>
+          <div class="rpv-metric" :class="convergenceSummary.ok ? 'rpv-tone-success' : 'rpv-tone-danger'">
+            <span class="rpv-metric-label">收敛</span>
+            <strong class="rpv-metric-value">{{ convergenceSummary.label }}</strong>
+            <span class="rpv-metric-detail">{{ convergenceSummary.detail }}</span>
+          </div>
+          <div class="rpv-metric">
+            <span class="rpv-metric-label">战斗时间</span>
+            <strong class="rpv-metric-value">{{ fmt(snapshot.battleTime, 0) }}s</strong>
+            <span class="rpv-metric-detail">有效 {{ fmt(snapshot.effectiveTime, 1) }}s · 无敌 {{ fmt(snapshot.invincibleTime, 0) }}s</span>
+          </div>
+          <div class="rpv-metric">
+            <span class="rpv-metric-label">失衡 / 连携</span>
+            <strong class="rpv-metric-value">{{ stunPoolResult ? stunPoolResult.stunCount + ' / ' + stunPoolResult.chainCountTotal : '未采' }}</strong>
+            <span class="rpv-metric-detail">{{ stunPoolResult ? '完整次数（池读数）' : blockState.stunPool.reason }}</span>
+          </div>
+          <div class="rpv-metric" :class="'rpv-tone-' + axisSummary.tone">
+            <span class="rpv-metric-label">轴状态</span>
+            <strong class="rpv-metric-value">{{ axisSummary.label }}</strong>
+            <span class="rpv-metric-detail">{{ axisSummary.detail }}</span>
+          </div>
+        </div>
+        <div class="rpv-resource-strip" aria-label="关键资源">
+          <span v-for="character in resourceResult?.characters ?? []" :key="character.slot" class="rpv-resource-chip">
+            <b>{{ agentNames[character.agentId] || character.agentName || character.agentId }}</b>
+            {{ character.isFlashUser ? '闪能' : '能量' }} {{ fmt(character.energySource.total, 1) }}
+            · 喧响 {{ fmt(character.decibelSource.total, 1) }}
+            · 强特/终结 {{ fmt(character.executedExSpecialCount, 1) }}/{{ fmt(character.executedUltimateCount, 1) }}
+          </span>
+        </div>
+        <div class="rpv-compact-footer">
+          <span>完整原始行保留在六个分类中；长表在自身容器滚动，不删减行或列。</span>
+          <n-button size="small" type="primary" secondary data-testid="resource-pool-expand" @click="toggleFullPool">
+            {{ detailsOpen ? '收起完整资源池' : '展开完整资源池' }}
+          </n-button>
+        </div>
+      </section>
+
+      <div v-if="detailsOpen" class="rpv-detail-tabs" role="tablist" aria-label="完整资源池分类">
+        <button
+          v-for="tab in detailTabs"
+          :key="tab.key"
+          type="button"
+          role="tab"
+          class="rpv-detail-tab"
+          :class="{ 'is-active': activeDetail === tab.key }"
+          :aria-selected="activeDetail === tab.key"
+          :data-detail-tab="tab.key"
+          @click="activeDetail = tab.key"
+        >{{ tab.label }}</button>
+      </div>
+
+      <section v-if="activeDetail === 'time'" class="rpv-detail-section" data-detail-section="time">
+        <div class="pool-summary-row">
         <!-- 时间分配汇总：账本（引擎收费口径）与物化（真打出去的动作行）并列，留白可归因 -->
         <n-card size="small" class="pool-summary-card" :bordered="true">
           <template #header>
@@ -160,7 +220,11 @@
             </div>
           </div>
         </n-card>
+        </div>
+      </section>
 
+      <section v-if="activeDetail === 'stun'" class="rpv-detail-section" data-detail-section="stun">
+        <div class="pool-summary-row">
         <!-- 失衡池汇总 -->
         <n-card size="small" class="pool-summary-card" :bordered="true">
           <template #header>
@@ -243,9 +307,10 @@
         </template>
 <div v-else class="rpv-empty-reason">{{ blockState.stunPool.reason }}</div>
 </n-card>
+        </div>
+      </section>
 
-      </div>
-
+      <section v-if="activeDetail === 'axis'" class="rpv-detail-section" data-detail-section="axis">
       <!-- 逐窗兑现（用户口径 2026-10-27：「资源池页面如果开了轴模式，能显示 n 次轴的动作块的
            丢失填充可视化吗」）。三份输入全在快照里（既有单一来源）；非轴队 / 弃轴 ⇒ hasTrace=false
            ⇒ **如实写「无 + 原因」**（T188 用户口径：缺读数不补造、不编 0，也不把块藏起来）。 -->
@@ -290,7 +355,9 @@
         <AxisWindowChart v-if="axisWindows.hasTrace" :windows="axisWindows.windows" :fill-moves="axisFillMoveGroups" />
         <div v-else class="rpv-empty-reason">{{ blockState.axisWindows.reason }}</div>
       </n-card>
+      </section>
 
+      <section v-if="activeDetail === 'details'" class="rpv-detail-section" data-detail-section="details">
       <!-- 三角色资源池卡片（快照保证 resourceResult 非空；characters 空 = 技能数据不完整） -->
       <template v-if="resourceResult">
       <div v-if="resourceResult.characters.length > 0" class="card-row">
@@ -313,6 +380,9 @@
         <div class="rpv-empty-reason">请确保队伍中至少有1名角色且技能数据完整</div>
       </div>
       </template>
+      </section>
+
+      <section v-if="activeDetail === 'anomaly'" class="rpv-detail-section" data-detail-section="anomaly">
         <!-- 积蓄池汇总 -->
         <n-card size="small" class="pool-summary-card" :bordered="true">
           <template #header>
@@ -520,7 +590,9 @@
         </template>
 <div v-else class="rpv-empty-reason">{{ blockState.anomalyEvents.reason }}</div>
 </n-card>
+      </section>
 
+      <section v-if="activeDetail === 'stun'" class="rpv-detail-section" data-detail-section="stun-special">
         <!-- 特殊动作汇总 -->
         <n-card size="small" class="pool-summary-card" :bordered="true">
           <template #header>
@@ -557,6 +629,9 @@
         </template>
 <div v-else class="rpv-empty-reason">{{ blockState.specialAction.reason }}</div>
 </n-card>
+      </section>
+
+      <section v-if="activeDetail === 'damage'" class="rpv-detail-section" data-detail-section="damage">
       <!-- 算出伤害后换算分数（用户 2026-10-28）：三条曲线（普通 / 绝境 / 木桩）各不相同，
            纯展示、不重新求值。曲线单一来源 data/deadlyAssaultScore.ts。 -->
       <DeadlyAssaultScoreCard :team-damage="teamTotalDamage" />
@@ -756,6 +831,7 @@
           </div>
         </div>
       </n-card>
+      </section>
     </template>
   </div>
 </template>
@@ -769,8 +845,8 @@
  * > 「我在**很多地方的比较**中都会要求**完整的资源展示页显示**，**资源页的一切**支撑了结果的有效性
  * >  和可溯源性。」
  *
- * ⇒ 不是摘要卡：**完整 = 默认全含**——池摘要 · 失衡池 · 轴窗卡（逐窗兑现图）· 异常池 · 虚拟面板 ·
- * 异常事件 · 特殊动作加成 · 队伍总览 · 伤害占比 / 伤害来源 / 伤害池 · 三角色资源卡全在。
+ * ⇒ **完整 = 全部可达，不再默认全展开**：默认紧凑摘要；时间 / 失衡 / 异常 / 伤害 / 轴 / 明细
+ * 六类按需挂载，池摘要 · 轴窗图 · 异常事件 · 队伍总览 · 伤害池 · 三角色资源卡等原始内容不删行、不藏列。
  * ⇒ 缺读数（非轴队 / 弃轴 / 未采）⇒ 该块**如实写「无/未采」+ 原因**（判据住
  * `composables/resourcePoolView.ts#resourceBlockStates`），**不补造、不编 0**。
  *
@@ -785,7 +861,7 @@
  * 模板正文从 `views/ResultPage.vue` **原样搬来**（逐块搬、逐块点通），页面级符号改为快照别名：
  * `resourceResult` / `stunPoolResult` / … 这些名字与页面原先逐块读 `calc.*.value` 时**逐字一致**。
  */
-import { computed, useAttrs } from 'vue'
+import { computed, ref, useAttrs } from 'vue'
 import { NCard, NAlert, NButton } from 'naive-ui'
 import ResourceResultCard from '@/components/ResourceResultCard.vue'
 import AxisWindowChart from '@/components/AxisWindowChart.vue'
@@ -821,6 +897,12 @@ import {
   teamOverviewOf,
   type ResourcePoolSnapshot,
 } from '@/composables/resourcePoolView'
+import {
+  RESOURCE_POOL_DETAIL_TABS,
+  resourcePoolAxisSummary,
+  resourcePoolConvergenceSummary,
+  type ResourcePoolDetailKey,
+} from '@/components/resourcePool/presentation'
 
 const props = withDefaults(defineProps<{
   /** **一个档位**的资源池快照（唯一入参）；`null` ⇒ 渲染「未采 + reason」（不补造） */
@@ -844,12 +926,26 @@ function requestComboAlign(): void {
 
 const catalogStore = useCatalogStore()
 
+/** 默认 null = 只挂载紧凑摘要；每次仅挂载一个完整详情分类。 */
+const detailTabs = RESOURCE_POOL_DETAIL_TABS
+const activeDetail = ref<ResourcePoolDetailKey | null>(null)
+const detailsOpen = computed(() => activeDetail.value !== null)
+function toggleFullPool(): void {
+  activeDetail.value = activeDetail.value === null ? 'time' : null
+}
+
 /**
  * 快照别名：名字与页面原先逐块读 `calc.*.value` 时**逐字一致**（模板正文因此不用改）。
  * ⚠ 这里的 `?? 缺省` 只在 `snapshot === null` 时可达，而那条分支整块走「未采」占位
  * （模板 `<template v-else>`）⇒ **不会把「没量到」显示成 0**。
  */
 const snapshot = computed(() => props.snapshot)
+const axisSummary = computed(() => snapshot.value
+  ? resourcePoolAxisSummary(snapshot.value)
+  : { label: '未采', detail: RESOURCE_POOL_NOT_COLLECTED, tone: 'neutral' })
+const convergenceSummary = computed(() => snapshot.value
+  ? resourcePoolConvergenceSummary(snapshot.value)
+  : { label: '未采', detail: RESOURCE_POOL_NOT_COLLECTED, ok: false })
 const resourceResult = computed(() => snapshot.value?.resourceResult ?? null)
 const stunPoolResult = computed(() => snapshot.value?.stunPool ?? null)
 const anomalyPoolResult = computed(() => snapshot.value?.anomalyPool ?? null)
