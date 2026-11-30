@@ -32,7 +32,7 @@ import {
 } from '@/stores/config'
 import type { PointKnobParamOption, PointKnobValueOption, PointOverride, PointOverrideControl, PointOverrideScope } from '@/types/pointOverride'
 import type { PointScene } from '@/types/configDelta'
-import { getAgentMechanic, getRegisteredMechanicSettings } from '@/mechanics'
+import { getRegisteredMechanicSettings } from '@/mechanics'
 import { STANDARD_ENEMY_DEBUFF_ELEMENTS } from '@/utils/damageElements'
 
 /**
@@ -190,22 +190,6 @@ function mechanicParams(baseline: Record<string, unknown>): readonly PointKnobPa
   return [...ids].sort().map(id => ({ value: id, label: id }))
 }
 
-
-function teamMechanicParams(baseline: Record<string, unknown>): readonly PointKnobParamOption[] {
-  const ids = new Set<string>()
-  const current = baseline.teamMechanicSettings
-  if (current && typeof current === 'object' && !Array.isArray(current)) Object.keys(current).forEach(id => ids.add(id))
-  const team = Array.isArray(baseline.team) ? baseline.team : []
-  team.forEach((raw, ownerSlot) => {
-    const agentId = (raw as Record<string, unknown> | null)?.agentId
-    const drop = typeof agentId === 'string' ? getAgentMechanic(agentId)?.teammateDrop : undefined
-    if (!drop) return
-    for (let slot = 0; slot < 3; slot++) {
-      if (slot !== ownerSlot) ids.add(`${drop.settingPrefix}:${slot}`)
-    }
-  })
-  return [...ids].sort().map(id => ({ value: id, label: id }))
-}
 
 function anomalySettlementParams(baseline: Record<string, unknown>): readonly PointKnobParamOption[] {
   const current = baseline.anomalySettlementShares
@@ -463,11 +447,6 @@ export const POINT_KNOBS: ReadonlyArray<PointKnob> = [
     clamp: (_p, v) => (Number.isFinite(v) ? v : null),
   },
   {
-    id: 'teamMechanic', label: '队伍机制', scope: 'mechanics', kind: 'float', paramLabel: '设置 id', group: '机制与队伍机制', paramsOf: teamMechanicParams, sampleParam: 'team.someKey', allowCustomParam: true,
-    pathOf: p => { const id = pathSegment(p); return id ? `teamMechanicSettings.${id}` : null },
-    clamp: (_p, v) => (Number.isFinite(v) ? v : null),
-  },
-  {
     id: 'teammateBuffEnabled', label: '队友 Buff 开关', scope: 'teammateBuff', kind: 'bool', paramLabel: 'buff id', group: '队友 Buff', paramsOf: mapParams('teammateBuffSelections'), sampleParam: 'buff-a', allowCustomParam: true, options: BOOL_OPTIONS,
     pathOf: p => { const id = pathSegment(p); return id ? `teammateBuffSelections.${id}.enabled` : null },
     clamp: (_p, v) => (v === 0 ? 0 : 1),
@@ -494,7 +473,6 @@ export const POINT_KNOBS: ReadonlyArray<PointKnob> = [
   },
 
   jsonKnob('mechanicSettings', '机制设置（完整表）', 'mechanics', 'mechanicSettings', 'object', { group: '机制与队伍机制', validate: isObject }),
-  jsonKnob('teamMechanicSettings', '队伍机制设置（完整表）', 'mechanics', 'teamMechanicSettings', 'object', { group: '机制与队伍机制', validate: isObject }),
   jsonKnob('teammateBuffSelections', '队友 Buff 选择（完整表）', 'teammateBuff', 'teammateBuffSelections', 'object', { group: '队友 Buff', validate: isObject }),
   jsonKnob('teammateBuffSelection', '队友 Buff 选择项（完整对象）', 'teammateBuff', p => {
     const id = pathSegment(p); return id ? `teammateBuffSelections.${id}` : null
@@ -574,7 +552,7 @@ export const POINT_KNOB_BY_ID: ReadonlyMap<string, PointKnob> = new Map(POINT_KN
 export const POINT_OVERRIDE_ROOTS: ReadonlySet<string> = new Set([
   'team', 'globalBuffs', 'teammateBuffSelections', 'teammateBuffManualCoverages',
   'wEngineEffectCoverages', 'discEffectCoverages', 'subStatAllocationManual',
-  'resourceUtilization', 'mechanicSettings', 'teamMechanicSettings',
+  'resourceUtilization', 'mechanicSettings',
   'anomalyUtilizationRates', 'anomalyOpeningGapSeconds', 'anomalySettlementShares',
   'enemy', 'comboAlignOverrides', 'stunAxes', 'stunAxisPlans', 'useStunAxis', 'autoYidhariAxis',
   'interactionsLocked', 'timeWeightStrategy', 'appliedBoss',
@@ -635,7 +613,7 @@ const LEGACY_OVERRIDE_PATHS: ReadonlyArray<readonly [RegExp, PointKnob['kind']]>
   [/^team\.[0-2]\.driveDisc\.(fourPieceSetId|twoPieceSetId|thirdTwoPieceSetId)$/, 'string'],
   [/^team\.[0-2]\.driveDisc\.mainStats\.[456]$/, 'string'],
   [/^enemy\.(hp|battleTime|stunCountLock)$/, 'float'],
-  [/^(mechanicSettings|teamMechanicSettings|wEngineEffectCoverages|discEffectCoverages|anomalyUtilizationRates)\.[^.]+$/, 'float'],
+  [/^(mechanicSettings|wEngineEffectCoverages|discEffectCoverages|anomalyUtilizationRates)\.[^.]+$/, 'float'],
   [/^teammateBuffSelections\.[^.]+\.(enabled|coverage)$/, 'float'],
   [/^interactionsLocked$/, 'bool'],
   [/^timeWeightStrategy$/, 'string'],
@@ -778,11 +756,6 @@ export function applyOverridesToState(
   return { applied, skipped }
 }
 
-/** 这些队伍设置由 UI 写 teamMechanicSettings、角色面板却读 mechanicSettings；隔离场景须同步双表。 */
-function mirrorsIntoPanelSettings(key: string): boolean {
-  return key.startsWith('remielle.drop:')
-}
-
 /** 在隔离 config 上应用覆盖；角色等结构性变化走同一套 setter/同步动作。 */
 export function applyOverridesToConfig(
   config: EvalConfig,
@@ -864,21 +837,6 @@ export function applyOverridesToConfig(
       case 'stunAxisPlans': config.setAxisState({ ...config.getAxisState(), stunAxisPlans: cloneValue(o.value) as EvalConfig['stunAxisPlans'] }); break
       case 'useStunAxis': config.setAxisState({ ...config.getAxisState(), useStunAxis: Boolean(o.value) }); break
       case 'counterAssistGroups': config.setCounterAssistGroups(cloneValue(o.value) as number[]); break
-      case 'teamMechanicSettings': {
-        ok = writePath(state, ['teamMechanicSettings'], o.value)
-        if (ok && isObject(o.value)) {
-          for (const [key, value] of Object.entries(o.value as Record<string, unknown>)) {
-            if (mirrorsIntoPanelSettings(key) && typeof value === 'number') config.setMechanicSetting(key, value)
-          }
-        }
-        break
-      }
-      case 'teamMechanic': {
-        const key = o.param ?? ''
-        ok = writePath(state, o.path.split('.').filter(Boolean), o.value)
-        if (ok && mirrorsIntoPanelSettings(key)) config.setMechanicSetting(key, Number(o.value))
-        break
-      }
       case 'timeWeightStrategy': config.setTimeWeightStrategy(o.value as Parameters<EvalConfig['setTimeWeightStrategy']>[0]); break
       default: {
         const knob = o.knobId ? POINT_KNOB_BY_ID.get(o.knobId) : undefined

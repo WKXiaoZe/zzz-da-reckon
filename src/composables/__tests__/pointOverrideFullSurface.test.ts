@@ -127,9 +127,10 @@ async function expectEngineOverride(
 }
 
 describe('点覆盖完整参数面 · 真引擎分组', () => {
-  it('覆盖根集合与真实 $state 逐键相等，不存在未登记的配置根', async () => {
+  it('可编辑根与 $state 闭包相等；唯一例外是明确 blocked 的队伍机制根', async () => {
     const { config } = await setupHarness([{ agentId: '1021' }, { agentId: '1031' }, { agentId: '1131' }])
-    expect([...POINT_OVERRIDE_ROOTS].sort()).toEqual(Object.keys(config.$state).sort())
+    const unsupported = new Set(['teamMechanicSettings'])
+    expect([...POINT_OVERRIDE_ROOTS].sort()).toEqual(Object.keys(config.$state).filter(key => !unsupported.has(key)).sort())
   })
 
   it('无覆盖重放逐位等于注册点原读数，且 UI config store 逐字节不变', async () => {
@@ -179,15 +180,18 @@ describe('点覆盖完整参数面 · 真引擎分组', () => {
     await expectEngineOverride(config, upsertOverride([], knob('mechanic'), 'stunVuln.noAxisVulnShare', 0), 'lower')
   })
 
-  it('队伍机制 remielle.drop:<slot>：丢弃次数真实进入重算并恢复', async () => {
-    const { config } = await setupHarness(
-      [{ agentId: '1581' }, { agentId: '1181' }, { agentId: '1211' }],
-      { recommendedBuild: true },
-    )
-    const triggers = createResourceCalc(config, useCatalogStore()).anomalyPoolResult.value?.perSlotAnomalyTriggers ?? []
-    expect(triggers[2], '被丢弃槽必须确有异常触发，否则测试是零覆盖').toBeGreaterThan(0)
-    // 20 虚曜上限 + 每轮 3 个 + 7 轮封顶会吸收“只丢 1 次”；丢弃全部可丢次数必须降低池量并改变总伤。
-    await expectEngineOverride(config, upsertOverride([], knob('teamMechanic'), 'remielle.drop:2', 99), 'lower')
+  it('队伍机制无有效被消费参数：不公开控件，伪造提交也必须被拒绝', () => {
+    expect(POINT_KNOB_BY_ID.has('teamMechanic')).toBe(false)
+    expect(POINT_KNOB_BY_ID.has('teamMechanicSettings')).toBe(false)
+    expect(POINT_OVERRIDE_ROOTS.has('teamMechanicSettings')).toBe(false)
+    const path = 'teamMechanicSettings.remielle%2Edrop%3A2'
+    const state: Record<string, unknown> = { teamMechanicSettings: {} }
+    const result = applyOverridesToState(state, [{
+      id: 'forged-team-mechanic', scope: 'mechanics', path, value: 99, label: '伪造队伍机制', source: 'user',
+    }])
+    expect(result.applied).toBe(0)
+    expect(result.skipped).toContain(path)
+    expect(state.teamMechanicSettings).toEqual({})
   })
 
   it('队友 Buff 覆盖率：丽娜 C6 电伤 0% 真实降低伤害并恢复', async () => {
