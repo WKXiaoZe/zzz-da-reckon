@@ -113,13 +113,75 @@
         拐力提升 = 关掉该位置角色 teammate-buffs（失衡易伤/增伤/减抗等）重算的总伤差值（含拐力带来的失衡次数变化）。
         各自队伍自动匹配各自预设轴（琉音队用琉音转大轴等）。送连携 = source='gift' 行（诺姆膛温换连携/琉音好评转大等）。
       </p>
+      <div class="run-save">
+        <n-input v-model:value="runName" size="small" placeholder="运行名称（缺省 = 位置 + Boss）" />
+        <n-button size="small" :disabled="computing" @click="saveCurrentRun">保存本次运行</n-button>
+      </div>
+    </n-card>
+
+    <n-card size="small" class="saved-runs">
+      <template #header>
+        <div class="runs-head">
+          <span>已保存运行（{{ savedRuns.length }}）</span>
+          <span class="hint-inline">最多 20 条、共 1.5 MB；仅存本机</span>
+          <n-button size="tiny" :disabled="savedRuns.length === 0" @click="exportSavedRuns()">导出全部</n-button>
+          <n-button size="tiny" @click="fileInput?.click()">导入</n-button>
+          <input ref="fileInput" type="file" accept=".json,application/json" class="file-input" @change="onImportFile" />
+        </div>
+      </template>
+      <div v-if="runMessage" class="run-message">{{ runMessage }}</div>
+      <div v-if="savedRuns.length === 0" class="empty-runs">计算后可保存输入与结果；选两条运行做 A/B 差分，也可导出 JSON 备份。</div>
+      <div v-else class="runs-table-wrap">
+        <table class="runs-table">
+          <thead><tr><th>名称</th><th>日期</th><th>位置</th><th>行数</th><th>总伤合计</th><th>比较</th><th>操作</th></tr></thead>
+          <tbody>
+            <tr v-for="saved in savedRuns" :key="saved.id">
+              <td><n-input :value="saved.name" size="tiny" class="run-name" @update:value="renameSavedRun(saved.id, $event)" /></td>
+              <td>{{ saved.createdAt.slice(0, 10) }}</td>
+              <td>{{ saved.input.position + 1 }} 号位</td>
+              <td>{{ saved.summary.rows }}</td>
+              <td>{{ formatRunNumber(saved.summary.totalDamage) }}</td>
+              <td class="run-ab">
+                <label><input type="radio" name="position-run-a" :checked="compareA === saved.id" @change="compareA = saved.id" /> A</label>
+                <label><input type="radio" name="position-run-b" :checked="compareB === saved.id" @change="compareB = saved.id" /> B</label>
+              </td>
+              <td class="run-actions">
+                <n-button size="tiny" type="primary" @click="loadSavedRun(saved)">载入</n-button>
+                <n-button size="tiny" @click="exportSavedRuns([saved.id])">导出</n-button>
+                <n-button size="tiny" @click="removeSavedRun(saved.id)">删除</n-button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div v-if="runDiff && runA && runB" class="run-diff">
+        <strong>A = {{ runA.name }} · B = {{ runB.name }}</strong>
+        <div class="diff-summary">
+          <span v-for="row in runDiff.summary" :key="row.key">{{ row.label }} {{ formatRunNumber(row.a) }} → {{ formatRunNumber(row.b) }}（Δ {{ formatRunDelta(row.delta) }}）</span>
+        </div>
+        <template v-if="runDiff.inputs.length > 0">
+          <h4 class="diff-title">输入差</h4>
+          <div class="runs-table-wrap"><table class="runs-table">
+            <thead><tr><th>参数</th><th>A</th><th>B</th></tr></thead>
+            <tbody><tr v-for="row in runDiff.inputs" :key="row.key"><td>{{ row.label }}</td><td>{{ row.a }}</td><td>{{ row.b }}</td></tr></tbody>
+          </table></div>
+        </template>
+        <div v-else class="diff-title">输入完全一致</div>
+        <template v-if="runDiff.details.length > 0">
+          <h4 class="diff-title">结果差（只列变化项）</h4>
+          <div class="runs-table-wrap diff-details"><table class="runs-table">
+            <thead><tr><th>项目</th><th>A</th><th>B</th><th>Δ</th></tr></thead>
+            <tbody><tr v-for="row in runDiff.details" :key="row.key"><td>{{ row.label }}</td><td>{{ formatRunNumber(row.a) }}</td><td>{{ formatRunNumber(row.b) }}</td><td>{{ formatRunDelta(row.delta) }}</td></tr></tbody>
+          </table></div>
+        </template>
+      </div>
     </n-card>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
-import { NCard, NSelect, NButton } from 'naive-ui'
+import { NCard, NSelect, NButton, NInput } from 'naive-ui'
 import { usePresetTeamPicker } from '@/composables/usePresetTeamPicker'
 import { useCustomTeamsStore, resolveSelectedPresets } from '@/composables/customTeams'
 import CustomTeamsEditor from '@/components/CustomTeamsEditor.vue'
@@ -130,6 +192,13 @@ import { computePositionCompare, type ComparePosition, type PositionCompareRow }
 import PositionCompareChart from '@/components/charts/PositionCompareChart.vue'
 import ChartTable from '@/components/charts/ChartTable.vue'
 import type { BossPreset } from '@/types/bossPreset'
+import {
+  ANALYSIS_RUN_STORAGE_KEYS,
+  buildPositionCompareRun,
+  createAnalysisRunStore,
+  diffComparisonRuns,
+  type PositionCompareAnalysisRun,
+} from '@/composables/analysisRun'
 
 const bossPresets = ref<BossPreset[]>([])
 const selectedBossId = ref('')
@@ -215,7 +284,111 @@ const tableColumns = computed(() => {
   return cols
 })
 
+// ---------- 已保存运行：显式保存，载入只恢复本页输入与结果 ----------
+const runStore = createAnalysisRunStore<PositionCompareAnalysisRun>(undefined, {
+  kind: 'position-compare',
+  storageKey: ANALYSIS_RUN_STORAGE_KEYS['position-compare'],
+})
+const savedRuns = ref<PositionCompareAnalysisRun[]>([])
+const runMessage = ref<string | null>(null)
+const runName = ref('')
+const fileInput = ref<HTMLInputElement | null>(null)
+const compareA = ref<string | null>(null)
+const compareB = ref<string | null>(null)
+const runA = computed(() => savedRuns.value.find(run => run.id === compareA.value) ?? null)
+const runB = computed(() => savedRuns.value.find(run => run.id === compareB.value) ?? null)
+const runDiff = computed(() => runA.value && runB.value && runA.value.id !== runB.value.id
+  ? diffComparisonRuns(runA.value, runB.value)
+  : null)
+
+function saveCurrentRun() {
+  const boss = selectedBoss.value
+  const phase = selectedPhase.value
+  if (results.value.length === 0 || !boss || !phase) return
+  const name = runName.value.trim() || selectedPositionLabel.value + ' · ' + boss.name
+  const saved = buildPositionCompareRun(name, {
+    presets: eligiblePresets.value.map(preset => ({ id: preset.id, name: preset.name })),
+    bossId: boss.id,
+    bossLabel: boss.name,
+    phaseId: phase.phaseId,
+    phaseLabel: phase.label + ' · ' + phase.stageName,
+    position: position.value,
+  }, results.value)
+  const res = runStore.add(saved)
+  savedRuns.value = res.runs
+  runMessage.value = res.ok
+    ? '已保存「' + saved.name + '」' + (res.evicted ? '（淘汰最旧 ' + res.evicted + ' 条）' : '')
+    : res.error
+  if (res.ok) runName.value = ''
+}
+
+function loadSavedRun(saved: PositionCompareAnalysisRun) {
+  owner.cancel()
+  selectedPresetIds.value = saved.input.presets.map(preset => preset.id)
+  position.value = saved.input.position
+  selectedBossId.value = saved.input.bossId
+  selectedPhaseId.value = saved.input.phaseId
+  // watch(flush: sync) 会在输入变化时清旧结果，所以结果必须最后恢复。
+  results.value = saved.result
+  sortKey.value = 'order'
+  stage.value = '已载入保存运行'
+  const missing = saved.input.presets.length - selectedPresets.value.length
+  runMessage.value = '已载入「' + saved.name + '」（输入与结果；点「对比」才重算）'
+    + (missing > 0 ? '；有 ' + missing + ' 支原队伍当前不存在，已保存结果仍可查看' : '')
+}
+
+function renameSavedRun(id: string, name: string) {
+  const res = runStore.rename(id, name)
+  savedRuns.value = res.runs
+  runMessage.value = res.ok ? null : res.error
+}
+
+function removeSavedRun(id: string) {
+  const res = runStore.remove(id)
+  savedRuns.value = res.runs
+  runMessage.value = res.ok ? null : res.error
+}
+
+function exportSavedRuns(ids?: string[]) {
+  const blob = new Blob([runStore.exportRuns(ids)], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = 'position-compare-runs-' + new Date().toISOString().slice(0, 10) + '.json'
+  document.body.appendChild(anchor)
+  anchor.click()
+  anchor.remove()
+  URL.revokeObjectURL(url)
+}
+
+async function onImportFile(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  try {
+    const res = runStore.importRuns(await file.text())
+    savedRuns.value = res.runs
+    runMessage.value = res.ok
+      ? '已导入 ' + (res.imported ?? 0) + ' 条运行' + (res.migratedFrom ? '（从 v' + res.migratedFrom + ' 迁移）' : '')
+      : res.error
+  } catch (e) {
+    runMessage.value = '读取导入文件失败：' + (e instanceof Error ? e.message : String(e))
+  }
+}
+
+function formatRunNumber(value: number | null): string {
+  return value === null || !Number.isFinite(value) ? '—' : Math.round(value).toLocaleString()
+}
+
+function formatRunDelta(value: number | null): string {
+  return value === null ? '—' : (value > 0 ? '+' : '') + formatRunNumber(value)
+}
+
 onMounted(async () => {
+  const stored = runStore.load()
+  savedRuns.value = stored.runs
+  if (!stored.ok) runMessage.value = stored.error
   try {
     const data = await useCatalogStore().loadBossPresets()
     bossPresets.value = data.bosses ?? []
@@ -364,4 +537,27 @@ function pct(part: number, total: number): string {
   margin-top: 12px;
   line-height: 1.6;
 }
+.run-save {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.run-save .n-input { max-width: 280px; }
+.saved-runs { margin-top: 16px; }
+.runs-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.hint-inline { font-size: 12px; color: var(--fg-2); }
+.file-input { display: none; }
+.run-message { margin-bottom: 8px; font-size: 12px; color: var(--app-primary); white-space: pre-wrap; }
+.empty-runs { font-size: 12px; color: var(--fg-2); }
+.runs-table-wrap { overflow: auto; }
+.runs-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.runs-table th, .runs-table td { padding: 5px 6px; text-align: left; border-bottom: 1px solid var(--app-border); }
+.run-name { min-width: 140px; }
+.run-ab, .run-actions { white-space: nowrap; }
+.run-ab label { margin-right: 6px; cursor: pointer; }
+.run-actions .n-button { margin-right: 4px; }
+.run-diff { margin-top: 12px; }
+.diff-summary { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 12px; }
+.diff-title { margin: 10px 0 4px; font-size: 12px; color: var(--fg-2); }
+.diff-details { max-height: 420px; }
 </style>

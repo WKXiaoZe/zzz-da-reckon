@@ -468,6 +468,11 @@
         <span class="fc-note-label">无专武档实际穿的下位（按伤害择优）：</span>
         <span v-for="n in downgradeNotes" :key="n" class="fc-note-item">{{ n }}</span>
       </div>
+      <div v-if="!imported && lastRunInput" class="run-save">
+        <n-input v-model:value="runName" size="small" placeholder="运行名称（缺省 = 指标 + 日期）" />
+        <n-button size="small" :disabled="computing" @click="saveCurrentRun">保存本次运行</n-button>
+        <span class="ctl-hint">保存求值时的输入快照与完整结果，之后可重载或做 A/B 差分</span>
+      </div>
     </n-card>
 
     <div v-else class="empty-hint">
@@ -476,6 +481,64 @@
       「维琳娜几命」这类场景放进<b>条件</b>里锁定。
       结果出来后用<b>表格 / 折线 / 切片 / 3D / 差值</b>换视角——同一份结果，不重复求值。
     </div>
+
+    <n-card size="small" :bordered="true">
+      <template #header>
+        <div class="runs-head">
+          <span>已保存运行（{{ savedRuns.length }}）</span>
+          <span class="muted">最多 20 条、共 1.5 MB；仅存本机</span>
+          <n-button size="tiny" :disabled="savedRuns.length === 0" @click="exportSavedRuns()">导出全部</n-button>
+          <n-button size="tiny" @click="fileInput?.click()">导入</n-button>
+          <input ref="fileInput" type="file" accept=".json,application/json" class="file-input" @change="onImportFile" />
+        </div>
+      </template>
+      <div v-if="runMessage" class="run-message">{{ runMessage }}</div>
+      <div v-if="savedRuns.length === 0" class="empty-runs">运行管理不同于「分析模板」：这里同时保存输入与结果，可直接重载，不必重算。</div>
+      <div v-else class="runs-table-wrap">
+        <table class="runs-table">
+          <thead><tr><th>名称</th><th>日期</th><th>结果</th><th>求值</th><th>耗时</th><th>比较</th><th>操作</th></tr></thead>
+          <tbody>
+            <tr v-for="saved in savedRuns" :key="saved.id">
+              <td><n-input :value="saved.name" size="tiny" class="run-name" @update:value="renameSavedRun(saved.id, $event)" /></td>
+              <td>{{ saved.createdAt.slice(0, 10) }}</td>
+              <td>{{ saved.summary.series }} 系列 · {{ saved.summary.levels }} 档 · {{ saved.summary.slices }} 片</td>
+              <td>{{ saved.summary.evaluations }}</td>
+              <td>{{ (saved.summary.durationMs / 1000).toFixed(1) }}s</td>
+              <td class="run-ab">
+                <label><input type="radio" name="free-run-a" :checked="compareA === saved.id" @change="compareA = saved.id" /> A</label>
+                <label><input type="radio" name="free-run-b" :checked="compareB === saved.id" @change="compareB = saved.id" /> B</label>
+              </td>
+              <td class="run-actions">
+                <n-button size="tiny" type="primary" @click="loadSavedRun(saved)">载入</n-button>
+                <n-button size="tiny" @click="exportSavedRuns([saved.id])">导出</n-button>
+                <n-button size="tiny" @click="removeSavedRun(saved.id)">删除</n-button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <div v-if="runDiff && runA && runB" class="run-diff">
+        <strong>A = {{ runA.name }} · B = {{ runB.name }}</strong>
+        <div class="diff-summary">
+          <span v-for="row in runDiff.summary" :key="row.key">{{ row.label }} {{ formatRunNumber(row.a) }} → {{ formatRunNumber(row.b) }}（Δ {{ formatRunDelta(row.delta) }}）</span>
+        </div>
+        <template v-if="runDiff.inputs.length > 0">
+          <h4 class="diff-title">输入差</h4>
+          <div class="runs-table-wrap"><table class="runs-table">
+            <thead><tr><th>参数</th><th>A</th><th>B</th></tr></thead>
+            <tbody><tr v-for="row in runDiff.inputs" :key="row.key"><td>{{ row.label }}</td><td>{{ row.a }}</td><td>{{ row.b }}</td></tr></tbody>
+          </table></div>
+        </template>
+        <div v-else class="diff-title">输入完全一致</div>
+        <template v-if="runDiff.details.length > 0">
+          <h4 class="diff-title">结果差（切片 · 系列 · 档位；只列变化项）</h4>
+          <div class="runs-table-wrap diff-details"><table class="runs-table">
+            <thead><tr><th>项目</th><th>A</th><th>B</th><th>Δ</th></tr></thead>
+            <tbody><tr v-for="row in runDiff.details" :key="row.key"><td>{{ row.label }}</td><td>{{ formatRunNumber(row.a) }}</td><td>{{ formatRunNumber(row.b) }}</td><td>{{ formatRunDelta(row.delta) }}</td></tr></tbody>
+          </table></div>
+        </template>
+      </div>
+    </n-card>
   </div>
 </template>
 
@@ -586,6 +649,14 @@ import { withTrainingDummy } from '@/data/trainingDummy'
 
 import { localized } from '@/utils/format'
 import { phaseBuffCardLabel } from '@/utils/phaseBuff'
+import {
+  ANALYSIS_RUN_STORAGE_KEYS,
+  buildFreeCompareRun,
+  createAnalysisRunStore,
+  diffComparisonRuns,
+  type FreeCompareAnalysisRun,
+  type FreeCompareRunInput,
+} from '@/composables/analysisRun'
 const catalog = useCatalogStore()
 
 // ---------- 数据 ----------
@@ -870,17 +941,12 @@ function codeReadable(code: string): string {
   return c ? setupCodeLabel(c) : '（两位数字）'
 }
 
-/** 套用模板：只改输入，并清掉旧结果（参数变了还挂着旧图 = 静默错读） */
-function applyPresetById(id: string) {
-  presetId.value = id
-  if (!id) return
-  const p = allPresets.value.find(x => x.id === id)
-  if (!p) return
+/** 模板与已保存运行共用同一份输入恢复实现；结果由调用方决定清空还是重载。 */
+function applyFreeCompareInput(p: FreeCompareRunInput) {
   series.value = p.series.map(s => s.members && s.members.length > 0
     ? { key: keySeq++, kind: 'team' as const, agentId: '', members: [...s.members], variedSlot: s.variedSlot ?? 0, code: s.code }
     : { key: keySeq++, kind: 'agent' as const, agentId: s.agentId ?? '', members: ['', '', ''], variedSlot: 0, code: s.code })
   syncSubjectDraftsFromSeries()
-  // 整队系列把三人回填到快捷构建区，改完点「生成三条线」即可重出
   const teamRow = series.value.find(s => s.kind === 'team')
   if (teamRow) {
     marginalA.value = teamRow.members[0] ?? ''
@@ -903,10 +969,20 @@ function applyPresetById(id: string) {
   conditions.value = p.conditions.map(c => ({ ...c }))
   viewMode.value = p.view ?? 'line'
   result.value = null
+  lastRunInput.value = null
   imported.value = null
   selectedSliceId.value = ''
   baselineEntityId.value = ''
   error.value = ''
+}
+
+/** 套用模板：只改输入，并清掉旧结果（参数变了还挂着旧图 = 静默错读） */
+function applyPresetById(id: string) {
+  presetId.value = id
+  if (!id) return
+  const p = allPresets.value.find(x => x.id === id)
+  if (!p) return
+  applyFreeCompareInput(p)
 }
 
 /** 导入其他页的结果：转成同一 FreeCompareResult 形状，复用现有视角（不求值） */
@@ -928,21 +1004,13 @@ function applyImport(): void {
   }
   presetId.value = ''
   result.value = resultFromDataset(imported.value.dataset)
+  lastRunInput.value = null
   error.value = ''
 }
 
-function saveCurrentPreset() {
-  const name = presetName.value.trim()
-  if (!name) { error.value = '先给预设起个名字'; return }
+function captureFreeCompareInput(): FreeCompareRunInput {
   const rows = series.value.filter(s => s.kind === 'team' ? s.members.every(Boolean) : !!s.agentId)
-  if (rows.length === 0) { error.value = '至少选一个系列再保存预设'; return }
-  if (rows.some(s => !parseSetupCode(s.code))) { error.value = '配置码不合法，先修正再保存预设'; return }
-  if (rows.some(s => s.kind === 'team' && new Set(s.members).size !== s.members.length)) {
-    error.value = '整队系列的队员不能重复'; return
-  }
-  const preset: WorkbenchPreset = {
-    id: newUserPresetId(),
-    name,
+  return {
     series: rows.map(s => s.kind === 'team'
       ? { members: [...s.members], variedSlot: s.variedSlot, code: s.code }
       : { agentId: s.agentId, code: s.code }),
@@ -961,6 +1029,22 @@ function saveCurrentPreset() {
     stunLock: stunLock.value,
     conditions: conditions.value.map(c => ({ ...c })),
     view: viewMode.value,
+  }
+}
+
+function saveCurrentPreset() {
+  const name = presetName.value.trim()
+  if (!name) { error.value = '先给预设起个名字'; return }
+  const rows = series.value.filter(s => s.kind === 'team' ? s.members.every(Boolean) : !!s.agentId)
+  if (rows.length === 0) { error.value = '至少选一个系列再保存预设'; return }
+  if (rows.some(s => !parseSetupCode(s.code))) { error.value = '配置码不合法，先修正再保存预设'; return }
+  if (rows.some(s => s.kind === 'team' && new Set(s.members).size !== s.members.length)) {
+    error.value = '整队系列的队员不能重复'; return
+  }
+  const preset: WorkbenchPreset = {
+    id: newUserPresetId(),
+    name,
+    ...captureFreeCompareInput(),
   }
   const list = saveUserPreset(preset)
   if (!list) { error.value = '预设保存失败：浏览器存储不可用或已满'; return }
@@ -983,6 +1067,8 @@ function deleteCurrentPreset() {
 const computing = ref(false)
 const progress = ref<{ pct: number; text: string } | null>(null)
 const result = ref<Awaited<ReturnType<typeof computeFreeCompare>> | null>(null)
+/** 与 result 同时发布的输入快照；跑完后继续改控件也不会让保存的运行错配。 */
+const lastRunInput = ref<FreeCompareRunInput | null>(null)
 /** 批任务归属（S4，CC-343）：新一次对比吊销前任，离开页面也吊销；进度/结果只归当前运行 */
 const batchOwner = useBatchOwner()
 
@@ -1103,6 +1189,7 @@ async function runCompare() {
     error.value = '切片维度没有可用档位：Boss 期数切片要先在「条件」里选 Boss'; return
   }
 
+  const inputSnapshot = captureFreeCompareInput()
   const run = batchOwner.start()
   computing.value = true
   progress.value = null
@@ -1132,6 +1219,7 @@ async function runCompare() {
     }))
     run.commit(() => {
       imported.value = null
+      lastRunInput.value = inputSnapshot
       result.value = res
     })
   } catch (e) {
@@ -1401,6 +1489,94 @@ const downgradeNotes = computed(() => {
   return out
 })
 
+// ---------- 已保存运行：与「分析模板」分离，输入 + 完整结果一起显式保存 ----------
+const runStore = createAnalysisRunStore<FreeCompareAnalysisRun>(undefined, {
+  kind: 'free-compare',
+  storageKey: ANALYSIS_RUN_STORAGE_KEYS['free-compare'],
+})
+const savedRuns = ref<FreeCompareAnalysisRun[]>([])
+const runMessage = ref<string | null>(null)
+const runName = ref('')
+const fileInput = ref<HTMLInputElement | null>(null)
+const compareA = ref<string | null>(null)
+const compareB = ref<string | null>(null)
+const runA = computed(() => savedRuns.value.find(run => run.id === compareA.value) ?? null)
+const runB = computed(() => savedRuns.value.find(run => run.id === compareB.value) ?? null)
+const runDiff = computed(() => runA.value && runB.value && runA.value.id !== runB.value.id
+  ? diffComparisonRuns(runA.value, runB.value)
+  : null)
+
+function saveCurrentRun() {
+  const input = lastRunInput.value
+  const currentResult = result.value
+  if (!input || !currentResult || imported.value) return
+  const name = runName.value.trim() || currentResult.metricLabel + ' ' + new Date().toISOString().slice(0, 10)
+  const saved = buildFreeCompareRun(name, input, currentResult)
+  const res = runStore.add(saved)
+  savedRuns.value = res.runs
+  runMessage.value = res.ok
+    ? '已保存「' + saved.name + '」' + (res.evicted ? '（淘汰最旧 ' + res.evicted + ' 条）' : '')
+    : res.error
+  if (res.ok) runName.value = ''
+}
+
+function loadSavedRun(saved: FreeCompareAnalysisRun) {
+  batchOwner.cancel()
+  applyFreeCompareInput(saved.input)
+  presetId.value = ''
+  lastRunInput.value = saved.input
+  result.value = saved.result
+  runMessage.value = '已载入「' + saved.name + '」（求值时的输入与结果；点「对比」才重算）'
+}
+
+function renameSavedRun(id: string, name: string) {
+  const res = runStore.rename(id, name)
+  savedRuns.value = res.runs
+  runMessage.value = res.ok ? null : res.error
+}
+
+function removeSavedRun(id: string) {
+  const res = runStore.remove(id)
+  savedRuns.value = res.runs
+  runMessage.value = res.ok ? null : res.error
+}
+
+function exportSavedRuns(ids?: string[]) {
+  const blob = new Blob([runStore.exportRuns(ids)], { type: 'application/json' })
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = 'free-compare-runs-' + new Date().toISOString().slice(0, 10) + '.json'
+  document.body.appendChild(anchor)
+  anchor.click()
+  anchor.remove()
+  URL.revokeObjectURL(url)
+}
+
+async function onImportFile(event: Event) {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  try {
+    const res = runStore.importRuns(await file.text())
+    savedRuns.value = res.runs
+    runMessage.value = res.ok
+      ? '已导入 ' + (res.imported ?? 0) + ' 条运行' + (res.migratedFrom ? '（从 v' + res.migratedFrom + ' 迁移）' : '')
+      : res.error
+  } catch (e) {
+    runMessage.value = '读取导入文件失败：' + (e instanceof Error ? e.message : String(e))
+  }
+}
+
+function formatRunNumber(value: number | null): string {
+  return value === null || !Number.isFinite(value) ? '—' : Math.round(value).toLocaleString()
+}
+
+function formatRunDelta(value: number | null): string {
+  return value === null ? '—' : (value > 0 ? '+' : '') + formatRunNumber(value)
+}
+
 watch(result, r => {
   if (!r) return
   selectedSliceId.value = r.slices[0]?.id ?? ''
@@ -1409,6 +1585,9 @@ watch(result, r => {
 })
 
 onMounted(async () => {
+  const stored = runStore.load()
+  savedRuns.value = stored.runs
+  if (!stored.ok) runMessage.value = stored.error
   userPresets.value = loadUserPresets()
   try {
     const data = await useCatalogStore().loadBossPresets()
@@ -1647,4 +1826,21 @@ onMounted(async () => {
   padding: 16px;
   text-align: center;
 }
+.run-save { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.run-save .n-input { max-width: 280px; }
+.runs-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.file-input { display: none; }
+.run-message { margin-bottom: 8px; font-size: 12px; color: var(--app-primary); white-space: pre-wrap; }
+.empty-runs { font-size: 12px; color: var(--fg-2); }
+.runs-table-wrap { overflow: auto; }
+.runs-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.runs-table th, .runs-table td { padding: 5px 6px; text-align: left; border-bottom: 1px solid var(--app-border); }
+.run-name { min-width: 140px; }
+.run-ab, .run-actions { white-space: nowrap; }
+.run-ab label { margin-right: 6px; cursor: pointer; }
+.run-actions .n-button { margin-right: 4px; }
+.run-diff { margin-top: 12px; }
+.diff-summary { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 8px; font-size: 12px; }
+.diff-title { margin: 10px 0 4px; font-size: 12px; color: var(--fg-2); }
+.diff-details { max-height: 420px; }
 </style>
