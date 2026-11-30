@@ -886,7 +886,7 @@ const {
 const {
   visibleCurveRows, curveRowsHavePeriod, curveHasAltPoints, curveHasLimitPoints, curveSummaryColumns,
   limitLeverText, curveRowsStale, curveLegend, curveCounts, curveJumpTableColumns, curveTruncTableColumns,
-  curveData, curveAllSeries, curveLegendItems, curveViewport, curveXOf, curveYOf, curveYTicks, curveXTicks,
+  curveData, curveLegendItems, curveViewport, curveXOf, curveYOf, curveYTicks, curveXTicks,
   cntNum, signedDmg, dotPath, halfPath, crossPath, curveSeriesPx, curveJumpRows, pointLabel,
   curveTruncRows, curveTruncBaseOnly, curveHover, curveHoverPt, curveTtW, curveTtH, curveTtX, curveTtY,
   curveHoverTips,
@@ -979,9 +979,9 @@ const scatterLegendItems = computed(() => legendPresets.value.map(p => ({
 const {
   curvePool, poolPick, pointRunSerial, scatterRunId, curveRunId, activeInteractionTier, tierRows,
   tierRunning, tierError, pointOverride, tierResults, scatterModifiedMarker, curveModifiedMarker,
-  modifiedDiamondPath, closePointPool, selectInteractionTier, runTierComparison, canInspectPoint,
+  modifiedDiamondPath, closePointPool, selectInteractionTier, runTierComparison,
   onCurve3dPick, inspectCurvePoint, inspectScatterPoint, inspectSweepPoint, isPoolOpen, openRowPool,
-  curveAxisDetail, curveAxisCompare, poolTitle, poolReason, cutHover, poolChangedKeys, stateKeyLabel,
+  axisLegend, curveAxisDetail, curveAxisCompare, poolTitle, poolReason, cutHover, poolChangedKeys, stateKeyLabel,
 } = useTeamComparePointPool({
   chartMode, comparisonInteractionLevel, selectedPresetById, selectedPhase, curveData, chartPts,
   xOf, yOf, yMax, curveXOf, curveYOf, sweepResult, slotLabels, catalogStore, pointLabel, goldDetail,

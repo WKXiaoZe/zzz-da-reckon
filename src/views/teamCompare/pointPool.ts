@@ -9,7 +9,7 @@ import {
 import { withAnalysisScenario } from '@/composables/analysisScenario'
 import { deltaKeys } from '@/composables/configDelta'
 import { axisMoveNameResolver } from '@/composables/axisMoveName'
-import { axisCompareOf, axisDetailOf } from '@/composables/axisMarker'
+import { axisCompareOf, axisDetailOf, axisMarkerLegend } from '@/composables/axisMarker'
 import type { buildCurveChart, CurveDatum } from '@/composables/difficultyCurve'
 import type { KnobPointName } from '@/composables/difficultyLadder'
 import type { SlotSweepPoint } from '@/composables/teamTimeline'
@@ -458,6 +458,6 @@ function stateKeyLabel(key: string): string {
     tierRunning, tierError, pointOverride, tierResults, scatterModifiedMarker, curveModifiedMarker,
     modifiedDiamondPath, closePointPool, selectInteractionTier, runTierComparison, canInspectPoint,
     onCurve3dPick, inspectCurvePoint, inspectScatterPoint, inspectSweepPoint, isPoolOpen, openRowPool,
-    curveAxisDetail, curveAxisCompare, poolTitle, poolReason, cutHover, poolChangedKeys, stateKeyLabel,
+    axisLegend, curveAxisDetail, curveAxisCompare, poolTitle, poolReason, cutHover, poolChangedKeys, stateKeyLabel,
   }
 }
