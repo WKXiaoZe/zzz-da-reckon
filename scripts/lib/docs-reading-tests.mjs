@@ -106,6 +106,7 @@ export const DOCS_READING_TESTS = [
   'src/data/__tests__/teamPresets.test.ts',
   'src/mechanics/__tests__/specResourceTotalSingleSource.test.ts',
   'src/mechanics/__tests__/specTeamBuffSingleSource.test.ts',
+  'src/scripts/__tests__/agentHistoryScope.test.ts',
   'src/scripts/__tests__/agentIdentity.test.ts',
   // 2026-10-24 入选（规则 ① 闭包：经 scripts/lib/beta-snapshot.mjs 读仓库现状 public/static/catalog.json）
   'src/scripts/__tests__/betaSnapshot.test.ts',
@@ -123,10 +124,13 @@ export const DOCS_READING_TESTS = [
   'src/scripts/__tests__/jsonDupKeys.test.ts',
   'src/scripts/__tests__/layerInversion.test.ts',
   'src/scripts/__tests__/moveElementReconcile.test.ts',
-  // 2026-11-28 虚实对账（规则 ①）：闭包经 scripts/reconcile-reality.mjs / scripts/anomaly-closure.mjs /
-  // scripts/export-falsifiers.mjs 命中 docs/ 信号（头注释都引 COMBAT_RECONCILE 口径）。
+  // 2026-11-28 虚实对账两条（规则 ①）：闭包经 scripts/reconcile-reality.mjs / scripts/extract-battle-fixture.mjs
+  // 命中 docs/ 信号（两者头注释都引 COMBAT_RECONCILE 口径）。extractBattleFixture 是并行会话 19:32 新增的，
+  // 本会话只补登记、不改它的代码。
+  'src/scripts/__tests__/extractBattleFixture.test.ts',
   'src/scripts/__tests__/reconcileReality.test.ts',
   'src/scripts/__tests__/exportFalsifiers.test.ts',
+  // 2026-11-28 异常族逐击闭式（COMBAT_RECONCILE §2.5）：规则 ① 闭包命中 docs/ 信号
   'src/scripts/__tests__/anomalyClosure.test.ts',
   'src/scripts/__tests__/recordKeyDeadReads.test.ts',
   'src/scripts/__tests__/recording.test.ts',

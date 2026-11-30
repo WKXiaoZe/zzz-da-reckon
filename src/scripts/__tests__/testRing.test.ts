@@ -1,5 +1,5 @@
 /**
- * 测试四环的**行为判据**（T186，2026-10-18）。
+ * 测试四环与按需入口的**行为判据**（T186，2026-10-18）。
  *
  * `check-guards` **判据 32** 守的是"清单与 package.json 的接线"（嵌套、默认环、出口）；
  * 本文件守的是**脚本本身算得对**：
@@ -12,9 +12,10 @@ import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 import {
-  CORE_EXCLUDES, CORE_INVARIANTS, CORE_MAX_SECONDS, FAST_MAX_SECONDS, CURVE_FILES, MEASURED_SECONDS,
+  CORE_EXCLUDES, CORE_INVARIANTS, CORE_MAX_SECONDS, FAST_MAX_SECONDS, CURVE_FILES, OPT_IN_FILES, MEASURED_SECONDS,
   adviseFor, excludesFor, measureRing, vitestArgsFor,
 } from '../../../scripts/test-ring.mjs'
+import { resolveTestFiles } from '../../../scripts/test-scope.mjs'
 
 const SRC = join(process.cwd(), 'src')
 
@@ -34,12 +35,34 @@ function testFileNames() {
 }
 
 describe('测试四环（core / fast / full / curve）', () => {
+  it('日常按需入口只接受仓库内现存的测试文件', () => {
+    const file = 'src/scripts/__tests__/testRing.test.ts'
+    expect(resolveTestFiles([file], process.cwd())).toEqual([file])
+    expect(resolveTestFiles([file, file], process.cwd())).toEqual([file])
+    expect(() => resolveTestFiles([], process.cwd())).toThrow(/至少传入一个测试文件/)
+    expect(() => resolveTestFiles(['src/nonexistent.test.ts'], process.cwd())).toThrow(/不存在/)
+    expect(() => resolveTestFiles(['package.json'], process.cwd())).toThrow(/必须是.*test\.ts/)
+    expect(() => resolveTestFiles(['../outside.test.ts'], process.cwd())).toThrow(/必须位于仓库内/)
+  })
+
+  it('全角色护栏退出 core，仍保留在 full', () => {
+    const file = 'allAgentsGuards.test.ts'
+    expect(excludesFor('core')).toContain(file)
+    expect(excludesFor('full')).not.toContain(file)
+  })
+
   it('① 嵌套：excl(full) ⊆ excl(fast) ⊆ excl(core)（环集合逐个变大，不许出现「小环跑得到、大环跑不到」）', () => {
     const core = excludesFor('core')
     const fast = excludesFor('fast')
     const full = excludesFor('full')
     expect(fast.filter(f => !core.includes(f)), 'fast 排除集必须是 core 的子集').toEqual([])
-    expect(full, 'full 只排除 curve 专属集').toEqual(CURVE_FILES)
+    expect(full.slice().sort(), 'full 排除 curve 与 opt-in 测试').toEqual([...CURVE_FILES, ...OPT_IN_FILES].sort())
+    for (const file of OPT_IN_FILES) {
+      expect(excludesFor('core')).toContain(file)
+      expect(excludesFor('fast')).toContain(file)
+      expect(excludesFor('curve')).toContain(file)
+      expect(excludesFor('optIn')).not.toContain(file)
+    }
     expect(full.filter(f => !fast.includes(f)), 'full 排除集必须是 fast 排除集的子集（否则该文件在 full 里永远不跑）').toEqual([])
     expect(excludesFor('curve').filter(f => CURVE_FILES.includes(f))).toEqual([])
     // 未知环大声失败（防「分片号写错 ⇒ 静默跑全量两遍」）
@@ -60,15 +83,19 @@ describe('测试四环（core / fast / full / curve）', () => {
     const all = testFileNames()
     const fullIncluded = new Set([...all].filter(f => !excludesFor('full').includes(f)))
     const curveIncluded = new Set([...all].filter(f => !excludesFor('curve').includes(f)))
-    expect(new Set([...fullIncluded, ...curveIncluded])).toEqual(all)
+    const optInIncluded = new Set([...all].filter(f => !excludesFor('optIn').includes(f)))
+    expect(new Set([...fullIncluded, ...curveIncluded, ...optInIncluded])).toEqual(all)
     expect([...CURVE_FILES].sort()).toEqual([...curveIncluded].sort())
+    expect([...OPT_IN_FILES].sort()).toEqual([...optInIncluded].sort())
   })
 
   it('④ vitestArgsFor 产出合法的 --exclude 参数', () => {
     const args = vitestArgsFor('core')
     expect(args.length).toBe(excludesFor('core').length)
     for (const a of args) expect(a).toMatch(/^--exclude=\*\*\/[\w.-]+\.test\.ts$/)
-    expect(vitestArgsFor('full').length).toBe(CURVE_FILES.length)
+    expect(vitestArgsFor('full').length).toBe(CURVE_FILES.length + OPT_IN_FILES.length)
+    expect(vitestArgsFor('optIn').length).toBe(excludesFor('optIn').length)
+    for (const file of OPT_IN_FILES) expect(vitestArgsFor('optIn')).not.toContain('--exclude=**/' + file)
     expect(vitestArgsFor('curve').length).toBeGreaterThan(0)
   })
 
@@ -103,8 +130,10 @@ describe('测试四环（core / fast / full / curve）', () => {
     const overExcluded = []
     for (const [file, seconds] of Object.entries(MEASURED_SECONDS)) {
       if (inv.has(file)) continue
-      if (seconds >= CORE_MAX_SECONDS && !core.has(file)) missing.push(file + '=' + seconds + 's')
-      if (seconds < CORE_MAX_SECONDS && core.has(file)) overExcluded.push(file + '=' + seconds + 's')
+      const optIn = OPT_IN_FILES.includes(file)
+      if (!optIn && seconds >= CORE_MAX_SECONDS && !core.has(file)) missing.push(file + '=' + seconds + 's')
+      if (!optIn && seconds < CORE_MAX_SECONDS && core.has(file)) overExcluded.push(file + '=' + seconds + 's')
+      if (optIn && !core.has(file)) missing.push(file + '=opt-in 文件必须排除')
     }
     expect(missing, '≥门槛却没出 core（清单又被手改漏了一批）').toEqual([])
     expect(overExcluded, '<门槛却还在排除集（该放回每对话那圈了）').toEqual([])
@@ -116,7 +145,7 @@ describe('测试四环（core / fast / full / curve）', () => {
     for (const f of fast) expect(core.has(f), f + ' 在 fast 却不在 core（嵌套反了）').toBe(true)
     for (const e of CORE_EXCLUDES) {
       const inFast = fast.has(e.file)
-      expect(inFast, e.file + '=' + e.seconds + 's 该不该进 fast 由 FAST_MAX_SECONDS 决定').toBe(e.seconds >= FAST_MAX_SECONDS)
+      expect(inFast, e.file + ' opt-in 或按 FAST_MAX_SECONDS 派生').toBe(OPT_IN_FILES.includes(e.file) || e.seconds >= FAST_MAX_SECONDS)
     }
   })
 

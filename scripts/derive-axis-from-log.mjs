@@ -10,8 +10,10 @@
  *     墙钟活跃轴口径已作废，拿它推出来的轴时刻会整体偏。
  *   - 失衡窗：hits.stun_multiplier 非空（游戏自己的判定），间隙 > 10s 断开（§5）。
  *   - damage = 0 的行先剔掉（§2.2；B43 占 14.7%）。
- *   - count 的单位 = 引擎池单位，不是 cast：轴块 count 必须与全局池同一单位。
- *     所以本工具输出 countFrac（窗内命中占比 0~1），由消费方乘引擎池 count 得轴块 count。
+ *   - hit / cast / 倍率行调用是三个不同单位：本工具输出 hitCount 与 rowCalls，不把 hit 当次数。
+ *     数字 skill_id 的正伤行按 hit_split 折算完整伤害倍率行（rowCalls = Σhit_split）；
+ *     countFrac = 窗内 rowCalls / 全场 rowCalls，由消费方乘引擎池 count 得轴块 count。
+ *     cast 只服务施放成本/时间账，不从伤害 hit 强行折算；缺 hit_split 直接拒绝，禁止回落 hit 计数。
  *
  * 用法：
  *   node scripts/derive-axis-from-log.mjs '2026-11-28/Battle 43'
@@ -19,17 +21,38 @@
  */
 import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
+import { slotMapOf } from './extract-battle-fixture.mjs'
 
 const ROOT = process.env.COMBAT_LOG_ROOT || '/mnt/f/3.2/Combat Logs'
 const STUN_GAP = 10
-const NAME_TO_AGENT = { Phoenix: '1641', Velina: '1561', Remielle: '1581' }
-
 function decode(T) {
   const col = {}
   T.columns.forEach((c, i) => (col[c] = i))
   const val = T.values || {}
   const get = (r, c) => (val[c] ? val[c][r[col[c]]] : r[col[c]])
   return { col, get, rows: T.rows }
+}
+
+let cachedDamageRows = null
+/** catalog 是倍率唯一事实源：hit_split 只有经 damage_mv_pct 对回倍率行后才可用。 */
+function damageRowsByMove() {
+  if (cachedDamageRows) return cachedDamageRows
+  const catalog = JSON.parse(readFileSync(new URL('../public/static/catalog.json', import.meta.url), 'utf8'))
+  const out = new Map()
+  for (const agent of catalog.agentSkills ?? []) {
+    for (const category of agent.categories ?? []) {
+      for (const move of category.moves ?? []) {
+        const values = (move.rows ?? [])
+          .filter(row => row.kind === 'damageMultiplier')
+          .flatMap(row => row.values ?? [])
+          .map(Number)
+          .filter(value => Number.isFinite(value) && value > 0)
+        if (values.length) out.set(String(move.id), values)
+      }
+    }
+  }
+  cachedDamageRows = out
+  return out
 }
 
 export function deriveAxis(dir) {
@@ -41,17 +64,28 @@ export function deriveAxis(dir) {
       '  COMBAT_RECONCILE §2.3 ①: clock=wall battles need the sidecar; wall-active-axis is deprecated.')
   }
   const j = JSON.parse(readFileSync(logPath, 'utf8'))
-  const cd = JSON.parse(readFileSync(sidePath, 'utf8')).countdown_s
+  const sidecar = JSON.parse(readFileSync(sidePath, 'utf8'))
+  const cd = sidecar.countdown_s
   if (cd.length !== j.hits.rows.length) throw new Error('sidecar len != hits len')
+  const clockMode = sidecar?.clock ?? j?.clock?.mode ?? null
+  if (clockMode === 'wall') throw new Error('clock=wall: countdown sidecar is not a countdown clock; refusing time normalization')
 
-  const idOf = Object.assign({}, NAME_TO_AGENT)
-  if (j.build) {
+  // startingStats 给槽位，build 给代理人身份；交集可避免把邦布数字 skill_id 当角色 moveId。
+  // 没有 build 时不猜哪些 startingStats 是代理人，因此不会生成角色轴。
+  const buildMembers = new Set()
+  if (j.build?.columns) {
     const B = decode(j.build)
-    for (const r of B.rows) idOf[B.get(r, 'member')] = String(B.get(r, 'agent_id'))
+    for (const row of B.rows) buildMembers.add(String(B.get(row, 'member') ?? '').trim().toLowerCase())
   }
+  const slots = slotMapOf(j)
+  const normalizedSlots = new Map()
   const slotOf = {}
-  let n = 0
-  for (const name of Object.keys(idOf)) slotOf[name] = n++
+  for (const [name, slot] of slots) {
+    const key = name.trim().toLowerCase()
+    if (!buildMembers.has(key)) continue
+    normalizedSlots.set(key, slot)
+    slotOf[name] = slot
+  }
 
   const H = decode(j.hits)
   const rows = []
@@ -60,10 +94,19 @@ export function deriveAxis(dir) {
     const dmg = H.get(r, 'damage') || 0
     if (dmg <= 0) continue
     const sm = H.get(r, 'stun_multiplier')
+    const skillId = String(H.get(r, 'skill_id') || '')
+    const directMove = /^[0-9]{7}$/.test(skillId)
+    const hitSplit = Number(H.get(r, 'hit_split'))
+    const damageMv = Number(H.get(r, 'damage_mv_pct'))
+    if (directMove && (!(hitSplit > 0) || !(damageMv > 0))) {
+      throw new Error(`positive-damage direct hit without hit_split/damage_mv_pct: ${skillId} row ${i}; refusing to treat hits as multiplier-row calls`)
+    }
     rows.push({
       t: Number(cd[i]),
       attacker: String(H.get(r, 'attacker') || ''),
-      skillId: String(H.get(r, 'skill_id') || ''),
+      skillId,
+      rowCall: directMove ? hitSplit : 0,
+      damageMv: directMove ? damageMv : 0,
       stunned: sm !== null && sm !== undefined && sm !== '',
     })
   }
@@ -79,25 +122,47 @@ export function deriveAxis(dir) {
 
   const per = new Map()
   for (const r of rows) {
-    if (!slotOf[r.attacker] && slotOf[r.attacker] !== 0) continue
+    const attackerSlot = slotOf[r.attacker] ?? normalizedSlots.get(r.attacker.trim().toLowerCase())
+    if (attackerSlot === undefined) continue
     if (!/^[0-9]{7}$/.test(r.skillId)) continue
     let o = per.get(r.skillId)
-    if (!o) { o = { slot: slotOf[r.attacker], hits: 0, perWindow: windows.map(() => []) }; per.set(r.skillId, o) }
+    if (!o) { o = { slot: attackerSlot, hits: 0, rowCalls: 0, mvSum: 0, perWindow: windows.map(() => []) }; per.set(r.skillId, o) }
     o.hits++
+    o.rowCalls += r.rowCall
+    o.mvSum += r.damageMv
     for (let w = 0; w < windows.length; w++) {
-      if (r.t >= windows[w].start && r.t <= windows[w].end) { o.perWindow[w].push(r.t); break }
+      if (r.t >= windows[w].start && r.t <= windows[w].end) { o.perWindow[w].push({ t: r.t, rowCall: r.rowCall }); break }
     }
+  }
+
+  // 身份校验：damage_mv_pct / hit_split 必须能落回 catalog 的某个伤害倍率值。
+  // 失败通常意味着技能等级/形态映射错、日志字段缺失或把多行倍率误并成一行；此时不许静默按 hit 计数。
+  const catalogRows = damageRowsByMove()
+  for (const [moveId, o] of per) {
+    const implied = o.mvSum / o.rowCalls
+    const candidates = catalogRows.get(moveId) ?? []
+    const matched = candidates.find(value => Math.abs(value - implied) / implied <= 0.002)
+    if (!matched) {
+      throw new Error(`${moveId}: damage_mv_pct/hit_split=${implied.toFixed(4)} does not match catalog [${candidates.join(', ')}]`)
+    }
+    o.catalogDamageMultiplier = matched
   }
 
   const axes = windows.map((win, w) => {
     const actions = []
     for (const [moveId, o] of per) {
-      const times = o.perWindow[w]
-      if (times.length === 0) continue
+      const hits = o.perWindow[w]
+      if (hits.length === 0) continue
+      // @fact reconcile:日志/倍率行调用 口径: 数字 skill_id 的正伤 hit 按 hit_split 折算完整伤害倍率行；rowCalls=Σhit_split、countFrac=窗内rowCalls/全场rowCalls，hit/cast 不得代替；持续 tick 每行 hit_split=1 自然每跳一次调用，普通多段允许 rowCalls 为非整数（未兑现的倍率不补满）；缺 split 直接拒绝 | 据 用户@2026-11-29「hit 和次数必须区分」+ B43 实测@2026-11-29（31 个 skill 的 damage_mv_pct/hit_split 与 catalog 倍率一致） | 验 src/scripts/__tests__/deriveAxisFromLog.test.ts | 锚 scripts/derive-axis-from-log.mjs#deriveAxis | 信 高
+      // ⟳复核: 若 logger 改 hit_split 语义、出现多伤害倍率行映射或新场次校验失败，先重验反解式再扩白名单；禁止回落 hit 计数 | 到期 2027-06-30
+      const rowCalls = hits.reduce((sum, hit) => sum + hit.rowCall, 0)
+      const times = hits.map(hit => hit.t)
       actions.push({
         slot: o.slot,
         moveId,
-        countFrac: Math.round((times.length / o.hits) * 1000) / 1000,
+        hitCount: hits.length,
+        rowCalls: Math.round(rowCalls * 1000) / 1000,
+        countFrac: Math.round((rowCalls / o.rowCalls) * 1000) / 1000,
         startTime: Math.round(Math.max(0, Math.min.apply(null, times) - win.start) * 100) / 100,
       })
     }
@@ -108,6 +173,13 @@ export function deriveAxis(dir) {
   return {
     battle: dir.replace(ROOT + '/', ''),
     windows: windows.map(w => ({ start: +w.start.toFixed(2), end: +w.end.toFixed(2), len: +(w.end - w.start).toFixed(2) })),
+    moves: [...per.entries()].map(([moveId, o]) => ({
+      slot: o.slot,
+      moveId,
+      hitCount: o.hits,
+      rowCalls: Math.round(o.rowCalls * 1000) / 1000,
+      catalogDamageMultiplier: o.catalogDamageMultiplier,
+    })),
     axes,
   }
 }
@@ -124,7 +196,7 @@ function main() {
   for (const w of out.windows) console.log('  ' + w.start + '~' + w.end + ' (' + w.len + 's)')
   for (const ax of out.axes) {
     console.log('\n' + ax.name + '  ' + ax.actions.length + ' blocks')
-    for (const a of ax.actions) console.log('  slot' + a.slot + ' ' + a.moveId + '  countFrac=' + a.countFrac + '  @' + a.startTime + 's')
+    for (const a of ax.actions) console.log('  slot' + a.slot + ' ' + a.moveId + '  hitCount=' + a.hitCount + ' rowCalls=' + a.rowCalls + ' countFrac=' + a.countFrac + '  @' + a.startTime + 's')
   }
 }
 

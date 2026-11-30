@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 测试四环：**每个对话跑哪一圈**的单一事实源。
+ * 测试四环：**按需选择哪一圈**的单一事实源。
  *
  * ## 这版和 T186 版的区别（2026-11-04 换尺，读数为证）
  *
@@ -18,26 +18,27 @@
  *
  * | 环 | 何时跑 | 判据 |
  * |---|---|---|
- * | **core** | **每个对话收工**（AGENTS §1 规则 1） | 跨切面不变量网 + 一切 <20s 的文件 |
- * | **fast** | 合并前 / 半天的活收尾 | core + 20~60s 那批（多队 × 多档的中等矩阵） |
+ * | **core** | 用户明确要求时 | 跨切面不变量网 + 一切 <20s 的文件 |
+ * | **fast** | 用户明确要求时 | core + 20~60s 那批（多队 × 多档的中等矩阵） |
  * | **full** | **每隔 2~3 天 / 合并前 / CI** | curve 之外的全库扫描与数值快照 |
  * | **curve** | 改难度曲线相关代码时 | 13 个难度曲线族测试的专属环 |
+ * | **optIn** | 用户明确要求快照对拍时 | timeGolden / timeFillRatchet，唯一运行入口 |
  *
- * ⚠ core ⊂ fast ⊂ full，且 full ∪ curve = 全部测试（`check-guards` 判据 32 机器断言）。
+ * ⚠ core ⊂ fast ⊂ full，且 full ∪ curve ∪ optIn = 全部测试（`check-guards` 判据 32 断言）。
  *
- * ## 为什么仍然不是「按改动选测试」（`--changed` 在本仓库实测不可用）
+ * ## 日常按需口径
  *
- * 114/228 个测试经 `setupHarness` 走全管线、**不 import 被测源码** ⇒ import 图不成立
- * （`vitest --changed HEAD` 实测只选中 1 个文件，漏掉真正覆盖 damagePool 的
- * `timeGolden`/`allAgentsSweep`）。所以只能靠「全量清单 + 分层」+ 路径规则提示升环。
+ * 日常默认用 `npm run test:scope -- <触达测试文件…>` 跑明确的触达文件。
+ * 四个默认环仍是显式分层入口；快照另有 optIn 显式入口，`advise` 只提示改动性质。
  *
  * ## 用法
  *
  * ```bash
- * node scripts/test-ring.mjs core       # 核心环（每对话；npm run check 的 vitest 段）
+ * node scripts/test-ring.mjs core       # 核心环（用户明确要求时）
  * node scripts/test-ring.mjs fast       # 快环（合并前）
  * node scripts/test-ring.mjs full       # 全量（curve 族除外）
  * node scripts/test-ring.mjs curve      # 难度曲线族专属环
+ * node scripts/test-ring.mjs optIn      # timeGolden / timeFillRatchet（显式对拍）
  * node scripts/test-ring.mjs advise     # 按 git diff 提示「这次改动必须升到哪一环」
  * node scripts/test-ring.mjs excludes core   # 打印该环排除集（给 package.json / 棘轮读）
  * node scripts/test-ring.mjs measured   # 打印各环的实测 CPU / 文件数 / 最长文件（换尺后自检用）
@@ -60,31 +61,20 @@ export const MEASURED_AT = durationsDoc.measuredAt
 export const MEASURED_HEAD = durationsDoc.measuredHead
 
 /**
- * **核心环保留面**：哪怕它 ≥`CORE_MAX_SECONDS`，也因为它是「跨切面不变量网」而必须留在每对话那圈。
+ * **核心环保留面**：哪怕它 ≥`CORE_MAX_SECONDS`，也因为它是「跨切面不变量网」而保留在 core 环。
  *
  * 入选判据（三条同时满足）：① 覆盖**维度**而不是某个功能点（全角色 × 命座 / 全预设 × 时间账这类矩阵）；
- * ② 它红了说明「别的地方也错了」，而不是「这个功能坏了」；③ 实测 ≤ 60s（超过就不是每对话能付的价）。
+ * ② 它红了说明「别的地方也错了」，而不是「这个功能坏了」；③ 实测 ≤ 60s。
  *
- * ⚠ 改这张表等于改「每对话的保证强度」，必须在提交说明里写清「砍掉/新增了哪条不变量」。
- * ⚠ 五条都实测过「拆开后仍会红」的场景（见各自 why），不是凭直觉留的。
+ * ⚠ 改这张表等于改「core 环保留强度」，必须在提交说明里写清「砍掉/新增了哪条不变量」。
+ * ⚠ 保留条目需有实测反例与理由（见各自 why），不是凭直觉留的。
  */
 export const CORE_INVARIANTS = [
   {
     file: 'allAgentsSweep.test.ts',
     why: '全角色 × 命座 0/3/4/5/6 的全管线不变量（时间不溢出 / moveId 有效 / 次数非负 / 伤害有限 / C6>C0）——角色录入类改动的总网',
   },
-  {
-    file: 'allAgentsGuards.test.ts',
-    why: '全角色 × 命座 0/6 的行为级护栏（重算幂等 / 物化行快路径开或关逐位相同 / 历史无关）——引擎改动跨全角色的总网',
-  },
-  {
-    file: 'timeGolden.test.ts',
-    why: '时间账快照权威（105 预设 × 伤害/失衡/留白/逐槽账）——动时间、账本、数值的绝对判据',
-  },
-  {
-    file: 'timeFillRatchet.test.ts',
-    why: '时间填充棘轮绝对不变量——与 timeGolden 互补（保留的是「填充份额」而非最终伤害）',
-  },
+  // timeGolden / timeFillRatchet 已于 2026-11-20 移出（用户裁决方案 B：保留测试与基线，不再作为回归网）
   {
     file: 'timeLedgerInvariants.test.ts',
     why: '账本绝对不变量（逐槽 Σ = 总账等）——前两者的前提，改了账本就必须看',
@@ -94,7 +84,7 @@ export const CORE_INVARIANTS = [
 /**
  * **core 的时长门槛**：单文件实测 ≥ 它且不在 `CORE_INVARIANTS` 里 ⇒ 出 core。
  * ⚠ 这个常量**现在真的被执行**（下面的 `CORE_EXCLUDES` 由它派生）；
- * 改它 = 改每对话的保证强度，要同步重跑 `measured` 看墙钟。
+ * 改它 = 改 core 环的保证强度，要同步重跑 `measured` 看墙钟。
  */
 export const CORE_MAX_SECONDS = 20
 
@@ -119,6 +109,24 @@ export const CURVE_FILES = [
   'difficultyLadderBurnWitness.test.ts', 'curvePointPool.test.ts',
 ]
 const CURVE_FILE_SET = new Set(CURVE_FILES)
+
+/**
+ * **opt-in 环（2026-11-20 用户裁决「方案 B」）**：保留测试与基线，但从 core / fast / full / curve
+ * **全部移出**，只在用户明确要求时手动跑。
+ *
+ * 为什么（用户原话）：「你说的价值我是觉得没价值 看到队的伤害变了又如何呢 你记录老伤害和新伤害给谁看呢
+ * 我几千次提交，要生产几千种算法并且冻结几千份计算结果给谁看呢」「选B，但我肯定很少跑，我没见到这个事情的价值，
+ * 姑且保留但是不做吧」。
+ *
+ * 与 curve 环的区别：curve 是「改到那一族才跑」的**按改动触发**；这里是「**不再作为回归网**」，
+ * 保留它只是为了将来想对账时还有工具。⇒ 判据 32 的并集口径改为 full ∪ curve ∪ optIn = 全部测试文件，
+ * 且**optIn 文件不得出现在 full/curve 的保留面里**（防「说移出其实还在跑」）。
+ */
+export const OPT_IN_FILES = [
+  'timeGolden.test.ts',
+  'timeFillRatchet.test.ts',
+]
+const OPT_IN_FILE_SET = new Set(OPT_IN_FILES)
 
 const INVARIANT_FILES = new Set(CORE_INVARIANTS.map(i => i.file))
 
@@ -146,14 +154,18 @@ function allTestFiles() {
  * 为什么派生而不是手写：手写清单在 2026-10-18~11-04 之间腐坏过两次（漏进 12 个 ≥20s 的新文件、
  * 3 条该放回来的没放回来），而没有任何机器判据会红——**因为判据本身就是那份清单**。
  */
+// ⚠ opt-in 两件**必须留在排除集里**（排除 = 不跑）；此前写成 `!OPT_IN_FILE_SET.has(f)` 会把它们
+//   从排除集剔掉 ⇒ 反而变成「每个默认环都跑」——方向反了（2026-11-20 判据 32 当场抓到）。
 export const CORE_EXCLUDES = measuredFiles()
   .filter(f => !INVARIANT_FILES.has(f))
-  .filter(f => (MEASURED_SECONDS[f] ?? 0) >= CORE_MAX_SECONDS)
+  .filter(f => OPT_IN_FILE_SET.has(f) || (MEASURED_SECONDS[f] ?? 0) >= CORE_MAX_SECONDS)
   .sort((a, b) => (MEASURED_SECONDS[b] ?? 0) - (MEASURED_SECONDS[a] ?? 0))
   .map(f => ({
     file: f,
     seconds: MEASURED_SECONDS[f],
-    why: '实测 ' + MEASURED_SECONDS[f] + 's ≥ 门槛 ' + CORE_MAX_SECONDS + 's（' + MEASURED_AT + ' @' + MEASURED_HEAD + '）',
+    why: OPT_IN_FILE_SET.has(f)
+      ? '仅在 optIn 环显式运行（方案 B）'
+      : '实测 ' + MEASURED_SECONDS[f] + 's ≥ 门槛 ' + CORE_MAX_SECONDS + 's（' + MEASURED_AT + ' @' + MEASURED_HEAD + '）',
   }))
 
 /**
@@ -194,13 +206,17 @@ export const RING_ADVICE = [
   },
 ]
 
-/** 环名 → 该环排除集。**包含关系必须成立**：excl(core) ⊇ excl(fast) ⊇ excl(full)=∅ */
+/** 环名 → 该环排除集；core、fast、full 依次扩大。 */
 export function excludesFor(ring) {
   if (ring === 'core') return CORE_EXCLUDES.map(e => e.file)
-  if (ring === 'fast') return CORE_EXCLUDES.filter(e => e.seconds >= FAST_MAX_SECONDS).map(e => e.file)
-  if (ring === 'full') return CURVE_FILES.slice()
-  if (ring === 'curve') return allTestFiles().filter(f => !CURVE_FILE_SET.has(f))
-  throw new Error('未知环：' + ring + '（合法：core / fast / full / curve）')
+  // fast = core 排除面里 ≥ FAST_MAX_SECONDS 那批（opt-in 两件已在 CORE_EXCLUDES 里，天然继承）
+  if (ring === 'fast') return CORE_EXCLUDES.filter(e => OPT_IN_FILE_SET.has(e.file) || e.seconds >= FAST_MAX_SECONDS).map(e => e.file)
+  // full 也要排除 opt-in 两件（方案 B：它们不进任何默认环）
+  if (ring === 'full') return [...CURVE_FILES, ...OPT_IN_FILES]
+  if (ring === 'curve') return allTestFiles().filter(f => !CURVE_FILE_SET.has(f) || OPT_IN_FILE_SET.has(f))
+  // opt-in 环：排除「除 OPT_IN_FILES 之外的全部」⇒ 只跑这两份
+  if (ring === 'optIn') return allTestFiles().filter(f => !OPT_IN_FILE_SET.has(f))
+  throw new Error('未知环：' + ring + '（合法：core / fast / full / curve / optIn）')
 }
 
 /** 环 → 保住多少文件 / 多少 CPU 秒 / 最长文件（由实测派生，不是手抄） */
@@ -219,6 +235,7 @@ export const RING_MEASURED = {
   fast: measureRing('fast'),
   full: measureRing('full'),
   curve: measureRing('curve'),
+  optIn: measureRing('optIn'),
 }
 
 /** vitest 命令行参数 */
@@ -249,7 +266,7 @@ function main(argv) {
   }
   if (cmd === 'measured') {
     const fmt = r => r.files + ' 文件 / ' + Math.round(r.seconds) + 's CPU / 最长 ' + r.longest.seconds + 's（' + r.longest.file + '）'
-    for (const ring of ['core', 'fast', 'full', 'curve']) console.log(ring.padEnd(5) + ' ' + fmt(RING_MEASURED[ring]))
+    for (const ring of ['core', 'fast', 'full', 'curve', 'optIn']) console.log(ring.padEnd(5) + ' ' + fmt(RING_MEASURED[ring]))
     console.log('（实测 ' + MEASURED_AT + ' @' + MEASURED_HEAD + '；输入 scripts/lib/test-durations.json）')
     return 0
   }
@@ -259,15 +276,15 @@ function main(argv) {
     const { ring, hits } = adviseFor(paths)
     console.log('建议环：' + ring + '（改了 ' + paths.length + ' 个文件）')
     for (const h of hits.slice(0, 8)) console.log('  ' + h.path + ' → 需 ' + h.ring + '：' + h.why)
-    if (ring === 'core') console.log('  （没有命中升环规则 ⇒ 核心环够用）')
+    if (ring === 'core') console.log('  （没有命中升环规则，日常继续按触达文件运行）')
     return 0
   }
-  if (cmd === 'core' || cmd === 'fast' || cmd === 'full' || cmd === 'curve') {
+  if (cmd === 'core' || cmd === 'fast' || cmd === 'full' || cmd === 'curve' || cmd === 'optIn') {
     const args = ['vitest', 'run', ...vitestArgsFor(cmd)]
     execFileSync('npx', args, { cwd: ROOT, stdio: 'inherit' })
     return 0
   }
-  console.error('用法：node scripts/test-ring.mjs <core|fast|full|curve|advise|measured|excludes <ring>>')
+  console.error('用法：node scripts/test-ring.mjs <core|fast|full|curve|optIn|advise|measured|excludes <ring>>')
   return 2
 }
 

@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { loadPacket, draftRecording, validateRecording, repositoryReader, mechanismTemplate } from './lib/recording.mjs'
+import { loadPacket, loadBasePacket, draftRecording, validateRecording, repositoryReader, mechanismTemplate } from './lib/recording.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const [command, arg, stage, ...extra] = process.argv.slice(2)
@@ -21,7 +21,14 @@ complete 只证明静态追踪，不证明理解正确/测试通过，仍须执�
     console.log(JSON.stringify(mechanismTemplate, null, 2))
   } else {
     if (extra.length || (command !== 'check' && stage)) throw new Error('多余参数，见 --help')
-    const packet = loadPacket(root, arg)
+    // 契约里钉了 base 构建（`source.build`，如 3.4.5+20691792）⇒ 按**同一构建**的 base 原文重放；
+    // 否则会拿 nanoka live（可能是上一版）去验测试服契约，得出一堆假的「原文漏项/漂移」。
+    const readContract = () => {
+      try { return JSON.parse(readFileSync(resolve(root, 'data', 'recordings', `${arg}.json`), 'utf8')) } catch { return null }
+    }
+    const contractBuild = readContract()?.packet?.source?.build
+    const contractNouns = readContract()?.packet?.source?.nouns
+    const packet = contractBuild ? loadBasePacket(root, arg, undefined, contractBuild, contractNouns) : loadPacket(root, arg, undefined, contractNouns)
     const file = resolve(root, 'data/recordings', `${arg}.json`)
     if (command === 'packet') console.log(JSON.stringify(packet, null, 2))
     else if (command === 'init') {

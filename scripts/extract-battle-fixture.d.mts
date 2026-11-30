@@ -29,7 +29,15 @@ export interface BattleFixture {
   gameVersion: string
   /** null = 本场没有 build 表（2026-11-26 三场就是），不是「默认配装」 */
   team: BattleFixtureSlot[] | null
+  /** true 仅表示 build 表每行都成功映射；整队是否缺员另看 unmatchedStartingMembers。 */
   teamAvailable: boolean
+  buildRowCount: number
+  startingMembers: string[]
+  /** startingStats 有、build 没有的成员；可能是邦布等非代理人，也可能是缺配装。 */
+  unmatchedStartingMembers: string[]
+  rosterCountMatches: boolean
+  /** capability.entries['build.alignment']；unavailable/unspecified 不得宣称已证明是当局配装。 */
+  buildAlignment: string
   /** 敌人夹具：只收日志自证的量（defense / stunValue） */
   enemy: { defense?: number; stunValue?: number }
   /** 逐击 `def_multiplier` 反解出的敌方防御（校验用，不是输入） */
@@ -48,5 +56,7 @@ export declare function extractBuild(j: unknown): BattleFixtureSlot[] | null
 export declare function extractEnemy(j: unknown): { defense?: number; stunValue?: number }
 /** 逐击 def_multiplier 反解敌方防御（校验 extractEnemy 用） */
 export declare function backSolveDefense(j: unknown): { n: number; median: number; min: number; max: number } | null
+/** 已解析 combat-log JSON 的完整夹具（批量体检时避免重复读盘） */
+export declare function fixtureFromJson(j: unknown): BattleFixture
 /** 一场战斗目录的完整夹具 */
 export declare function extractFixture(dir: string): BattleFixture

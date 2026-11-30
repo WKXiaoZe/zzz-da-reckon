@@ -1509,12 +1509,12 @@ export function runAllChecks(root = ROOT) {
     })
   }
 
-  // ---- 判据 32：测试四环嵌套 + full/curve 并集 + 默认环不退化（T186，2026-10-18）----
+  // ---- 判据 32：测试四环嵌套 + full/curve 并集 + 按需默认入口（T186，2026-10-18）----
   // 动机（用户裁决）：「全量只需要每隔几天做一次就行了，现在属于每个对话都做」。
   // 修前 `npm run check` = 全量 vitest（实测 542s）⇒ 每个对话都付全价；
   // journal 实测 1201 条收工记录里 735 条 verify + 66 条 check，仅 1 条定向 vitest。
   // 本条防两件事：① 环之间错位（core 里有而 fast 没有 ⇒ 有人手改了单环清单）；
-  //              ② 默认环（check）被悄悄改回全量（那就回到"每对话全量"）。
+  //              ② 默认入口被悄悄改回全量（那就回到"每次改动全库"）。
   {
     const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'))
     const scripts = pkg.scripts ?? {}
@@ -1527,12 +1527,14 @@ export function runAllChecks(root = ROOT) {
     let fast = null
     let full = null
     let curve = null
+    let optIn = null
     const detail = []
     try {
       core = readRing('core')
       fast = readRing('fast')
       full = readRing('full')
       curve = readRing('curve')
+      optIn = readRing('optIn')
     } catch (e) {
       detail.push('  ✗ scripts/test-ring.mjs 不可用（三环的单一事实源丢了）：' + String(e?.message ?? e).slice(0, 120))
     }
@@ -1543,13 +1545,28 @@ export function runAllChecks(root = ROOT) {
       for (const f of fast) if (!core.includes(f)) detail.push('  ✗ ' + f + ' 在 fast 排除集里却不在 core 里（环错位：fast 应只砍 core 的子集）')
       if (full) for (const f of full) if (!fast.includes(f)) detail.push('  ✗ ' + f + ' 在 full 排除集里却不在 fast 里（该文件只在 fast 跑得到 ⇒ 大环反而不覆盖）')
       if (!curve) detail.push('  ✗ curve 环不可加载')
-      if (curve) {
+      if (!optIn) detail.push('  ✗ optIn 环不可加载（用户裁决的方案 B：timeGolden / timeFillRatchet 保留但不进任何默认环）')
+      if (curve && optIn) {
         const all = new Set(listTestFilesUnder(join(root, 'src')))
         const fullIncluded = [...all].filter(f => !full.includes(f))
         const curveIncluded = [...all].filter(f => !curve.includes(f))
-        const union = new Set([...fullIncluded, ...curveIncluded])
-        for (const f of all) if (!union.has(f)) detail.push('  ✗ full ∪ curve 漏掉测试文件 ' + f)
-        for (const f of full) if (curve.includes(f)) detail.push('  ✗ full 排除项也被 curve 排除，遗漏于两环：' + f)
+        const optInIncluded = [...all].filter(f => !optIn.includes(f))
+        const union = new Set([...fullIncluded, ...curveIncluded, ...optInIncluded])
+        for (const f of all) if (!union.has(f)) detail.push('  ✗ full ∪ curve ∪ optIn 漏掉测试文件 ' + f)
+        // ⚠ 旧口径「full 与 curve 排除项不得重叠」在加入 opt-in 环后不再成立：
+        //   opt-in 两件既不在 full 也不在 curve（两环都排除它们），这是**方案 B 的目的**，不是遗漏。
+        //   真正的遗漏由上面的三环并集判据兜住（full ∪ curve ∪ optIn = 全部测试文件）。
+        const optInSet = new Set(optInIncluded)
+        for (const f of full) {
+          if (curve.includes(f) && !optInSet.has(f)) detail.push('  ✗ full 排除项也被 curve 排除，遗漏于两环：' + f)
+        }
+        // 方案 B 的核心保证：opt-in 文件**只在 optIn 环跑**（说移出就必须真移出）
+        for (const f of optInIncluded) {
+          if (!core.includes(f) || !fast.includes(f)) detail.push('  ✗ opt-in 文件必须同时排除在 core / fast 外：' + f)
+          if (fullIncluded.includes(f)) detail.push('  ✗ opt-in 文件仍被 full 环跑到（方案 B 失效）：' + f)
+          if (curveIncluded.includes(f)) detail.push('  ✗ opt-in 文件仍被 curve 环跑到（方案 B 失效）：' + f)
+        }
+        if (optInIncluded.length === 0) detail.push('  ✗ optIn 环为空（方案 B 无对象：清单腐坏）')
       }
       // ② 每条排除项必须带实测秒数 + 真实存在的测试文件（防"清单腐坏"：改名/删除后静默失效）
       const testFiles = new Set(listTestFilesUnder(join(root, 'src')))
@@ -1558,33 +1575,46 @@ export function runAllChecks(root = ROOT) {
         if (!testFiles.has(f)) detail.push('  ✗ core 排除项 ' + f + ' 不是现存测试文件（改名/删除后清单腐坏 ⇒ 该环静默变宽）')
       }
       if (fast.length > core.length) detail.push('  ✗ fast 排除项比 core 还多（嵌套反了）')
-      // ④ 默认环 = core（`npm run check` 的 vitest 段）；全量必须有独立出口 `check:full`
+      // ④ `test:scope` 是日常默认入口；四环与全量出口留给用户明确要求时使用。
+      if (String(scripts['test:scope'] ?? '') !== 'node scripts/test-scope.mjs') {
+        detail.push('  ✗ 缺 `test:scope`（= 日常按触达文件运行的默认入口）')
+      }
+      if (String(scripts['test:optin'] ?? '') !== 'node scripts/test-ring.mjs optIn') {
+        detail.push('  ✗ 缺 `test:optin`（= timeGolden / timeFillRatchet 显式入口）')
+      }
+      if (String(scripts['test:agent-history:full'] ?? '') !== 'node scripts/agent-history-guards.mjs --all') {
+        detail.push('  ✗ 缺 `test:agent-history:full`（= 全角色历史无关诊断入口）')
+      }
+      if (String(scripts['test:agent-diagnostics'] ?? '') !== 'node scripts/agent-history-guards.mjs --diagnostics') {
+        detail.push('  ✗ 缺 `test:agent-diagnostics`（= ①② 全角色重算/快路径诊断入口）')
+      }
       if (!String(scripts['check'] ?? '').includes('test-ring.mjs core')) {
-        detail.push('  ✗ `check` 必须走 `node scripts/test-ring.mjs core`（默认环 = 每对话那圈；改回 npm test 就等于每对话跑全量）')
+        detail.push('  ✗ `check` 必须保留 `node scripts/test-ring.mjs core` 显式入口')
       }
       if (String(scripts['check'] ?? '').includes('npm test')) {
         detail.push('  ✗ `check` 不得直接跑 `npm test`（那是全量；全量的出口是 check:full / verify）')
       }
       if (!String(scripts['check:full'] ?? '').includes('test-ring.mjs full') || String(scripts['check:full'] ?? '').includes('npm test')) {
-        detail.push('  ✗ 缺 `check:full`（= 全量出口；没有它，"每对话 core" 就会把全量挤出常规路径）')
+        detail.push('  ✗ 缺 `check:full`（= 全量出口；没有它就无法按需运行全量）')
       }
-      if (!String(scripts['verify'] ?? '').includes('npm test')) {
-        detail.push('  ✗ `verify` 必须是全量（CI / 合并前口径），不得改用任一快环')
+      const verify = String(scripts['verify'] ?? '')
+      if (!verify.includes('test-ring.mjs full') || !verify.includes('test-ring.mjs curve') || verify.includes('npm test') || verify.includes('test:optin')) {
+        detail.push('  ✗ `verify` 必须运行 full + curve，且不得隐式运行 opt-in 快照')
       }
       // ⑤ 类型检查必须在**每一个环**里（T186，2026-10-18）。
       // 为什么单列：类型错是「编译期就死」的那类错，等全量才发现的成本远高于 1.7s。
-      // 实测 `vue-tsc -b`（tsbuildinfo 增量）空跑 1.7~2.1s、改一个文件 2.6s ⇒ 没有任何理由等。
+      // 实测 `vue-tsc -b`（tsbuildinfo 增量）空跑 1.7~2.1s、改一个文件 2.6s。
       // 判据取 `typecheck:inc` 而不是 `typecheck`：后者是 `-p tsconfig.app.json --noEmit`（**非增量**，
       // 每次全量重检 ~17s，旧流程里正是它被挪进 build 的原因）。
       for (const ring of ['check', 'check:fast', 'check:full', 'check:curve']) {
         const cmd = String(scripts[ring] ?? '')
         if (!cmd.includes('typecheck:inc')) {
           detail.push('  ✗ `' + ring + '` 必须含 `npm run typecheck:inc`（vue-tsc -b 增量 ≈1.7s；'
-            + '类型错不该等到全量才发现）')
+            + '类型错不该等到大环才发现）')
         }
       }
       if (!String(scripts['typecheck:inc'] ?? '').includes('vue-tsc -b')) {
-        detail.push('  ✗ `typecheck:inc` 必须是 `vue-tsc -b`（增量；非增量的 typecheck 每次 ~17s，不该进每对话的环）')
+        detail.push('  ✗ `typecheck:inc` 必须是 `vue-tsc -b`（增量；非增量的 typecheck 每次 ~17s，不该进短路径）')
       }
       if (String(scripts['check'] ?? '').includes('npm run typecheck ')) {
         detail.push('  ✗ `check` 不得用非增量的 `typecheck`（每次全量重检 ~17s）')
@@ -1592,7 +1622,7 @@ export function runAllChecks(root = ROOT) {
     }
     const ok = detail.length === 0
     results.push({
-      name: '测试四环 (判据 32: core ⊂ fast ⊂ full + full∪curve=全部，默认环 = core，全量有独立出口) '
+      name: '测试四环 (判据 32: core ⊂ fast ⊂ full + full∪curve∪optIn=全部，scope 为按需入口，optIn 只保留不默认跑) '
         + (core ? 'core 排除 ' + core.length + ' / fast 排除 ' + fast.length + ' / full 排除 ' + full.length + ' / curve 排除 ' + (curve?.length ?? '?') : '四环不可加载'),
       ok,
       detail,

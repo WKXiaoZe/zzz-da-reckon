@@ -1,14 +1,14 @@
 import { describe, it, expect } from 'vitest'
 import { extractBuild, extractEnemy, backSolveDefense, extractFixture, slotMapOf } from '../../../scripts/extract-battle-fixture.mjs'
 import type { BattleFixtureSlot } from '../../../scripts/extract-battle-fixture.mjs'
-import { existsSync } from 'node:fs'
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 const ROOT = process.env.COMBAT_LOG_ROOT || '/mnt/f/3.2/Combat Logs'
 const B43 = ROOT + '/2026-11-28/Battle 43'
-const B22 = ROOT + '/2026-11-26/Battle 22'
 const B27 = ROOT + '/2026-11-27/Battle 27'
 const hasB43 = existsSync(B43 + '/combat-log.json')
-const hasB22 = existsSync(B22 + '/combat-log.json')
 const hasB27 = existsSync(B27 + '/combat-log.json')
 
 /**
@@ -65,12 +65,60 @@ describe.skipIf(!hasB43)('extract-battle-fixture · 口径锁', () => {
   })
 })
 
-describe.skipIf(!hasB22)('extract-battle-fixture · 缺表必须报缺，不能猜', () => {
-  it('没有 build 表时返回 null + caveat（2026-11-26 三场就是）', () => {
-    const f = extractFixture(B22)
-    expect(f.teamAvailable).toBe(false)
-    expect(f.team).toBeNull()
-    expect(f.caveats.some((c: string) => c.includes('无 build 表'))).toBe(true)
+describe('extract-battle-fixture · 缺表必须报缺，不能猜', () => {
+  it('build 存在但映射为空时不得报 teamAvailable', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'zzz-extract-battle-fixture-'))
+    try {
+      writeFileSync(join(dir, 'combat-log.json'), JSON.stringify({
+        battle: 'synthetic/unmapped-build',
+        startingStats: [{ member: 'Phoenix' }],
+        build: { columns: ['member', 'agent_id'], rows: [['unknown', 1641]] },
+        hits: { columns: [], rows: [] },
+      }))
+      const f = extractFixture(dir)
+      expect(f.teamAvailable).toBe(false)
+      expect(f.team).toEqual([])
+      expect(f.unmatchedStartingMembers).toEqual(['Phoenix'])
+      expect(f.caveats.some((c: string) => c.includes('没有成员能映射'))).toBe(true)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('只还原部分阵容时保留未匹配成员，不宣称整队配装齐全', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'zzz-extract-battle-fixture-'))
+    try {
+      writeFileSync(join(dir, 'combat-log.json'), JSON.stringify({
+        battle: 'synthetic/partial-build',
+        startingStats: [{ member: 'Sunna' }, { member: 'Aria' }, { member: 'Nangong Yu' }],
+        build: { columns: ['member', 'agent_id'], rows: [['aria', 1501]] },
+        capability: { entries: { 'build.alignment': { state: 'unavailable' } } },
+        hits: { columns: [], rows: [] },
+      }))
+      const f = extractFixture(dir)
+      expect(f.teamAvailable).toBe(true)
+      expect(f.rosterCountMatches).toBe(false)
+      expect(f.unmatchedStartingMembers).toEqual(['Sunna', 'Nangong Yu'])
+      expect(f.buildAlignment).toBe('unavailable')
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('没有 build 表时返回 null + caveat（合成夹具，不依赖历史日志是否补全）', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'zzz-extract-battle-fixture-'))
+    try {
+      writeFileSync(join(dir, 'combat-log.json'), JSON.stringify({
+        battle: 'synthetic/no-build',
+        hits: { columns: [], rows: [] },
+      }))
+      const f = extractFixture(dir)
+      expect(f.teamAvailable).toBe(false)
+      expect(f.team).toBeNull()
+      expect(f.caveats.some((c: string) => c.includes('无 build 表'))).toBe(true)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 })
 
@@ -82,7 +130,7 @@ describe.skipIf(!hasB22)('extract-battle-fixture · 缺表必须报缺，不能�
  *    硬编码表把 Phoenix 放 0 / Velina 放 1 / Remielle 放 2，三个人全部错位。
  *
  * 正确来源 = `startingStats` 行序（日志自证，见 `extract-battle-fixture.mjs#slotMapOf` 头注释）。
- * 本组判据**不依赖 build 表**（全库现无一场有 build 表），只用 startingStats 就能测。
+ * 本组判据**不依赖 build 表**，只用 startingStats 就能测。
  */
 describe('槽位映射 · 日志自证，不写死角色名', () => {
   it('startingStats 行序即槽位号', () => {
@@ -105,6 +153,18 @@ describe('槽位映射 · 日志自证，不写死角色名', () => {
   it('未知 member 不猜：返回 undefined（调用方丢该行，不静默错位）', () => {
     const map = slotMapOf({ startingStats: [{ member: 'Phoenix' }] })
     expect(map.get('SomebodyElse')).toBeUndefined()
+  })
+
+  it('3.5.0 小写 build.member 映射显示名，但不污染 slotMapOf 键集合', () => {
+    const raw = {
+      startingStats: [{ member: 'Remielle' }, { member: 'Vivian' }],
+      build: { columns: ['member', 'agent_id'], rows: [['remielle', 1581], ['vivian', 1331]] },
+      buildDiscs: { columns: ['member', 'slot', 'set_id', 'main_stat'], rows: [] },
+      buildDiscSubs: { columns: ['member', 'stat', 'value'], rows: [] },
+    }
+    const map = slotMapOf(raw)
+    expect(map.size).toBe(2)
+    expect(extractBuild(raw)?.map(row => [row.slot, row.agentId])).toEqual([[0, '1581'], [1, '1331']])
   })
 
   it('没有 startingStats 时返回空表而不是崩', () => {

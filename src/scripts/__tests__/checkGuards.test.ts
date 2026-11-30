@@ -864,6 +864,12 @@ describe('仓库级自洽（真实扫描）', () => {
      * 本用例只剩两件事：**别绕过环** 与 **别让排除项腐烂**。
      */
     const fast = pkg.scripts['test:fast'] ?? ''
+    expect(pkg.scripts['test:scope'], '`test:scope` 必须是日常按文件运行的默认入口')
+      .toBe('node scripts/test-scope.mjs')
+    expect(pkg.scripts['test:optin']).toBe('node scripts/test-ring.mjs optIn')
+    expect(pkg.scripts['test:agent-history']).toBe('node scripts/agent-history-guards.mjs')
+    expect(pkg.scripts['test:agent-history:full']).toBe('node scripts/agent-history-guards.mjs --all')
+    expect(pkg.scripts['test:agent-diagnostics']).toBe('node scripts/agent-history-guards.mjs --diagnostics')
     // ① 快环必须委派给三环脚本（否则清单又会分叉成两份）
     expect(
       fast,
@@ -884,7 +890,10 @@ describe('仓库级自洽（真实扫描）', () => {
     // ③ 验收链不许引用快环（否则"快"会悄悄变成"验收"）
     expect(pkg.scripts['check'], 'check 不得用 test:fast 代替验收').not.toContain('test:fast')
     expect(pkg.scripts['verify'], 'verify 不得用 test:fast 代替验收').not.toContain('test:fast')
-    expect(pkg.scripts['verify']).toContain('npm test')
+    expect(pkg.scripts['verify']).toContain('test-ring.mjs full')
+    expect(pkg.scripts['verify']).toContain('test-ring.mjs curve')
+    expect(pkg.scripts['verify']).not.toContain('npm test')
+    expect(pkg.scripts['verify']).not.toContain('test:optin')
     // ③bis docs-only 快路（test:docs）同规矩：它是**可选的收尾提速**，不许变成验收面
     expect(pkg.scripts['check'], 'check 不得用 test:docs 代替验收').not.toContain('test:docs')
     expect(pkg.scripts['verify'], 'verify 不得用 test:docs 代替验收').not.toContain('test:docs')
@@ -939,7 +948,7 @@ describe('仓库级自洽（真实扫描）', () => {
  * 加一个文件要改两处，漏一处就红，而且**没法表达「环之间是包含关系」**。
  * 现在：
  * - 清单与实测秒数 = `scripts/test-ring.mjs` 的 `CORE_EXCLUDES` / `FAST_MAX_SECONDS`；
- * - 嵌套关系（core ⊂ fast ⊂ full）、默认环 = core、全量有独立出口 = `check-guards` **判据 32**；
+ * - 嵌套关系（core ⊂ fast ⊂ full）、默认入口 = test:scope、全量有独立出口 = `check-guards` **判据 32**；
  * - 本文件的用例只验**委派**（`test:fast` 必须等于 `node scripts/test-ring.mjs fast`）+ 排除项真实存在。
  *
  * 历史入选标准（保留作口径）：① 单文件 ≥ 30s；② 全库扫描/搜索类（与单文件改动弱相关）；

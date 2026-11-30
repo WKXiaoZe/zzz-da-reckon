@@ -1,10 +1,38 @@
 import { describe, it, expect } from 'vitest'
-import { analyzeBattle } from '../../../scripts/reconcile-reality.mjs'
-import { existsSync } from 'node:fs'
+import { analyzeBattle, inspectBattle } from '../../../scripts/reconcile-reality.mjs'
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 const ROOT = process.env.COMBAT_LOG_ROOT || '/mnt/f/3.2/Combat Logs'
 const DIR = ROOT + '/2026-11-28/Battle 43'
 const hasLog = existsSync(DIR + '/combat-log.json')
+
+describe('reconcile-reality · 场次输入体检（便携合成日志）', () => {
+  it('分别报告配装映射、当局对齐、侧车、casts 与 pack，不把有表等同于可闭环', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'zzz-reconcile-inventory-'))
+    try {
+      writeFileSync(join(dir, 'combat-log.json'), JSON.stringify({
+        battle: 'synthetic/inventory', gameVersion: 'test',
+        startingStats: [{ member: 'Remielle' }],
+        build: { columns: ['member', 'agent_id'], rows: [['remielle', 1581]] },
+        buildDiscs: { columns: ['member'], rows: [] },
+        buildDiscSubs: { columns: ['member'], rows: [] },
+        capability: { entries: { build: { state: 'derived' }, 'build.alignment': { state: 'observed' }, casts: { state: 'observed', rows: 1 } } },
+        hits: { columns: [], rows: [[]] },
+      }))
+      writeFileSync(join(dir, 'combat-log-countdown-per-hit.json'), JSON.stringify({ clock: 'countdown-estimated', countdown_s: [180] }))
+      const r = inspectBattle(dir)
+      expect(r.build).toMatchObject({ state: 'derived', alignment: 'observed', rows: 1, restoredRows: 1, agents: [{ slot: 0, agentId: '1581' }] })
+      expect(r.clock).toMatchObject({ sidecar: true, usableForTime: true, invalid: null })
+      expect(r.clock.mode).toBe('countdown-estimated')
+      expect(r.casts).toEqual({ state: 'observed', rows: 1 })
+      expect(r.pack).toBe(false)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+})
 
 /**
  * `scripts/reconcile-reality.mjs` 的口径锁（§2.2 / §5 / §5.2 / §5.4 / §5.5）。
@@ -13,6 +41,26 @@ const hasLog = existsSync(DIR + '/combat-log.json')
  * 判据只锁**口径**（活跃轴 < 墙钟、分母三口径的关系、cast = 3 hit 一份、豆子 −3 = 一轮），
  * 不锁某个具体数值——数值来自用户当天打的场次，会随版本变。
  */
+describe('reconcile-reality · wall 侧车（便携合成日志）', () => {
+  it('结构有效也不当时钟；清单和单场分析保持一致', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'zzz-reconcile-wall-'))
+    try {
+      writeFileSync(join(dir, 'combat-log.json'), JSON.stringify({
+        battle: 'synthetic/wall', gameVersion: 'test', durationSeconds: 1,
+        startingStats: [{ member: 'Remielle' }],
+        build: { columns: ['member', 'agent_id'], rows: [['remielle', 1581]] },
+        hits: { columns: ['time_s', 'ability', 'skill_id', 'element', 'damage', 'stun_multiplier', 'attack_tags', 'damage_owner', 'damage_mv_pct'], rows: [[1, '', '', 'Fire', 100, null, '', 'Remielle', 10]] },
+      }))
+      writeFileSync(join(dir, 'combat-log-countdown-per-hit.json'), JSON.stringify({ clock: 'wall', countdown_s: [180] }))
+      expect(inspectBattle(dir).clock).toMatchObject({ sidecar: true, mode: 'wall', usableForTime: false })
+      const report = analyzeBattle(dir)
+      expect(report.clockSource).toBe('wall-fallback')
+      expect(report.countdownSidecar).toBeNull()
+      expect(report.warnings.join('\n')).toMatch(/clock=wall/)
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+  })
+})
+
 describe.skipIf(!hasLog)('reconcile-reality · 口径锁', () => {
   it('时钟优先取侧车（§2.3 ①）：有侧车就不许落回落分支', () => {
     const r = analyzeBattle(DIR)

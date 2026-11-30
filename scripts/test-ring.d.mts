@@ -25,8 +25,11 @@ export declare const FAST_MAX_SECONDS: number
 /** core 环排除集（**由 MEASURED_SECONDS 派生**，不是手写；每条带实测秒数） */
 export declare const CORE_EXCLUDES: { file: string; seconds: number; why: string }[]
 
-/** 路径 → 必须升环（advise 用） */
+/** 难度曲线族（curve 环只跑这些） */
 export declare const CURVE_FILES: string[]
+
+/** opt-in 环（2026-11-20 用户裁决方案 B）：timeGolden 与 timeFillRatchet 只从该入口运行 */
+export declare const OPT_IN_FILES: string[]
 export declare const RING_ADVICE: { ring: 'fast' | 'full' | 'curve'; match: RegExp; why: string }[]
 
 /** 环 → 该环排除的文件名清单 */

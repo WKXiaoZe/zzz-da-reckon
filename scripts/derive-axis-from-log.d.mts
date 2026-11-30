@@ -7,14 +7,29 @@
  * 口径见文件头注释 + docs/COMBAT_RECONCILE.md。
  */
 
-/** 轴内一块：`countFrac` 是「该招在本窗的命中占比 0~1」，消费方乘引擎池 count 得轴块 count */
+/** 轴内一块：hitCount 是日志行数，rowCalls 是完整伤害倍率行调用数，两者不得混用 */
 export interface DerivedAxisAction {
   slot: number
   moveId: string
-  /** 本窗命中数 / 整场该招命中数（0~1，三位小数） */
+  /** 本窗正伤日志行数（不是施放次数，也不是倍率行调用数） */
+  hitCount: number
+  /** 本窗 Σhit_split：完整伤害倍率行调用数；允许为非整数，不补未兑现倍率 */
+  rowCalls: number
+  /** 本窗 rowCalls / 整场该招 rowCalls（0~1，三位小数）；消费方乘引擎池 count 得轴块 count */
   countFrac: number
   /** 相对本窗起点的首次命中秒 */
   startTime: number
+}
+
+export interface DerivedMoveRowCalls {
+  slot: number
+  moveId: string
+  /** 整场正伤日志行数 */
+  hitCount: number
+  /** 整场完整伤害倍率行调用数 = Σhit_split */
+  rowCalls: number
+  /** damage_mv_pct/hit_split 经容差校验后匹配到的 catalog 伤害倍率 */
+  catalogDamageMultiplier: number
 }
 
 export interface DerivedAxisWindow {
@@ -25,6 +40,8 @@ export interface DerivedAxisWindow {
 export interface DerivedAxisBattle {
   battle: string
   windows: Array<{ start: number; end: number; len: number }>
+  /** 每招的 hit / 倍率行对照；不输出 cast，施放成本与时间账另取证据 */
+  moves: DerivedMoveRowCalls[]
   axes: DerivedAxisWindow[]
 }
 

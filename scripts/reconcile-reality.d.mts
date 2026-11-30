@@ -14,7 +14,7 @@ export interface RealityBattleReport {
   /**
    * 时钟来源（§2.3 ①）：
    *  - `countdown-sidecar`：读到了 `combat-log-countdown-per-hit.json`，`clockSpanSeconds` 是**倒计时秒**
-   *  - `wall-fallback`：无侧车或侧车坏了 ⇒ 回落墙钟活跃轴，**该口径已作废**，`warnings` 必有条目
+   *  - `wall-fallback`：无侧车、侧车坏了或 clock=wall ⇒ 回落墙钟活跃轴，**该口径已作废**，`warnings` 必有条目
    */
   clockSource: 'countdown-sidecar' | 'wall-fallback'
   /** 末击在统一时钟上的秒数（侧车场恒 ≈180；回落场 = 墙钟） */
@@ -63,6 +63,31 @@ export interface RealityBattleReport {
     lumActive180M: number
   }
 }
+
+export interface RealityBattleInspection {
+  battle: string
+  gameVersion: string
+  hitCount: number
+  startingMembers: string[]
+  build: {
+    state: string
+    alignment: string
+    rows: number
+    restoredRows: number
+    discsRows: number
+    substatRows: number
+    agents: { slot: number; agentId: string }[]
+    unmatchedStartingMembers: string[]
+  }
+  clock: { sidecar: boolean; mode: string | null; usableForTime: boolean; invalid: string | null; inversions: number | null }
+  casts: { state: string; rows: number }
+  pack: boolean
+  caveats: string[]
+}
+
+/** 只读体检：有表不等于可用，分别报告配装映射、阵容缺员、对齐证明与时钟。 */
+export declare function inspectBattle(dir: string): RealityBattleInspection
+export declare function listBattleInventory(): (RealityBattleInspection & { id: string })[]
 
 /** 解析一场战斗目录（读 `combat-log.json`），不打印任何东西 */
 export declare function analyzeBattle(dir: string): RealityBattleReport

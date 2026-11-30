@@ -9,6 +9,7 @@
  * 用法：
  *   node scripts/reconcile-reality.mjs '2026-11-28/Battle 43'
  *   node scripts/reconcile-reality.mjs --list                 # 列出所有场次
+ *   node scripts/reconcile-reality.mjs --inventory [--json]   # 场次输入体检（配装/时钟/casts/pack）
  *   node scripts/reconcile-reality.mjs '2026-11-28/Battle 43' --json
  *
  * 输出口径（全部来自 docs/COMBAT_RECONCILE.md，改这里必须同步那份文档）：
@@ -25,6 +26,7 @@
  */
 import { readFileSync, readdirSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
+import { fixtureFromJson } from './extract-battle-fixture.mjs'
 
 const ROOT = process.env.COMBAT_LOG_ROOT || '/mnt/f/3.2/Combat Logs'
 const FREEZE_GAP = 0.8      // §2.2 规则①（仅「无侧车」回落分支使用，已作废口径）
@@ -88,6 +90,54 @@ function readCountdownSidecar(dir, expectHits) {
   }
 }
 
+function countdownClockMode(side, j) {
+  return side?.clock ?? j?.clock?.mode ?? null
+}
+function countdownSidecarUsable(side, j) {
+  return side !== null && !side.invalid && countdownClockMode(side, j) !== 'wall'
+}
+
+export function inspectBattle(dir) {
+  const j = JSON.parse(readFileSync(join(dir, 'combat-log.json'), 'utf8'))
+  const fixture = fixtureFromJson(j)
+  const hitCount = j.hits?.rows?.length ?? 0
+  const side = readCountdownSidecar(dir, hitCount)
+  const capabilities = j.capability?.entries ?? {}
+  return {
+    battle: j.battle,
+    gameVersion: j.gameVersion,
+    hitCount,
+    startingMembers: fixture.startingMembers,
+    build: {
+      state: capabilities.build?.state ?? 'unspecified',
+      alignment: fixture.buildAlignment,
+      rows: fixture.buildRowCount,
+      restoredRows: fixture.team?.length ?? 0,
+      discsRows: j.buildDiscs?.rows?.length ?? 0,
+      substatRows: j.buildDiscSubs?.rows?.length ?? 0,
+      agents: fixture.team?.map(row => ({ slot: row.slot, agentId: row.agentId })) ?? [],
+      unmatchedStartingMembers: fixture.unmatchedStartingMembers,
+    },
+    clock: {
+      sidecar: side !== null && !side.invalid,
+      mode: countdownClockMode(side, j),
+      usableForTime: countdownSidecarUsable(side, j),
+      invalid: side?.invalid ?? (side === null ? 'missing' : null),
+      inversions: side?.inversions ?? null,
+    },
+    casts: {
+      state: capabilities.casts?.state ?? 'unspecified',
+      rows: capabilities.casts?.rows ?? j.casts?.rows?.length ?? 0,
+    },
+    pack: existsSync(join(dir, 'pack', 'calculator-config.json')),
+    caveats: fixture.caveats,
+  }
+}
+
+export function listBattleInventory() {
+  return listBattles().map(id => ({ id, ...inspectBattle(join(ROOT, id)) }))
+}
+
 export function analyzeBattle(dir) {
   const j = JSON.parse(readFileSync(join(dir, 'combat-log.json'), 'utf8'))
   const hits = table(j.hits, ['time_s', 'ability', 'skill_id', 'element', 'damage', 'stun_multiplier', 'attack_tags', 'damage_owner', 'damage_mv_pct'])
@@ -103,11 +153,12 @@ export function analyzeBattle(dir) {
   // ---- 时钟（§2.3 ①）：侧车优先；无侧车才回落（回落口径作废，结果里必带 warn）----
   const side = readCountdownSidecar(dir, hits.length)
   const warnings = []
-  let clockSource = 'countdown-sidecar'
-  if (!side || side.invalid) {
-    clockSource = 'wall-fallback'
-    if (!side) warnings.push('本场无 combat-log-countdown-per-hit.json ⇒ 回落墙钟活跃轴；该口径已作废（§2.2 表下「时钟口径」段），覆盖率/秒均/次数归一不得采用')
-    else warnings.push(`侧车不可用（${side.invalid}）⇒ 回落墙钟活跃轴；该口径已作废`)
+  const sideUsable = countdownSidecarUsable(side, j)
+  let clockSource = sideUsable ? 'countdown-sidecar' : 'wall-fallback'
+  if (!sideUsable) {
+    if (!side) warnings.push('本场无 combat-log-countdown-per-hit.json ⇒ 回落墙钟活跃轴；该口径已作废，覆盖率/秒均/次数归一不得采用')
+    else if (side.invalid) warnings.push(`侧车不可用（${side.invalid}）⇒ 回落墙钟活跃轴；该口径已作废`)
+    else warnings.push('侧车 clock=wall ⇒ 不是倒计时；回落墙钟活跃轴仅作对照，覆盖率/秒均/次数归一不得采用')
   }
   // 统一时钟：`clockSec` = 侧车倒计时秒；回落时 = 墙钟 time_s
   for (const h of hits) h.clock = clockSource === 'countdown-sidecar' ? side.countdown[h.i] : h.t
@@ -195,7 +246,7 @@ export function analyzeBattle(dir) {
     hitCount: hits.length, activeSeconds: active,
     /** 时钟来源：`countdown-sidecar`（可用）/ `wall-fallback`（已作废口径，warnings 非空） */
     clockSource, clockSpanSeconds: clockSpan, warnings,
-    countdownSidecar: side && !side.invalid
+    countdownSidecar: sideUsable
       ? { scale: side.scale, anchored: side.anchored, freezeSeconds: side.freezeSeconds, clock: side.clock, inversions: side.inversions }
       : null,
     luminize: {
@@ -239,6 +290,15 @@ function listBattles() {
 
 function main() {
   const args = process.argv.slice(2)
+  if (args.includes('--inventory')) {
+    const rows = listBattleInventory()
+    if (args.includes('--json')) { console.log(JSON.stringify(rows, null, 1)); return }
+    for (const r of rows) {
+      const missing = r.build.unmatchedStartingMembers.join('/') || '-'
+      console.log(`${r.id} | ${r.gameVersion} | ${r.startingMembers.join('/')} | build ${r.build.restoredRows}/${r.build.rows} ${r.build.alignment} unmatched=${missing} | clock=${r.clock.sidecar ? (r.clock.usableForTime ? 'ok' : 'wall-unusable') : r.clock.invalid} | casts=${r.casts.state} | pack=${r.pack ? 'yes' : 'no'}`)
+    }
+    return
+  }
   if (args.includes('--list') || args.length === 0) {
     console.log(listBattles().join('\n'))
     return

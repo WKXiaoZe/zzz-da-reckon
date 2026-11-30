@@ -45,10 +45,18 @@ function table(T, fields) {
 /** 百分比类副词条（`buildDiscSubs.value` 对它们是「×100 的百分点值」；固定值词条不是） */
 const PERCENT_SUBSTAT = new Set(['hpPct', 'atkPct', 'defPct', 'critRate', 'critDmg'])
 
+/** 3.5.0 起 build.member 使用存档小写名，startingStats 仍用显示名；只归一化大小写，不猜别名。 */
+function memberKey(member) {
+  return String(member ?? '').trim().toLowerCase()
+}
+
 /** catalog 的副词条步长表（引擎 `core/panel.ts#applyDriveDiscConfig` 用的同一张） */
+let cachedSubstatStepTable = null
 function substatStepTable() {
+  if (cachedSubstatStepTable) return cachedSubstatStepTable
   const cat = JSON.parse(readFileSync(CATALOG, 'utf8'))
-  return cat.statRules?.driveDisc?.sRankSubStatBaseStep ?? {}
+  cachedSubstatStepTable = cat.statRules?.driveDisc?.sRankSubStatBaseStep ?? {}
+  return cachedSubstatStepTable
 }
 
 /**
@@ -87,7 +95,7 @@ export function slotMapOf(j) {
  * `buildDiscSubs` 每行给 `stat` + `value`（原始值）+ `rolls`；引擎吃的是**步数**
  * （`subStatAllocation[stat] = 步数`），所以这里按基础步长折算并取整。
  *
- * ⚠ 若某场次没有 `build` 表（2026-11-26 三场就是），返回 `null` 而不是猜——
+ * ⚠ 若某场次没有 `build` 表，返回 `null` 而不是猜——
  * 「没有配装表」与「配装是默认档」是两件事，猜了会让对账多一个静默混淆项。
  */
 export function extractBuild(j) {
@@ -95,11 +103,12 @@ export function extractBuild(j) {
   if (buildRows.length === 0) return null
   const step = substatStepTable()
   const slotOf = slotMapOf(j)
+  const normalizedSlotOf = new Map([...slotOf].map(([name, slot]) => [memberKey(name), slot]))
   const discs = table(j.buildDiscs, ['member', 'slot', 'set_id', 'main_stat'])
   const subs = table(j.buildDiscSubs, ['member', 'stat', 'value'])
   return buildRows
     .map(b => {
-      const slot = slotOf.get(b.member)
+      const slot = slotOf.get(b.member) ?? normalizedSlotOf.get(memberKey(b.member))
       if (slot == null) return null
       const mine = discs.filter(d => d.member === b.member)
       const mainStats = {}
@@ -172,21 +181,37 @@ export function backSolveDefense(j) {
   }
 }
 
-export function extractFixture(dir) {
-  const j = JSON.parse(readFileSync(join(dir, 'combat-log.json'), 'utf8'))
+export function fixtureFromJson(j) {
   const team = extractBuild(j)
+  const buildRowCount = table(j.build, ['member']).length
+  const startingMembers = Array.isArray(j.startingStats) ? j.startingStats.map(row => String(row.member ?? '')) : []
+  const buildMembers = new Set(table(j.build, ['member']).map(row => memberKey(row.member)))
+  const unmatchedStartingMembers = startingMembers.filter(name => !buildMembers.has(memberKey(name)))
+  const teamAvailable = team !== null && team.length > 0 && team.length === buildRowCount
   return {
     battle: j.battle,
     gameVersion: j.gameVersion,
     team,
-    teamAvailable: team !== null,
+    teamAvailable,
+    buildRowCount,
+    startingMembers,
+    unmatchedStartingMembers,
+    rosterCountMatches: unmatchedStartingMembers.length === 0 && startingMembers.length === buildRowCount,
+    buildAlignment: j.capability?.entries?.['build.alignment']?.state ?? 'unspecified',
     enemy: extractEnemy(j),
     defenseBackSolve: backSolveDefense(j),
     caveats: [
-      ...(team === null ? ['本场无 build 表（2026-11-26 三场就是）⇒ 配装不可还原，对账会多一个混淆项'] : []),
+      ...(team === null ? ['本场无 build 表 ⇒ 配装不可还原，对账会多一个混淆项'] : []),
+      ...(team !== null && team.length === 0 ? ['build 表存在但没有成员能映射到 startingStats ⇒ 配装不可用'] : []),
+      ...(team !== null && team.length > 0 && team.length < buildRowCount ? [`build 仅还原 ${team.length}/${buildRowCount} 人 ⇒ 不得按整队同夹具对账`] : []),
+      ...(unmatchedStartingMembers.length > 0 ? [`startingStats 未出现在 build：${unmatchedStartingMembers.join('/')} ⇒ 可能是非代理人，也可能缺配装，须核对`] : []),
       ...(j.enemy?.defenseState !== 'observed' ? ['enemy.defenseState 不是 observed ⇒ 防御不可信'] : []),
     ],
   }
+}
+
+export function extractFixture(dir) {
+  return fixtureFromJson(JSON.parse(readFileSync(join(dir, 'combat-log.json'), 'utf8')))
 }
 
 function listBattles() {
@@ -211,7 +236,7 @@ function main() {
   const r = extractFixture(dir)
   if (args.includes('--json')) { console.log(JSON.stringify(r, null, 1)); return }
   console.log('# ' + r.battle + '  (' + r.gameVersion + ')')
-  console.log('  配装 ' + (r.teamAvailable ? r.team.length + ' 人（从 build/buildDiscs/buildDiscSubs 还原）' : '❌ 本场无 build 表'))
+  console.log('  配装 ' + (r.teamAvailable ? r.team.length + ' 人（build 行均已还原）' : '❌ 配装不可完整还原'))
   if (r.team) {
     for (const t of r.team) {
       console.log('   slot' + t.slot + ' ' + t.agentId + ' C' + t.cinemaLevel + ' 音擎 ' + t.wEngineId

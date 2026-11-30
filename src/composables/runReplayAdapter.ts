@@ -1,0 +1,484 @@
+import { calcPanel, type PanelResult } from '@/core/panel'
+import type { CharacterConfig, ConfigModel, EnemyConfig, GlobalBuffRow } from '@/stores/config'
+import type { Catalog, DriveDiscConfig, PanelValues } from '@/types/catalog'
+import { STANDARD_ENEMY_DEBUFF_ELEMENTS } from '@/utils/damageElements'
+import type { ResistanceTable } from '@/utils/enemyDebuffStats'
+
+/** calculator-replay/1 的证据来源；null 是未知，不是 calculator 默认值。 */
+export type ReplayProvenanceSource = 'observed' | 'derived' | 'modeled' | 'external' | 'unknown'
+
+export interface ReplayProvenanceValue<T> {
+  value: T
+  source: ReplayProvenanceSource
+  assumption?: string
+  affectedRows?: number | null
+}
+
+export interface ReplayDefReductionRow {
+  seq?: number
+  defReduction?: number | null
+  value?: number | null
+  [key: string]: unknown
+}
+
+export interface ReplayNullPolicy {
+  rejectOnModeled?: string[]
+  potential?: string
+}
+
+export interface ReplayDefReduction {
+  identifiable?: boolean
+  perRowDerivable?: boolean
+  candidates?: number[]
+  deliverAs?: string
+  perRowPath?: string
+  spread?: number | null
+}
+
+export interface ReplayResistanceTable {
+  physical?: ReplayProvenanceValue<number | null> | number | null
+  fire?: ReplayProvenanceValue<number | null> | number | null
+  ice?: ReplayProvenanceValue<number | null> | number | null
+  electric?: ReplayProvenanceValue<number | null> | number | null
+  ether?: ReplayProvenanceValue<number | null> | number | null
+  frostfire?: ReplayProvenanceValue<number | null> | number | null
+  auricInk?: ReplayProvenanceValue<number | null> | number | null
+  wind?: ReplayProvenanceValue<number | null> | number | null
+}
+
+/**
+ * 2026-11-27 起 combat-log.json 的 `enemy.resistances.anomaly.base`。
+ *
+ * **唯一允许进入计算器的异常抗性来源**：state=external 时 value 是 fraction（0..1），
+ * 由公开表注入且必须带 source；state=unavailable 时是未知，不是 0。
+ */
+export interface ReplayAnomalyBase {
+  state?: 'external' | 'unavailable'
+  value?: number | null
+  source?: string | null
+  window?: unknown
+  confidence?: string | null
+  unit?: string
+  use?: string
+  reason?: string
+}
+
+export type ReplayEnemyInput = {
+  [K in Exclude<keyof EnemyConfig, 'damageResistances' | 'stunResistances' | 'anomalyResistances'>]?: EnemyConfig[K] | ReplayProvenanceValue<EnemyConfig[K] | null> | null
+} & {
+  /** replay 的敌人识别扩展字段，不属于 EnemyConfig。 */
+  kind?: string
+  defReduction?: ReplayDefReduction | null
+  damageResistances?: ReplayResistanceTable | ResistanceTable | null
+  stunResistances?: ReplayResistanceTable | ResistanceTable | null
+  anomalyResistances?: ReplayResistanceTable | ResistanceTable | null
+  /** 新 enemy 块的唯一计算器输入；缺省 = 没有这块（老日志）。 */
+  anomalyBase?: ReplayAnomalyBase | null
+  /**
+   * 标定证据：窗口内的 -20pp 只用于核对 `anomalyBase`/覆盖率的来源，
+   * **不是**计算器输入。适配器只记录一条 inputGap，不把它喂给引擎。
+   */
+  resistanceModifiers?: unknown
+  anomalyCoverage?: unknown
+}
+
+export type ReplayCharacterInput = Partial<Omit<CharacterConfig, 'potentialLevel' | 'driveDisc'>> & {
+  slot: number
+  agentId: string
+  cinemaLevel: number
+  potentialLevel: number | null
+  potentialEnabled: boolean
+  wEngineId: string
+  wEngineModLevel: number
+  driveDisc: Omit<DriveDiscConfig, 'thirdTwoPieceSetId'> & { thirdTwoPieceSetId?: string | null }
+  /** 当前计算器没有逐技能等级输入通道；原样保留，不伪装成已消费。 */
+  skillLevels?: number[]
+  skillLevelsByType?: Record<string, number>
+}
+
+export interface CalculatorConfigPackage {
+  format?: string
+  replayFormat?: string
+  EnemyConfig: ReplayEnemyInput
+  GlobalBuffRow: Array<Partial<GlobalBuffRow>>
+  CharacterConfig: ReplayCharacterInput[]
+  /**
+   * 按 effectId 覆盖驱动盘套装效果的覆盖率（0..100，与 store#setDiscEffectCoverage 同单位）。
+   *
+   * 31300 自由蓝调 4pc 已经在引擎里建模为 `enemy{attribute}AnomalyResReduction=20` + 覆盖率；
+   * 实测覆盖率（B22 79.7% / B27 86.2%）只能改这个滑块，**不能**把 enemy 块里的减抗窗口
+   * 再当一次输入（双计）。缺省 = 沿用 catalog 的 `coverage.default`。
+   */
+  discEffectCoverages?: Record<string, number>
+  nullPolicy?: ReplayNullPolicy
+}
+
+export interface CalculatorReplayPackage {
+  format?: string
+  enemy?: {
+    observed?: { defReductionPerRow?: ReplayDefReductionRow[] }
+    [key: string]: unknown
+  }
+  meta?: { provenance?: { derived?: string[]; modeled?: string[] } }
+  openGaps?: Array<Record<string, unknown>>
+}
+
+export interface ReplayProvenanceDiagnostic {
+  path: string
+  source: ReplayProvenanceSource
+  label: '实测值' | '反解值' | '假设值' | '外注值' | '未知'
+  affectedRows: number | null
+  assumption: string | null
+}
+
+export type ReplayEnemyConfig = {
+  [K in keyof EnemyConfig]: EnemyConfig[K] | null
+} & { defReduction: ReplayDefReduction | null }
+
+export type ReplayCharacterConfig = ReplayCharacterInput
+
+export interface RunReplayAdapterResult {
+  enemy: ReplayEnemyConfig
+  globalBuffs: Array<Partial<GlobalBuffRow>>
+  team: ReplayCharacterConfig[]
+  discEffectCoverages: Record<string, number>
+  defReductionPerRow: ReplayDefReductionRow[]
+  provenance: ReplayProvenanceDiagnostic[]
+  inputGaps: string[]
+}
+
+export class RunReplayModeledRejectionError extends Error {
+  readonly issues: ReplayProvenanceDiagnostic[]
+
+  constructor(issues: ReplayProvenanceDiagnostic[]) {
+    super(issues.map(issue => `${issue.path} 是${issue.label}，命中 nullPolicy.rejectOnModeled（affectedRows=${issue.affectedRows ?? 'unknown'}）`).join('；'))
+    this.name = 'RunReplayModeledRejectionError'
+    this.issues = issues
+  }
+}
+
+const SOURCE_LABEL: Record<ReplayProvenanceSource, ReplayProvenanceDiagnostic['label']> = {
+  observed: '实测值',
+  derived: '反解值',
+  modeled: '假设值',
+  external: '外注值',
+  unknown: '未知',
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function isProvenance(value: unknown): value is ReplayProvenanceValue<unknown> {
+  return isRecord(value) && 'value' in value && 'source' in value
+    && (value.source === 'observed' || value.source === 'derived' || value.source === 'modeled'
+      || value.source === 'external' || value.source === 'unknown')
+}
+
+function numberOrNull(value: unknown): number | null {
+  if (value === null || value === undefined || value === '' || typeof value === 'boolean') return null
+  const number = Number(value)
+  return Number.isFinite(number) ? number : null
+}
+
+function canonicalPath(path: string): string {
+  return path.replace(/^enemy\./, '').replace(/^EnemyConfig\./, '')
+}
+
+function diagnostic(path: string, source: ReplayProvenanceSource, extra?: { affectedRows?: number | null; assumption?: string | null }): ReplayProvenanceDiagnostic {
+  return {
+    path: canonicalPath(path),
+    source,
+    label: SOURCE_LABEL[source],
+    affectedRows: extra?.affectedRows ?? null,
+    assumption: extra?.assumption ?? null,
+  }
+}
+
+function gapDetails(replay: CalculatorReplayPackage | undefined, path: string): { affectedRows?: number | null; assumption?: string | null } {
+  const gap = replay?.openGaps?.find(row => {
+    const field = String(row.field ?? row.path ?? '')
+    const message = String(row.message ?? '')
+    return field === canonicalPath(path) || field === `enemy.${canonicalPath(path)}`
+      || message.includes(`enemy.${canonicalPath(path)}`)
+  })
+  return gap ? {
+    affectedRows: typeof gap.affectedRows === 'number' ? gap.affectedRows : null,
+    assumption: typeof (gap.assumption ?? gap.message) === 'string' ? String(gap.assumption ?? gap.message) : null,
+  } : {}
+}
+
+function unwrap(value: unknown, path: string, replay: CalculatorReplayPackage | undefined, out: ReplayProvenanceDiagnostic[]): unknown {
+  if (Array.isArray(value)) return value.map((row, index) => unwrap(row, `${path}[${index}]`, replay, out))
+  if (isProvenance(value)) {
+    out.push(diagnostic(path, value.source, {
+      affectedRows: value.affectedRows,
+      assumption: value.assumption,
+    }))
+    return unwrap(value.value, path, replay, out)
+  }
+  if (isRecord(value)) {
+    return Object.fromEntries(Object.entries(value).map(([key, child]) => [key, unwrap(child, path ? `${path}.${key}` : key, replay, out)]))
+  }
+  return value
+}
+
+function collectMetaProvenance(replay: CalculatorReplayPackage | undefined, out: ReplayProvenanceDiagnostic[]): void {
+  for (const source of ['derived', 'modeled'] as const) {
+    for (const path of replay?.meta?.provenance?.[source] ?? []) {
+      if (out.some(row => row.path === canonicalPath(path))) continue
+      out.push(diagnostic(path, source, gapDetails(replay, path)))
+    }
+  }
+}
+
+/** 标定窗口按属性汇总：31300 4pc 的 segments 逐段带 element，**不是**全属性并集。 */
+export interface ReplayAnomalySegmentCoverage {
+  /** 修饰器里出现过的属性 → 窗口秒数与占战斗时长的比例 */
+  perElement: Record<string, { seconds: number; valuePct: number; share: number | null }>
+  /** 所有段落的并集比例（= anomaly.coverage.ratio）；只能当索引，不能当某属性自己的覆盖率 */
+  unionRatio: number | null
+  battleSeconds: number | null
+}
+
+/**
+ * 把 `enemy.anomaly.resistanceModifiers[].segments[]` 折成「逐属性覆盖率」。
+ *
+ * 2026-11-27 的口径：`anomaly.coverage.ratio`（B22 0.796956）是**全属性并集**，它只说明
+ * 「这个 modifier 挂着」，不说明任一属性自己的覆盖率。31300 4pc 的段落全部是
+ * `element: "Fire", valuePct: -20` ⇒ Fire 79.70%、其余属性 0；把它当 Wind 的减抗击穿
+ * 会直接串元素（见 docs/COMBAT_RECONCILE.md 与 buildup-audit 的逐击配对）。
+ *
+ * 本函数只做**标定证据**汇总，返回值不进引擎（引擎侧的输入仍是 `anomalyBase` 与
+ * `discEffectCoverages` 滑块，见下方 @fact）。
+ */
+export function summarizeAnomalySegmentCoverage(config: {
+  resistanceModifiers?: unknown
+  anomalyCoverage?: unknown
+}): ReplayAnomalySegmentCoverage {
+  const coverage = isRecord(config.anomalyCoverage) ? config.anomalyCoverage : null
+  const battleSeconds = numberOrNull(coverage?.battleSeconds)
+  const unionRatio = numberOrNull(coverage?.ratio)
+  const perElement: ReplayAnomalySegmentCoverage['perElement'] = {}
+  const modifiers = Array.isArray(config.resistanceModifiers) ? config.resistanceModifiers : []
+  for (const modifier of modifiers) {
+    if (!isRecord(modifier) || !Array.isArray(modifier.segments)) continue
+    for (const segment of modifier.segments) {
+      if (!isRecord(segment)) continue
+      const element = String(segment.element ?? '') || 'unknown'
+      const to = numberOrNull(segment.to_s)
+      const from = numberOrNull(segment.from_s)
+      const seconds = numberOrNull(segment.durationS) ?? (to !== null && from !== null ? to - from : 0)
+      const valuePct = numberOrNull(segment.valuePct) ?? 0
+      const entry = perElement[element] ?? { seconds: 0, valuePct, share: null }
+      entry.seconds += Math.max(0, seconds)
+      entry.valuePct = valuePct
+      entry.share = battleSeconds && battleSeconds > 0 ? entry.seconds / battleSeconds : null
+      perElement[element] = entry
+    }
+  }
+  return { perElement, unionRatio, battleSeconds }
+}
+
+function describeSegmentCoverage(summary: ReplayAnomalySegmentCoverage): string | null {
+  const entries = Object.entries(summary.perElement)
+  if (!entries.length) return null
+  const parts = entries.map(([element, row]) =>
+    `${element} ${row.valuePct > 0 ? '+' : ''}${row.valuePct}pp ${row.seconds.toFixed(1)}s`
+    + (row.share === null ? '' : ` = ${(row.share * 100).toFixed(2)}%`))
+  const union = summary.unionRatio === null ? '（无 ratio）' : `coverage.ratio=${summary.unionRatio.toFixed(6)}`
+  return `标定窗口按属性：${parts.join('；')}；${union} 是全属性并集，其它属性覆盖 = 0，不得套用`
+}
+
+function normalizeCoverageMap(value: unknown): Record<string, number> {
+  if (!isRecord(value)) return {}
+  const out: Record<string, number> = {}
+  for (const [effectId, raw] of Object.entries(value)) {
+    const number = numberOrNull(raw)
+    if (number !== null) out[effectId] = Math.max(0, Math.min(100, number))
+  }
+  return out
+}
+
+// @fact engine:replay/enemy-anomaly 口径: base 是唯一计算器输入（external 带 source；unavailable=未知，不许当 0），resistanceModifiers/coverage 只做标定证据（use=calibration-evidence），31300 的实测覆盖率只走 discEffectCoverages 滑块 | 据 用户@2026-11-27 | 验 src/composables/__tests__/runReplayAdapter.test.ts | 锚 src/composables/runReplayAdapter.ts#consumeAnomalyBlocks | 信 确认
+// ⟳复核: 2026-11 enemy 三块/覆盖率消费规则变更时重跑 runReplayAdapter.test.ts | 到期 2027-02-28
+/**
+ * 消费 `enemy.resistances.anomaly.base`，并显式丢弃两个标定证据块。
+ *
+ * 2026-11-27 的三块消费规则不同：
+ *  - base.external：唯一可进计算器的异常抗性，value 是 fraction，source 必须非空；
+ *  - base.unavailable：未知，保留 null / 不写表，**不得**当 0；
+ *  - anomaly.resistanceModifiers / anomaly.coverage：只做标定证据，绝不作为输入，避免与
+ *    已建模的 31300 4pc（enemy{attribute}AnomalyResReduction + 覆盖率滑块）双计。
+ */
+/** 标定证据的统一措辞：先按属性拆开，再点明 ratio 是全属性并集，不能套到别的属性上。 */
+function calibrationGap(config: ReplayEnemyInput): string {
+  const detail = describeSegmentCoverage(summarizeAnomalySegmentCoverage(config))
+  return `enemy.anomaly.resistanceModifiers/coverage 是标定证据，不是计算器输入；已忽略${detail ? `（${detail}）` : ''}`
+}
+
+function consumeAnomalyBlocks(
+  enemy: ReplayEnemyConfig,
+  config: ReplayEnemyInput,
+  provenance: ReplayProvenanceDiagnostic[],
+  inputGaps: string[],
+): void {
+  const target = enemy as unknown as Record<string, unknown>
+  const base = isRecord(config.anomalyBase) ? config.anomalyBase : null
+  const hasCalibration = config.resistanceModifiers !== undefined || config.anomalyCoverage !== undefined
+  delete target.anomalyBase
+  delete target.resistanceModifiers
+  delete target.anomalyCoverage
+  if (!base) {
+    if (hasCalibration) inputGaps.push(calibrationGap(config))
+    return
+  }
+  const state = base.state
+  if (state === 'external') {
+    const value = numberOrNull(base.value)
+    if (value === null || !base.source) {
+      target.anomalyResistances = null
+      inputGaps.push('enemy.anomaly.base external 缺 value 或 source：未知，不用 0 代替')
+    } else {
+      const pct = value * 100
+      target.anomalyResistances = Object.fromEntries(
+        STANDARD_ENEMY_DEBUFF_ELEMENTS.map(element => [element, pct]),
+      )
+      provenance.push(diagnostic('anomalyBase', 'external', { assumption: `source: ${base.source}` }))
+    }
+  } else if (state === 'unavailable') {
+    target.anomalyResistances = null
+    inputGaps.push('enemy.anomaly.base unavailable：未知，adapter 保留 null；若引擎以 0 继续计算，那是显式模型假设，不是日志值')
+  } else {
+    target.anomalyResistances = null
+    inputGaps.push(`enemy.anomaly.base state=${String(state ?? '(missing)')}：未知，不用 0 代替`)
+  }
+  if (hasCalibration) inputGaps.push(calibrationGap(config))
+}
+
+/**
+ * 唯一映射入口。config 提供 calculator 形状与 nullPolicy；replay 仅补充 provenance 和 per-row 证据。
+ * 任何 rejectOnModeled 命中都会整体拒绝，不提供“换成默认值继续”的旁路。
+ */
+export function adaptRunReplay(config: CalculatorConfigPackage, replay?: CalculatorReplayPackage): RunReplayAdapterResult {
+  if (config.format && config.format !== 'calculator-config/1') throw new Error(`不支持的 calculator config 格式：${config.format}`)
+  if (config.replayFormat && config.replayFormat !== 'calculator-replay/1') throw new Error(`不支持的 replay 格式：${config.replayFormat}`)
+  if (replay?.format && replay.format !== 'calculator-replay/1') throw new Error(`不支持的 replay 格式：${replay.format}`)
+
+  const provenance: ReplayProvenanceDiagnostic[] = []
+  const enemy = unwrap(config.EnemyConfig, 'enemy', replay, provenance) as ReplayEnemyConfig
+  const globalBuffs = config.GlobalBuffRow.map(row => unwrap(row, 'globalBuffs', replay, provenance) as Partial<GlobalBuffRow>)
+  const team = config.CharacterConfig.map(row => {
+    const adapted = unwrap(row, `team[${row.slot}]`, replay, provenance) as ReplayCharacterConfig
+    return {
+      ...adapted,
+      skillLevels: adapted.skillLevels ? [...adapted.skillLevels] : undefined,
+      skillLevelsByType: adapted.skillLevelsByType ? { ...adapted.skillLevelsByType } : undefined,
+    }
+  })
+  collectMetaProvenance(replay, provenance)
+
+  const rejectPaths = new Set((config.nullPolicy?.rejectOnModeled ?? []).map(canonicalPath))
+  const rejected = provenance.filter(row => row.source === 'modeled' && rejectPaths.has(row.path))
+  const covered = new Set(provenance.map(row => row.path))
+  // config-only 入口没有 value/source 包装；rejectOnModeled 本身就是该字段为 modeled 的契约证据。
+  for (const path of rejectPaths) {
+    if (covered.has(path)) continue
+    const value = enemy[path as keyof ReplayEnemyConfig]
+    if (value === null || value === undefined) continue
+    rejected.push(diagnostic(path, 'modeled', gapDetails(replay, path)))
+  }
+  if (rejected.length) throw new RunReplayModeledRejectionError(rejected)
+
+  const inputGaps: string[] = []
+  consumeAnomalyBlocks(enemy, config.EnemyConfig, provenance, inputGaps)
+  const discEffectCoverages = normalizeCoverageMap(config.discEffectCoverages)
+  if (team.some(row => row.skillLevels || row.skillLevelsByType)) {
+    inputGaps.push('skillLevels/skillLevelsByType：当前计算器无逐技能等级配置通道；已保留快照，未声称被引擎消费')
+  }
+  if (!replay) inputGaps.push('未提供 calculator-replay.json：config 中无包装标量只能按 nullPolicy 判定，无法补齐 derived affectedRows')
+  if (enemy.defReduction?.deliverAs === 'perRow' && !replay?.enemy?.observed?.defReductionPerRow) {
+    inputGaps.push(`${enemy.defReduction.perRowPath ?? 'enemy.observed.defReductionPerRow'}：未提供 perRow 数据，未塌缩成常数`)
+  }
+
+  return {
+    enemy,
+    globalBuffs,
+    team,
+    discEffectCoverages,
+    defReductionPerRow: replay?.enemy?.observed?.defReductionPerRow?.map(row => ({ ...row })) ?? [],
+    provenance,
+    inputGaps,
+  }
+}
+
+/**
+ * null 进入引擎前必须显式拒绝；否则 store 的默认值会污染 replay 的“未知”。
+ * 唯一例外：`anomalyResistances` 整表 null = base unavailable，保留为未知并交给 inputGaps；
+ * 不在这里把它变成 0（那正是 2026-11-27 口径禁止的静默补齐）。
+ */
+export function assertRunReplayCalculatorReady(result: RunReplayAdapterResult): void {
+  const missing: string[] = []
+  for (const [key, value] of Object.entries(result.enemy)) {
+    // anomalyResistances 整表 null = base unavailable（未知），不是可补的默认值；由 inputGaps 记录。
+    if (key !== 'defReduction' && key !== 'anomalyResistances' && value === null) missing.push(`enemy.${key}`)
+  }
+  for (const table of ['damageResistances', 'stunResistances', 'anomalyResistances'] as const) {
+    const resistance = result.enemy[table]
+    if (!resistance) continue
+    for (const [key, value] of Object.entries(resistance)) if (value === null) missing.push(`enemy.${table}.${key}`)
+  }
+  if (missing.length) throw new Error(`replay 含未知值，禁止用计算器默认值补齐：${missing.join('、')}`)
+}
+
+/**
+ * 非 replay 字段沿用 setAgent 的完整初始化；replay 明确给出的键随后逐项覆盖（包括 null）。
+ * 调用前必须先过 assertRunReplayCalculatorReady，避免 EnemyConfig null 被 setEnemy 的默认行为吞掉。
+ */
+export function applyRunReplayToConfigStore(result: RunReplayAdapterResult, store: ConfigModel): void {
+  assertRunReplayCalculatorReady(result)
+  const enemyPatch = { ...result.enemy } as Record<string, unknown>
+  // 整表 null = base unavailable；不把 null 写进 store（store 的默认 0 不是日志的 0，
+  // 但 adapter 已经把「未知」记录在 inputGaps，不能在这里伪造一个数值）。
+  if (enemyPatch.anomalyResistances == null) delete enemyPatch.anomalyResistances
+  store.setEnemy(enemyPatch as unknown as Partial<EnemyConfig>)
+  store.globalBuffs.splice(0, store.globalBuffs.length, ...result.globalBuffs as GlobalBuffRow[])
+  for (const replayChar of result.team) {
+    store.setAgent(replayChar.slot, replayChar.agentId)
+    const target = store.team[replayChar.slot] as unknown as Record<string, unknown>
+    for (const [key, value] of Object.entries(replayChar)) {
+      if (key === 'skillLevels' || key === 'skillLevelsByType') continue
+      target[key] = value
+    }
+  }
+  // 覆盖率是「已建模机制的滑块」，不是新的抗性输入；必须在 setAgent 之后写（setAgent 会重建槽位）。
+  for (const [effectId, coverage] of Object.entries(result.discEffectCoverages)) {
+    store.setDiscEffectCoverage(effectId, coverage)
+  }
+}
+
+export interface ReplayPanelSet {
+  slot: number
+  agentId: string
+  outOfCombat: PanelValues
+  inCombat: PanelValues
+  result: PanelResult
+}
+
+/** PanelValues 只从 CharacterConfig + catalog 经 core/panel 推导，不抄 replay 的 observed 面板。 */
+export function deriveRunReplayPanels(team: readonly ReplayCharacterConfig[], catalog: Catalog): ReplayPanelSet[] {
+  const sets = new Map(catalog.driveDiscSets.map(set => [set.id, set]))
+  return team.map(character => {
+    const agent = catalog.agents.find(row => row.id === character.agentId)
+    if (!agent) throw new Error(`catalog 缺少角色 ${character.agentId}`)
+    const wEngine = catalog.wEngines.find(row => row.id === character.wEngineId || row.legacyIds?.includes(character.wEngineId))
+    const result = calcPanel(agent, wEngine, character.driveDisc as DriveDiscConfig, sets, [], catalog.statRules, {
+      cinemaLevel: character.cinemaLevel,
+      wEngineModLevel: character.wEngineModLevel,
+      // 不用 ??：null + false 必须原样进入 effectivePotentialLevelOf，由开关归一为 I 档。
+      potentialLevel: character.potentialLevel as number,
+      potentialEnabled: character.potentialEnabled,
+    })
+    return { slot: character.slot, agentId: character.agentId, outOfCombat: result.outOfCombat, inCombat: result.inCombat, result }
+  })
+}
