@@ -113,6 +113,7 @@ export function createRunCalcRound(deps: {
   expandSequenceToMoveIds: (sequence: readonly StackSequenceEntry[], basicFillBySlot: Record<number, number>) => StackSequenceEntry[]
   resolveAxes: (stunCount: number, goodReview: number, energyBySlot: Record<number, number>) => { axes: StunAxis[]; planName: string | null }
   calcAnomalyPoolInput: (stunCov: number, execs: AnomalySkillExecution[], giftedPolarAssaultOverride?: number, giftedSlotFallback?: number) => AnomalyPoolResult
+  appendAnomalyDerivedExecutions: (res: TeamResourceResult, anomalyPool: AnomalyPoolResult) => TeamResourceResult
   extractAnomalyExecsFrom: (res: TeamResourceResult, skipGift?: boolean) => AnomalySkillExecution[]
   extractStunExecsFrom: (res: TeamResourceResult, skipGift?: boolean) => StunSkillExecution[]
   autoActive: { value: boolean }
@@ -120,7 +121,7 @@ export function createRunCalcRound(deps: {
   const {
     configStore, catalogStore, panels, resourceConfig,
     computeWindowDuration, computeStunCoverage, buildStackAxes, buildStackSwaySupply, expandExecutedToCounts, expandSequenceToMoveIds,
-    resolveAxes, calcAnomalyPoolInput, extractAnomalyExecsFrom, extractStunExecsFrom, autoActive,
+    resolveAxes, calcAnomalyPoolInput, appendAnomalyDerivedExecutions, extractAnomalyExecsFrom, extractStunExecsFrom, autoActive,
   } = deps
 
   /**
@@ -1147,7 +1148,7 @@ export function createRunCalcRound(deps: {
       interactionTopUpApplied = topUpNext ? prevInteractionTopUp : { ...prevInteractionTopUp, parry: 0, dual: 0 }
     }
     // 赠行由引擎物化 → rr 里已有赠行；池侧赠送口径单独结算，故基准提取跳过赠行（防双计）
-    const baseStun = extractStunExecsFrom(rr, true)
+    let baseStun = extractStunExecsFrom(rr, true)
     // CC-422：原 baseAnomaly = extractAnomalyExecsFrom(rr, true) 仅作 adj0/adj2 为 null 的兜底读取，而两者恒非 null ⇒ 死声明已删。
     const p = buildPromoteParams(configStore, catalogStore, rr, base.characters)
     // CC-417（T12）：原 `if (baseStun.length === 0) return null`（初始提交遗留）把「没有任何失衡贡献行」
@@ -1362,6 +1363,10 @@ export function createRunCalcRound(deps: {
     // CC-78：无 anomalyPoolSetup 声明者时赠送的归属槽（有 setup 时 roundInputs 仍用 setup.slot）
     const giftedPolarAssaultSlot = firstGiftedPolarAssaultSlot(rr.characters)
     const ap0 = calcAnomalyPoolInput(0, extractAnomalyExecsFrom(adj0), giftedPolarAssaultThisRound, giftedPolarAssaultSlot)
+    // 异常状态派生的自动攻击只在 ap0 后补入：sp1 / 最终伤害池可见，ap0 不自激；
+    // postAnomalyDerived 行在最终 ap1 跳过异常回灌，避免重复积蓄与乱流反馈。
+    const rrWithDerived = appendAnomalyDerivedExecutions(rr, ap0)
+    if (rrWithDerived !== rr) baseStun = extractStunExecsFrom(rrWithDerived, true)
 
     // Round 1：含易伤 → 畏缩覆盖率修正 → 最终收敛
     const flinch1 = ap0.coverage.physicalCoverageRate
@@ -1435,7 +1440,7 @@ export function createRunCalcRound(deps: {
     }
 
 
-    const adj1 = applyUltimatePromote(rr, sp1, catalogStore)
+    const adj1 = applyUltimatePromote(rrWithDerived, sp1, catalogStore)
     // 诺姆膛温换连携：帽子把戏触发上一位角色快速支援→替换为连携，连携归属上一位队友；C4 时诺姆+队友各 200 不可分享喧响。
     const adj2 = applyChainGift(adj1, configStore, catalogStore, base.characters)
     // 展示层：resourceResult 也带上诺姆赠送连携与琉音好评转大（与 adj2 同一入参链，CC-336 消除重复求值），

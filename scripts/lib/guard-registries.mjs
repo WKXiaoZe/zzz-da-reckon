@@ -128,6 +128,7 @@ export const RATCHET_BURNDOWN = [
  * 格式：'<file>:<标记关键词>' -> { since: '引入日期', due: '到期动作' }
  */
 export const DEBT_REGISTRY = {
+  'src/mechanics/agents/velina.ts:风蚀 #2 的随机赋彩': { since: '2026-11-30', due: '补足染色与双广域重叠样本后，在异常池预构建阶段统一结算风蚀 #2 积蓄；B43 仅见 107/107 Fire hit、缺 13/120 hit，不能单场外推概率；染到流明时不得生成火积蓄' },
   // 2026-09-04：全局实数化收敛重构（正反馈模块统一连续通道 + 逐模块重校准）。伊德海莉
   // refund 双稳态已 targeted 修复（calcEnergySource 解析不动点 + iterate 阻尼实数 + 终局整数
   // 重推），全局松弛会重排所有带时间/资源循环模块的均衡。

@@ -39,6 +39,53 @@ describe('维琳娜（1561）风蚀状态机', () => {
   })
 })
 
+describe('维琳娜风蚀替换广域执行行', () => {
+  it('风蚀广域 #1/#2 进入直接伤害，#1 进入失衡且异常注入不重复', async () => {
+    await setup(2)
+    const calc = useResourceCalc()
+    const anomalyPool = calc.anomalyPoolResult.value
+    const corrosion = anomalyPool?.corrosionSource
+    const velina = calc.resourceResult.value?.characters.find(c => c.agentId === '1561')
+    const floriaCount = velina?.velinaFloriaSource?.broadCycloneCount ?? 0
+    const corrosionCount = corrosion?.broadCycloneCount ?? 0
+    expect(corrosionCount).toBeGreaterThan(0)
+    const totalBroadCount = floriaCount + corrosionCount
+    const derivedCount = (velina?.executions ?? [])
+      .filter(e => e.postAnomalyDerived)
+      .reduce((sum, e) => sum + e.count, 0)
+    expect(derivedCount, '派发器统一给风蚀派生行盖章').toBeCloseTo(corrosionCount * 12, 6)
+
+    for (const [moveId, hitsPerCyclone] of [['1561007', 10], ['1561020', 2]] as const) {
+      const executionCount = (velina?.executions ?? [])
+        .filter(e => e.moveId === moveId)
+        .reduce((sum, e) => sum + e.count, 0)
+      const damageCount = calc.damagePoolRows.value
+        .filter(r => r.moveId === moveId)
+        .reduce((sum, r) => sum + r.count, 0)
+      expect(executionCount, `${moveId} 执行行`).toBeCloseTo(totalBroadCount * hitsPerCyclone, 6)
+      expect(damageCount, `${moveId} 直接伤害行`).toBeCloseTo(totalBroadCount * hitsPerCyclone, 6)
+    }
+    const broadStunCount = (calc.stunPoolResult.value?.contributions ?? [])
+      .filter(c => c.moveId === '1561007')
+      .reduce((sum, c) => sum + c.count, 0)
+    const coloredStunCount = (calc.stunPoolResult.value?.contributions ?? [])
+      .filter(c => c.moveId === '1561020')
+      .reduce((sum, c) => sum + c.count, 0)
+    expect(broadStunCount, '#1 catalog daze=124.3%，必须进入失衡池').toBeCloseTo(totalBroadCount * 10, 6)
+    expect(coloredStunCount, '#2 catalog daze=0%，不得虚增失衡').toBe(0)
+
+    const wind = anomalyPool?.perElement.find(p => p.element === 'wind')
+    const ordinaryBuildUpCount = (wind?.contributions ?? [])
+      .filter(c => c.moveId === '1561007')
+      .reduce((sum, c) => sum + c.count, 0)
+    const injectedBuildUpCount = (wind?.contributions ?? [])
+      .filter(c => c.moveId === 'velina_corrosion_broad')
+      .reduce((sum, c) => sum + c.count, 0)
+    expect(ordinaryBuildUpCount, '补充执行行不得再次进入本次异常池').toBeCloseTo(floriaCount * 10, 6)
+    expect(injectedBuildUpCount, '风蚀 #1 积蓄仍由预构建注入独占').toBeCloseTo(corrosionCount * 10, 6)
+  })
+})
+
 describe('维琳娜风化伤害与命座', () => {
   it('风化本体伤害行存在（1250% 单次）', async () => {
     await setup(0)

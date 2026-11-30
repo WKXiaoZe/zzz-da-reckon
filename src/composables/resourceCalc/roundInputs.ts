@@ -26,7 +26,7 @@ import type { ExecutedMoveCount, StackActionCost, StackAxisInput, StackSequenceE
 import { axisKindOf, allocateAxisWindows } from '@/core/stunAxisStack'
 import { resolveStunAxisPlan, autoStunAxisPresetOf, cloneStunAxes } from '@/data/stunAxisPresets'
 import { AUTO_AXIS_PRESET_HINTS, getAgentMechanic, teamMechanicSlots } from '@/mechanics'
-import { extractSkillExecutions, axisMoveEndsStunWindow, axisMoveActionTimeOf, axisMoveDamageSecondsOf, axisMoveFreeOfDecibelOf, axisMoveStunLockOf, axisSwayFlowOf } from './helpers'
+import { extractSkillExecutions, enrichExecutionPlan, axisMoveEndsStunWindow, axisMoveActionTimeOf, axisMoveDamageSecondsOf, axisMoveFreeOfDecibelOf, axisMoveStunLockOf, axisSwayFlowOf } from './helpers'
 import { findMoveById, fusedRowReader } from '@/data/moveTableQueries'
 import { findChainAttack } from '@/core/resource/moveLookup'
 import { supplyTargetTeamSlot } from '@/core/resource/crossAgentSupply'
@@ -222,6 +222,28 @@ export function createConvergenceRoundInputs(deps: {
       }, {}),
       teamMechanics: teamMechanicSlots(configStore.team),
     })
+  }
+
+  /**
+   * 首轮异常池已给出触发派生状态后，让角色模块补充自动攻击执行行。
+   * 调用点固定在 `ap0 → sp1`；返回完整结果供最终伤害池消费，失衡侧重新提取完整计划而不是手拼倍率。
+   */
+  function appendAnomalyDerivedExecutions(res: TeamResourceResult, anomalyPool: AnomalyPoolResult): TeamResourceResult {
+    let changed = false
+    const characters = res.characters.map(charResult => {
+      const derive = getAgentMechanic(charResult.agentId)?.anomalyDerivedExecutions
+      if (!derive) return charResult
+      const cfg = resourceConfig.value?.characters.find(c => c.slot === charResult.slot)
+      if (!cfg) return charResult
+      // 管线标记由派发器统一盖章，任何模块都不能漏掉「禁止异常回灌」这道不变量。
+      const rows = derive({ slot: charResult.slot, cfg, anomalyPool })
+        .map(row => ({ ...row, postAnomalyDerived: true }))
+      if (rows.length === 0) return charResult
+      changed = true
+      return { ...charResult, executions: [...charResult.executions, ...rows] }
+    })
+    // 派生行产生于原 enrich 之后；复用同一回填器，否则伤害池会因 damageMultiplier 空而静默跳过。
+    return changed ? enrichExecutionPlan({ ...res, characters }, catalogStore) : res
   }
 
   /** 通用自动轴（用户口径：所有预设队伍都对应预设失衡轴，捏了轴就自动启用）：
@@ -724,7 +746,7 @@ export function createConvergenceRoundInputs(deps: {
 
   return {
     extractAnomalyExecsFrom, extractStunExecsFrom, autoPreset, autoActive,
-    resolveAxes, buildStackAxes, buildStackSwaySupply, expandExecutedToCounts, expandSequenceToMoveIds, calcAnomalyPoolInput,
+    resolveAxes, buildStackAxes, buildStackSwaySupply, expandExecutedToCounts, expandSequenceToMoveIds, calcAnomalyPoolInput, appendAnomalyDerivedExecutions,
   }
 }
 

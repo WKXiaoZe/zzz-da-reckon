@@ -307,7 +307,7 @@ export function createResourceCalc(
   // 收敛轮输入簇已迁 resourceCalc/convergence.ts（#10 首批租户；逐字搬移，deps 注入 store/computed ref）
   const {
     extractAnomalyExecsFrom, extractStunExecsFrom, autoPreset, autoActive,
-    resolveAxes, buildStackAxes, buildStackSwaySupply, expandExecutedToCounts, expandSequenceToMoveIds, calcAnomalyPoolInput,
+    resolveAxes, buildStackAxes, buildStackSwaySupply, expandExecutedToCounts, expandSequenceToMoveIds, calcAnomalyPoolInput, appendAnomalyDerivedExecutions,
   } = createConvergenceRoundInputs({
     configStore, catalogStore, panels: resourcePanels, resourceConfig,
     // 轴方案「按失衡长度筛选」的门控量（2026-10-30 用户口径）：与引擎真正用的窗长同源
@@ -817,7 +817,7 @@ export function createResourceCalc(
   const runCalcRound = createRunCalcRound({
     configStore, catalogStore, panels: resourcePanels, resourceConfig,
     computeWindowDuration, computeStunCoverage, buildStackAxes, buildStackSwaySupply, expandExecutedToCounts, expandSequenceToMoveIds,
-    resolveAxes, calcAnomalyPoolInput, extractAnomalyExecsFrom, extractStunExecsFrom, autoActive,
+    resolveAxes, calcAnomalyPoolInput, appendAnomalyDerivedExecutions, extractAnomalyExecsFrom, extractStunExecsFrom, autoActive,
   })
 
   /**

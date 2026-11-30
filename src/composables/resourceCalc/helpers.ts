@@ -811,7 +811,7 @@ export function extractSkillExecutions(
           stunBuildUpBonus: exec.stunBuildUpBonus,
         })
       }
-      if (anomaly > 0 && count > 0 && foundElement) {
+      if (!exec.postAnomalyDerived && anomaly > 0 && count > 0 && foundElement) {
         anomalyExecs.push({
           moveId: exec.moveId,
           moveName,

@@ -89,6 +89,11 @@ export interface SkillExecution {
   dazeMultiplierOverride?: boolean
   /** 由机制模块直接覆盖异常积蓄（跳过倍率表回填；如持续段按时长等比缩放后的积蓄） */
   anomalyBuildUpOverride?: boolean
+  /**
+   * 由本轮已算出的异常池派生的补充执行行：只补直接伤害 / 失衡，不再回灌本轮异常池。
+   * 其异常贡献若已结算，由异常池预构建钩子独占；未结算项属于该角色自己的机制口径，不能靠二次提取撞上。
+   */
+  postAnomalyDerived?: boolean
   /** 由机制模块直接覆盖喧响回复（跳过倍率表回填；如洛克茜自旋——表值为每秒口径，行值 = 每秒 × 持续秒数） */
   decibelRecoveryOverride?: boolean
   /** 本行招式专属暴击率加成（%），只加给该行（如青衣1命满电压醉花月云转、柏妮思4命） */

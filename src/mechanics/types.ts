@@ -15,6 +15,7 @@ import type {
   StunAxis,
   CorrosionSource,
   CoweringConfig,
+  AnomalyPoolResult,
 } from '@/types/resource'
 import type { StunSkillExecution } from '@/core/stunPool'
 import type { SourcePanelsByOwner } from '@/core/buff'
@@ -1279,6 +1280,18 @@ export interface AgentMechanicModule {
    * 引擎在 `core/anomalyPool.ts` 原位置追加（原写死维琳娜文案与倍率字段）。
    */
   anomalyCorrosionEvents?(source: CorrosionSource): AnomalyEventRecord[]
+  /**
+   * 由首轮异常池状态派生的补充执行行（例如异常触发后自动产生的攻击）。
+   *
+   * 调用时序固定在 `ap0 → sp1`：编排层把返回行附到本槽执行计划，再从完整计划重建失衡输入；
+   * 返回行由派发器统一标 `postAnomalyDerived: true`，最终异常池只结算其伤害/失衡，不把异常贡献回灌本轮。
+   * 模块只读入参，不写 cfg / 资源结果；没有派生行时返回空数组。
+   */
+  anomalyDerivedExecutions?(input: {
+    slot: number
+    cfg: DeepReadonly<CharacterOperationConfig>
+    anomalyPool: DeepReadonly<AnomalyPoolResult>
+  }): SkillExecution[]
   /**
    * **本轮已收敛 → 算出「下一轮反馈」**（规则 6 在编排层的落点，2026-09-16 立项）。
    *

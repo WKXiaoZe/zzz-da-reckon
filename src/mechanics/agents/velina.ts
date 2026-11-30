@@ -21,6 +21,7 @@ import type {
   SpecialResourceSection,
   CorrosionSource,
   AnomalyEventRecord,
+  SkillExecution,
 } from '@/types/resource'
 import { emptyPanel } from '@/core/panel'
 import { CORROSION_CYCLONE_RELEASE_ID_PREFIX } from '@/core/anomalyPool/helpers'
@@ -56,6 +57,7 @@ export const VELINA_BROAD_CYCLONE_1_BASE_BUILDUP = 45
  * 维琳娜**积蓄效率区**（招式限定）的单一事实源：广域气旋积蓄 15% + 6 命风属性积蓄 20%。
  *
  * @fact agent:1561/积蓄效率区与抗性区分工 口径: 风华盈袖的「广域气旋积蓄 +15%」「6 命风属性积蓄 +20%」是**积蓄效率区**（与 Prismatic 15% 加算进同一个 `buildup_multiplier`，实测该列只有 1/1.15/1.30 三档）；而「风/赋彩属性异常积蓄抗性 −7%/−14%」是**敌方抗性区的 debuff**，走面板 `enemy*AnomalyResReduction`（见 `applyVelinaAnomalyResDebuff`），**不得**乘进 baseBuildUp。二者是完全不同的区 | 据 用户@2026-11-28（「buildup 是积蓄效率，和抗性完全不同」）+ 日志实测 B43（逐击 z=anomaly_buildup/(base×mastery×bm) 恒为 1.14，且 201/201 落在 `Velina_WindRegion_ResistDown_Wind` 窗口内；火 z=1.34=1.14×自由蓝调1.20 证明赋彩属性同样被降抗） | 验 src/mechanics/__tests__/velina.test.ts + src/scripts/__tests__/buildupZone.test.ts | 锚 src/mechanics/agents/velina.ts#velinaBuildUpMultiplier | 信 确认
+ * ⟳复核: 若原文把「广域气旋积蓄 +15%」也改写成抗性口径（或 6 命改为抗性），复核本函数与 applyVelinaAnomalyResDebuff 的分工 | 到期 2027-06-30
  *
  * ⚠ 用户 2026-10-18：「他为什么计算不走标准公式呢，基础积蓄×积蓄区，非要自己单独用 45 干什么」——
  * 修前 `transformVelinaAnomalyPool`（风蚀替换广域的注入行）**绕过了本函数**，把 baseBuildUp 写死 45，
@@ -64,8 +66,6 @@ export const VELINA_BROAD_CYCLONE_1_BASE_BUILDUP = 45
  *
  * 口径：这两项乘在**基础积蓄**上，再进标准公式
  * `calcPerHitBuildUp` = 基础 × 异常掌控区 × 积蓄效率区 × 抗性区（`data/anomalyElement`）。
- *
- * ⟳复核: 若原文把「广域气旋积蓄 +15%」也改写成抗性口径（或 6 命改为抗性），复核本函数与 applyVelinaAnomalyResDebuff 的分工 | 到期 2027-06-30
  */
 function velinaBuildUpMultiplier(
   _panel: PanelValues | null | undefined,
@@ -293,6 +293,38 @@ function buildVelinaCharConfig({
   cfg.velinaSweepingCyclone2MoveId = velinaSweeping2?.id ?? ''
 }
 
+/**
+ * 风华 / 风蚀两种来源共用的广域气旋直接执行行；倍率、daze 与赋彩仍由 catalog + 既有转换器结算。
+ *
+ * @fact agent:1561/风蚀替换广域执行行 口径: 风蚀替换广域与风华广域分别物化 #1×10、#2×2；后补行只补伤害与失衡，不回灌本轮异常池，#2 的 catalog daze=0 不得改写成有失衡 | 据 用户@2026-11-29 + B43 正伤簇对齐 | 验 src/mechanics/__tests__/velina.test.ts | 锚 src/mechanics/agents/velina.ts#pushVelinaCycloneExecutions | 信 确认
+ * ⟳复核: 若取得染色概率或广域重叠的通用机制，复核后补行与异常预构建的分工 | 到期 2027-06-30
+ */
+function pushVelinaCycloneExecutions(
+  cfg: Readonly<Pick<CharacterOperationConfig, 'velinaSweepingCyclone1MoveId' | 'velinaSweepingCyclone2MoveId'>>,
+  broadCount: number,
+  executions: SkillExecution[],
+  postAnomalyDerived = false,
+): void {
+  if (cfg.velinaSweepingCyclone1MoveId) {
+    executions.push(moduleExecRow({
+      moveId: cfg.velinaSweepingCyclone1MoveId,
+      moveName: postAnomalyDerived ? 'Sweeping Cyclone #1（风蚀替换广域气旋10段）' : 'Sweeping Cyclone #1（广域气旋10段）',
+      category: 'special',
+      count: broadCount * 10,
+      ...RECOVERY_OFF,
+    }))
+  }
+  if (cfg.velinaSweepingCyclone2MoveId) {
+    executions.push(moduleExecRow({
+      moveId: cfg.velinaSweepingCyclone2MoveId,
+      moveName: postAnomalyDerived ? 'Sweeping Cyclone #2（风蚀替换赋彩广域气旋×2）' : 'Sweeping Cyclone #2（赋彩属性广域气旋×2）',
+      category: 'special',
+      count: broadCount * 2,
+      ...RECOVERY_OFF,
+    }))
+  }
+}
+
 function buildVelinaExecutions({ cfg, state, executions }: AgentResourceInput): void {
   const velinaBroadCount = velinaBroadCycloneCountFromFloria(cfg, state)
   if (velinaBroadCount <= 0) return
@@ -310,24 +342,7 @@ function buildVelinaExecutions({ cfg, state, executions }: AgentResourceInput): 
       ...ENERGY_RECOVERY_OFF,
     }))
   }
-  if (cfg.velinaSweepingCyclone1MoveId) {
-    executions.push(moduleExecRow({
-      moveId: cfg.velinaSweepingCyclone1MoveId,
-      moveName: 'Sweeping Cyclone #1（广域气旋10段）',
-      category: 'special',
-      count: velinaBroadCount * 10,
-      ...RECOVERY_OFF,
-    }))
-  }
-  if (cfg.velinaSweepingCyclone2MoveId) {
-    executions.push(moduleExecRow({
-      moveId: cfg.velinaSweepingCyclone2MoveId,
-      moveName: 'Sweeping Cyclone #2（赋彩属性广域气旋×2）',
-      category: 'special',
-      count: velinaBroadCount * 2,
-      ...RECOVERY_OFF,
-    }))
-  }
+  pushVelinaCycloneExecutions(cfg, velinaBroadCount, executions)
 }
 
 function buildVelinaAnomalyEvents({ cfg, state, events }: AgentEventInput): void {
@@ -448,7 +463,8 @@ function transformVelinaSkillExecutions(input: AgentSkillTransformInput): void {
       })
     }
 
-    if (anomaly > 0 && count > 0 && foundElement) {
+    // 异常后派生行只补直接伤害 / 失衡；其异常贡献由预构建阶段决定，不能回灌本轮乱流。
+    if (!exec.postAnomalyDerived && anomaly > 0 && count > 0 && foundElement) {
       const isSweepingCyclone2 = foundMove.id === VELINA_SWEEPING_CYCLONE_2_MOVE_ID
       if (isSweepingCyclone2) {
         if (velinaCinema2 && velinaColorElementValue) {
@@ -591,6 +607,13 @@ export const velinaMechanic: AgentMechanicModule = {
   replaceSkillExecutionExtraction: true,
   transformSkillExecutions: transformVelinaSkillExecutions,
   transformAnomalyPool: transformVelinaAnomalyPool,
+  anomalyDerivedExecutions: ({ cfg, anomalyPool }) => {
+    const executions: SkillExecution[] = []
+    const broadCount = anomalyPool.corrosionSource?.broadCycloneCount ?? 0
+    if (broadCount > 0) pushVelinaCycloneExecutions(cfg, broadCount, executions, true)
+    // debt: 风蚀 #2 的随机赋彩（含染到流明时无火积蓄）与双广域重叠尚未建模；B43 仅见 107/107 Fire hit，且 12 簇的 3/5/9 个缺 hit 与重叠一致，不能据此推通用概率。升级路径：补足染色与重叠样本后在预构建异常注入中统一结算，禁止把后补行回灌成确定性火积蓄。
+    return executions
+  },
   // 6 命风化事件加成（CC-36b 2026-09-27，原 damagePoolAnomaly.ts 内联）：对风化状态敌人再次施加风化，
   // 按平均剩余时长给风化事件增伤（每 1s +2.5%，上限 40%）。公式与说明文案逐字迁入。
   windAnomalyBonus: ({ panel, triggerCount }) => {
