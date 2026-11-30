@@ -9,6 +9,7 @@ import { cloneConfigState } from '@/composables/analysisScenario'
 import { useCatalogStore } from '@/stores/catalog'
 import {
   POINT_KNOB_BY_ID,
+  POINT_OVERRIDE_ROOTS,
   applyOverridesToState,
   readPath,
   upsertOverride,
@@ -102,5 +103,170 @@ describe('点覆盖完整参数面 · 路径与完整值', () => {
     expect(point.panelProps.value.controls).toEqual(point.controls.value)
     expect(point.panelProps.value.error).toBeNull()
     point.unregister()
+  })
+})
+
+type EngineConfig = Parameters<typeof createResourceCalc>[0]
+
+async function expectEngineOverride(
+  config: EngineConfig,
+  overrides: PointOverride[],
+  direction: 'lower' | 'higher' | 'different' = 'different',
+) {
+  const baseDamage = await damageOfCurrent(config)
+  const uiBefore = JSON.stringify(config.$state)
+  const changed = await recomputePointWithOverrides({ overrides, baseDamage })
+  if (direction === 'lower') expect(changed.damage).toBeLessThan(baseDamage)
+  else if (direction === 'higher') expect(changed.damage).toBeGreaterThan(baseDamage)
+  else expect(changed.damage).not.toBe(baseDamage)
+
+  const restored = await recomputePointWithOverrides({ overrides: [], baseDamage })
+  expect(restored.damage).toBeCloseTo(baseDamage, 8)
+  expect(JSON.stringify(config.$state)).toBe(uiBefore)
+  return { baseDamage, changed }
+}
+
+describe('点覆盖完整参数面 · 真引擎分组', () => {
+  it('覆盖根集合与真实 $state 逐键相等，不存在未登记的配置根', async () => {
+    const { config } = await setupHarness([{ agentId: '1021' }, { agentId: '1031' }, { agentId: '1131' }])
+    expect([...POINT_OVERRIDE_ROOTS].sort()).toEqual(Object.keys(config.$state).sort())
+  })
+
+  it('无覆盖重放逐位等于注册点原读数，且 UI config store 逐字节不变', async () => {
+    const { config } = await setupHarness(
+      [{ agentId: '1191' }, { agentId: '1031' }, { agentId: '1131' }],
+      { recommendedBuild: true },
+    )
+    const registeredDamage = await damageOfCurrent(config)
+    const uiBefore = JSON.stringify(config.$state)
+    const point = usePointOverride('full-surface:no-override')
+    point.register({ label: '原注册点', baseDamage: registeredDamage })
+    const result = await point.recompute()
+    expect(result?.damage).toBe(registeredDamage)
+    expect(result?.baseDamage).toBe(registeredDamage)
+    expect(result?.deltaDamage).toBe(0)
+    expect(result?.overrideCount).toBe(0)
+    expect(JSON.stringify(config.$state)).toBe(uiBefore)
+    point.unregister()
+  })
+
+  it('队伍成员完整对象：影画修改真实重算，删除后恢复', async () => {
+    const { config } = await setupHarness(
+      [{ agentId: '1191' }, { agentId: '1031' }, { agentId: '1131' }],
+      { recommendedBuild: true },
+    )
+    const member = cloneConfigState(config.team[0])
+    member.cinemaLevel = 6
+    await expectEngineOverride(config, upsertOverride([], knob('teamMember'), '0', member), 'higher')
+  })
+
+  it('敌人单元素抗性与战斗时间：均真实改变结果，时间检查翻转', async () => {
+    const { config } = await setupHarness(
+      [{ agentId: '1021' }, { agentId: '1031' }, { agentId: '1131' }],
+      { recommendedBuild: true },
+    )
+    await expectEngineOverride(config, upsertOverride([], knob('enemyResistance'), 'damage.physical', 0.8), 'lower')
+    const { changed } = await expectEngineOverride(config, upsertOverride([], knob('battleTime'), '', 90), 'lower')
+    expect(changed.checks.find(c => c.id === 'battleTime')?.changed).toBe(true)
+  })
+
+  it('机制滑块 stunVuln.noAxisVulnShare：从默认 1 改为 0 真实降低伤害并恢复', async () => {
+    const { config } = await setupHarness(
+      [{ agentId: '1011' }, { agentId: '1141' }, { agentId: '1031' }],
+      { recommendedBuild: true },
+    )
+    config.useStunAxis = false
+    await expectEngineOverride(config, upsertOverride([], knob('mechanic'), 'stunVuln.noAxisVulnShare', 0), 'lower')
+  })
+
+  it('队伍机制 remielle.drop:<slot>：丢弃次数真实进入重算并恢复', async () => {
+    const { config } = await setupHarness(
+      [{ agentId: '1581' }, { agentId: '1181' }, { agentId: '1211' }],
+      { recommendedBuild: true },
+    )
+    const triggers = createResourceCalc(config, useCatalogStore()).anomalyPoolResult.value?.perSlotAnomalyTriggers ?? []
+    expect(triggers[2], '被丢弃槽必须确有异常触发，否则测试是零覆盖').toBeGreaterThan(0)
+    // 20 虚曜上限 + 每轮 3 个 + 7 轮封顶会吸收“只丢 1 次”；丢弃全部可丢次数必须降低池量并改变总伤。
+    await expectEngineOverride(config, upsertOverride([], knob('teamMechanic'), 'remielle.drop:2', 99), 'lower')
+  })
+
+  it('队友 Buff 覆盖率：丽娜 C6 电伤 0% 真实降低伤害并恢复', async () => {
+    const { config } = await setupHarness(
+      [{ agentId: '1181' }, { agentId: '1211', cinemaLevel: 6 }, { agentId: '1011' }],
+      { recommendedBuild: true },
+    )
+    await expectEngineOverride(
+      config,
+      upsertOverride([], knob('teammateBuffCoverage'), 'rina.cinema_6.electric_damage_bonus', 0),
+      'lower',
+    )
+  })
+
+  it('音擎效果覆盖率：14118 异常精通从自动值改为 0 真实降低伤害并恢复', async () => {
+    const { config } = await setupHarness(
+      [{ agentId: '1181' }, { agentId: '1411' }, { agentId: '1211' }],
+      { recommendedBuild: true },
+    )
+    config.team[0].wEngineId = '14118'
+    await expectEngineOverride(config, upsertOverride([], knob('wEngineCoverage'), 'effect_wiki_214_self_ap', 0), 'lower')
+  })
+
+  it('驱动盘效果覆盖率：炎狱 4 件暴击从 100 改为 0 真实降低伤害并恢复', async () => {
+    const { config } = await setupHarness(
+      [{ agentId: '1131' }, { agentId: '1031' }, { agentId: '1211' }],
+      { recommendedBuild: true },
+    )
+    config.team[0].driveDisc.fourPieceSetId = '32200'
+    await expectEngineOverride(config, upsertOverride([], knob('discCoverage'), 'effect_inferno_metal_4pc_crit_rate', 0), 'lower')
+  })
+
+  it('异常利用率：丽娜 1211 从默认 100% 改为 0 真实改变伤害并恢复', async () => {
+    const { config } = await setupHarness(
+      [{ agentId: '1211', cinemaLevel: 6 }, { agentId: '1181' }, { agentId: '1031' }],
+      { recommendedBuild: true },
+    )
+    // 利用率只缩积蓄贡献；归属与异常/紊乱结算非线性，团队总伤可升可降，判据是实际变化而非固定方向。
+    await expectEngineOverride(config, upsertOverride([], knob('anomalyRate'), '1211', 0))
+  })
+
+  it('资源利用率：1211:1211009 释放率改为 0 真实降低伤害并恢复', async () => {
+    const { config } = await setupHarness(
+      [{ agentId: '1211', cinemaLevel: 6 }, { agentId: '1181' }, { agentId: '1031' }],
+      { recommendedBuild: true },
+    )
+    await expectEngineOverride(config, upsertOverride([], knob('resourceRate'), '1211:1211009', 0), 'lower')
+  })
+
+  it('交互参数：静态平 A 权重从 1 改为 0 真实重算并恢复', async () => {
+    const { config } = await setupHarness(
+      [{ agentId: '1131' }, { agentId: '1031' }, { agentId: '1211' }],
+      { recommendedBuild: true },
+    )
+    config.setTimeWeightStrategy('static')
+    await expectEngineOverride(config, upsertOverride([], knob('actionCount'), '0.basicAttackTimeWeight', 0))
+  })
+
+  it('固定失衡轴完整数组：移除轴真实改变结果，删除覆盖后恢复', async () => {
+    const { config } = await setupHarness(
+      [{ agentId: '1551' }, { agentId: '1011' }, { agentId: '1191' }],
+      { recommendedBuild: true },
+    )
+    config.setAxisState({
+      stunAxes: [{ name: '决算轴', actions: [{ slot: 0, moveId: '1551016', count: 1, startTime: 0 }] }],
+      stunAxisPlans: [], useStunAxis: true,
+    })
+    await expectEngineOverride(config, upsertOverride([], knob('stunAxes'), '', []))
+  })
+
+  it('条件轴 plans 完整数组：移除 plans 真实改变结果，删除覆盖后恢复', async () => {
+    const { config } = await setupHarness(
+      [{ agentId: '1551' }, { agentId: '1011' }, { agentId: '1191' }],
+      { recommendedBuild: true },
+    )
+    config.setAxisState({
+      stunAxes: [], useStunAxis: true,
+      stunAxisPlans: [{ name: '决算方案', when: {}, axes: [{ name: '决算方案轴', actions: [{ slot: 0, moveId: '1551016', count: 1, startTime: 0 }] }] }],
+    })
+    await expectEngineOverride(config, upsertOverride([], knob('stunAxisPlans'), '', []))
   })
 })

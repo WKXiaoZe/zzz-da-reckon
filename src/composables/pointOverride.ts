@@ -32,7 +32,7 @@ import {
 } from '@/stores/config'
 import type { PointKnobParamOption, PointKnobValueOption, PointOverride, PointOverrideControl, PointOverrideScope } from '@/types/pointOverride'
 import type { PointScene } from '@/types/configDelta'
-import { getRegisteredMechanicSettings } from '@/mechanics'
+import { getAgentMechanic, getRegisteredMechanicSettings } from '@/mechanics'
 import { STANDARD_ENEMY_DEBUFF_ELEMENTS } from '@/utils/damageElements'
 
 /**
@@ -178,7 +178,7 @@ function teamAgentParams(baseline: Record<string, unknown>): readonly PointKnobP
 
 const COMMON_MECHANIC_IDS = [
   'optimizer.substatCap', 'optimizer.totalSteps2', 'optimizer.totalSteps3', 'optimizer.totalSteps4',
-  'guarantee.stun', 'guarantee.fury', 'time.comboAlignAbsorbRatio', 'time.noAxisVulnShare',
+  'guarantee.stun', 'guarantee.fury', 'time.comboAlignAbsorbRatio', 'stunVuln.noAxisVulnShare',
   'wind.infectionCoverage', 'wind.infectionTargetSlot', 'boss.counterAssistReplace', 'boss.counterAssistSlot',
 ] as const
 
@@ -187,6 +187,33 @@ function mechanicParams(baseline: Record<string, unknown>): readonly PointKnobPa
   const ids = new Set<string>(COMMON_MECHANIC_IDS)
   if (current && typeof current === 'object' && !Array.isArray(current)) Object.keys(current).forEach(id => ids.add(id))
   for (const setting of getRegisteredMechanicSettings()) ids.add(setting.id)
+  return [...ids].sort().map(id => ({ value: id, label: id }))
+}
+
+
+function teamMechanicParams(baseline: Record<string, unknown>): readonly PointKnobParamOption[] {
+  const ids = new Set<string>()
+  const current = baseline.teamMechanicSettings
+  if (current && typeof current === 'object' && !Array.isArray(current)) Object.keys(current).forEach(id => ids.add(id))
+  const team = Array.isArray(baseline.team) ? baseline.team : []
+  team.forEach((raw, ownerSlot) => {
+    const agentId = (raw as Record<string, unknown> | null)?.agentId
+    const drop = typeof agentId === 'string' ? getAgentMechanic(agentId)?.teammateDrop : undefined
+    if (!drop) return
+    for (let slot = 0; slot < 3; slot++) {
+      if (slot !== ownerSlot) ids.add(`${drop.settingPrefix}:${slot}`)
+    }
+  })
+  return [...ids].sort().map(id => ({ value: id, label: id }))
+}
+
+function anomalySettlementParams(baseline: Record<string, unknown>): readonly PointKnobParamOption[] {
+  const current = baseline.anomalySettlementShares
+  const ids = new Set<string>()
+  if (current && typeof current === 'object' && !Array.isArray(current)) Object.keys(current).forEach(id => ids.add(id))
+  for (const agent of teamAgentParams(baseline)) {
+    for (const element of STANDARD_ENEMY_DEBUFF_ELEMENTS) ids.add(`${element}:${agent.value}`)
+  }
   return [...ids].sort().map(id => ({ value: id, label: id }))
 }
 
@@ -436,7 +463,7 @@ export const POINT_KNOBS: ReadonlyArray<PointKnob> = [
     clamp: (_p, v) => (Number.isFinite(v) ? v : null),
   },
   {
-    id: 'teamMechanic', label: '队伍机制', scope: 'mechanics', kind: 'float', paramLabel: '设置 id', group: '机制与队伍机制', paramsOf: mapParams('teamMechanicSettings'), sampleParam: 'team.someKey', allowCustomParam: true,
+    id: 'teamMechanic', label: '队伍机制', scope: 'mechanics', kind: 'float', paramLabel: '设置 id', group: '机制与队伍机制', paramsOf: teamMechanicParams, sampleParam: 'team.someKey', allowCustomParam: true,
     pathOf: p => { const id = pathSegment(p); return id ? `teamMechanicSettings.${id}` : null },
     clamp: (_p, v) => (Number.isFinite(v) ? v : null),
   },
@@ -493,7 +520,7 @@ export const POINT_KNOBS: ReadonlyArray<PointKnob> = [
   jsonKnob('anomalySettlementShares', '异常结算占比（完整表）', 'anomaly', 'anomalySettlementShares', 'object', { group: '异常与资源利用率', validate: isObject }),
   numericKnob('anomalySettlementShare', '异常结算占比', 'anomaly', p => {
     const id = pathSegment(p); return id ? `anomalySettlementShares.${id}` : null
-  }, ratio, { group: '异常与资源利用率', paramsOf: mapParams('anomalySettlementShares'), sampleParam: 'physical:1021', allowCustomParam: true, paramLabel: '元素:角色' }),
+  }, ratio, { group: '异常与资源利用率', paramsOf: anomalySettlementParams, sampleParam: 'physical:1021', allowCustomParam: true, paramLabel: '元素:角色' }),
   jsonKnob('comboAlignOverrides', '合轴率（完整表）', 'mechanics', 'comboAlignOverrides', 'object', { group: '机制与队伍机制', validate: isObject }),
   numericKnob('comboAlignOverride', '单招式合轴率', 'mechanics', p => {
     const separator = p.indexOf(':')
@@ -751,6 +778,11 @@ export function applyOverridesToState(
   return { applied, skipped }
 }
 
+/** 这些队伍设置由 UI 写 teamMechanicSettings、角色面板却读 mechanicSettings；隔离场景须同步双表。 */
+function mirrorsIntoPanelSettings(key: string): boolean {
+  return key.startsWith('remielle.drop:')
+}
+
 /** 在隔离 config 上应用覆盖；角色等结构性变化走同一套 setter/同步动作。 */
 export function applyOverridesToConfig(
   config: EvalConfig,
@@ -832,6 +864,21 @@ export function applyOverridesToConfig(
       case 'stunAxisPlans': config.setAxisState({ ...config.getAxisState(), stunAxisPlans: cloneValue(o.value) as EvalConfig['stunAxisPlans'] }); break
       case 'useStunAxis': config.setAxisState({ ...config.getAxisState(), useStunAxis: Boolean(o.value) }); break
       case 'counterAssistGroups': config.setCounterAssistGroups(cloneValue(o.value) as number[]); break
+      case 'teamMechanicSettings': {
+        ok = writePath(state, ['teamMechanicSettings'], o.value)
+        if (ok && isObject(o.value)) {
+          for (const [key, value] of Object.entries(o.value as Record<string, unknown>)) {
+            if (mirrorsIntoPanelSettings(key) && typeof value === 'number') config.setMechanicSetting(key, value)
+          }
+        }
+        break
+      }
+      case 'teamMechanic': {
+        const key = o.param ?? ''
+        ok = writePath(state, o.path.split('.').filter(Boolean), o.value)
+        if (ok && mirrorsIntoPanelSettings(key)) config.setMechanicSetting(key, Number(o.value))
+        break
+      }
       case 'timeWeightStrategy': config.setTimeWeightStrategy(o.value as Parameters<EvalConfig['setTimeWeightStrategy']>[0]); break
       default: {
         const knob = o.knobId ? POINT_KNOB_BY_ID.get(o.knobId) : undefined
