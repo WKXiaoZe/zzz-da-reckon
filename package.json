@@ -10,6 +10,11 @@
     "typecheck": "vue-tsc -p tsconfig.app.json --noEmit",
     "typecheck:inc": "vue-tsc -b",
     "test": "vitest run",
+    "test:scope": "node scripts/test-scope.mjs",
+    "test:optin": "node scripts/test-ring.mjs optIn",
+    "test:agent-history": "node scripts/agent-history-guards.mjs",
+    "test:agent-history:full": "node scripts/agent-history-guards.mjs --all",
+    "test:agent-diagnostics": "node scripts/agent-history-guards.mjs --diagnostics",
     "test:watch": "vitest",
     "test:fast": "node scripts/test-ring.mjs fast",
     "test:docs": "node scripts/test-docs.mjs",
@@ -35,7 +40,7 @@
     "check:fast": "npm run check-guards && npm run typecheck:inc && npm run check-tokens && npm run validate:data && npm run validate:specs && node scripts/test-ring.mjs fast",
     "check:full": "npm run check-guards && npm run typecheck:inc && npm run check-tokens && npm run validate:data && npm run validate:specs && node scripts/test-ring.mjs full && node scripts/check-test-drift.mjs",
     "check:curve": "npm run check-guards && npm run typecheck:inc && npm run check-tokens && npm run validate:data && npm run validate:specs && node scripts/test-ring.mjs curve",
-    "verify": "npm run check-guards && npm run check-tokens && npm run validate:data && npm run validate:specs && npm run verify:recording && npm test && npm run build"
+    "verify": "npm run check-guards && npm run check-tokens && npm run validate:data && npm run validate:specs && npm run verify:recording && node scripts/test-ring.mjs full && node scripts/test-ring.mjs curve && npm run build"
   },
   "dependencies": {
     "@vicons/ionicons5": "^0.13.0",
