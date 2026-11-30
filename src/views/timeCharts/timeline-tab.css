@@ -1,0 +1,80 @@
+/* 队伍演变标签（Chart 1 / 2 / 明细表）的页面侧样式。
+   2026-11-30 从 TimeChartsPage.css 整体迁来：该标签抽成 TimelineTab.vue 后，
+   页面壳的 scoped 不再命中这些类（判据 16），样式必须随模板走。
+   ⚠ 注释里别用带星号的通配写法（星号加斜杠会提前闭合注释）。 */
+.swap-line {
+  stroke: rgba(246, 173, 85, 0.45);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.swap-events {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.swap-events-title {
+  font-size: 11px;
+  color: var(--wa-550);
+}
+.swap-chip {
+  font-size: 11px;
+  background: var(--c-warning-soft);
+  color: var(--c-warning-strong);
+  border: 1px solid rgba(246, 173, 85, 0.3);
+  border-radius: 6px;
+  padding: 2px 8px;
+}
+.tl-table tr:hover td {
+  background: var(--wa-30);
+}
+.tl-table tr.swap-row td {
+  background: rgba(246, 173, 85, 0.05);
+}
+.gold-cell {
+  color: var(--wa-700);
+  max-width: 340px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.swap-badge {
+  color: var(--c-warning);
+  font-weight: 600;
+}
+.swap-kind {
+  font-weight: 700;
+  margin-left: 4px;
+}
+.swap-kind.upgrade {
+  color: #ff8f5a;
+}
+.swap-kind.lateral {
+  color: var(--wa-550);
+  font-weight: 500;
+}
+.bench-note {
+  color: var(--wa-450);
+  font-size: 11px;
+}
+.boss-hit {
+  color: var(--c-warning);
+  font-weight: 700;
+}
+.boss-appearance {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--c-warning);
+}
+.strength-row {
+  cursor: default;
+}
+.strength-row:hover line {
+  stroke-width: 6;
+}
+.strength-label {
+  font-size: 11px;
+  paint-order: stroke;
+  stroke: rgba(0, 0, 0, 0.55);
+  stroke-width: 2.5px;
+}
