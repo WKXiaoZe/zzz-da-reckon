@@ -15,6 +15,7 @@ import { persistedRef } from '@/composables/persistedRef'
 import type {
   AxisSequenceAxisSettings, AxisSequenceDraft, AxisSequenceWindowDraft,
 } from '@/composables/axisSequenceComparison'
+import { normalizeAxisPhaseBuffSelections, type AxisPhaseBuffSelections } from '@/composables/axisPhaseBuffs'
 
 export const AXIS_COMPARE_DRAFT_KEY = 'zzz-axis-compare-draft:v1'
 
@@ -31,6 +32,8 @@ export interface AxisCompareDraftState {
   window: AxisSequenceWindowDraft
   rules: AxisCompareRules
   windowCount: number
+  /** 缺省 = 旧草稿/首次进入，继承主界面当前已启用的可分时段 Buff。 */
+  phaseBuffs?: AxisPhaseBuffSelections
 }
 
 const DEFAULT_WINDOW: AxisSequenceWindowDraft = { preSeconds: 0, duration: 18, postSeconds: 0 }
@@ -100,7 +103,10 @@ export function parseAxisCompareDraft(raw: unknown): AxisCompareDraftState | und
     }) as [number, number, number],
   }
   const wc = typeof o.windowCount === 'number' && Number.isFinite(o.windowCount) ? Math.floor(o.windowCount) : 1
-  return { drafts, settings, window, rules, windowCount: Math.max(1, Math.min(20, wc)) }
+  const phaseBuffs = o.phaseBuffs && typeof o.phaseBuffs === 'object'
+    ? normalizeAxisPhaseBuffSelections(o.phaseBuffs as Partial<AxisPhaseBuffSelections>)
+    : undefined
+  return { drafts, settings, window, rules, windowCount: Math.max(1, Math.min(20, wc)), phaseBuffs }
 }
 
 /**

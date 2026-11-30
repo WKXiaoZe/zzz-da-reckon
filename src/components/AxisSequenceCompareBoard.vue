@@ -13,7 +13,7 @@
         </div>
       </template>
 
-      <n-collapse :default-expanded-names="['window', 'rules', 'sequence']">
+      <n-collapse :default-expanded-names="['window', 'rules', 'phaseBuffs', 'sequence']">
         <n-collapse-item title="失衡窗口（前后两侧都能自由加宽）" name="window">
           <div class="field-grid">
             <label class="field">
@@ -48,6 +48,27 @@
             </label>
           </div>
           <p class="hint">挽昼二命把烬痕积攒整体 ×1.3，并让「其他招式」也按实际伤害的 25% 积攒；规则由角色模块给出，页面不复制数值。</p>
+        </n-collapse-item>
+
+        <n-collapse-item title="轴前 / 轴内 / 轴后 Buff" name="phaseBuffs">
+          <div class="phase-buff-panel">
+            <div class="phase-buff-head">
+              <strong>分时段 Buff</strong>
+              <span class="muted">只列不改变资源/动作轨迹的伤害类 Buff；未列出的 Buff 沿用主界面统一设置</span>
+            </div>
+            <div class="phase-buff-grid">
+              <label v-for="phase in phaseLabels" :key="phase.key" class="field">
+                <span>{{ phase.label }}</span>
+                <n-select
+                  multiple filterable clearable size="small" max-tag-count="responsive"
+                  :value="phaseBuffs[phase.key]" :options="phaseBuffOptions"
+                  :placeholder="phaseBuffOptions.length ? '选择该时段生效的 Buff' : '当前队伍没有可分段 Buff'"
+                  @update:value="ids => emit('update-phase-buffs', phase.key, ids)"
+                />
+              </label>
+            </div>
+            <div class="muted">普通失衡易伤仍只在失衡段生效；扳机核心这类 Always 易伤按原公式覆盖轴外。无手动块可认领的后台 DoT／异常结算归轴后。</div>
+          </div>
         </n-collapse-item>
 
         <n-collapse-item title="多条序列（每条都能拖块改起点）" name="sequence">
@@ -227,10 +248,13 @@ import type { StunAxisKind } from '@/types/resource'
 import { axisSequenceLabel } from '@/composables/axisSequenceComparison'
 import { axisDragStartTime } from '@/composables/axisDrag'
 import { fmt } from '@/utils/format'
+import type { AxisBuffPhase, AxisPhaseBuffSelections } from '@/composables/axisPhaseBuffs'
 
 const props = defineProps<{
   window: AxisSequenceWindowDraft
   rules: { stunVulnPct: number; cinema: [number, number, number] }
+  phaseBuffs: AxisPhaseBuffSelections
+  phaseBuffOptions: { label: string; value: string }[]
   /** N 条序列（下标即展示顺序，0 = 基准 A） */
   sides: AxisSequenceDraft[][]
   moveOptions: { label: string; value: string }[]
@@ -265,6 +289,7 @@ const windowCount = defineModel<number>('windowCount', { default: 1 })
 
 const emit = defineEmits<{
   (e: 'run'): void
+  (e: 'update-phase-buffs', phase: AxisBuffPhase, ids: string[]): void
   (e: 'load-preset', key: string | null): void
   (e: 'drop-chain', index: number): void
   (e: 'pull-into-window', index: number): void
@@ -279,6 +304,11 @@ const emit = defineEmits<{
 const window = computed(() => props.window)
 const rules = computed(() => props.rules)
 const sides = computed(() => props.sides)
+const phaseLabels: { key: AxisBuffPhase; label: string }[] = [
+  { key: 'before', label: '轴前 Buff（起点 < 0）' },
+  { key: 'inside', label: '轴内 Buff（失衡窗）' },
+  { key: 'after', label: '轴后 Buff（收招 / 轴外）' },
+]
 
 /** 该槽位可选的招式（槽位为空 ⇒ 回落全局那份，避免下拉空掉） */
 function moveOptionsFor(slot: number): { label: string; value: string }[] {
@@ -428,6 +458,10 @@ function addAction(si: number): void {
 .card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .head-right { display: flex; align-items: center; gap: 8px; }
 .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px 14px; }
+.phase-buff-panel { display: flex; flex-direction: column; gap: 8px; }
+.phase-buff-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.phase-buff-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 900px) { .phase-buff-grid { grid-template-columns: 1fr; } }
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--app-text-dim); }
 .seq-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
 .seq-col { display: flex; flex-direction: column; gap: 6px; }

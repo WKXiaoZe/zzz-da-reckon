@@ -17,6 +17,7 @@ const sample: AxisCompareDraftState = {
   window: { preSeconds: 1, duration: 20, postSeconds: 2 },
   rules: { stunVulnPct: 160, cinema: [6, 2, 0] },
   windowCount: 3,
+  phaseBuffs: { before: ['trigger.core'], inside: [], after: ['trigger.core', 'other.buff'] },
 }
 
 describe('轴对比草稿存档（跨页签 / 跨刷新）', () => {

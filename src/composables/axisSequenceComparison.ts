@@ -2,6 +2,7 @@ import type { EvalConfig } from '@/stores/config'
 import type { StunAxis, StunAxisAction, StunAxisKind } from '@/types/resource'
 import type { AxisSequenceEmberAnalysis } from '@/mechanics/types'
 import type { DamagePoolRow } from '@/composables/resourceCalc/helpers'
+import { computeDamageSourceBreakdown, computeDamageSourceTotals } from '@/composables/resourceCalc/helpers'
 import type { ResourcePoolSnapshot } from '@/composables/resourcePoolView'
 import { getAgentMechanic } from '@/mechanics'
 import { chainMoveKind } from '@/data/chainMoveKind'
@@ -9,6 +10,13 @@ import { useCatalogStore } from '@/stores/catalog'
 import { cloneConfigState, withAnalysisScenario } from '@/composables/analysisScenario'
 import { resourcePoolSnapshotFromCalc } from '@/composables/resourcePoolView'
 import { shortMoveLabel } from '@/utils/moveShortLabel'
+import {
+  AXIS_BUFF_PHASES,
+  axisPhaseBuffSignature,
+  mergeAxisPhaseDamageRows,
+  type AxisBuffPhase,
+  type AxisPhaseBuffSelections,
+} from '@/composables/axisPhaseBuffs'
 
 /**
  * @fact ui:轴对比/多序列 口径: 对比页支持**任意条**动作序列并排（下标 0 = 基准 A）；每条各自 `withAnalysisScenario` 深拷贝求值互不污染，损益表按 key 桶化成 `values: number[]`（逐列读数 + `bestIndex`/`worstIndex`），逐条净差恒对**基准 A**；等时间补时只补给「比基准短」的那条（两条都补等于没补），补时按差额单列为损益项而非往轴里塞平A块；拖块改起点与捏轴页共用 `composables/axisDrag.ts#axisDragStartTime`（0.1s 取整、下界 −块时长、不设上界） | 据 用户@2026-11-28「希望给多个轴拖动修改的机会，像失衡轴捏轴里面一样，这样捏出两个或多个轴对比就可以比较伤害和其他数值」 | 验 src/composables/__tests__/axisSequenceComparison.test.ts + src/composables/__tests__/axisDrag.test.ts + src/composables/__tests__/axisSequenceComparisonIntegration.test.ts | 锚 src/composables/axisSequenceComparison.ts#buildAxisSequenceDeltaN | 信 确认
@@ -337,11 +345,18 @@ export interface AxisSequenceSideResult {
   resources: AxisSequenceResourceMetrics
   /** 毁伤 / 喧响 / 异常 / 失衡（引擎读数） */
   battle: AxisSequenceBattleMetrics
+  /** 本次独立场景实际使用的命座（含二维扫描覆盖）。 */
+  cinemaBySlot: Readonly<Record<number, number>>
 }
 
 export interface AxisSequenceCompareOptions {
   stunVuln?: number
   cinemaBySlot?: Readonly<Record<number, number>>
+  /** 分时段伤害 Buff：候选集之外的 Buff 沿用主界面配置，不参与分段覆盖。 */
+  phaseBuffs?: AxisPhaseBuffSelections
+  phaseBuffCandidateIds?: readonly string[]
+  /** 二维因素扫描的场景写入器；在轴规则与命座覆盖之后执行。 */
+  configureScenario?: (config: EvalConfig) => void
   teamPreset?: [string, string, string]
 }
 
@@ -446,10 +461,89 @@ function actualTraceSeconds(pool: ResourcePoolSnapshot): number {
   return actions.reduce((sum, a) => sum + Math.max(0, a.actionTime), 0)
 }
 
+function analyzeSideEmber(
+  pool: ResourcePoolSnapshot,
+  damageRows: readonly DamagePoolRow[],
+  executedActions: AxisSequenceSideResult['executedActions'],
+  cinemaBySlot: Readonly<Record<number, number>>,
+): AxisSequenceEmberAtSlot[] {
+  const ember: AxisSequenceEmberAtSlot[] = []
+  for (const char of pool.resourceResult.characters) {
+    const hook = getAgentMechanic(char.agentId)?.axisSequenceEmber
+    if (!hook) continue
+    // 同一 moveId 可能有轴前/轴内/轴后多行：修正结算必须读合并后的完整伤害。
+    const directDamageByMoveId: Record<string, number> = {}
+    for (const row of damageRows) {
+      if (row.slot !== char.slot || row.type !== '直伤' || !row.moveId) continue
+      directDamageByMoveId[row.moveId] = (directDamageByMoveId[row.moveId] ?? 0) + row.totalDamage
+    }
+    const inUnitsByMove: Record<string, number> = {}
+    for (const a of executedActions) {
+      if (a.slot !== char.slot) continue
+      const key = a.moveId === 'basic_attack' ? 'basic' : a.moveId
+      inUnitsByMove[key] = (inUnitsByMove[key] ?? 0) + a.inAxisCount
+    }
+    const analysis = hook({
+      cinemaLevel: cinemaBySlot[char.slot] ?? 0,
+      executions: char.executions,
+      directDamageByMoveId,
+      axisInUnits: moveId => inUnitsByMove[moveId === 'basic_attack' ? 'basic' : moveId] ?? 0,
+    })
+    if (analysis) ember.push({ ...analysis, slot: char.slot, agentId: char.agentId })
+  }
+  return ember
+}
+
+async function evaluatePhasedSide(
+  input: AxisSequenceCompareInput,
+  axis: StunAxis,
+): Promise<AxisSequenceSideResult> {
+  const selections = input.phaseBuffs!
+  const candidates = input.phaseBuffCandidateIds ?? []
+  const scenarios = new Map<string, AxisSequenceSideResult>()
+  const byPhase = {} as Record<AxisBuffPhase, AxisSequenceSideResult>
+  // withAnalysisScenario 是栈式现场：异时段求值必须串行，不能让多个场景异步叠跑。
+  for (const phase of AXIS_BUFF_PHASES) {
+    const key = axisPhaseBuffSignature(selections, phase, candidates)
+    if (!scenarios.has(key)) {
+      scenarios.set(key, await evaluateSide({
+        ...input,
+        phaseBuffs: undefined,
+        configureScenario(config) {
+          const selected = new Set(selections[phase])
+          for (const id of candidates) {
+            config.teammateBuffSelections[id] = {
+              enabled: selected.has(id),
+              coverage: config.teammateBuffSelections[id]?.coverage ?? 100,
+            }
+          }
+          input.configureScenario?.(config)
+        },
+      }, axis))
+    }
+    byPhase[phase] = scenarios.get(key)!
+  }
+  const base = byPhase.inside
+  const damageRows = mergeAxisPhaseDamageRows({
+    before: byPhase.before.damageRows,
+    inside: base.damageRows,
+    after: byPhase.after.damageRows,
+  }, axis, input.windowSeconds ?? base.pool.windowDuration, input.durationOf)
+  const pool = cloneConfigState(base.pool)
+  pool.damagePoolRows = damageRows
+  pool.damage = damageRows.reduce((sum, row) => sum + row.totalDamage, 0)
+  pool.damageSourceBreakdown = computeDamageSourceBreakdown(damageRows)
+  pool.damageSourceTotals = computeDamageSourceTotals(pool.damageSourceBreakdown)
+  const ember = analyzeSideEmber(pool, damageRows, base.executedActions, base.cinemaBySlot)
+  const totalDamage = pool.damage + ember.reduce((sum, e) => sum + e.correctedTotalDamage - e.engineTotalDamage, 0)
+  return { ...base, pool, damageRows, ember, rawDamage: pool.damage, totalDamage, battle: battleMetricsOf(pool) }
+}
+
 async function evaluateSide(
   input: AxisSequenceCompareInput,
   axis: StunAxis,
 ): Promise<AxisSequenceSideResult> {
+  if (input.phaseBuffs) return evaluatePhasedSide(input, axis)
   return await withAnalysisScenario(s => {
     if (input.teamPreset) s.config.applyTeamPreset(input.teamPreset)
     s.config.stunAxes = [cloneConfigState(axis)]
@@ -472,6 +566,7 @@ async function evaluateSide(
       const char = s.config.team[Number(slot)]
       if (char) char.cinemaLevel = Math.max(0, Math.min(6, Math.floor(cinema)))
     }
+    input.configureScenario?.(s.config)
     const pool = resourcePoolSnapshotFromCalc(s.calc, s.config)
     if (!pool) throw new Error('当前队伍没有可用的资源计算结果（检查队伍是否满三人、配装是否已应用）')
     const damageRows = cloneConfigState(pool.damagePoolRows)
@@ -479,33 +574,8 @@ async function evaluateSide(
       moveId: a.moveId, slot: a.slot, startTime: a.startTime, actionTime: a.actionTime,
       inAxisCount: a.inAxisCount, window: i + 1,
     })))
-    const ember: AxisSequenceEmberAtSlot[] = []
-    for (const char of pool.resourceResult.characters) {
-      const hook = getAgentMechanic(char.agentId)?.axisSequenceEmber
-      if (!hook) continue
-      // ⚠ 同一 moveId 可能有多行（轴内/轴外各一行）：必须按 moveId 求和，
-      // 只取第一行会让「结算行携带的积蓄伤害」被系统性低估。
-      const directDamageByMoveId: Record<string, number> = {}
-      for (const row of damageRows) {
-        if (row.slot !== char.slot || row.type !== '直伤' || !row.moveId) continue
-        directDamageByMoveId[row.moveId] = (directDamageByMoveId[row.moveId] ?? 0) + row.totalDamage
-      }
-      const cinemaLevel = s.config.team.find(c => c.slot === char.slot)?.cinemaLevel ?? 0
-      // 轴内执行量（引擎 expandExecutedToCounts 口径）：源招基数按它缩放，整场次数不能直接当本窗次数
-      const inUnitsByMove: Record<string, number> = {}
-      for (const a of executedActions) {
-        if (a.slot !== char.slot) continue
-        const key = a.moveId === 'basic_attack' ? 'basic' : a.moveId
-        inUnitsByMove[key] = (inUnitsByMove[key] ?? 0) + a.inAxisCount
-      }
-      const analysis = hook({
-        cinemaLevel,
-        executions: char.executions,
-        directDamageByMoveId,
-        axisInUnits: moveId => inUnitsByMove[moveId === 'basic_attack' ? 'basic' : moveId] ?? 0,
-      })
-      if (analysis) ember.push({ ...analysis, slot: char.slot, agentId: char.agentId })
-    }
+    const cinemaBySlot: Record<number, number> = Object.fromEntries(s.config.team.map(c => [c.slot, c.cinemaLevel]))
+    const ember = analyzeSideEmber(pool, damageRows, executedActions, cinemaBySlot)
     const declaredDuration = axisSequenceWorkSeconds(axis.actions, input.durationOf)
     const rawDamage = pool.damage
     const totalDamage = rawDamage + ember.reduce((sum, e) => sum + e.correctedTotalDamage - e.engineTotalDamage, 0)
@@ -535,6 +605,7 @@ async function evaluateSide(
       windowCount: Math.max(1, ...executedActions.map(a => a.window)),
       resources,
       battle: battleMetricsOf(pool),
+      cinemaBySlot,
     }
   }, input.source)
 }

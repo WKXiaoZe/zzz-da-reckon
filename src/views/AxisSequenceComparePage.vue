@@ -16,6 +16,9 @@
     <AxisSequenceCompareBoard
       :window="windowDraft"
       :rules="rules"
+      :phase-buffs="phaseBuffs"
+      :phase-buff-options="phaseBuffOptions"
+      @update-phase-buffs="updatePhaseBuffs"
       :sides="drafts"
       :move-options="moveOptions"
       :move-options-by-slot="moveOptionsBySlot"
@@ -45,6 +48,8 @@
       @remove-sequence="removeSequence"
       @duplicate-sequence="duplicateSequence"
     />
+
+    <AxisFactorAnalysis :base-input="currentCompareInput()" />
 
     <n-alert v-if="error" type="error" title="对比失败" closable @close="error = ''">{{ error }}</n-alert>
 
@@ -173,6 +178,7 @@ import { computed, ref } from 'vue'
 import { NCard, NCollapse, NCollapseItem, NAlert, NTag, useMessage } from 'naive-ui'
 import AxisSequenceCompareBoard from '@/components/AxisSequenceCompareBoard.vue'
 import ResourcePoolView from '@/components/ResourcePoolView.vue'
+import AxisFactorAnalysis from '@/components/AxisFactorAnalysis.vue'
 import { useConfigStore } from '@/stores/config'
 import { useCatalogStore } from '@/stores/catalog'
 import { matchStunAxisPresets, cloneStunAxes } from '@/data/stunAxisPresets'
@@ -191,11 +197,16 @@ import {
   compareAxisSequences,
   type AxisSequenceAxisSettings,
   type AxisSequenceComparison,
+  type AxisSequenceCompareInput,
   type AxisSequenceDraft,
   type AxisSequenceWindowDraft,
 } from '@/composables/axisSequenceComparison'
 import { axisCompareDraftSeeded, useAxisCompareDraft } from '@/composables/axisCompareDraft'
 import type { StunAxis, StunAxisAction } from '@/types/resource'
+import {
+  isAxisPhaseBuffEligible, normalizeAxisPhaseBuffSelections,
+  type AxisBuffPhase, type AxisPhaseBuffSelections,
+} from '@/composables/axisPhaseBuffs'
 
 const configStore = useConfigStore()
 const catalogStore = useCatalogStore()
@@ -265,6 +276,31 @@ const axisPresetOptions = computed(() =>
   }),
 )
 const selectedPresetKey = ref<string | null>(null)
+
+const phaseBuffOptions = computed(() => {
+  const ids = new Set([0, 1, 2].map(slot => demoTeam.value?.[slot] ?? configStore.team[slot]?.agentId ?? ''))
+  return (catalogStore.teammateBuffGroups ?? [])
+    .filter(group => ids.has(group.id))
+    .flatMap(group => group.buffs.filter(isAxisPhaseBuffEligible).map(buff => ({
+      label: `${group.name.zhCN ?? group.id}｜${buff.name?.zhCN ?? buff.sourceLabel?.zhCN ?? buff.id}`,
+      value: buff.id,
+    })))
+})
+const phaseBuffCandidateIds = computed(() => phaseBuffOptions.value.map(option => option.value))
+function inheritedPhaseBuffs(): AxisPhaseBuffSelections {
+  const enabled = demoTeam.value
+    ? [...phaseBuffCandidateIds.value]
+    : phaseBuffCandidateIds.value.filter(id => configStore.isTeammateBuffEnabled(id))
+  return { before: [...enabled], inside: [...enabled], after: [...enabled] }
+}
+const phaseBuffs = computed<AxisPhaseBuffSelections>({
+  get: () => session.phaseBuffs ?? inheritedPhaseBuffs(),
+  set: value => { session.phaseBuffs = normalizeAxisPhaseBuffSelections(value, phaseBuffCandidateIds.value) },
+})
+function updatePhaseBuffs(phase: AxisBuffPhase, ids: string[]): void {
+  phaseBuffs.value = { ...phaseBuffs.value, [phase]: ids }
+  result.value = null
+}
 
 const labelOf = (i: number) => axisSequenceLabel(i)
 
@@ -634,23 +670,30 @@ function shiftAfter(list: AxisSequenceDraft[], from: number, seconds: number): v
   for (const a of list) if (a.startTime > from) a.startTime = Math.max(0, a.startTime - seconds)
 }
 
+function currentCompareInput(): AxisSequenceCompareInput {
+  return {
+    source: configStore,
+    beforeAxis: toAxis('A 方案', drafts.value[0] ?? []),
+    afterAxis: toAxis(`${labelOf(1)} 方案`, drafts.value[1] ?? []),
+    axes: drafts.value.map((list, i) => toAxis(`${labelOf(i)} 方案`, list, axisSettings.value[i])),
+    durationOf,
+    stunVuln: rules.value.stunVulnPct / 100,
+    windowSeconds: windowDraft.value.duration,
+    windowCount: windowCount.value,
+    cinemaBySlot: { 0: rules.value.cinema[0], 1: rules.value.cinema[1], 2: rules.value.cinema[2] },
+    phaseBuffs: normalizeAxisPhaseBuffSelections(phaseBuffs.value, phaseBuffCandidateIds.value),
+    phaseBuffCandidateIds: phaseBuffCandidateIds.value,
+    configureScenario: undefined,
+    ...(demoTeam.value ? { teamPreset: demoTeam.value } : {}),
+  }
+}
+
 async function run(): Promise<void> {
   loading.value = true
   error.value = ''
   try {
     mode.value = demoTeam.value ? 'team' : 'local'
-    const out = await compareAxisSequences({
-      source: configStore,
-      beforeAxis: toAxis('A 方案', drafts.value[0] ?? []),
-      afterAxis: toAxis(`${labelOf(1)} 方案`, drafts.value[1] ?? []),
-      axes: drafts.value.map((list, i) => toAxis(`${labelOf(i)} 方案`, list, axisSettings.value[i])),
-      durationOf,
-      stunVuln: rules.value.stunVulnPct / 100,
-      windowSeconds: windowDraft.value.duration,
-      windowCount: windowCount.value,
-      cinemaBySlot: { 0: rules.value.cinema[0], 1: rules.value.cinema[1], 2: rules.value.cinema[2] },
-      ...(demoTeam.value ? { teamPreset: demoTeam.value } : {}),
-    })
+    const out = await compareAxisSequences(currentCompareInput())
     result.value = out
     statusText.value = `已计算 ${out.sides.length} 条序列（${new Date().toLocaleTimeString()}）`
   } catch (e) {

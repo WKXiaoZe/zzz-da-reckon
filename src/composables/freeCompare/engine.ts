@@ -98,7 +98,8 @@ export interface FreeCompareSlice {
 }
 
 export interface FreeCompareResult {
-  axisId: AxisId
+  /** 内置 `AxisId`，或其它分析工作台复用同一图表契约时的自定义变量 id。 */
+  axisId: string
   axisLabel: string
   levels: AxisLevel[]
   /** 第一片的系列（无切片维度时就是全部）——保留旧字段，既有调用方不必区分有没有切片 */
