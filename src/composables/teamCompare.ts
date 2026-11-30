@@ -826,7 +826,7 @@ function actionTimeTotal(
  * 计算完成/异常后自动恢复现场。
  */
 /** 比较点先选交互档，再同刻取数和现场；不在金数候选 readDamage 回调中写搜索状态。 */
-function applyComparisonInteractionLevel(ctx: import('@/composables/timeWeightAllocation').TimeWeightAllocationContext, level: NonNullable<TeamCompareOptions['interactionLevel']>): void {
+export function applyComparisonInteractionLevel(ctx: import('@/composables/timeWeightAllocation').TimeWeightAllocationContext, level: NonNullable<TeamCompareOptions['interactionLevel']>): void {
   if (ctx.configStore.interactionsLocked || ctx.configStore.enemy.stunCountLock >= 0 || level === 'manual') return
   if (level === 'zero') {
     ctx.configStore.setTimeWeightStrategy('zero')

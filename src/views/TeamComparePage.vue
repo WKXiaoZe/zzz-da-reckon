@@ -488,13 +488,20 @@
           <g v-for="(pt, i) in chartPts" :key="i">
             <circle
               :cx="pt.cx" :cy="pt.cy" :r="pt.r" :fill="pt.color" opacity="0.75"
-              class="scatter-dot" stroke-width="0.5"
+              class="scatter-dot" stroke-width="0.5" tabindex="0" data-testid="scatter-point"
+              @click="inspectScatterPoint(pt)" @keyup.enter="inspectScatterPoint(pt)"
               @mouseenter="hoverIdx = i" @mouseleave="hoverIdx = -1"
-            />
+            ><title>{{ `${pt.presetName} · ${pt.goldLabel}：点击查看资源池并局部修改` }}</title></circle>
+          </g>
+          <g v-if="scatterModifiedMarker" class="point-modified-marker" data-testid="scatter-modified-marker">
+            <line :x1="scatterModifiedMarker.x" :y1="scatterModifiedMarker.sourceY" :x2="scatterModifiedMarker.x" :y2="scatterModifiedMarker.y" class="point-modified-link" />
+            <path :d="modifiedDiamondPath(scatterModifiedMarker.x, scatterModifiedMarker.y, 6)" class="point-modified-diamond">
+              <title>{{ `局部修改后：${compact(scatterModifiedMarker.damage)}（${fmt(scatterModifiedMarker.ratio, 2)}%）；原点保留` }}</title>
+            </path>
           </g>
 
           <!-- hover tooltip -->
-          <g v-if="hoverIdx >= 0 && chartPts[hoverIdx]">
+          <g v-if="hoverIdx >= 0 && chartPts[hoverIdx]" class="chart-hover-layer">
             <circle :cx="chartPts[hoverIdx].cx" :cy="chartPts[hoverIdx].cy" r="5" class="chart-hover-dot" />
             <rect :x="ttX - 4" :y="ttY - 4" :width="ttW + 8" :height="ttH + 8" rx="3" class="chart-tooltip-box" />
             <text v-for="(line, li) in hoverTips" :key="'tt' + li" :x="ttX" :y="ttY + li * 13" class="chart-tooltip-text" font-size="10">{{ line }}</text>
@@ -742,7 +749,7 @@
             <!-- **曲线外的补充点**（用户口径 2026-10-14「同 x 难度的不同 y，是难度曲线外面的
                  补充点」）：空心菱形 + 名称/Δ伤害小字。与曲线点（实心圆）**不同形状** ⇒ 一眼看出
                  「它在曲线外面」；不连线（它不在曲线上，只是同一难度上的另一个选择）。 -->
-            <g v-for="(a, ai) in s.altPts" :key="'ca' + si + '-' + ai">
+            <g v-for="(a, ai) in s.altPts" :key="'ca' + si + '-' + ai" class="curve-decoration">
               <path
                 class="curve-alt"
                 :d="`M ${a.cx} ${a.cy - 5} L ${a.cx + 5} ${a.cy} L ${a.cx} ${a.cy + 5} L ${a.cx - 5} ${a.cy} Z`"
@@ -770,7 +777,7 @@
               <title>{{ `${s.label} · 非轴参照（关掉轴、易伤按时间均匀摊）：难度 ${fmt(p.cost, 1)} · 伤害 ${compact(p.dmg)}（${fmt(p.ratio, 1)}%）` }}</title>
             </circle>
             <!-- 关键次数跃迁标注（「多了一次」量级）：加一圈 + 点上方文字 -->
-            <g v-for="(j, ji) in s.jumpPts" :key="'cj' + si + '-' + ji">
+            <g v-for="(j, ji) in s.jumpPts" :key="'cj' + si + '-' + ji" class="curve-decoration">
               <circle :cx="j.cx" :cy="j.cy" r="6.5" fill="none" :stroke="s.color" stroke-width="1.2" opacity="0.85" />
               <text
                 v-if="j.labeled" :x="j.cx" :y="j.cy - 11 - j.lane * 15"
@@ -793,7 +800,7 @@
             </g>
             <!-- 截断提醒（用户 2026-10-06）：这一档交互被砍 ⇒ 空心方框 + 「还差 N 次」小字。
                  与跃迁标注（圆环 + 文字）用**不同形状**区分，且文字走同一套分道/碰撞剔除防重叠。 -->
-            <g v-for="(t, ti) in s.truncPts" :key="'ct' + si + '-' + ti">
+            <g v-for="(t, ti) in s.truncPts" :key="'ct' + si + '-' + ti" class="curve-decoration">
               <rect
                 :x="t.cx - 4" :y="t.cy - 4" width="8" height="8" rx="1"
                 fill="none" :stroke="s.color" stroke-width="1.3" stroke-dasharray="2,1.5" opacity="0.95"
@@ -804,8 +811,14 @@
               >{{ t.text }}</text>
             </g>
           </g>
+          <g v-if="curveModifiedMarker" class="point-modified-marker" data-testid="curve-modified-marker">
+            <line :x1="curveModifiedMarker.x" :y1="curveModifiedMarker.sourceY" :x2="curveModifiedMarker.x" :y2="curveModifiedMarker.y" class="point-modified-link" />
+            <path :d="modifiedDiamondPath(curveModifiedMarker.x, curveModifiedMarker.y, 6)" class="point-modified-diamond">
+              <title>{{ `局部修改后：${compact(curveModifiedMarker.damage)}（${fmt(curveModifiedMarker.ratio, 2)}%）；原曲线点保留` }}</title>
+            </path>
+          </g>
 
-          <g v-if="curveHoverPt">
+          <g v-if="curveHoverPt" class="chart-hover-layer">
             <rect :x="curveTtX" :y="curveTtY" :width="curveTtW + 8" :height="curveTtH + 8" rx="3" class="chart-tooltip-box" />
             <text v-for="(line, li) in curveHoverTips" :key="'ctt' + li" :x="curveTtX + 4" :y="curveTtY + 13 + li * 13" class="chart-tooltip-text" font-size="10">{{ line }}</text>
           </g>
@@ -983,6 +996,12 @@
       </div>
       <!-- 点级局部修改（用户 2026-11-29「可以对已经计算的内容进行局部修改，然后局部重算画出新的图」）：
            面板只改**这一档**、只在重算场景里生效；改完的清单与前提核对在下方图注里随图展示。 -->
+      <InteractionTierComparison
+        v-if="poolPick.kind !== 'sweep'"
+        :rows="tierRows" :active-tier="activeInteractionTier" :running="tierRunning"
+        :results="tierResults" :error="tierError"
+        @run="runTierComparison" @select="selectInteractionTier"
+      />
       <PointOverridePanel
         v-bind="pointOverride.panelProps.value"
         @update:overrides="pointOverride.setOverrides"
@@ -1267,7 +1286,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { NCard, NSelect, NInputNumber, NButton, NCheckbox, NInput, NPopover, NRadioGroup, NRadioButton, NSlider } from 'naive-ui'
 import DifficultyCurve3DChart from '@/components/charts/DifficultyCurve3DChart.vue'
 import BossImpactPanel from '@/components/BossImpactPanel.vue'
@@ -1288,7 +1307,13 @@ import { useCurvePointPool } from '@/composables/curvePointPool'
 import ResourcePoolView from '@/components/ResourcePoolView.vue'
 import PointOverridePanel from '@/components/PointOverridePanel.vue'
 import PointModificationLegend from '@/components/PointModificationLegend.vue'
+import InteractionTierComparison from '@/components/InteractionTierComparison.vue'
 import { usePointOverride } from '@/composables/usePointOverride'
+import { usePointOverrideStore } from '@/stores/pointOverride'
+import {
+  chartKindOf, computeInteractionTierRows, curveSelectedOf, scatterSelectedOf, teamComparePointId,
+  type InteractionTier, type InteractionTierRow, type TeamComparePointIdentity,
+} from '@/composables/teamComparePointScenes'
 import { deltaKeys } from '@/composables/configDelta'
 import { axisMoveNameResolver } from '@/composables/axisMoveName'
 import { currentRowFusionRules } from '@/logicEditor/fusion'
@@ -1334,7 +1359,7 @@ import type { SlotSweepPoint } from '@/composables/teamTimeline'
 import type { PointScene } from '@/types/configDelta'
 import { INTERACTION_WEIGHTS } from '@/types/teamPreset'
 
-const comparisonInteractionLevel = ref<'manual' | 'zero' | 'optimal' | 'max'>('max')
+const comparisonInteractionLevel = ref<'manual' | 'zero' | 'optimal' | 'max'>('manual')
 const comparisonInteractionOptions = [
   { label: '0交互（全关）', value: 'zero' }, { label: '自动最优交互', value: 'optimal' },
   { label: '最高操作难度', value: 'max' }, { label: '手填配置', value: 'manual' },
@@ -2260,6 +2285,8 @@ async function runCompare() {
   const boss = selectedBoss.value
   const phase = selectedPhase.value
   if (presets.length === 0 || !boss || !phase) return
+  closePointPool()
+  scatterRunId.value = `scatter-${++pointRunSerial.value}`
   const run = runOwner.start()
   computing.value = true
   progress.value = { pct: 0, text: '' }
@@ -2329,6 +2356,8 @@ async function runCurves() {
   const boss = selectedBoss.value
   const phase = selectedPhase.value
   if (presets.length === 0 || !boss || !phase) return
+  closePointPool()
+  curveRunId.value = `curve-${++pointRunSerial.value}`
   // ③ 会话缓存：输入逐字节相同 ⇒ 上次的结果数学等价，直接回放
   // ⚠ 环境开关/buff 态/期数范围**必须进 key**：它们改变道表（哪些期、吃哪张牌），
   //   漏进去会让「切了 buff 态却回放旧结果」看起来像开关失灵（本仓库踩过同类：漏传 fusionRules 数值静默漂移）
@@ -2931,55 +2960,109 @@ const curvePool = useCurvePointPool()
  * 三者共用同一个 `useCurvePointPool`（它只吃一个 `{base, delta}` 现场差分）与同一份重算结果
  * ⇒ 三个入口不可能各说各话（本仓最怕「两处漂移」）。
  */
-type ComparePoolPick =
-  | { kind: 'curve'; laneKey: string; point: KnobPointName; cost: number; label: string; scene?: PointScene; reason: string }
-  | { kind: 'scatter'; key: string; label: string; scene?: PointScene }
-  | { kind: 'sweep'; key: string; label: string; scene?: PointScene }
-const poolPick = ref<ComparePoolPick | null>(null)
-/**
- * 换图型 ⇒ 收起已打开的那一档资源池。
- * 理由：三个入口的档位来自**不同运行**（散点点 = 金档 / 曲线点 = 旋钮档 / 候选行 = 第三人），换图型后
- * 旧面板既不再有对应的行可高亮，也容易被读成「新图型的这一档就是它」⇒ 直接收起，最诚实。
- */
-watch(chartMode, () => { closePointPool() })
-/** 这一档的身份键（同一档再点一次 = 收起；换档/换入口 = 重新加载） */
-function pickKeyOf(p: ComparePoolPick): string {
-  return p.kind === 'curve' ? `curve|${p.laneKey}|${p.point}|${p.cost}` : `${p.kind}|${p.key}`
+type ComparePoolPickBase = {
+  key: string
+  label: string
+  baseLabel: string
+  scene?: PointScene
+  baseDamage: number
+  identity: TeamComparePointIdentity
+  tier: InteractionTier
+  reason?: string
 }
-/**
- * **点级局部修改**（用户 2026-11-29）——挂在这一档的资源池卡里。
- *
- * 点 id 约定 `teamCompare:<入口>:<档位键>`：同一个档在「散点 / 曲线 / 第三人」三个入口里
- * **共用同一份改动**（换入口再点回来，改过的清单还在）；换档即换 id，各自独立。
- */
+type ComparePoolPick =
+  | (ComparePoolPickBase & { kind: 'scatter'; source: TeamComparePoint })
+  | (ComparePoolPickBase & { kind: 'curve'; source: CurveDatum; laneKey: string; point: KnobPointName; cost: number; series: { presetId: string; hp: number } })
+  | (ComparePoolPickBase & { kind: 'sweep'; source: SlotSweepPoint })
+const poolPick = ref<ComparePoolPick | null>(null)
+const pointOverrideStore = usePointOverrideStore()
+const pointRunSerial = ref(0)
+const scatterRunId = ref('scatter-unrun')
+const curveRunId = ref('curve-unrun')
+const activeInteractionTier = ref<InteractionTier>('manual')
+const tierRows = ref<InteractionTierRow[]>([])
+const tierRunning = ref(false)
+const tierError = ref('')
+let poolRequestSerial = 0
+let tierRunSerial = 0
+
+/** 点级局部修改：id 含图型、运行、来源档和交互档；原图点与编辑点永不共用数据。 */
 const pointOverride = usePointOverride(
-  () => (poolPick.value ? `teamCompare:${pickKeyOf(poolPick.value)}` : ''),
+  () => poolPick.value?.key ?? '',
   { title: '修改这一档（局部重算）' },
 )
+const localEditorKind = computed(() => chartKindOf(poolPick.value))
+const scatterSelected = computed(() => scatterSelectedOf<TeamComparePoint>(poolPick.value))
+const curveSelected = computed(() => curveSelectedOf<CurveDatum>(poolPick.value))
+const tierResults = computed<Record<string, import('@/types/pointOverride').PointRecomputeResult | undefined>>(() =>
+  Object.fromEntries(tierRows.value.map(row => [row.pointId, pointOverrideStore.resultOf(row.pointId) ?? undefined])),
+)
+const activeModifiedResult = computed(() => {
+  const panel = pointOverride.panelProps.value
+  return panel.overrides.length > 0 ? panel.result : null
+})
+const scatterModifiedMarker = computed(() => {
+  const source = scatterSelected.value
+  const result = activeModifiedResult.value
+  if (!source || !result || localEditorKind.value !== 'scatter') return null
+  const original = chartPts.value.find(p => p.presetId === source.presetId && p.goldCount === source.goldCount && p.damage === source.damage)
+  return {
+    x: original?.cx ?? xOf(source.difficulty),
+    sourceY: original?.cy ?? yOf(Math.min(source.hpRatio, yMax.value)),
+    y: yOf(Math.min(result.damage / source.bossHp * 100, yMax.value)),
+    damage: result.damage,
+    ratio: result.damage / source.bossHp * 100,
+  }
+})
+const curveModifiedMarker = computed(() => {
+  const source = curveSelected.value
+  const result = activeModifiedResult.value
+  const pick = poolPick.value
+  if (!source || !result || pick?.kind !== 'curve') return null
+  const hp = pick.series.hp || selectedPhase.value?.hp || 1
+  return {
+    x: curveXOf(source.cost),
+    sourceY: curveYOf(source.ratio),
+    y: curveYOf(result.damage / hp * 100),
+    damage: result.damage,
+    ratio: result.damage / hp * 100,
+  }
+})
+function modifiedDiamondPath(x: number, y: number, r: number): string {
+  return `M ${x} ${y - r} L ${x + r} ${y} L ${x} ${y + r} L ${x - r} ${y} Z`
+}
+function identityKey(identity: TeamComparePointIdentity): string {
+  return JSON.stringify(identity)
+}
+function resetTierComparison(): void {
+  tierRunSerial += 1
+  tierRows.value = []
+  tierRunning.value = false
+  tierError.value = ''
+}
+/** 行高亮只看来源点，不看当前正在编辑哪个交互档。 */
+function pickKeyOf(p: ComparePoolPick): string {
+  return p.identity.kind === 'curve'
+    ? `curve|${p.identity.laneKey}|${p.identity.point}|${p.identity.cost}`
+    : p.identity.kind === 'scatter'
+      ? `scatter|${p.identity.presetId}|${p.identity.goldCount}`
+      : `sweep|${p.identity.key}`
+}
 
-/** 收起面板（三个入口共用） */
+/** 切点/切图/卸载都注销旧编辑点；旧异步资源池只能被丢弃，不能写进新点。 */
 function closePointPool(): void {
+  poolRequestSerial += 1
+  resetTierComparison()
+  pointOverride.unregister()
   poolPick.value = null
   curvePool.clear()
 }
-/** 打开某一档的资源池（同一个入口点同一个档 = 收起） */
-async function openPointPool(pick: ComparePoolPick): Promise<void> {
-  if (poolPick.value && pickKeyOf(poolPick.value) === pickKeyOf(pick)) { closePointPool(); return }
-  poolPick.value = pick
-  await curvePool.load(pick.scene)
-  // 登记这一点：现场差分（重放用）+ 该档读数（省一次求值）+ 逐槽读数（面板起点，空槽不列）
-  registerPoolPoint()
-}
+watch(chartMode, (next, previous) => {
+  if (next !== previous) closePointPool()
+})
+onBeforeUnmount(closePointPool)
 
-/**
- * 把当前打开的这一档登记进「点覆盖」体系。
- *
- * 逐槽读数取**这一档的现场**（`pick.scene.delta.team` 覆盖基线），不是 UI store——
- * 该档的角色/命座可能与页面当前配置完全不同（散点一个点 = 一个金档）。
- */
-function registerPoolPoint(): void {
-  const pick = poolPick.value
-  if (!pick) return
+function registerPoolPoint(pick: ComparePoolPick): void {
   const state = poolSceneState.value
   const team = Array.isArray(state?.team) ? state.team : []
   const slots = team.flatMap(raw => {
@@ -3000,7 +3083,7 @@ function registerPoolPoint(): void {
     label: pick.label || '这一档',
     subtitle: '按该档现场重放；改动只作用于这一点',
     scene: pick.scene,
-    baseDamage: curvePool.pool.value?.damage ?? null,
+    baseDamage: pick.baseDamage,
     slots,
     enemy: {
       hp: Number.isFinite(Number(enemy.hp)) ? Number(enemy.hp) : null,
@@ -3008,6 +3091,59 @@ function registerPoolPoint(): void {
       stunCountLock: Number.isFinite(Number(enemy.stunCountLock)) ? Number(enemy.stunCountLock) : null,
     },
   })
+}
+async function activatePoolPick(pick: ComparePoolPick, keepTiers = false): Promise<void> {
+  const request = ++poolRequestSerial
+  if (!keepTiers) resetTierComparison()
+  pointOverride.unregister()
+  curvePool.clear()
+  poolPick.value = pick
+  activeInteractionTier.value = pick.tier
+  if (pick.scene) registerPoolPoint(pick)
+  await curvePool.load(pick.scene)
+  if (request !== poolRequestSerial || poolPick.value?.key !== pick.key) return
+}
+async function openPointPool(pick: ComparePoolPick): Promise<void> {
+  if (poolPick.value?.key === pick.key) { closePointPool(); return }
+  await activatePoolPick(pick)
+}
+async function selectInteractionTier(tier: InteractionTier): Promise<void> {
+  const pick = poolPick.value
+  const row = tierRows.value.find(item => item.tier === tier)
+  if (!pick || pick.kind === 'sweep' || !row) return
+  await activatePoolPick({
+    ...pick,
+    key: row.pointId,
+    label: `${pick.baseLabel} · ${row.label}`,
+    scene: row.scene,
+    baseDamage: row.damage,
+    tier,
+  }, true)
+}
+async function runTierComparison(): Promise<void> {
+  const pick = poolPick.value
+  if (!pick?.scene || pick.kind === 'sweep') return
+  const presetId = pick.kind === 'scatter' ? pick.source.presetId : pick.series.presetId
+  const preset = selectedPresetById.value.get(presetId)
+  if (!preset) { tierError.value = '找不到来源点的队伍预设，请重新计算'; return }
+  const request = ++tierRunSerial
+  const sourceKey = identityKey(pick.identity)
+  tierRunning.value = true
+  tierError.value = ''
+  try {
+    const rows = await withAnalysisScenario(s => computeInteractionTierRows(s, {
+      sourceScene: pick.scene!,
+      preset,
+      identity: pick.identity,
+    }))
+    if (request !== tierRunSerial || !poolPick.value || identityKey(poolPick.value.identity) !== sourceKey) return
+    tierRows.value = rows
+    await selectInteractionTier('manual')
+  } catch (error) {
+    if (request === tierRunSerial) tierError.value = error instanceof Error ? error.message : String(error)
+  } finally {
+    if (request === tierRunSerial) tierRunning.value = false
+  }
 }
 
 /**
@@ -3040,36 +3176,39 @@ function onCurve3dPick(laneKey: string, point: KnobPointName, cost: number) {
   if (s && p) void inspectCurvePoint(s.laneKey, p, 'point')
 }
 
-/** 难度曲线：点开/收起某一档（`source` = 被轴砍掉的档时带理由，面板上如实标注） */
+/** 难度曲线：来源读数严格取该档 p.dmg / p.scene，不拿当前 UI 配置代替。 */
 async function inspectCurvePoint(laneKey: string, p: CurveDatum, source: 'point' | 'axisTruncated', reason = '') {
+  const series = curveData.value?.series.find(item => item.laneKey === laneKey)
+  if (!series) return
+  const identity: TeamComparePointIdentity = { kind: 'curve', runId: curveRunId.value, laneKey, point: p.point, cost: p.cost }
+  const tier: InteractionTier = 'manual'
+  const baseLabel = `该档资源池 · ${pointLabel(p.point)} · 操作难度 ${fmt(p.cost, 1)} 点（${laneKey}）`
   await openPointPool({
-    kind: 'curve',
-    laneKey,
-    point: p.point,
-    cost: p.cost,
-    label: `该档资源池 · ${pointLabel(p.point)} · 操作难度 ${fmt(p.cost, 1)} 点（${laneKey}）`,
-    scene: p.scene,
+    kind: 'curve', key: teamComparePointId(identity, tier), label: baseLabel, baseLabel,
+    scene: p.scene, baseDamage: p.dmg, source: p, series, identity, tier, laneKey, point: p.point, cost: p.cost,
     reason: source === 'axisTruncated' ? reason : '',
   })
 }
-/** 散点：**一个点 = 一个金档** ⇒ 展开该档完整资源池（用户 2026-11-03：「只有这个能看资源池了」） */
+/** 散点：来源读数严格取该点 p.damage / p.scene；交互档进入点身份。 */
 async function inspectScatterPoint(p: TeamComparePoint) {
+  const identity: TeamComparePointIdentity = { kind: 'scatter', runId: scatterRunId.value, presetId: p.presetId, goldCount: p.goldCount }
+  const tier = comparisonInteractionLevel.value
+  const baseLabel = `这一档资源池 · ${p.presetName} · ${p.goldLabel}（${p.goldCount} 金）`
   await openPointPool({
-    kind: 'scatter',
-    key: `${p.presetId}|${p.goldCount}`,
-    label: `这一档资源池 · ${p.presetName} · ${p.goldLabel}（${p.goldCount} 金）`,
-    scene: p.scene,
+    kind: 'scatter', key: teamComparePointId(identity, tier), label: baseLabel, baseLabel,
+    scene: p.scene, baseDamage: p.damage, source: p, identity, tier,
   })
 }
-/** 选第三人：候选行 ⇒ 展开**整队**资源池（用户 2026-11-03：「显示整队的好」） */
+/** 选第三人继续复用同一面板，但不显示散点/曲线专属的四档对照。 */
 async function inspectSweepPoint(p: SlotSweepPoint) {
   const slot = sweepResult.value?.slot
   const slotText = slot === undefined ? '' : `${slotLabelsForSlot(slot)} · `
+  const identity: TeamComparePointIdentity = { kind: 'sweep', runId: 'current', key: p.candidateId }
+  const tier: InteractionTier = 'manual'
+  const baseLabel = `这一档资源池 · ${slotText}${p.candidateName} · ${goldDetail(p.goldLabel)}`
   await openPointPool({
-    kind: 'sweep',
-    key: p.candidateId,
-    label: `这一档资源池 · ${slotText}${p.candidateName} · ${goldDetail(p.goldLabel)}`,
-    scene: p.scene,
+    kind: 'sweep', key: teamComparePointId(identity, tier), label: baseLabel, baseLabel,
+    scene: p.scene, baseDamage: p.damage, source: p, identity, tier,
   })
 }
 /** 槽位名（第三人候选行的抬头用；与页头槽位选择同一份 `slotLabels`） */
@@ -3134,7 +3273,12 @@ const curveAxisCompare = computed(() => {
  * 解析不到就回落 `moveId`（**不编名字**：编一个像真的中文比显示 id 更危险）。
  */
 const axisMoveNameOf = axisMoveNameResolver({
-  agentIdOf: slot => configStore.team[slot]?.agentId ?? '',
+  // 轴详情必须解析**选中点现场**的角色；UI store 可能正停在另一支队。
+  agentIdOf: slot => {
+    const team = poolSceneState.value?.team
+    const row = Array.isArray(team) ? team[slot] as { agentId?: unknown } | null : null
+    return typeof row?.agentId === 'string' ? row.agentId : ''
+  },
   skillsOf: agentId => catalogStore.getAgentSkills(agentId),
 })
 /**
@@ -3316,5 +3460,16 @@ function killSeconds(hpRatio: number): number {
 
 </script>
 
+<style scoped>
+.scatter-dot { cursor: pointer; }
+/* hover 是读数层，不得盖住来源点并吞掉真实 mousedown/mouseup。 */
+.chart-hover-layer,
+.curve-decoration,
+.curve-noaxis-seg,
+.curve-noaxis-dot,
+.point-modified-marker { pointer-events: none; }
+.point-modified-link { stroke: var(--app-accent-gold); stroke-width: 1.5; stroke-dasharray: 3,2; }
+.point-modified-diamond { fill: var(--app-accent-gold); stroke: var(--app-tooltip-bg); stroke-width: 1.5; }
+</style>
 <style scoped src="./comparePage/team-compare-page.css">
 </style>
