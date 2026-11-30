@@ -9,6 +9,8 @@
 import { describe, expect, it } from 'vitest'
 import { emptyPanel } from '@/core/panel'
 import { ACTION_COUNT_BOUNDS } from '@/stores/config'
+import { setupHarness } from '@/test/harness'
+import { useResourceCalc } from '@/composables/useResourceCalc'
 import type { AgentPanelInput, AgentResourceInput, ExtraAnomalyRowsInput } from '@/mechanics/types'
 import {
   applyKafkaPanel,
@@ -396,5 +398,42 @@ describe('1651 卡芙卡 · 强特两形态 + 剩余闪能滑块（2026-11-17 �
     expect(ACTION_COUNT_BOUNDS.kafkaAriaSharePercent).toEqual({ min: 0, max: 100 })
     expect(kafkaMechanic.characterCountInputs?.some(i => i.field === 'kafkaAriaSharePercent')).toBe(true)
     expect(ACTION_COUNT_BOUNDS).not.toHaveProperty('kafkaLeftoverExPercent')
+  })
+})
+
+describe('卡芙卡极性紊乱与掣电事件边界（B11 对账）', () => {
+  it('单属性队普通紊乱次数为 0，极性紊乱仍按完整公式独立结算', async () => {
+    await setupHarness([{ agentId: '1651' }])
+    const calc = useResourceCalc()
+    const kafka = calc.resourceResult.value!.characters.find(c => c.agentId === '1651')!
+    const eventCount = (kafka.anomalyEventExecutions ?? [])
+      .filter(e => e.eventType === 'polar_disorder')
+      .reduce((sum, e) => sum + e.count, 0)
+    expect(eventCount, '夹具前提：卡芙卡确实产生了极性紊乱载体事件').toBeGreaterThan(0)
+    expect(calc.anomalyPoolResult.value?.disorderCount ?? 0).toBe(0)
+    expect(calc.anomalyPoolResult.value?.disorderDamage?.avgDamage ?? 0).toBe(0)
+    const rows = calc.damagePoolRows.value.filter(r => r.agentId === '1651' && r.type === '极性紊乱')
+    expect(rows.length).toBeGreaterThan(0)
+    for (const row of rows) {
+      expect(row.perDamage).toBeGreaterThan(0)
+      expect(row.formula).toContain('完整紊乱(')
+      expect(row.formula).toContain('精通附伤(')
+    }
+  })
+
+  it('掣电只增伤害行：不改紊乱次数/喧响，也不改薇薇安与星见雅资源结果', async () => {
+    const { config } = await setupHarness([{ agentId: '1651' }, { agentId: '1331' }, { agentId: '1091' }])
+    const calc = useResourceCalc()
+    config.setActionCount(0, 'thunderTriggerCount', 0)
+    const beforePool = JSON.stringify(calc.anomalyPoolResult.value)
+    const beforeTeammates = JSON.stringify(calc.resourceResult.value!.characters.filter(c => c.agentId !== '1651'))
+
+    config.setActionCount(0, 'thunderTriggerCount', 25)
+    const manualThunder = calc.damagePoolRows.value.find(r =>
+      r.id.includes('kafka-thunderclap') && !r.id.includes('kafka-thunderclap-ex'))
+    expect(manualThunder?.count, '滑块必须真的增加 25 发掣电伤害').toBe(25)
+    expect(JSON.stringify(calc.anomalyPoolResult.value), '掣电不是紊乱事件：异常池与喧响逐位不变').toBe(beforePool)
+    expect(JSON.stringify(calc.resourceResult.value!.characters.filter(c => c.agentId !== '1651')),
+      '薇薇安豆子与星见雅资源账不得被掣电推进').toBe(beforeTeammates)
   })
 })

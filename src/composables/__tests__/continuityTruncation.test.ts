@@ -331,3 +331,192 @@ describe('判据⑪：反空洞 —— 升 K 后时间账仍闭合、delta 同�
     expect(f.continuityClip, 'δ < W（负控：δ ≥ W 一律不采纳）').toBeLessThan(f.windowDuration)
   })
 })
+/**
+ * ## 判据⑬：覆盖率饱和的**闭式解**（2026-11-28，归因 §5.7 的 0.4473 冻结）
+ *
+ * ## 症状与旧结论
+ * 扫 `enemy.stunTime`（其余全默认）时覆盖率 12→33 正常增长，**34 之后恒 0.4473**，
+ * 且 `clipSec` 每 +1s 窗长 **+2.00s**。旧记录把它列为「未归因」，怀疑 δ 公式的
+ * 「攒条速率不变」近似有问题。
+ *
+ * ## 归因（本组判据钉住的代数事实）
+ * 记 `b` = 单次失衡所需失衡值（`bossStunValue`）、`ρ` = 窗外净攒条速率（`B/T`）、
+ * `C = b/ρ` = **攒满一条失衡条要花的秒数**。则：
+ *
+ * ```
+ * cont = T/C          （T = eff − K·W）
+ * δ    = (K/cont − 1)·T = K·C − T = K·(W + C) − eff
+ * ```
+ *
+ * 第二式是恒等式，不是近似 ⇒「窗长 +1s ⇒ δ +2s」的倍增**就是 K**（`dδ/dW = K = 2`），
+ * 从来没有第二条机制。
+ *
+ * 于是覆盖率分两段：
+ * - **充裕段** `K(W+C) ≤ eff`（cont ≥ K）：δ = 0，`cov = K·W/eff`（随 W 线性上升）；
+ * - **饱和段** `K(W+C) > eff`（cont < K）：`cov = (K·W − δ)/eff = 1 − K·C/eff` ——
+ *   **与 W 无关**，只由 K 与 C 定。
+ *
+ * 物理读法：有效时间被分成「窗内 K·W 秒」+「攒条 K·C 秒」两块（`K(W+C) = eff` 时正好分完）。
+ * 所以 W 变大不是「覆盖率该跟着涨」，而是**把秒数从攒条挪到窗里**——总量守恒。
+ * W 对覆盖率的**唯一**作用是通过整数 K（K 掉一档才跳一次）。
+ *
+ * ## 两点必须一起钉（否则只能解释一半）
+ * ① 饱和段的具体数值（0.4473）= `1 − K·C/eff`，不是巧合；
+ * ② **转折点** `W* = eff/K − C` 必须落在实测的「34 秒开始冻结」上 —— 这条才是「公式对」而不是
+ *    「公式凑出同一个数」的判据：改一个与 W 无关的量（C 变了），转折点必须跟着移动。
+ *
+ * ## 为什么不是 bug（§5.7 三态判据的裁决）
+ * 手册 §5.7 的三态：真实对局 δ 常常非零 ⇒ 生产受影响要修 / 只在人为拉长窗口时非零 ⇒ 诊断假象。
+ * 实测走**第三条路**：δ 非零本身来自「末窗被时钟截短」这条机制（不是数值缺陷），
+ * 且饱和值恰好等于「窗内秒 + 攒条秒 = 有效时间」的平衡解。
+ * ⇒ 冻结是**模型正确的平衡解**，不是 bug。**不改引擎、不改时间账**。
+ *
+ * 实测（菲维丹 C2/C2/C0，`stunValue` 15486）：`C = 49.742s` 在 W=19/27/35/41/47/57/67 上
+ * **逐位不变**（判据①）；转折 `W* = 180/2 − 49.742 = 40.26s` ⇒ `stunTime* = 33.26`，
+ * 与「34 之后冻结」一致（判据③）。
+ */
+describe('判据⑬：覆盖率饱和是闭式解 1 − K·C/eff，不是 δ 公式的假象', () => {
+  /**
+   * 菲维丹（1641/1561/1581）：`REMIELLE_MAX_FLOWER_FEATHER_ROUNDS` 封顶使 K 在宽窗长区间恒 = 2，
+   * 正好用来把 C 单独读出来。⚠ 必须 `recommendedBuild`（否则兜底防御套把攒条速率拉偏）。
+   */
+  const LUM_TEAM = [
+    { agentId: '1641', cinemaLevel: 2, chainCountPerStun: 2 },
+    { agentId: '1561', cinemaLevel: 2, chainCountPerStun: 2 },
+    { agentId: '1581', cinemaLevel: 0, chainCountPerStun: 2 },
+  ]
+
+  /** 读一帧：**钉 K**（`stunCountLock`）⇒ 池不被 `withStunCountRebuilt` 重建 ⇒ cont/ρ 可读。 */
+  async function pinned(stunTime: number, k: number) {
+    const H2 = await setupHarness(LUM_TEAM as never, {
+      productionBasicWeights: true,
+      recommendedBuild: true,
+      // 用显式敌人（不套 BASELINE_ENEMY、也不必吃产品默认）：本组只关心代数关系
+      fixtures: { enemy: { stunValue: 15486, stunTime, battleTime: 180 } },
+    })
+    H2.config.enemy.stunCountLock = k
+    await new Promise(r => setTimeout(r, 200))
+    const calc = useResourceCalc()
+    const pool = calc.stunPoolResult.value!
+    const rr = calc.resourceResult.value!
+    const W = calc.windowDuration.value
+    const eff = calc.stunEffectiveTime.value
+    const T = eff - k * W
+    const rho = pool.totalStunBuildUp / T
+    return {
+      W, eff, T, rho,
+      /** 攒满一条失衡条的秒数 = b/ρ（与 `T/cont` 同值，但用正面量算，不经过池的计数律） */
+      C: pool.bossStunValue / rho,
+      cont: continuousStunCount(pool),
+      delta: rr.convergence.stunContinuityClip ?? 0,
+    }
+  }
+
+  it('① C = b/ρ 与 W 无关（攒条速率 ρ 也不随窗长变）', async () => {
+    const Cs: number[] = []
+    for (const st of [12, 28, 40, 60]) {
+      const f = await pinned(st, 2)
+      Cs.push(f.C)
+      // C 的两种读法必须一致（正面量 b/ρ ↔ 池的计数律 T/cont）——否则「C 是导出量」这句话不成立
+      expect(f.C, 'st=' + st + ': b/ρ 与 T/cont 必须同源').toBeCloseTo(f.T / f.cont, 9)
+    }
+    for (const C of Cs) {
+      expect(C, 'C 必须与窗长无关：实测 ' + JSON.stringify(Cs.map(x => +x.toFixed(3)))).toBeCloseTo(Cs[0], 6)
+    }
+  }, 120_000)
+
+  it('② 恒等式 δ = K(W + C) − eff（饱和段逐位；充裕段恒 0）', async () => {
+    for (const st of [34, 40, 50, 60]) {
+      const f = await pinned(st, 2)
+      const gap = 2 * (f.W + f.C) - f.eff
+      // 饱和段：这一窗确实撑不住 ⇒ δ 就是「差额」
+      expect(gap, '前置：st=' + st + ' 必须在饱和段（差额 > 0）').toBeGreaterThan(0)
+      expect(f.delta, 'st=' + st + ': δ 应等于 K(W+C) − eff = ' + gap.toFixed(4) + 's').toBeCloseTo(gap, 9)
+      // 「每 +1s 窗长 δ +K 秒」是这条恒等式的直接推论，**不是第二个机制**
+      expect(2 * (f.W + f.C) - f.delta, 'st=' + st + ': K(W+C) = eff + δ（故 K(W+C) − δ = eff）必须闭合').toBeCloseTo(f.eff, 9)
+    }
+    // 充裕段：cont ≥ K ⇒ δ 不报（0），此时 cov 才能随 W 线性增长
+    const loose = await pinned(12, 2)
+    expect(2 * (loose.W + loose.C), '前置：st=12 在充裕段').toBeLessThan(loose.eff)
+    expect(loose.delta, '充裕段不得报 δ').toBe(0)
+  }, 120_000)
+
+  it('③ 转折点 W* = eff/K − C 正好落在「34 秒开始冻结」', async () => {
+    const f = await pinned(34, 2)
+    /** 转折（解析）：`K(W*+C) = eff` ⇒ `W* = eff/K − C`；换算回 `stunTime` 要减掉队内失衡延时。 */
+    const Wstar = f.eff / 2 - f.C
+    /** 队内失衡延时 = W − stunTime（本队 +7：连携窗 4 + 琉音等延时 3）——从同一帧反解，不写死 */
+    const teamBonus = f.W - 34
+    const stunTimeStar = Wstar - teamBonus
+    // 实测转折在 33~34 之间：33 还在充裕段（δ=0），34 已进饱和段（δ>0）
+    expect(stunTimeStar, '转折 stunTime* 应在 33~34 之间，实测 ' + stunTimeStar.toFixed(2)).toBeGreaterThan(33)
+    expect(stunTimeStar).toBeLessThan(34)
+    // 两侧各验一格：33 无 δ、34 有 δ（这就是「34 之后冻结」的来源）
+    const below = await pinned(33, 2)
+    const above = await pinned(34, 2)
+    expect(below.delta, '转折下方（33）不得报 δ').toBe(0)
+    expect(above.delta, '转折上方（34）必须报 δ').toBeGreaterThan(0)
+  }, 120_000)
+
+  it('④ 饱和段覆盖率 = 1 − K·C/eff（与 W 无关，只由 K 与 C 定）', async () => {
+    const preds: number[] = []
+    for (const st of [34, 40, 50, 60]) {
+      const f = await pinned(st, 2)
+      // 覆盖率 = (K·W − δ)/eff = 1 − K·C/eff（用实测 δ 代入，验证与闭式解逐位一致）
+      const closed = 1 - 2 * f.C / f.eff
+      expect(2 * f.W - f.delta, 'st=' + st + ': K·W − δ 必须等于 eff − K·C')
+        .toBeCloseTo(f.eff - 2 * f.C, 9)
+      preds.push(closed)
+    }
+    for (const p of preds) {
+      expect(p, '饱和段覆盖率必须与 W 无关：' + JSON.stringify(preds.map(x => +x.toFixed(5))))
+        .toBeCloseTo(preds[0], 9)
+    }
+    /** 与手册 §5.7 表的 0.4473 同值（同一 `stunValue` 15486 的夹具 ⇒ 应吻合到小数点后 4 位） */
+    expect(preds[0], '闭式解应复现 §5.7 的 0.4473，实测 ' + preds[0].toFixed(6)).toBeCloseTo(0.4473, 4)
+  }, 120_000)
+})
+
+/**
+ * ## 判据⑭：引擎的 `stunCoverage` 是**时间**口径，实测侧必须用时间占比来比
+ *
+ * ## 病灶（2026-11-28，差点写进手册的错账）
+ * 手册 §2.2 曾把「耀变落入失衡窗 **44.6%**」当作引擎 21.1% 覆盖率的对照物，据此推出
+ * 「只改覆盖率 → 1.27×」。但 44.6% 是**命中占比**（复算：5 场池化 102/228 = 44.74%），
+ * 而同一批场的**时间占比**只有 **27.8%**。两个口径差 1.6×，乘到伤害上就是「涨 27%」vs「涨 3%」的差别。
+ *
+ * ## 为什么这是个真坑（不是学术洁癖）
+ * 失衡窗内 hit 更密（玩家会把爆发塞进窗里）⇒ **命中/伤害占比系统性高于时间占比**。
+ * 拿加权占比当覆盖率，就会把「引擎少算了窗口」估大 1.6 倍，进而得出「改覆盖率能涨 27%」这种
+ * 结论——实际只有 3%。⇒ 判据钉死：`stunCoverage` 必须与 `stunWindowFraction(K, W, eff)` 同源，
+ * 而它与「窗内 hit 占比」之间**没有**任何等式关系。
+ */
+describe('判据⑭：stunCoverage 是时间口径（≠ 窗内命中占比）', () => {
+  const T = [
+    { agentId: '1641', cinemaLevel: 2, chainCountPerStun: 2 },
+    { agentId: '1561', cinemaLevel: 2, chainCountPerStun: 2 },
+    { agentId: '1581', cinemaLevel: 0, chainCountPerStun: 2 },
+  ]
+
+  it('引擎覆盖率恒等于「已兑现窗数 × 窗长 / 有效时间」，与命中分布无关', async () => {
+    for (const st of [12, 18, 24]) {
+      await setupHarness(T as never, {
+        productionBasicWeights: true,
+        recommendedBuild: true,
+        fixtures: { enemy: { stunValue: 15486, stunTime: st, battleTime: 180 } },
+      })
+      await new Promise(r => setTimeout(r, 200))
+      const calc = useResourceCalc()
+      const pool = calc.stunPoolResult.value!
+      const rr = calc.resourceResult.value!
+      const W = calc.windowDuration.value
+      const eff = calc.stunEffectiveTime.value
+      const cov = calc.stunCoverage.value
+      /** 同源恒等式：`cov × eff = K×W − δ`（δ 走同一条 `deliveredStunWindowClip` 通道） */
+      const delta = deliveredStunWindowClip(rr, W)
+      expect(cov * eff, 'st=' + st + ': 覆盖率必须是纯时间量（K·W − δ）/eff'
+        + ' ——若这里开始出现命中数/伤害权重，就是有人把加权口径混进来了')
+        .toBeCloseTo(pool.stunCount * W - delta, 6)
+    }
+  }, 120_000)
+})

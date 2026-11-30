@@ -19,7 +19,7 @@
       "valuePerStep": 0.21,
       "cap": 35,
       "status": "implemented",
-      "note": "真元回能超出 1.2/s 的每 0.01 点转为 0.21% 伤害加成，上限 35%。"
+      "note": "初始能量自动回复超出 1.2/s 的每 0.01 点转为 0.21% 伤害加成，上限 35%（约 2.87/s 吃满）。分段：≤1.2 不转；1.2~2.88 按 floor 步进线性；≥2.88 满额。✅ 2026-11-27 与掌控那条同源确认生效（同一条转模的两个落点）。"
     },
     {
       "id": "velina_regen_to_mastery",
@@ -33,7 +33,7 @@
       "valuePerStep": 0.5,
       "cap": 84,
       "status": "implemented",
-      "note": "真元回能超出 1.2/s 的每 0.01 点转为 0.5 异常掌控，上限 84。"
+      "note": "初始能量自动回复超出 1.2/s 的每 0.01 点转为 0.5 异常掌控，上限 84。分段：≤1.2 不转；1.2~2.88 按 floor 步进线性（如 2.16→+48）；≥2.88 满额 84。✅ 2026-11-27 逐击复算确认生效（B22 506 条风属性积蓄行）：`hits.buildup_mastery` 恒为 196 = 基础 112 + `hits.other_modifiers` 里的 `ElementAbnormalPowerDelta=84`；`anomaly_buildup / (buildup_base × buildup_mastery)` 恒为面板积蓄比 1.1400 × buildup_multiplier（带内 ≥96.5%）。⇒ 公式用 AM 196；日志 `hits.anomaly_mastery` 列是基础面板（112），不是这一击真正参与乘积的那个数，别拿它当反证。判据：`PROBE_BUILDUP_LOG=<battle>/combat-log.json npx vitest run src/core/__tests__/buildupLogProbe.test.ts`。"
     }
   ],
   "resources": [
@@ -234,7 +234,17 @@
     }
   ],
   "additionalAbility": {
-    "teamConditions": [{ "type": "specialty", "values": ["anomaly"] }, { "type": "sameAttributeAsSelf" }],
+    "teamConditions": [
+      {
+        "type": "specialty",
+        "values": [
+          "anomaly"
+        ]
+      },
+      {
+        "type": "sameAttributeAsSelf"
+      }
+    ],
     "note": "额外能力：队伍中存在另一名[异常]角色或同属性角色时触发（CC-307：原为 velina.ts 手写判断、读 damageElement；catalog 62 名角色 attribute 与 damageElement 全等，故用 sameAttributeAsSelf，不另立条件类型）。"
   },
   "notes": [

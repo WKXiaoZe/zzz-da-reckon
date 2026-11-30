@@ -11,16 +11,33 @@
  *   是普通的 1.81 倍，故「每点血换的分」整体更低（平均效率 60000/158≈380 vs 普通 686）；
  *   段边界从 data/raw/bosses/zh/*.json 的 boss_adjust 抽出。
  * - 木桩（training_dummy）：默认敌人「自由训练模式」33.47 亿血——**与危局两条曲线都不同**：
- *   分数与伤害**成正比**（60000 × 伤害/血量），且**没有操作分**（不叠 5000 附加分）。
+ *   分数与伤害**成正比**（**90000 × 伤害/血量**，每 1% 血 = 900 分），且**没有操作分**（不叠 5000 附加分）。
  *   用户原话（2026-10-28）：「默认33亿血的其实是一个木桩本，他的曲线和绝境普通都不一样，
  *   是和分数成正比的，没有操作分」。
  *
+ *   ⚠ **2026-11-28 实测订正（两把实测 + 精确反解）**：木桩满分是 **90000**，不是 60000。
+ *   1) Battle 43 木桩 33.47 亿血、总伤 227,543,441 ⇒ 用户结算分 **6118**；
+ *      按 60000×ratio 只有 4078.66（低报 33.3%），按 90000×ratio = **6117.99**（差 0.0016%）。
+ *   2) 用户随后打满击杀，结算分确认 **90000**。
+ *   等价写法 = 参考血量 = hp_max / 1.5 ⇒ 系数 90000/血量。
+ *   （旧值 60000 是「危局伤害分上限」的类推，那个数属于危局两档，木桩是另一套。）
+ *
  * 危局两条曲线的段边界用「伤害血量比例」表达（0~1，1 = 击杀），与 Boss 绝对值无关，越界钳制。
  * 归档分数口径：单房 65000 = 伤害分 60000（击杀打满）+ 操作分 5000（附加分，本模块不算）；
- * 木桩没有操作分，总分上限 = 伤害分 60000。
+ * 木桩没有操作分，**总分上限 = 伤害分 90000**（2026-11-28 实测，见上）。
  */
 
+/** 危局两档（普通 / 绝境）击杀时的伤害分上限：60000（+ 操作分 5000 = 单房 65000）。 */
 export const DEADLY_ASSAULT_SCORE_CAP = 60000
+
+/**
+ * 木桩（training_dummy）击杀时的伤害分上限：**90000**（用户 2026-11-28 打满击杀实测）。
+ *
+ * ⚠ 与危局上限**不是同一个数**：木桩是「每 1% 血 = 900 分」的全称正比 ⇒ 100% 血 = 90000。
+ * 两条曲线共用 `scoreForDamageRatio` 的**形状**（都是两点直线），但**顶点不同** ⇒
+ * 上限必须按模式分表，不能拿一个 CAP 套三种模式（旧实现就是这么错的）。
+ */
+export const TRAINING_DUMMY_SCORE_CAP = 90000
 
 /** 危局单房操作分上限（伤害分 60000 + 操作分 5000 = 65000）。木桩不吃这个附加分。 */
 export const OPERATION_SCORE_CAP = 5000
@@ -50,10 +67,10 @@ const SCORE_CURVES: Record<ScoreCurveMode, ReadonlyArray<readonly [ratio: number
     [138.0 / 158, 52000], // ≈ 87.34%
     [1, DEADLY_ASSAULT_SCORE_CAP],
   ],
-  // 木桩：正比（每 1% 血量 = 600 分），两点即可表达——**不要再拆段**，拆段就等于宣布它也是分段线性
+  // 木桩：正比（每 1% 血量 = 900 分 ⇒ 满血 90000），两点即可表达——**不要再拆段**，拆段就等于宣布它也是分段线性
   training_dummy: [
     [0, 0],
-    [1, DEADLY_ASSAULT_SCORE_CAP],
+    [1, TRAINING_DUMMY_SCORE_CAP],
   ],
 }
 
@@ -62,8 +79,8 @@ const SCORE_CURVES: Record<ScoreCurveMode, ReadonlyArray<readonly [ratio: number
  * `Adversity`）**——三者同义，展示层一律用本表，别再手写「困难 / 逆境 / Adversity」。
  * 木桩 = 默认敌人「自由训练模式」，不是危局难度，但对分数换算而言是第三种曲线。
  *
- * @fact ui:分数曲线/三模式 口径: 危局普通（defense）= 87.4 管分段线性 + 操作分 ≤5000；绝境（critical_assault = 归档 Adversity）= 158 管分段线性 + 操作分 ≤5000；默认 33.47 亿血木桩（training_dummy）= 线性正比（60000 × 伤害/血量）且**没有操作分**；展示层标签只从 SCORE_MODE_LABEL 取 | 据 用户@2026-10-28（「默认33亿血的其实是一个木桩本，他的曲线和绝境普通都不一样，是和分数成正比的，没有操作分」） | 验 src/core/__tests__/deadlyAssaultScore.test.ts | 锚 src/data/deadlyAssaultScore.ts#SCORE_CURVES | 信 确认
- * ⟳复核: 游戏内改名 / 新增难度 / 木桩换血或加操作分时，核对 SCORE_MODE_LABEL、SCORE_CURVES 与 SCORE_MODE_OPERATION_CAP 三者是否要同扩 | 到期 2027-02-28
+ * @fact ui:分数曲线/三模式 口径: 危局普通（defense）= 87.4 管分段线性 + 操作分 ≤5000；绝境（critical_assault = 归档 Adversity）= 158 管分段线性 + 操作分 ≤5000；默认 33.47 亿血木桩（training_dummy）= 线性正比（**90000 × 伤害/血量**，即每 1% 血 900 分、满分 90000）且**没有操作分**；展示层标签只从 SCORE_MODE_LABEL 取 | 据 用户@2026-10-28（曲线性质）+ 用户@2026-11-28（木桩满分 90000：Battle 43 反解 6118、随后打满击杀实测 90000） | 验 src/core/__tests__/deadlyAssaultScore.test.ts | 锚 src/data/deadlyAssaultScore.ts#SCORE_CURVES | 信 确认
+ * ⟳复核: 游戏内改名 / 新增难度 / 木桩换血或加操作分 / 木桩满分再变时，核对 SCORE_MODE_LABEL、SCORE_CURVES、SCORE_MODE_OPERATION_CAP 与 SCORE_MODE_DAMAGE_CAP 四者是否要同扩 | 到期 2027-02-28
  */
 export const SCORE_MODE_LABEL: Readonly<Record<ScoreCurveMode, string>> = {
   defense: '普通',
@@ -98,7 +115,22 @@ export function operationScoreCapOf(mode: ScoreCurveMode): number {
 }
 
 /**
- * 伤害绝对值 → 「伤害/血量比例」+「伤害分」（0~60000）。`hp <= 0` 或无有效伤害 ⇒ 0。
+ * 各模式的**伤害分上限**（击杀打满时）：危局两档 60000、木桩 90000。**单一来源**——
+ * 卡片里别写 `60000`/`90000`，一律 `damageScoreCapOf(mode)`（旧实现拿一个 CAP 套三种模式，木桩低了 33%）。
+ */
+export const SCORE_MODE_DAMAGE_CAP: Readonly<Record<ScoreCurveMode, number>> = {
+  defense: DEADLY_ASSAULT_SCORE_CAP,
+  critical_assault: DEADLY_ASSAULT_SCORE_CAP,
+  training_dummy: TRAINING_DUMMY_SCORE_CAP,
+}
+
+/** 取某模式的伤害分上限（击杀打满时的分数） */
+export function damageScoreCapOf(mode: ScoreCurveMode): number {
+  return SCORE_MODE_DAMAGE_CAP[mode]
+}
+
+/**
+ * 伤害绝对值 → 「伤害/血量比例」+「伤害分」（0~`damageScoreCapOf(mode)`：危局 60000 / 木桩 90000）。`hp <= 0` 或无有效伤害 ⇒ 0。
  *
  * 结果页「算出伤害后换算危局分数」与副词条卡片的换算都走这一条：比例口径 = 伤害 ÷ 当前敌方血量
  * （与 `freeCompare/metrics.ts` 的「Boss 血量比」同源——引擎里没有这个量，它是消费端派生）。
@@ -119,9 +151,9 @@ function clamp01(v: number): number {
 }
 
 /**
- * 伤害/血量（0~1，1 = 击杀）→ 伤害分（0~60000）。分段线性插值，越界钳制。
+ * 伤害/血量（0~1，1 = 击杀）→ 伤害分（0~`damageScoreCapOf(mode)`）。分段线性插值，越界钳制到本模式顶点。
  * 非线性：各段「分/血」不同（普通 17-14 管最划算 960、9-7 管最亏 520；
- * 困难 14-11 管最划算 583.33、24-21 管最亏 208.33）。木桩是两点直线 ⇒ 全程 600 分/管。
+ * 困难 14-11 管最划算 583.33、24-21 管最亏 208.33）。木桩是两点直线 ⇒ 全程 900 分/管（满血 90000）。
  */
 export function scoreForDamageRatio(ratio: number, mode: ScoreCurveMode = 'defense'): number {
   const curve = SCORE_CURVES[mode]
@@ -134,7 +166,8 @@ export function scoreForDamageRatio(ratio: number, mode: ScoreCurveMode = 'defen
       return s0 + t * (s1 - s0)
     }
   }
-  return DEADLY_ASSAULT_SCORE_CAP
+  // 曲线末点即本模式顶点（木桩 90000 / 危局 60000）——不要回落到 DEADLY_ASSAULT_SCORE_CAP
+  return damageScoreCapOf(mode)
 }
 
 /**
@@ -148,7 +181,7 @@ export function scoreForDamageRatio(ratio: number, mode: ScoreCurveMode = 'defen
  */
 export function damageRatioForScore(score: number, mode: ScoreCurveMode = 'defense'): number {
   const curve = SCORE_CURVES[mode]
-  const s = Number.isFinite(score) ? Math.min(DEADLY_ASSAULT_SCORE_CAP, Math.max(0, score)) : 0
+  const s = Number.isFinite(score) ? Math.min(damageScoreCapOf(mode), Math.max(0, score)) : 0
   for (let i = 0; i < curve.length - 1; i++) {
     const [r0, s0] = curve[i]
     const [r1, s1] = curve[i + 1]

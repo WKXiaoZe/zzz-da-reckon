@@ -6,6 +6,9 @@ import { calcPoolAnomalyDamage, calcPoolDirectDamage, type PoolAnomalyRow, type 
 // CC-176/177 模块测试桩环境：与各用例 input 里的 enemy / anomalyMultiplier 桩值一致
 const STUB_ENV = { enemy: { defense: 0, level: 60, stunVuln: 1.5 }, enemyDamageRes: {}, infectionElement: 'wind', anomalyMultiplier: 1 }
 import { useResourceCalc } from '@/composables/useResourceCalc'
+import { useConfigStore } from '@/stores/config'
+import { useCatalogStore } from '@/stores/catalog'
+import { getAnomalyDuration } from '@/core/anomalyPool/helpers'
 import { setupHarness } from '@/test/harness'
 import { emptyAnomalyPool } from '@/test/fixtures'
 import { computeJaneMechanic, janeMechanic } from '@/mechanics/agents/jane'
@@ -209,6 +212,33 @@ describe('CC-19b：简 extraAnomalyRows（C6 强击暴击附伤逐字）', () =>
 
   it('cinemaLevel<6 → 不产行', () => {
     expect(janeMechanic.extraAnomalyRows!(input({ cinemaLevel: 5 }))).toEqual([])
+  })
+
+  /**
+   * 2026-11-20 用户问：「维琳娜也能吃到简的延时吗，他风化能算简的 5 秒畏缩延时吗」。
+   *
+   * 简的核心被动只延长**物理异常（强击）** 5 秒（`teamAnomalyDurationBonus` 的 physical 臂）；
+   * 风化读的是 `windAnomalyDurationBonusSeconds`（`getAnomalyDuration` 按元素查字段）⇒ 简在场
+   * **不会**把 5 秒给风化。判据用同队差分实测两条臂，避免只断言字段。
+   */
+  it('简的 +5s 只给物理异常：风化时长不受影响', async () => {
+    const durations = async (team: Parameters<typeof setupHarness>[0]) => {
+      await setupHarness(team)
+      const config = useConfigStore()
+      const catalog = useCatalogStore()
+      const panel = computePanelPhases(1, config, catalog)!.inCombat
+      return {
+        physical: getAnomalyDuration(panel, 'physical'),
+        wind: getAnomalyDuration(panel, 'wind'),
+        windField: panel.windAnomalyDurationBonusSeconds,
+      }
+    }
+    const withJane = await durations([{ agentId: '1561' }, { agentId: '1261' }, ''])
+    const withoutJane = await durations([{ agentId: '1561' }, { agentId: '1591' }, ''])
+    // 原文只声明 +5s 一次；同步写入物理专属字段与通用字段会把物理加成成 +10s（2026-11-20 实测修复）
+    expect(withJane.physical - withoutJane.physical, '物理（强击）只吃一处 +5').toBeCloseTo(5, 6)
+    expect(withJane.wind, '风化不吃简的物理延时').toBe(withoutJane.wind)
+    expect(withJane.windField).toBe(withoutJane.windField)
   })
 
   // CC-176（2026-09-28）：6 命附伤是物理直伤，必须与伤害池正路同一入参拼装——染色目标为物理时吃侵染区。

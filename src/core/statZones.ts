@@ -107,6 +107,9 @@ export const STAT_ZONES: StatZone[] = [
   { id: 'disorder.stunVuln', label: '紊乱失衡易伤', chain: 'anomaly', parent: 'disorder', effect: A, order: 219, note: '紊乱专属失衡易伤通道（未失衡 ×(1+X%)；失衡取 max）' },
   { id: 'anomalyDmg.release', label: '异放增伤', chain: 'anomaly', parent: 'anomalyDmg', effect: A, order: 213, note: '异放子区：独立增伤区，仅异放事件' },
   { id: 'anomalyDmg.turbulence', label: '乱流增伤', chain: 'anomaly', parent: 'anomalyDmg', effect: A, order: 214, note: '乱流子区：与通用异常增伤加算后进入乱流结算' },
+  // 乱流的抗性无视走抗性乘区（anomalyPool/helpers#calcTurbulenceSettlement：通用减抗 + 异常无视 + turbulenceResIgnore），
+  // 原先错误地挂在「乱流增伤」下 ⇒ 属性账把减抗算成增伤（2026-11-20 修正）。
+  { id: 'anomalyDmg.turbulenceResIgnore', label: '乱流抗性无视', chain: 'direct', parent: 'resistance.anomaly', effect: A, order: 221, note: '乱流专属抗性无视：与通用减抗/异常无视抗性相加（抗性乘区），不是增伤' },
   { id: 'anomalyCrit', label: '异常暴击', chain: 'anomaly', effect: A, order: 220, note: '异常专属暴击区；紊乱不继承异常暴击' },
   { id: 'anomalyDuration', label: '异常时长', chain: 'anomaly', effect: A, order: 240, note: 'DoT 跳数 ∝ 时长；只影响持续时间' },
   { id: 'anomalyMultiplier', label: '全局异常乘区', chain: 'anomaly', effect: A, order: 250, note: '异化度等全队异常倍率，乘在异常链末端' },
@@ -143,6 +146,10 @@ export function zonePathOf(id: string): StatZone[] {
   return out
 }
 
+// @fact engine:属性乘区/未知字段 口径: 未登记字段（既不在 `FIELD_ZONE`、也不匹配**元素前缀白名单**后缀、也不是角色注册字段）一律返回 undefined 进「待归类」，禁止用笼统 `*Dmg` / `*ResReduction` 结尾猜乘区 | 据 用户@2026-11-20「不然出个新角色又来一个未知名词你还是要错误分类」 | 验 src/core/__tests__/statZones.test.ts（③ 未知名词不被猜测） | 锚 src/core/statZoneFields.ts#zoneOfStatField | 信 确认
+// ⟳复核: 若新增元素或新元素族后缀（如新属性异常），把该元素补进白名单并重跑 statZones | 到期 2027-05-31
+// @fact engine:属性乘区/乱流减抗 口径: `turbulenceResIgnore` 是**抗性**通道（anomalyPool/helpers#calcTurbulenceSettlement 加进 totalResReduction），不是增伤；属性账归抗性区（父区 resistance），不得挂 anomalyDmg.* | 据 引擎读点实测@2026-11-20 | 验 src/core/__tests__/statZones.test.ts（③ 字段映射…） | 锚 src/core/statZoneFields.ts#FIELD_ZONE | 信 确认
+// ⟳复核: 若乱流结算改读独立乘区，重核本条 | 到期 2027-05-31
 // @fact engine:属性乘区/抗性与易伤 口径: 抗性区与易伤区是**两个独立乘区**，引擎按 res × dmgTaken 分别相乘（core/damage.ts#calcDirectDamage 第 6 段抗性、第 6.5 段易伤）；展示层不得合并成「抗性/易伤区」一栏 | 据 用户@2026-11-20 | 验 src/core/__tests__/statZones.test.ts（② 抗性与易伤是两个独立乘区） | 锚 src/core/statZones.ts#STAT_ZONES | 信 确认
 // ⟳复核: 若引擎把抗性与易伤改为同一乘区内加算，或新增跨两区的新字段，重核本分区 | 到期 2027-05-31
 // @fact engine:属性乘区/能量喧响 口径: 能量/闪能/喧响**不是伤害乘区**，只是自身资源回复属性，经 core/resource/resourceIncome.ts 结算、不进任何伤害式；展示层必须与伤害乘区分开成「资源」链，不得与其并列 | 据 用户@2026-11-20 | 验 src/core/__tests__/statZones.test.ts（② 资源不算伤害乘区） | 锚 src/core/statZones.ts#STAT_ZONES | 信 确认

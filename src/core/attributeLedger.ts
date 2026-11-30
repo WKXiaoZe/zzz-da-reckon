@@ -10,11 +10,12 @@
  *   ② 属性 → 属性区（复用 `utils/statMeta` 的 `STAT_META.zone`，**不造第二套分区口径**）；
  *   ③ 与真实面板对账（`reconcileLedger`），把不走 buff 通道的来源显式列成差额。
  *
- * ⚠ **覆盖范围（诚实标注）**：本账只统计 **buff 通道**（`collectAllBuffs` 收集到的 effects）。
- * 以下来源**不经过** buff 通道，因此不在账内，而会出现在 `reconcile` 的差额里：
- * 驱动盘主副词条、角色模块 `applyPanel` 专属面板效果、`attributeConversions` 转模、
- * `teamPanelEffects` 队友面板增益、编排层通用规则（元素异常时长 / 侵染区）。
- * 差额不是 bug，它是「还有别的通道」的如实标注；将来把这些通道也接入本账时，差额自然归零。
+ * ⚠ **覆盖范围（诚实标注）**：本账统计 **buff 通道**（`collectAllBuffs` 收集到的 effects）、
+ * 驱动盘逐条词条上报（`discContributions`）与**结构化的队友面板效果**（`teamPanelEffects` 的 `report`）。
+ * 2026-11-20：`panelPhases` 的**通用规则臂**（元素异常时长 / 侵染区 / 冲击力一类不来自角色模块的写入）
+ * 也改为按提供者上报 ⇒ 简 +5s 物理异常此类拐力会作为正常一行出现在加成层，而不是消失进差额。
+ * 仍不在账内、只出现在 `reconcile` 差额里的：角色模块 `applyPanel` 专属面板效果、`attributeConversions` 转模、
+ * 少数未上报的通用写入。差额不是 bug，它是「还有别的通道」的如实标注；接入后差额自然归零。
  */
 import type { BuffEffect, BuffEffectOrigin, PanelValues } from '@/types/catalog'
 import type { CollectedBuffs } from '@/core/buff'
@@ -31,6 +32,7 @@ import {
 import { STAT_META, type FormulaZone } from '@/utils/statMeta'
 import { getPanelStat } from '@/utils/panelStat'
 import { isDamageFormulaStat } from '@/core/damageFormulaFields'
+import { AGENT_PANEL_STATS } from '@/data/agentPanelStats'
 
 /**
  * 面板上实际存在的 stat 键（`Object.keys` 是 `panelStat.ts` 头注释点名的合法键来源之一）。
@@ -84,7 +86,7 @@ const ZONE_ORDER: FormulaZone[] = [
  * **非属性类内部字段**：引擎状态、开关、档位、结果占位。它们出现在面板上但不是「属性」，
  * 不该进公式表（否则公式表会被 `__buffPhase` / `potentialLevel` 这类噪声淹没）。
  */
-const NON_STAT_FIELDS = new Set([
+export const NON_STAT_FIELDS = new Set([
   '__buffPhase', 'slot', 'potentialLevel', 'skillLevelBonus', 'additionalAbilityActive',
   'energyMax', 'flashEnergyMax', 'energyRegenOutOfCombat', 'energyRegenTotal', 'flashEnergyRegenTotal',
   'windInfectionRate', 'stunDurationBonusSeconds',
@@ -100,6 +102,13 @@ const NON_STAT_FIELDS = new Set([
  * 改为**结构性判据**：引擎里的「属性」都是 `STAT_META` 登记过的（统一口径、可展示、有 mode），
  * 角色专属的计数/档位/开关一律不在表内 ⇒ 用 `STAT_META` 兜底即可，不需要认识任何角色。
  */
+/**
+ * 角色专属面板**计数器/档位**（`data/agentPanelStats`）：由角色模块读写、不是配装属性，
+ * 不得进属性账的基础/最终层（否则它们会以「未登记乘区」出现在总览）。
+ * 判据与展示层 `attributeLedgerView#isInternalPanelState` 同口径：以初值表为单一事实源。
+ */
+const AGENT_PANEL_COUNTER_KEYS = new Set<string>(AGENT_PANEL_STATS.map(item => item.key))
+
 const KNOWN_STAT_KEYS = new Set(STAT_META.map(m => m.value))
 
 /**
@@ -319,9 +328,15 @@ function buildStatTable(
   const items: Contribution[] = []
   // 键来自「面板上实际有什么」⇒ 走 `utils/panelStat` 这个唯一合法的任意键通道
   //（不要 `as unknown as Record`：`privateCfgFields` 判据会红，且它正是绕过面板类型检查的那类写法）
+  // 内部字段（`slot` / `potentialLevel` / `__buffPhase` 等）不是属性，必须在**入账前**排除；
+  // 否则它们会以「未登记乘区」出现在总览里，把真实的新字段淹没（2026-11-20 实测）。
+  // ⚠ 不能用 `KNOWN_STAT_KEYS`（= STAT_META 已登记）当准入：元素异常时长这类真实属性没登记 STAT_META，
+  //   会被一起挡掉 ⇒ 基础/最终层看不见它们（2026-11-20 实测）。判据改为「有值且不是内部状态字段」。
+  const isAttributeKey = (key: string): boolean =>
+    !NON_STAT_FIELDS.has(key) && !key.startsWith('__') && !key.startsWith('remielle') && !AGENT_PANEL_COUNTER_KEYS.has(key)
   for (const stat of PANEL_STAT_KEYS_OF(panel)) {
     const value = getPanelStat(panel, stat)
-    if (typeof value !== 'number' || value === 0 || stat === 'slot') continue
+    if (typeof value !== 'number' || value === 0 || !isAttributeKey(stat)) continue
     items.push({
       key: normalizePanelStatAlias(stat),
       amount: value,

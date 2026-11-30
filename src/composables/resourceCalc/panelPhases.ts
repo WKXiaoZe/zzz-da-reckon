@@ -26,6 +26,7 @@ import {
 import { calcPanel, panelAt } from '@/core/panel'
 import { effectivePotentialLevelOf } from '@/data/potentialLevel'
 import { normalizePanelStatAlias } from '@/core/buff'
+import { addPanelStat } from '@/utils/panelStat'
 import { localized } from '@/utils/format'
 import { buildTeammateBuffSourceContext } from '@/core/teammateBuffSource'
 import { buildSourcePanelsBySlot } from '@/core/sourcePanels'
@@ -568,6 +569,31 @@ export function resolveSlotPanelBuffInputs(
   return { teammateBuffs: allTeammateBuffs, sourcePanelsByOwner, effectCoverageMap, team }
 }
 
+/**
+ * 该元素的异常时长由**哪些模块**声明（按槽位序，显示名）。
+ * 与 `anomalyPanels#getTeamAnomalyDurationBonus` 同一派发口径（模块能力 `teamAnomalyDurationBonus`），
+ * 只用于属性账的行标签 —— 数值仍以那个函数为唯一事实源，不在这里重算加成。
+ */
+function teamDurationProvidersOf(
+  configStore: ConfigModel,
+  catalogStore: ReturnType<typeof useCatalogStore>,
+  element: string,
+): string[] {
+  const team = buildMechanicTeamMembers(configStore, catalogStore)
+  const out: string[] = []
+  for (let i = 0; i < configStore.team.length; i++) {
+    const agentId = configStore.team[i]?.agentId
+    const mod = agentId ? getAgentMechanic(agentId) : undefined
+    if (!mod?.teamAnomalyDurationBonus) continue
+    const member = team[i]
+    // 只记**真的为该元素给出正值**的模块：能力存在但 element 不匹配（如简只给物理）不算本元素提供者。
+    const value = mod.teamAnomalyDurationBonus({ element, slot: member.slot, agent: member.agent, team })
+    if (value <= 0) continue
+    out.push(`${localized(catalogStore.agentsMap.get(agentId)?.name, agentId)} +${value}s`)
+  }
+  return out
+}
+
 export function computePanelPhases(
   slot: number,
   configStore: ConfigModel,
@@ -731,16 +757,24 @@ export function computePanelPhases(
   // 全库无任何 `agentId`/`teammateBuffId` 命中 ⇒ 死臂；其语义由 spec teamBuff 单源承载）。
   // @fact panelPhases:元素异常时长字段 口径: `physical/fire/electric/etherAnomalyDurationBonusSeconds` 由「通用规则 `getTeamAnomalyDurationBonus`」与「buff 通道（spec teamBuffs / applyStat）」**两路相加**写入面板，通用规则侧必须用 `+=`；任一元素的两路若描述同一效果即为双计 | 据 R63 实测 `calcPanel` 前 3 → `computePanelPhases` 后 0（`aire_extra_erosion_duration` 被覆写清零）@2026-09-20·复核@2026-09-25·复核@2026-09-27·复核@2026-09-30·复核@2026-10-07 | 验 src/mechanics/__tests__/cinemaAxisBatchR63.test.ts | 锚 src/composables/resourceCalc/panelPhases.ts#computePanelPhases | 信 确认
   // ⟳复核: 跑 `npx vitest run cinemaAxisBatchR63` —— 若 `etherAnomalyDurationBonusSeconds` 在 1501 在场时又变回 0（或通用规则侧被改回 `=`），说明覆写回来了 | 到期 2027-03-31
-  panel.physicalAnomalyDurationBonusSeconds = panel.physicalAnomalyDurationBonusSeconds
-    + getTeamAnomalyDurationBonus(configStore, catalogStore, 'physical')
-  panel.fireAnomalyDurationBonusSeconds = panel.fireAnomalyDurationBonusSeconds
-    + getTeamAnomalyDurationBonus(configStore, catalogStore, 'fire')
-  panel.electricAnomalyDurationBonusSeconds = panel.electricAnomalyDurationBonusSeconds
-    + getTeamAnomalyDurationBonus(configStore, catalogStore, 'electric')
-  panel.etherAnomalyDurationBonusSeconds = panel.etherAnomalyDurationBonusSeconds
-    + getTeamAnomalyDurationBonus(configStore, catalogStore, 'ether')
-  panel.windAnomalyDurationBonusSeconds = panel.windAnomalyDurationBonusSeconds
-    + getTeamAnomalyDurationBonus(configStore, catalogStore, 'wind')
+  for (const element of ['physical', 'fire', 'electric', 'ether', 'wind'] as const) {
+    const bonus = getTeamAnomalyDurationBonus(configStore, catalogStore, element)
+    if (!bonus) continue
+    // 结构化上报（2026-11-20）：团队时长是**通用规则臂**写的，原先不入账 ⇒ 属性贡献账里看不到
+    // 「简 +5s 物理异常」这类拐力，只能从差额反推。上报到本槽面板，提供者按模块声明者派发。
+    teamPanelContributions.push({
+      stat: `${element}AnomalyDurationBonusSeconds`,
+      value: bonus,
+      mode: 'flat',
+      origin: {
+        kind: 'teamEffect',
+        provider: teamDurationProvidersOf(configStore, catalogStore, element).join(' + ') || '团队规则',
+        slot: -1,
+        source: `${element} 异常时长（团队规则）`,
+      },
+    })
+    addPanelStat(panel, `${element}AnomalyDurationBonusSeconds`, bonus)
+  }
 
   // 风化侵染区：**基础** 10% 独立乘区（+ 角色额外，见下），仅风属性与染色属性直伤生效
   // @fact panelPhases:侵染区归属 口径: `infectionZoneBonus` 的**基础 10%** 是风队通用机制（判据 = 队伍里有 `damageElement === 'wind'` 的角色，任何风角色都触发，**与是不是维琳娜无关**），来源 = `WIND_INFECTION_BASE_BONUS`；**角色额外加成由该角色的 spec `teamBuffs` 经采集通道写进本槽面板**（现唯一：洛克茜额外能力 +8% ⇒ 该队 18%，用户裁决 2026-10-26），故本行**必须是加法不能是赋值**（赋值会把采集写入静默清零 = 少算 8%，R64 的死控件形态）；由此 spec 声明**可以**用，但每一条都必须真的进面板（判据 `specTeamBuffSingleSource` 的行为面不变量） | 据 R64 实测：队内换成 1621/1631 同样给 10，故非维琳娜拐力；docs/mechanism-reference.md §8.6 按风属性定义@2026-09-20·复核@2026-09-25·复核@2026-09-27·复核@2026-09-30·复核@2026-10-07·用户裁决「洛克茜额外 8% ⇒ 侵染区 18%」@2026-10-26 | 验 src/mechanics/__tests__/specTeamBuffSingleSource.test.ts + src/mechanics/__tests__/roxy.test.ts | 锚 src/composables/resourceCalc/panelPhases.ts#computePanelPhases | 信 确认

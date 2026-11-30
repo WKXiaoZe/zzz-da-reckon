@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest'
 import {
   DEADLY_ASSAULT_SCORE_CAP,
   OPERATION_SCORE_CAP,
+  SCORE_MODE_DAMAGE_CAP,
   SCORE_MODE_HINT,
   SCORE_MODE_LABEL,
   SCORE_MODE_OPERATION_CAP,
   SCORE_MODE_OPTIONS,
+  TRAINING_DUMMY_SCORE_CAP,
   damageRatioForScore,
+  damageScoreCapOf,
   operationScoreCapOf,
   scoreForDamageRatio,
   scoreForDamageRatioOfRatio,
@@ -136,11 +139,37 @@ describe('deadlyAssaultScore · 配置换算（A 打分 → B 会打多少）', 
  * 是和分数成正比的，没有操作分」。
  */
 describe('deadlyAssaultScore · 木桩（training_dummy）正比且无操作分', () => {
-  it('★ 正比：分数 = 60000 × 伤害/血量（每 1% 血 = 600 分，全程一个斜率）', () => {
+  it('★ 正比：分数 = 90000 × 伤害/血量（每 1% 血 = 900 分，全程一个斜率）', () => {
     for (const r of [0, 0.01, 0.1, 0.25, 0.5, 0.75, 0.999]) {
-      expect(scoreForDamageRatio(r, 'training_dummy'), `ratio=${r}`).toBeCloseTo(DEADLY_ASSAULT_SCORE_CAP * r, 6)
+      expect(scoreForDamageRatio(r, 'training_dummy'), `ratio=${r}`).toBeCloseTo(TRAINING_DUMMY_SCORE_CAP * r, 6)
     }
-    expect(scoreForDamageRatio(1, 'training_dummy')).toBe(DEADLY_ASSAULT_SCORE_CAP)
+    expect(scoreForDamageRatio(1, 'training_dummy')).toBe(TRAINING_DUMMY_SCORE_CAP)
+  })
+
+  /**
+   * ★ 木桩满分 = **90000**（用户 2026-11-28 打满击杀实测）。
+   *
+   * 这条同时锁住旧 bug：改动前木桩顶点错用危局的 60000 ⇒ 每 1% 血只给 600 分、
+   * 木桩读数**低报 33.3%**（Battle 43 实测结算分 6118，旧实现只算出 4078.66）。
+   */
+  it('★ 木桩满分 90000 ≠ 危局 60000（上限按模式分表，不共用一个 CAP）', () => {
+    expect(TRAINING_DUMMY_SCORE_CAP).toBe(90000)
+    expect(DEADLY_ASSAULT_SCORE_CAP).toBe(60000)
+    expect(damageScoreCapOf('training_dummy')).toBe(90000)
+    expect(damageScoreCapOf('defense')).toBe(60000)
+    expect(damageScoreCapOf('critical_assault')).toBe(60000)
+    expect(SCORE_MODE_DAMAGE_CAP.training_dummy).toBe(90000)
+  })
+
+  /** 用户实测反解：木桩 33.47 亿血打 227,543,441 ⇒ 结算 6118（旧实现 4078.66） */
+  it('★ 用户实测反解：Battle 43 打的 227,543,441 分应为 6118（旧实现只有 4078.66）', () => {
+    const DMG = 227_543_441
+    const HP = 3_347_324_928
+    const r = scoreFromDamage(DMG, HP, 'training_dummy')
+    expect(r.damageScore).toBeCloseTo(6117.99, 1)
+    // 旧实现（拿危局 60000 套木桩）会低报 33.3%——这条是 bug 的回归锁
+    expect(r.damageScore).toBeGreaterThan(6000)
+    expect(60000 * r.ratio).toBeCloseTo(4078.66, 1)
   })
 
   it('★ 与危局两条曲线真不同：同一血量比例三个分数互不相等', () => {
@@ -152,12 +181,12 @@ describe('deadlyAssaultScore · 木桩（training_dummy）正比且无操作分'
       ]
       expect(new Set([n, c, d]).size, `ratio=${r} 三条曲线应有三个不同分数`).toBe(3)
     }
-    // 反证「木桩 = 普通」这个最容易犯的联想：0.5 血普通 36676、木桩 30000
-    expect(scoreForDamageRatio(0.5, 'training_dummy')).toBeCloseTo(30000, 6)
-    expect(scoreForDamageRatio(0.5, 'defense')).not.toBeCloseTo(30000, 0)
+    // 反证「木桩 = 普通」这个最容易犯的联想：0.5 血普通 36676、木桩 45000（90000×0.5）
+    expect(scoreForDamageRatio(0.5, 'training_dummy')).toBeCloseTo(45000, 6)
+    expect(scoreForDamageRatio(0.5, 'defense')).not.toBeCloseTo(45000, 0)
   })
 
-  it('★ 没有操作分：上限 0，且总分上限就是 60000', () => {
+  it('★ 没有操作分：上限 0，且总分上限就是伤害分上限（木桩 90000）', () => {
     expect(SCORE_MODE_OPERATION_CAP.training_dummy).toBe(0)
     expect(operationScoreCapOf('training_dummy')).toBe(0)
     expect(operationScoreCapOf('defense')).toBe(OPERATION_SCORE_CAP)
@@ -168,13 +197,13 @@ describe('deadlyAssaultScore · 木桩（training_dummy）正比且无操作分'
     for (const r of [0, 0.05, 0.3, 0.77, 1]) {
       expect(damageRatioForScore(scoreForDamageRatio(r, 'training_dummy'), 'training_dummy')).toBeCloseTo(r, 9)
     }
-    expect(scoreForDamageRatio(1.4, 'training_dummy')).toBe(DEADLY_ASSAULT_SCORE_CAP)
+    expect(scoreForDamageRatio(1.4, 'training_dummy')).toBe(TRAINING_DUMMY_SCORE_CAP)
     expect(scoreForDamageRatio(-1, 'training_dummy')).toBe(0)
   })
 
   it('配置换算在木桩上退化为「分数 × 伤害比」（等价性对拍，不是另一套公式）', () => {
     const r = scoreForDamageRatioOfRatio(24000, 1.1, 'training_dummy')
-    expect(r.score).toBeCloseTo(24000 * 1.1, 6)
+    expect(r.score).toBeCloseTo(24000 * 1.1, 6) // 90000 口径下 24000 ≈ 26.7% 血，×1.1 仍在线性区
     expect(r.clamped).toBe(false)
   })
 
@@ -183,14 +212,15 @@ describe('deadlyAssaultScore · 木桩（training_dummy）正比且无操作分'
     // 普通同比例落在「13.27%…23.34% 血 = 8800…16000 分」段 ⇒ 13610.91（不是 12000）
     const dummy = scoreFromDamage(669_465_000, 3_347_325_000, 'training_dummy')
     expect(dummy.ratio).toBeCloseTo(0.2, 9)
-    expect(dummy.damageScore).toBeCloseTo(12000, 6)
+    // 木桩 20% 血 = 18000（90000×0.2；旧实现报 12000 是拿危局 60000 套出来的）
+    expect(dummy.damageScore).toBeCloseTo(18000, 6)
     expect(scoreFromDamage(669_465_000, 3_347_325_000, 'defense').damageScore).toBeCloseTo(13610.91, 2)
     // 血量 0 / 伤害非法 ⇒ 比例 0、不产生 NaN
     expect(scoreFromDamage(1e9, 0)).toEqual({ ratio: 0, damageScore: 0 })
     expect(scoreFromDamage(Number.NaN, 100)).toEqual({ ratio: 0, damageScore: 0 })
     expect(scoreFromDamage(-5, 100)).toEqual({ ratio: 0, damageScore: 0 })
-    // 超血量 ⇒ 钳到击杀，不溢出 60000
-    expect(scoreFromDamage(1000, 100, 'training_dummy')).toEqual({ ratio: 1, damageScore: DEADLY_ASSAULT_SCORE_CAP })
+    // 超血量 ⇒ 钳到击杀，不溢出本模式上限（木桩 90000）
+    expect(scoreFromDamage(1000, 100, 'training_dummy')).toEqual({ ratio: 1, damageScore: TRAINING_DUMMY_SCORE_CAP })
   })
 
   it('UI 口径：三个选项、标签单一来源、每个模式都有 hint', () => {

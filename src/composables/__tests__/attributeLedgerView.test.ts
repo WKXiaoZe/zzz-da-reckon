@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest'
 import { setupHarness } from '@/test/harness'
 import { computePanelPhases } from '@/composables/resourceCalc/panelPhases'
 import { buildAttributeLedger, type AttributeLedger, type DiscContributionLike } from '@/core/attributeLedger'
+import type { PanelValues } from '@/types/catalog'
 import {
   attributeSummary,
   buildContentFacets,
@@ -17,6 +18,7 @@ import {
   flattenZoneTree,
   buildZoneOverview,
   attributeLabel,
+  displayStats,
   formatAttributeValue,
   effectLabel,
   UNMAPPED_ZONE_ID,
@@ -220,6 +222,95 @@ describe('属性贡献页：三层统一视图模型', () => {
     expect(childIds).not.toContain('anomalyDmg.disorder')
     expect(childIds).not.toContain('disorder')
     for (const child of parent.children) expect(child.chain).toBe('anomaly')
+  })
+
+  it('分面按格拆卡：同名提供者不同槽位/内容不混进同一张卡', () => {
+    const seed = layerContributions(ledger, 'bonus', discContributions)[0]!
+    const rows = [
+      { ...seed, key: 'critDmg', stat: 'critDmg', provider: '队友', originKey: 'teammate|队友|1', content: '队友 buff' as const, slotKey: '队友:1' },
+      { ...seed, key: 'critDmg', stat: 'critDmg', provider: '队友', originKey: 'teammate|队友|2', content: '队友 buff' as const, slotKey: '队友:2' },
+    ]
+    const facets = buildContentFacets(rows, ['critDmg'])
+    expect(facets.map(facet => facet.rows.length)).toEqual([1, 1])
+    expect(new Set(facets.map(facet => facet.key)).size).toBe(2)
+  })
+
+  it('父区筛选包含子区，但不把同链的紊乱带进异常增伤', () => {
+    const seed = layerContributions(ledger, 'bonus', discContributions)[0]!
+    const rows = ['windAnomalyDmgBonus', 'disorderDamageBonus'].map(key => ({ ...seed, key, stat: key }))
+    const filtered = queryContributions(rows, { ...EMPTY_LEDGER_QUERY, zone: 'anomalyDmg' })
+    expect(filtered.map(row => row.key)).toEqual(['windAnomalyDmgBonus'])
+  })
+
+  it('矩阵按分区重排数据列，不能让同一区的列隔着另一条链', () => {
+    const seed = layerContributions(ledger, 'bonus', discContributions)[0]!
+    const keys = ['atkPct', 'energyRegen', 'atkFlat', 'futureDmg', 'enemyFireAnomalyResReduction']
+    const rows = keys.map(key => ({ ...seed, key, entryId: key }))
+    expect(buildLayerMatrix(rows, keys).columns).toEqual([
+      'atkPct', 'atkFlat', 'enemyFireAnomalyResReduction', 'energyRegen', 'futureDmg',
+    ])
+  })
+
+  it('总览列出真正的未知与负数，排除内部档位且保留零值的已知属性', async () => {
+    const { config, catalog } = await setupHarness([{ agentId: '1581' }])
+    const panel = computePanelPhases(0, config, catalog)!.inCombat
+    // 未知新字段（未登记 STAT_META）必须进「待归类」；负值是真实读数，0 值也要保留
+    const unknown = { ...panel, futureDmg: -5, finalDmgBonus: 0 } as unknown as PanelValues
+    const rows = buildZoneOverview(unknown, formatAttributeValue, attributeLabel)
+    expect(rows.find(row => row.zoneId === UNMAPPED_ZONE_ID)?.stats).toEqual([
+      expect.objectContaining({ stat: 'futureDmg', value: -5 }),
+    ])
+    const stats = rows.flatMap(row => row.stats.map(item => item.stat))
+    expect(stats).not.toContain('slot')
+    expect(stats).not.toContain('potentialLevel')
+    expect(stats).toContain('finalDmgBonus')
+  })
+
+  /**
+   * 2026-11-20 实测缺口：加成层原先只放行公式表里的 13 个核心属性，配装真正在堆的
+   * 减抗 / 易伤 / 异常时长等贡献被静默丢掉；团队时长（简 +5s 物理）又只走「通用规则臂」，
+   * 不经过 buff 采集 ⇒ 属性账里根本看不到它。这条钉住「它必须在账上、且落在异常时长区」。
+   */
+  it('加成层包含公式表之外的属性，团队异常时长也要入账', async () => {
+    const { config, catalog } = await setupHarness([{ agentId: '1561' }, { agentId: '1261' }, ''])
+    for (const buff of config.globalBuffs) buff.enabled = false
+    const phases = computePanelPhases(1, config, catalog)!
+    const scoped = buildAttributeLedger(
+      phases.buffs, phases, phases.effectCoverageMap, phases.teamPanelContributions, phases.discContributions,
+    )
+    const rows = layerContributions(scoped, 'bonus', phases.discContributions)
+    const duration = rows.filter(row => row.key === 'physicalAnomalyDurationBonusSeconds')
+    expect(duration.length, '简的物理异常 +5s 必须出现在加成层').toBeGreaterThan(0)
+    expect(duration.every(row => zoneOfColumn(row.key) === 'anomalyDuration')).toBe(true)
+    expect(duration.some(row => row.provider.includes('简'))).toBe(true)
+    // 反空洞：公式表之外的普通属性（减抗/易伤一类）也必须能进账
+    expect(rows.some(row => !['base', 'crit', 'dmgBonus'].includes(zoneOfColumn(row.key)))).toBe(true)
+  })
+
+  /**
+   * 同一类缺口的最终层面：`最终` 是引擎真实面板，页面承诺它「可逐格解释」。
+   * 若只放行公式表里的 13 个属性，元素异常时长等真实读数在最终层就看不见（2026-11-20 实测）。
+   */
+  it('最终层包含面板上所有真实属性，且不泄漏内部字段', async () => {
+    // 必须用**真的带元素异常时长**的队伍（简在队 = 物理 +5s），否则「公式表外属性」为空、判据无从谈起
+    const { config, catalog } = await setupHarness([{ agentId: '1561' }, { agentId: '1261' }, ''])
+    for (const buff of config.globalBuffs) buff.enabled = false
+    const phases = computePanelPhases(1, config, catalog)!
+    const scoped = buildAttributeLedger(
+      phases.buffs, phases, phases.effectCoverageMap, phases.teamPanelContributions, phases.discContributions,
+    )
+    const formulaKeys = new Set(displayStats(scoped).map(formula => formula.stat))
+    const finalKeys = [...scoped.final.totals.keys()]
+    // 相位前缀键（`outOfCombatAtkPct`）是累加器中间列，本来就不该出现在展示列里
+    const outsideFormula = finalKeys.filter(key => !formulaKeys.has(key) && !/^(outOfCombat|inCombat)[A-Z]/.test(key))
+    expect(outsideFormula).toContain('physicalAnomalyDurationBonusSeconds')
+    const keys = layerStatKeys(scoped, 'final')
+    for (const key of outsideFormula) expect(keys).toContain(key)
+    expect(keys).not.toContain('slot')
+    expect(keys.some(key => /^(outOfCombat|inCombat)[A-Z]/.test(key))).toBe(false)
+    const rows = layerContributions(scoped, 'final')
+    expect(rows.length).toBeGreaterThan(0)
+    expect(new Set(rows.map(row => row.key)).size).toBe(rows.length)
   })
 
   it('资源链单独成树，且明确不是伤害乘区', () => {

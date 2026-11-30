@@ -110,6 +110,13 @@ describe('属性乘区模型', () => {
     // 失衡抗性属于资源（只影响失衡次数）；**积蓄效率属于异常链**（直接决定触发次数→异常伤害）
     expect(zoneOfStatField('enemyFireStunResReduction')).toBe('resource.stunBuild')
     expect(zoneOfStatField('electricAnomalyBuildUpEfficiency')).toBe('anomalyBuildUp.efficiency')
+    expect(resolveZoneOfField('enemyFireAnomalyResReduction')).toBe('anomalyBuildUp.resist')
+    expect(resolveZoneOfField('enemyIceDefIgnoreDirect')).toBe('defense.directIgnore')
+    expect(resolveZoneOfField('physicalSheerDmg')).toBe('penDmg')
+    expect(resolveZoneOfField('windSharpDmg')).toBe('sharpDmg')
+    expect(zonePathOf(resolveZoneOfField('turbulenceResIgnore')!).map(z => z.id)).toContain('resistance')
+    expect(resolveZoneOfField('futureDmg')).toBeUndefined()
+    expect(resolveZoneOfField('enemyFutureResReduction')).toBeUndefined()
   })
 
   it('④ 反空洞：三条链都有区，且直伤/异常各有独立乘区', () => {

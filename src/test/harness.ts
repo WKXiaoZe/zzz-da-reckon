@@ -279,7 +279,13 @@ export async function setupHarness(
      * ⚠ 2026-10-27：缺省从「吃产品默认」改成「吃判据基线」。理由见 `BASELINE_ENEMY` 头注释——
      * 产品默认一改就让 67 条无关判据变红 = 判据曾经依赖产品默认，那是判据的缺陷不是默认值的错。
      */
-    fixtures?: 'baseline' | 'product' | { enemy?: Partial<typeof BASELINE_ENEMY>; globalBuffs?: readonly unknown[] }
+    /**
+     * ⚠ 这里必须与 `applyFixtureDefaults` 的形参**同型**（`Record<string, unknown>`），不能写
+     * `Partial<typeof BASELINE_ENEMY>`：后者继承 `as const` 的字面量类型 ⇒ `fixtures.enemy` 实际只
+     * 接受「等于默认值」的取值，任何想改 `stunTime` 等数值的判据都过不了类型检查，与选项自称的
+     * 「精确指定」矛盾（2026-11-28 判据⑬ 撞上）。
+     */
+    fixtures?: 'baseline' | 'product' | { enemy?: Record<string, unknown>; globalBuffs?: readonly unknown[] }
   } & HarnessTeamOptions = {},
 ) {
   setActivePinia(createPinia())

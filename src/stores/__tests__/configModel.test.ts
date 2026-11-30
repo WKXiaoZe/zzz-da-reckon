@@ -53,6 +53,18 @@ describe('显式配置 Model', () => {
   })
 })
 
+describe('首页权重分配策略', () => {
+  it.each(['static', 'balanced', 'joint', 'zero', 'interaction-optimum', 'max'] as const)(
+    '保存下拉选中的 %s，而不是回落到默认档',
+    async mode => {
+      const { config } = await setupHarness(['', '', ''])
+      config.setTimeWeightStrategy('static')
+      config.setTimeWeightStrategy(mode)
+      expect(config.timeWeightStrategy).toBe(mode)
+    },
+  )
+})
+
 describe('setAgent 清空槽位', () => {
   it('setAgent(slot, "") 必须同步清空该槽音擎（搬自 configSnapshot.test.ts，r372 S3）', async () => {
     // 原判据在 configSnapshot.test.ts 的 CC-340 用例里；模块删除后搬来此处——它测的是 store 行为，与快照无关。

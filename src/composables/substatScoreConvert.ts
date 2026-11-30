@@ -26,8 +26,8 @@
  * ⟳复核: 危局分数曲线（data/deadlyAssaultScore.ts#SCORE_CURVES）或某模式的操作分上限改动时，复算本模块的换算样例并同步判据里的实测数字 | 到期 2027-02-28
  */
 import {
-  DEADLY_ASSAULT_SCORE_CAP,
   damageRatioForScore,
+  damageScoreCapOf,
   operationScoreCapOf,
   scoreForDamageRatioOfRatio,
   type ScoreCurveMode,
@@ -96,7 +96,8 @@ export function clampOperationScore(v: number | null | undefined, mode: ScoreCur
  * 他来填总分我们默认操作分 5000（也能改），然后 −5000 自动算出伤害分，再进行下面的换算。」
  * 木桩（2026-10-28 补充）：「没有操作分」⇒ 该模式上限 0，总分直接就是伤害分。
  *
- * 钳制：操作分先钳到 [0, 上限]；伤害分钳到 [0, 60000]（总分比操作分低 ⇒ 伤害分 0，不产生负数）。
+ * 钳制：操作分先钳到 [0, 上限]；伤害分钳到 [0, `damageScoreCapOf(mode)`]（危局 60000 / 木桩 90000；
+ * 总分比操作分低 ⇒ 伤害分 0，不产生负数）。
  */
 export function splitTotalScore(
   total: number | null | undefined,
@@ -105,7 +106,7 @@ export function splitTotalScore(
 ): { damageScore: number; operationScore: number } {
   const op = clampOperationScore(operationScore, mode)
   if (total == null || !Number.isFinite(total)) return { damageScore: 0, operationScore: op }
-  const damageScore = Math.min(DEADLY_ASSAULT_SCORE_CAP, Math.max(0, total - op))
+  const damageScore = Math.min(damageScoreCapOf(mode), Math.max(0, total - op))
   return { damageScore, operationScore: op }
 }
 

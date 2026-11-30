@@ -77,7 +77,9 @@ const FIELD_ZONE: Record<string, string> = {
   disorderDamageBonus: 'disorder.dmgBonus',
   anomalyReleaseDmgBonus: 'anomalyDmg.release',
   turbulenceDamageBonus: 'anomalyDmg.turbulence',
-  turbulenceResIgnore: 'anomalyDmg.turbulence',
+  // 抗性无视不是增伤：calcTurbulenceSettlement 把它加进 totalResReduction（抗性乘区），
+  // 与「通用减抗 + 异常无视抗性」同一条式子 ⇒ 归抗性区（2026-11-20 实测修正）
+  turbulenceResIgnore: 'anomalyDmg.turbulenceResIgnore',
   anomalyCritRate: 'anomalyCrit',
   anomalyCritDmg: 'anomalyCrit',
   assaultCritRate: 'anomalyCrit',
@@ -86,6 +88,17 @@ const FIELD_ZONE: Record<string, string> = {
   disorderCritDmg: 'disorder.crit',
   disorderBaseMultiplierBonus: 'disorder.base',
   anomalyDurationBonusSeconds: 'anomalyDuration',
+  // 六元素异常时长（panel 上的 `physical/…/windAnomalyDurationBonusSeconds`）：`getAnomalyDuration` 按元素
+  // 读它们，语义与通用 `anomalyDurationBonusSeconds` 相同（只影响 DoT 覆盖与紊乱/乱流 T）。
+  // STAT_META 只登记了通用字段 ⇒ 元素族必须在这里显式登记，否则总览把六个真实属性列进「待归类」（2026-11-20 实测）。
+  physicalAnomalyDurationBonusSeconds: 'anomalyDuration',
+  fireAnomalyDurationBonusSeconds: 'anomalyDuration',
+  electricAnomalyDurationBonusSeconds: 'anomalyDuration',
+  etherAnomalyDurationBonusSeconds: 'anomalyDuration',
+  windAnomalyDurationBonusSeconds: 'anomalyDuration',
+  // 失衡内积蓄加成（`calcAnomalyPool` 的 stunnedRatio 通道）：属异常积蓄乘区，不是资源
+  anomalyBuildUpEfficiencyOnStunBonus: 'anomalyBuildUp.efficiency',
+  anomalyBuildUpEfficiencyOnStunChainBonus: 'anomalyBuildUp.efficiency',
   // 资源（不是伤害乘区）
   impact: 'resource.stunBuild',
   stunBuildUpBonus: 'resource.stunBuild',
@@ -123,26 +136,42 @@ const FIELD_ZONE: Record<string, string> = {
  * 字段 → 乘区 id。
  *
  * 元素族与定向后缀按**后缀**归并（引擎里它们就是同一乘区的不同元素/招式版本）：
- *   fireDmg → 增伤；enemyFireResReduction → 通用减抗；enemyFireDefReduction → 通用减防；
- *   enemyFireStunResReduction → 失衡积累（资源）；electricAnomalyBuildUpEfficiency → 失衡积累（资源）。
+ *   fireDmg → 增伤；physicalSheerDmg → 贯穿增伤；windSharpDmg → 锐化增伤；
+ *   enemyFireResReduction → 通用减抗；enemyFireDefReduction → 通用减防；enemyFireDefIgnoreDirect → 直伤无视防御；
+ *   enemyFireStunResReduction → 失衡积累（资源）；enemyFireAnomalyResReduction → 积蓄抗性（异常链积蓄乘区）。
+ * **后缀只认元素前缀白名单**：`futureDmg` / `enemyFutureResReduction` 这类未知名词返回 undefined 进「待归类」，
+ * 不许靠结尾词猜（用户 2026-11-20：「宁可显示没归类，也不要错误分类」）。
  * 未命中返回 undefined —— 调用方与判据必须显式处理，**不许静默丢弃**。
  */
 export function zoneOfStatField(stat: string): string | undefined {
   const base = stat.split('__')[0]
   const direct = FIELD_ZONE[base]
   if (direct) return direct
-  // ⚠ 顺序即优先级：`enemyFireStunResReduction` / `...AnomalyResReduction` 也以 ResReduction 结尾，
-  //   但它们是失衡抗性 / 积蓄抗性（资源链），必须**先**于通用减抗判断，否则会被错归成抗性乘区。
-  if (/Dmg$/.test(base)) return 'dmgBonus'
-  if (/SkillDmgBonus$/.test(base)) return 'dmgBonus'
+  // ⚠ 顺序即优先级：`enemyFireStunResReduction` / `...AnomalyResReduction` 也以 ResReduction 结尾。
+  //   `StunResReduction` = 失衡抗性（资源链，只影响失衡次数）；`AnomalyResReduction` = **积蓄抗性**（异常链的
+  //   积蓄乘区，直接决定异常触发次数 ⇒ 异常伤害总量）。两者都必须**先**于通用减抗判断，
+  //   否则会被错归成抗性乘区。2026-11-20 实测：`enemyFireAnomalyResReduction` 曾落进 resource.stunBuild（比错归抗性更糟）。
+  // ⚠ 元素族后缀谁先谁后：`physicalSheerDmg` / `fireSharpDmg` 也以 Dmg 结尾，但属于**贯穿/锐化**独立乘区
+  //   （calcDirectDamage 第 3/4 段各自相乘），必须**先**于通用增伤判断（2026-11-20 实测：原顺序把它们错归增伤）。
+  if (/SheerDmg$/.test(base)) return 'penDmg'
+  if (/SharpDmg$/.test(base)) return 'sharpDmg'
+  // 元素族增伤（`fireDmg`）与通用增伤同区；`physicalSheerDmg` / `windSharpDmg` 已在上面按后缀归贯穿/锐化。
+  if (/^(physical|fire|ice|electric|ether|wind)Dmg$/.test(base)) return 'dmgBonus'
+  // ⚠ 这里**不再有笼统的 `*Dmg` 兜底**：那会把 `futureDmg` 这类未知新词静默塞进增伤区，
+  //   与用户口径「宁可显示待归类，也不要猜错」冲突（2026-11-20 实测）。
+  //   元素增伤只认**元素前缀白名单**（引擎里就是 panelElementStat(…, 'dmg') 这一族），其余靠显式登记。
   if (/StunResReduction$/.test(base)) return 'resource.stunBuild'
-  if (/AnomalyResReduction$/.test(base)) return 'resource.stunBuild'
-  if (/AnomalyBuildUpEfficiency$/.test(base)) return 'anomalyBuildUp.efficiency'
   if (/AnomalyResReduction$/.test(base)) return 'anomalyBuildUp.resist'
-  if (/ResReduction$/.test(base)) return 'resistance.generic'
+  if (/AnomalyBuildUpEfficiency$/.test(base)) return 'anomalyBuildUp.efficiency'
+  // 元素族减抗只认元素前缀（`enemyFireResReduction`）；未知新词 `enemyFutureResReduction` 必须落空，
+  //   不能靠结尾 `ResReduction` 猜成抗性乘区（与「未知不猜」同一口径）
+  if (/^(enemy)?(Physical|Fire|Ice|Electric|Ether|Wind)ResReduction$/.test(base)) return 'resistance.generic'
   if (/ResIgnoreDirect$/.test(base)) return 'resistance.directIgnore'
   if (/ResIgnoreAnomaly$/.test(base)) return 'resistance.anomaly'
   if (/DefReduction$/.test(base)) return 'defense.generic'
+  // 元素限定「自身直伤无视防御」（utils/defenseChannels#DEF_IGNORE_DIRECT_SUFFIX 生成 `enemyFireDefIgnoreDirect`）；
+  // 原先漏了这一族，元素版落进「待归类」而通用版有归属（2026-11-20 实测）
+  if (/DefIgnoreDirect$/.test(base)) return 'defense.directIgnore'
   return undefined
 }
 

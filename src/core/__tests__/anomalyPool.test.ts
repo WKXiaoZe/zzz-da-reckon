@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { calcAnomalyPool, calcAnomalyPoolDamage } from '@/core/anomalyPool'
 import { velinaMechanic } from '@/mechanics/agents/velina'
-import { calcCoverage, getAnomalyDuration, type AnomalyPoolInput } from '@/core/anomalyPool/helpers'
+import { calcCoverage, calcTurbulenceDamage, getAnomalyDuration, type AnomalyPoolInput } from '@/core/anomalyPool/helpers'
 import { emptyPanel } from '@/core/panel'
 
 describe('calcCoverage', () => {
@@ -40,6 +40,38 @@ describe('calcCoverage', () => {
     expect(res.windCoverageRate).toBeCloseTo(0.3, 6)
     expect(res.physicalCoverageRate).toBeCloseTo(0.0651, 4)
     expect(res.frostCoverageRate).toBeCloseTo(0.07, 4)
+  })
+})
+
+describe('calcTurbulenceDamage', () => {
+  it('synthetic model input predicts six +150 pp hits for 15 turbulence and 9 assumed wind triggers with C2, no C6', () => {
+    // Battle 14's wind-trigger count, cinema, and model turbulence input are unverified.
+    const elements = [{ element: 'fire', triggerCount: 15, applierSlot: 1 }]
+    const panels = [
+      { ...emptyPanel(), velinaCinema2: 1 },
+      { ...emptyPanel(), atk: 1000, anomalyProficiency: 100, anomalyMastery: 100 },
+      { ...emptyPanel(), anomalyMastery: 100 },
+    ]
+    const config = {
+      enemyDefense: 0,
+      enemyDefReduction: 0,
+      enemyResistances: {},
+      enemyResReduction: 0,
+      stunned: false,
+      stunMultiplier: 1.5,
+      globalAnomalyMultiplier: 1,
+    }
+    const baseline = calcTurbulenceDamage(elements, 0, panels, config, 9, 15, [])!
+    const withVelina = calcTurbulenceDamage(
+      elements, 0, panels, config, 9, 15, [{ module: velinaMechanic, slot: 0 }],
+    )!
+
+    expect(withVelina.count).toBe(15)
+    expect(withVelina.boostedCount).toBe(6)
+    expect(withVelina.details[0].turbulenceMultiplier).toBe(baseline.details[0].turbulenceMultiplier + 150)
+    const baseMultiplier = baseline.details[0].turbulenceMultiplier
+    const sixBoostDamage = baseline.details[0].damage * (15 * baseMultiplier + 6 * 150) / (15 * baseMultiplier)
+    expect(Math.abs(withVelina.details[0].damage - sixBoostDamage)).toBeLessThan(2)
   })
 })
 

@@ -111,24 +111,17 @@ describe('南宫羽颤音异放（releaseRatio basis=anomalyDamageRatio）', () 
     expect(ev2!.fields).toContain('releaseMultiplier=1080') // C2 每层35% → ×2.4
   })
 
-  it('C2 差分：极性紊乱行走 rows 聚合（伤害=紊乱均伤×25%）；C0 无', async () => {
+  it('C2：普通紊乱次数为 0 也独立结算极性紊乱；C0 无', async () => {
     const polarRowsOf = (c: ReturnType<typeof useResourceCalc>) =>
       (c.damagePoolRows.value ?? []).filter((r: { type?: string; agentId?: string }) => r.type === '极性紊乱' && r.agentId === '1511')
     const { calc: calc2 } = await setupNangong(2)
-    const ddAvg = calc2.anomalyPoolResult.value?.disorderDamage?.avgDamage ?? 0
+    expect(calc2.anomalyPoolResult.value?.disorderCount ?? 0, '夹具前提：单角色队没有普通紊乱事件').toBe(0)
+    expect(calc2.anomalyPoolResult.value?.disorderDamage?.avgDamage ?? 0, '夹具前提：普通紊乱池没有可继承的均伤').toBe(0)
     const polar2 = polarRowsOf(calc2)
-    if (ddAvg <= 0) {
-      // 无紊乱结算的阵容不产生极性紊乱行
-      expect(polar2.length).toBe(0)
-      return
-    }
-    expect(polar2.length).toBeGreaterThan(0)
-    for (const r of polar2) {
-      expect((r as { perDamage?: number }).perDamage).toBeCloseTo(ddAvg * 0.25, 1)
-    }
+    expect(polar2.length, '极性紊乱是独立伤害，不因普通紊乱池为空而消失').toBeGreaterThan(0)
+    for (const r of polar2) expect(r.perDamage).toBeGreaterThan(0)
     const { calc: calc0 } = await setupNangong(0)
     expect(polarRowsOf(calc0).length).toBe(0)
-    // 舞力全开口径：C2 每窗 3 次（2 层舞力全开 + 连携 1），C0 无极性紊乱（次数在事件侧断言）
   })
 })
 

@@ -8,7 +8,7 @@
     </template>
     <div class="das-intro">
       算出伤害后按当前敌方血量换算分数。<b>三条曲线互不相同</b>：普通 / 绝境是分段线性（每管血换的分不同），
-      默认 33.47 亿血木桩是<b>正比</b>且<b>没有操作分</b>；危局总分 = 伤害分（≤ {{ fmt(DEADLY_ASSAULT_SCORE_CAP, 0) }}）+ 操作分。
+      默认 33.47 亿血木桩是<b>正比</b>且<b>没有操作分</b>（每 1% 血 900 分，满血 90000）；危局总分 = 伤害分（≤ {{ fmt(DEADLY_ASSAULT_SCORE_CAP, 0) }}）+ 操作分。
     </div>
     <div class="das-row">
       <span class="das-label">曲线</span>
@@ -44,13 +44,13 @@
         <span class="das-score-label">{{ SCORE_MODE_LABEL[mode] }} · {{ operationCap > 0 ? '总分' : '分数' }}</span>
       </div>
       <div class="das-facts">
-        <div>伤害/血量 {{ fmt(result.ratio * 100, 2) }}%<span v-if="mode === 'training_dummy'">（木桩正比：1% 血 = 600 分）</span><span v-else>（分段线性：每管血换的分不同）</span></div>
+        <div>伤害/血量 {{ fmt(result.ratio * 100, 2) }}%<span v-if="mode === 'training_dummy'">（木桩正比：1% 血 = 900 分，满血 {{ fmt(damageScoreCap, 0) }}）</span><span v-else>（分段线性：每管血换的分不同）</span></div>
         <div v-if="operationCap > 0">伤害分 {{ fmt(result.damageScore, 0) }} + 操作分 {{ fmt(result.operation, 0) }} = 总分 {{ fmt(result.score, 0) }}</div>
         <div v-else>伤害分 {{ fmt(result.damageScore, 0) }}（木桩无操作分）= 分数 {{ fmt(result.score, 0) }}</div>
       </div>
     </div>
     <div v-if="result.killed" class="das-kill">
-      ⚠ 伤害已够击杀（伤害分封顶 {{ fmt(DEADLY_ASSAULT_SCORE_CAP, 0) }}），超出部分不再加分{{ operationCap > 0 ? '；总分上限 ' + fmt(result.totalCap, 0) : '' }}。
+      ⚠ 伤害已够击杀（伤害分封顶 {{ fmt(damageScoreCap, 0) }}），超出部分不再加分{{ operationCap > 0 ? '；总分上限 ' + fmt(result.totalCap, 0) : '' }}。
     </div>
     <div v-else-if="!hpOk" class="das-warn">
       ⚠ 当前敌方血量为 0（没有应用 Boss 也没有默认木桩）⇒ 比例无意义，先在上方「资源池全局参数」或属性配置页填血量。
@@ -83,6 +83,7 @@ import {
   SCORE_MODE_HINT,
   SCORE_MODE_LABEL,
   SCORE_MODE_OPTIONS,
+  damageScoreCapOf,
   operationScoreCapOf,
   scoreFromDamage,
   type ScoreCurveMode,
@@ -122,6 +123,9 @@ const hpOk = computed(() => hp.value > 0)
 const teamDamage = computed(() => props.teamDamage)
 const effectiveDamage = computed(() => damageInput.value ?? props.teamDamage)
 
+/** 本模式的伤害分上限（危局 60000 / 木桩 90000）——模板里别写常量 */
+const damageScoreCap = computed(() => damageScoreCapOf(mode.value))
+
 const result = computed(() => {
   const base = scoreFromDamage(effectiveDamage.value, hp.value, mode.value)
   const operation = clampOperationScore(storedOperation.value, mode.value)
@@ -129,9 +133,9 @@ const result = computed(() => {
     ratio: base.ratio,
     damageScore: base.damageScore,
     operation,
-    /** 总分 = 伤害分 + 操作分（危局 ≤ 65000 / 木桩 ≤ 60000）——**不要对总和钳到 60000**，操作分是加在封顶之上的 */
+    /** 总分 = 伤害分 + 操作分（危局 ≤ 65000 / 木桩 ≤ 90000）——**不要对总和钳到伤害分上限**，操作分是加在封顶之上的 */
     score: base.damageScore + operation,
-    totalCap: DEADLY_ASSAULT_SCORE_CAP + operation,
+    totalCap: damageScoreCapOf(mode.value) + operation,
     killed: base.ratio >= 1,
   }
 })

@@ -308,7 +308,7 @@
             </div>
           </div>
           <div v-if="scoreConversion.clamped" class="ssc-conv-warn">
-            ⚠ 结果被曲线端点钳住（{{ scoreConversion.ratioTo >= 1 ? '已击杀，伤害分封顶 60000' : '伤害占比 0' }}），实际比例不再线性可信。
+            ⚠ 结果被曲线端点钳住（{{ scoreConversion.ratioTo >= 1 ? `已击杀，伤害分封顶 ${fmt(damageCap, 0)}` : '伤害占比 0' }}），实际比例不再线性可信。
           </div>
           <!-- 曲线性质不同，换算路径的解释也必须不同：木桩是正比，别再对它说「分段线性」 -->
           <div v-else-if="scoreMode === 'training_dummy'" class="ssc-conv-note">
@@ -322,7 +322,7 @@
         </template>
         <div v-else class="ssc-conv-note">
           先点上方「对比 A / B」拿到两个配置的伤害，再在这里填分数。
-          <span class="ssc-conv-dim">分数口径 = {{ SCORE_MODE_HINT[scoreMode] }}（{{ operationCap > 0 ? '总分 = 伤害分 ≤ 60000 + 操作分 ≤ 5000' : '没有操作分，上限 60000' }}）。</span>
+          <span class="ssc-conv-dim">分数口径 = {{ SCORE_MODE_HINT[scoreMode] }}（{{ operationCap > 0 ? `总分 = 伤害分 ≤ ${fmt(damageCap, 0)} + 操作分 ≤ ${fmt(operationCap, 0)}` : `没有操作分，上限 ${fmt(damageCap, 0)}` }}）。</span>
         </div>
       </div>
     </div>
@@ -366,10 +366,10 @@ import { compact, fmt, localized } from '@/utils/format'
 import { groupEnginesForAgent } from '@/composables/enginePicker'
 import { persistedRef } from '@/composables/persistedRef'
 import {
-  DEADLY_ASSAULT_SCORE_CAP,
   SCORE_MODE_HINT,
   SCORE_MODE_LABEL,
   SCORE_MODE_OPTIONS,
+  damageScoreCapOf,
   operationScoreCapOf,
   type ScoreCurveMode,
 } from '@/data/deadlyAssaultScore'
@@ -641,13 +641,15 @@ const scoreReadout = computed({
 const scoreInput = ref<number | null>(null)
 /** 当前模式的操作分上限（危局 5000 / 木桩 0）——单一来源 `operationScoreCapOf`，页面不写 5000 */
 const operationCap = computed(() => operationScoreCapOf(scoreMode.value))
+/** 本模式的伤害分上限（危局 60000 / 木桩 90000）——模板里别写常量 */
+const damageCap = computed(() => damageScoreCapOf(scoreMode.value))
 /** 操作分（危局默认 5000 = 满分档，木桩恒 0；可改，随偏好在 localStorage 里沿用） */
 const operationScore = computed({
   get: () => clampOperationScore(scorePrefs.value.operationScore, scoreMode.value),
   set: v => { scorePrefs.value = { ...scorePrefs.value, operationScore: clampOperationScore(v, scoreMode.value) } },
 })
-/** 分数输入上限 = 伤害分 60000 + 该模式操作分上限（木桩 = 60000） */
-const scoreTotalCap = computed(() => DEADLY_ASSAULT_SCORE_CAP + operationCap.value)
+/** 分数输入上限 = 该模式的伤害分上限（危局 60000 / 木桩 90000）+ 该模式操作分上限（木桩 = 0） */
+const scoreTotalCap = computed(() => damageCap.value + operationCap.value)
 /** 用户填的总分 − 操作分 = 真正进曲线的那部分（伤害分）；钳制口径与换算模块同一份实现 */
 const knownDamageScore = computed(() =>
   splitTotalScore(scoreInput.value, operationScore.value, scoreMode.value).damageScore)

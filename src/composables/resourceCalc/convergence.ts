@@ -44,6 +44,13 @@ import type { CalcRoundThreads, PostRoundInput } from './roundThreads'
 import { computeParrySplit, BOSS_SPECIAL_PARRY_DIVISOR } from '@/core/parrySplit'
 import { projectStunPlanForCounts } from '@/core/stunPlanProjection'
 import { BOSS_ATTACK_LIMITED_FIELDS, allocateBossAttackBudget, nonStunSeconds } from '@/core/bossAttackBudget'
+import type { InteractionCountOverride } from '@/types/resource'
+
+/** 虚实对账允许覆写的交互字段（与 `InteractionCountOverride['field']` 同源；越界 = 静默跳过） */
+const INTERACTION_OVERRIDE_FIELDS = new Set<string>([
+  'parryCount', 'parryNoFollowUpCount', 'parryDecibelOnlyCount',
+  'perfectBlockCount', 'dodgeCounterCount', 'blockCount', 'dualCounterCount',
+])
 import { effectiveBattleTime } from '@/core/effectiveTime'
 import { calcStunAxisStack, allocateAxisWindows, type ExecutedMoveCount, type StackAxisInput, type StackSequenceEntry } from '@/core/stunAxisStack'
 import type { AxisSequenceEntry } from '@/types/resource/config'
@@ -97,6 +104,21 @@ import { SHIELD_BREAK_GIFT } from '@/core/resource/resourceIncome'
  */
 let pendingFillSeed: number | null = null
 export function setPendingFillSeed(seed: number | null): void { pendingFillSeed = seed }
+
+/**
+ * **虚实对账交互覆写**（用户裁决 2026-11-27：只开测试/探针通道，不给用户 UI）。
+ *
+ * 与 `setPendingFillSeed` 同一形态（模块级、一次性、求值同步）：探针在跑之前 `setInteractionOverrides([...])`，
+ * 跑完 `setInteractionOverrides(null)` 清掉；缺省 `null` ⇒ `runCalcRound` 整段不执行，产品路径**逐位不变**。
+ *
+ * 为什么不能走 store：`parryNoFollowUpCount` 在 `CharacterConfig` 上**没有字段**
+ * （`resourceCalc/helpers.ts` 恒写 0，真值由 `convergence` 的弹刀拆分从 Boss 预设反推）。
+ * 用户裁决「太小众，不给用户开输入框」⇒ 只留这条测试侧通道。
+ */
+let pendingInteractionOverrides: InteractionCountOverride[] | null = null
+export function setInteractionOverrides(overrides: InteractionCountOverride[] | null): void {
+  pendingInteractionOverrides = overrides
+}
 
 export function createRunCalcRound(deps: {
   configStore: ConfigModel
@@ -854,6 +876,20 @@ export function createRunCalcRound(deps: {
       // 沿革（逐字段迁出的批次）：`lycaonStunCount`/`lycaonTotalTime`/`lycaonInvincibleTime`（后两者 r723 并回 cfg 公共通道）
       // （T26 批次 0c）→ `lycaonWindowDuration`（round 12 批次 2，走 `axis`）→
       // `lycaonBackstageDodgeCount`（round 14 批次 4，走 `interactions`）→ 影画2 回能（本批）。
+      /**
+       * **虚实对账覆写**（用户裁决 2026-11-27：只开测试/探针通道，不给用户 UI）。
+       *
+       * 位置 = merged 组装的**最后一步**：降配缩放、boss 出手预算、parrySplit 注入、x 弹注入全部已跑完，
+       * 再覆写就不会被任何一条覆盖。为什么必须放在这里而不是 buildCharConfig：反推量（`parryNoFollowUpCount`）
+       * 是 `convergence` 阶段算出来的，`buildCharConfig` 更早、读不到。
+       *
+       * 缺省 `undefined` = 整段不执行 ⇒ 产品路径逐位不变（`interactionOverrides?.length` 才进）。
+       */
+      for (const ov of pendingInteractionOverrides ?? []) {
+        if (ov.slot !== cfg.slot) continue
+        if (!INTERACTION_OVERRIDE_FIELDS.has(ov.field)) continue
+        merged[ov.field] = Math.max(0, Math.floor(Number(ov.value) || 0))
+      }
       return merged
     })
     // 南宫羽 1511 的 `nangongQuickAssistPlaced`（轴内 `1511013` 放置块计数）与

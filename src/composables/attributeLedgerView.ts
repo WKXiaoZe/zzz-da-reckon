@@ -9,10 +9,11 @@ import {
   type FlatContribution,
   type LedgerTable,
 } from '@/core/contributionLedger'
-import { type AttributeLedger, type DiscContributionLike, type StatFormula } from '@/core/attributeLedger'
+import { NON_STAT_FIELDS, type AttributeLedger, type DiscContributionLike, type StatFormula } from '@/core/attributeLedger'
 import { STAT_ZONES, childZonesOf, statZoneOf as zoneById, zonePathOf, type ChainEffect, type StatChain } from '@/core/statZones'
 import { isNonAttributeField, metaZoneOf, resolveZoneOfField } from '@/core/statZoneFields'
 import { STAT_META } from '@/utils/statMeta'
+import { AGENT_PANEL_STATS } from '@/data/agentPanelStats'
 import { getPanelStat } from '@/utils/panelStat'
 import type { PanelValues } from '@/types/catalog'
 import { fmt } from '@/utils/format'
@@ -84,10 +85,38 @@ export function logicalStatOf(key: string, ledger: AttributeLedger): string {
   return ledger.formulas.some(formula => formula.stat === base) ? base : key
 }
 
+/**
+ * 三层的列键。
+ *
+ * ⚠ **三层都不能只看 `formulas`**（2026-11-20 实测）：公式表只覆盖 13 个核心属性（攻/防/暴/增伤…），
+ * 而配装真正在堆的**减抗 / 易伤 / 异常增伤 / 异常时长 / 穿透**等，以及面板快照里的元素异常时长，
+ * 都在列键里、却不在公式表里 ⇒ 只看公式表会把它们**静默丢掉**（加成层只剩 13 列、最终层看不见时长），
+ * 与页面承诺的「基础 = 白值；加成 = 词条/套装/被动/队友/环境；最终 = 引擎真实面板」直接冲突。
+ * 现口径：公式列在前（保持原有阅读顺序），其余**实际出现过的列键**按乘区树顺序补齐（去重）。
+ */
 export function layerStatKeys(ledger: AttributeLedger, layer: AttributeLayer): string[] {
-  return displayStats(ledger).flatMap(formula =>
+  const formulaKeys = displayStats(ledger).flatMap(formula =>
     layer === 'bonus' ? sourceKeysOf(formula) : [formula.stat],
   )
+  const seen = new Set(formulaKeys)
+  const extra: string[] = []
+  // 乘算属性的合成列（`atk` 本身）必须排除：它的增量 = 基础×(1+大%)+小值，列出来会把大小词条重复计一遍。
+  const compositeStats = new Set(displayStats(ledger).filter(formula => formula.kind === 'mult').map(formula => formula.stat))
+  const push = (key: string) => {
+    if (seen.has(key)) return
+    // 相位词条列（`outOfCombatAtkPct` 这类）是累加器的中间键，不是独立属性（与矩阵同口径）。
+    if (/^(outOfCombat|inCombat)[A-Z]/.test(key)) return
+    if (isNonAttributeField(key)) return
+    if (compositeStats.has(logicalStatOf(key, ledger)) && !/Pct$|Flat$/.test(key)) return
+    seen.add(key)
+    extra.push(key)
+  }
+  // 快照层读最终面板；加成层读两张输入表（公式表外的新属性都在这里出现）。
+  const sourceTables = layer === 'base' ? [ledger.base]
+    : layer === 'final' ? [ledger.final]
+      : [ledger.inCombat, ledger.outOfCombat]
+  for (const table of sourceTables) for (const key of table.columns) push(key)
+  return [...formulaKeys, ...zoneOrderedKeys(extra)]
 }
 
 function tableForLayer(ledger: AttributeLedger, layer: AttributeLayer) {
@@ -109,12 +138,19 @@ export function layerContributions(
   layer: AttributeLayer,
   discContributions: readonly DiscContributionLike[] = [],
 ): LayeredContribution[] {
+  /**
+   * 列键 → 逻辑属性。公式表里的乘算属性映射到 `atk`/`hp` 等（摘要按逻辑属性讲）；
+   * **公式表之外的列键原样映射到自己**——否则 `enemyResReduction` / 异常时长这些真实属性会被静默丢掉，
+   * 页面上「加成 = 词条/套装/被动/队友」就只剩 13 个核心属性（2026-11-20 实测）。
+   */
   const logicalStatByKey = new Map<string, string>()
   for (const formula of displayStats(ledger)) {
     for (const key of layer === 'bonus' ? sourceKeysOf(formula) : [formula.stat]) {
       logicalStatByKey.set(key, formula.stat)
     }
   }
+  for (const key of layer === 'bonus' ? ledger.inCombat.columns : []) logicalStatByKey.set(key, key)
+  for (const key of layer === 'bonus' ? ledger.outOfCombat.columns : []) logicalStatByKey.set(key, key)
   const out: LayeredContribution[] = []
   const hasDetailedStatLines = layer === 'bonus' && discContributions.length > 0
   for (const { table, phase } of tableForLayer(ledger, layer)) {
@@ -176,7 +212,7 @@ export function queryContributions(
     contents: query.contents,
   }) as LayeredContribution[]
   return prefiltered.filter(row => {
-    if (query.zone !== 'all' && zoneOfColumn(row.key) !== query.zone) return false
+    if (!zoneMatches(zoneOfColumn(row.key), query.zone)) return false
     if (!search) return true
     const haystack = [
       row.stat,
@@ -192,13 +228,23 @@ export function queryContributions(
   })
 }
 
-/** 从同一份扁平行重建通用矩阵；聚合仍由 contributionLedger 负责。 */
+/**
+ * 从同一份扁平行重建通用矩阵；聚合仍由 contributionLedger 负责。
+ *
+ * `scope`（可选）：把矩阵限定到**同一个格**（同一提供者轨道 + 同一第三维内容）。分面视图每张卡是一格；
+ * 不限定的话，同名提供者的其它槽位/类别会混进这张卡（「套装 4pc」里冒出主词条），与卡片上的条数对不上。
+ */
 export function buildLayerMatrix(
   rows: readonly LayeredContribution[],
   orderedKeys: readonly string[],
+  scope?: { originKey?: string; content?: ContentKind },
 ): LedgerTable<string> {
   const order = new Map(orderedKeys.map((key, index) => [key, index]))
-  const table = buildLedgerTable(rows, {
+  const scoped = scope
+    ? rows.filter(row => (!scope.originKey || row.originKey === scope.originKey)
+      && (!scope.content || row.content === scope.content))
+    : rows
+  const table = buildLedgerTable(scoped, {
     keyOf: row => row.key,
     amountOf: row => row.amount,
     modeOf: row => row.mode,
@@ -213,6 +259,12 @@ export function buildLayerMatrix(
     slotKeyOf: row => row.slotKey,
     orderKey: key => order.get(key) ?? Number.MAX_SAFE_INTEGER,
   })
+  // ⚠ 表头按 zoneTree 前序展开（链 → 区 → 子区，子区紧随父区），数据列必须用**同一个顺序**，
+  // 否则同一乘区的列会被别的链的列隔开、表头 colspan 与实际列错位（2026-11-20 实测）。
+  const columnRank = new Map(zoneOrderedKeys(table.columns).map((key, index) => [key, index]))
+  table.columns = [...table.columns].sort((a, b) =>
+    (columnRank.get(a) ?? Number.MAX_SAFE_INTEGER) - (columnRank.get(b) ?? Number.MAX_SAFE_INTEGER),
+  )
   const kindOrder: Record<string, number> = {
     agent: 0,
     wEngine: 1,
@@ -233,8 +285,22 @@ export function buildLayerMatrix(
   return table
 }
 
+/**
+ * 列键按乘区树前序排列（与表头 `flattenZoneTree` 同源）：链 → 区 → 子区，区内保持传入顺序。
+ * 未登记字段排在最后（它们只出现在「待归类」区）。
+ */
+export function zoneOrderedKeys(columns: readonly string[]): string[] {
+  const ordered: string[] = []
+  for (const node of flattenZoneTree(buildZoneTree(columns))) {
+    for (const key of node.statKeys) ordered.push(key)
+  }
+  return ordered
+}
+
 export interface ContentFacet {
   kind: ContentKind
+  /** 格身份 = 提供者轨道（originKey）+ 第三维内容；同名不同槽的提供者是不同的格 */
+  key: string
   rows: LayeredContribution[]
   table: LedgerTable<string>
 }
@@ -247,9 +313,23 @@ export function buildContentFacets(
   const grouped = facetByContent(rows)
   return CONTENT_KIND_ORDER.flatMap(kind => {
     const facetRows = (grouped.get(kind) ?? []) as LayeredContribution[]
-    return facetRows.length
-      ? [{ kind, rows: facetRows, table: buildLayerMatrix(facetRows, orderedKeys) }]
-      : []
+    if (!facetRows.length) return []
+    // 一张卡 = 一个格：同名提供者在不同槽位/内容下必须分开，否则卡片行会把别的格的值混进来
+    const seen = new Set<string>()
+    const facets: ContentFacet[] = []
+    for (const row of facetRows) {
+      const key = `${row.originKey}|${row.content}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      const scope = { originKey: row.originKey, content: row.content }
+      facets.push({
+        kind,
+        key,
+        rows: facetRows.filter(item => item.originKey === row.originKey && item.content === row.content),
+        table: buildLayerMatrix(facetRows, orderedKeys, scope),
+      })
+    }
+    return facets
   })
 }
 
@@ -335,6 +415,14 @@ export const UNMAPPED_ZONE_ID = '__unmapped__'
 /** 某属性键属于哪个乘区；未登记 ⇒ UNMAPPED_ZONE_ID */
 export function zoneOfColumn(stat: string): string {
   return resolveZoneOfField(stat) ?? UNMAPPED_ZONE_ID
+}
+
+/** 某列键是否属于给定乘区（含其全部子区；`all` 不限）；未登记字段只命中「待归类」区 */
+export function zoneMatches(columnZone: string, zone: string): boolean {
+  if (zone === 'all') return true
+  if (zone === UNMAPPED_ZONE_ID) return columnZone === UNMAPPED_ZONE_ID
+  if (columnZone === zone) return true
+  return zonePathOf(columnZone).some(node => node.id === zone)
 }
 
 /**
@@ -473,6 +561,51 @@ export interface ZoneOverviewRow {
   unmapped: boolean
 }
 
+/**
+ * 某面板键是不是「属性值」：引擎里的属性都登记在 `STAT_META` 里（有统一口径、可展示、有 mode）。
+ * 能量上限 / `additionalAbilityActive` / `slot` 这类内部状态不在表内 ⇒ 不是属性，不进总览、也不进待归类。
+ * 与 `core/attributeLedger` 的入账过滤同源（都用 `STAT_META` 兜底，不列举角色字段名）。
+ */
+/**
+ * 面板上的**内部状态**（不属于配装属性）：角色专属计数器/档位/开关 + 引擎状态字段。
+ * 判据：已登记 `STAT_META` **且**已在乘区表/公式表占位（`resolveZoneOfField` 有归属）才算属性——
+ * `remielleSplitRounds`（轮数）/ `remielleRadiantTurnDazeBonusPct`（模块内部派生）这类量没有乘区归属，
+ * 放进「待归类」会把真正的新属性淹没（2026-11-20 实测）。
+ */
+/**
+ * 引擎里存在、但**不是配装属性**的面板派生量：`PanelValues` 有字段、`emptyPanel` 有初值，
+ * 却没有 `STAT_META` 标签（`refringe` = 蕾米异化系数中间值）。它们由角色模块写，不进总览也不进待归类。
+ * 新增此类字段时补在这里——而不是靠「名字像属性」来猜（用户 2026-11-20 口径）。
+ */
+const STAT_DERIVED_PANEL_KEYS: ReadonlySet<string> = new Set([
+  'refringe',
+  // 蕾米模块派生的档位/轮次（`mechanics/agents/remielle.ts#applyPanel` 写，模块自己消费）
+  'remielleSplitRounds',
+  'remielleRadiantTurnDazeBonusPct',
+])
+
+export function isInternalPanelState(stat: string): boolean {
+  // ① 引擎状态字段（单一事实源 = core/attributeLedger#NON_STAT_FIELDS）
+  if (INTERNAL_NON_ATTRIBUTE_FIELDS.has(stat)) return true
+  // ② 角色专属面板量（data/agentPanelStats）：计数器/轮次/模块内部派生档位。
+  //    这些键由角色模块自己读写，不是「配装堆出来的属性」，也不该进「待归类」。
+  if (AGENT_PANEL_STAT_KEYS.has(stat)) return true
+  // ③ 角色模块写进面板的派生量（引擎里 `refringe` 这类无 STAT_META 登记、无乘区归属的中间值）：
+  //    判据 = 有没有任何「可展示口径」。有登记才可能被用户当成属性，没登记的陌生键留给「待归类」。
+  if (!STAT_META_BY_KEY.has(stat) && STAT_DERIVED_PANEL_KEYS.has(stat)) return true
+  return false
+}
+
+/** 角色专属面板状态的键集（`data/agentPanelStats` 的初值表）：默认当内部状态，已登记乘区的除外 */
+const AGENT_PANEL_STAT_KEYS: ReadonlySet<string> = new Set(AGENT_PANEL_STATS.map(item => item.key))
+
+export function isAttributeValueField(stat: string): boolean {
+  return !isInternalPanelState(stat.split('__')[0])
+}
+
+/** 已知的内部状态字段（不是配装属性，也不是「待归类的新字段」）：单一事实源 = `core/attributeLedger#NON_STAT_FIELDS` */
+export const INTERNAL_NON_ATTRIBUTE_FIELDS: ReadonlySet<string> = NON_STAT_FIELDS
+
 export function buildZoneOverview(
   panel: PanelValues,
   displayValue: (stat: string, value: number) => string,
@@ -480,16 +613,27 @@ export function buildZoneOverview(
 ): ZoneOverviewRow[] {
   const byZone = new Map<string, { stat: string; value: number }[]>()
   for (const stat of Object.keys(panel)) {
+    // 角色专属的面板「计数器/档位」（如垂虹轮次、虚曜存量）：它们是模块内部状态，不是配装属性，
+    // 也不该进「待归类」；真正的属性字段必须先在 `STAT_META` 或乘区表登记（2026-11-20 实测）。
+    if (isInternalPanelState(stat)) continue
     const raw = getPanelStat(panel, stat)
-    if (typeof raw !== 'number' || raw === 0) continue
+    // 只跳过「没有值」：负值（例如减抗/减防的负向录入）与 0（例如 finalDmgBonus 未堆）都是真实读数，
+    // 不能当噪声吞掉——总览的用途正是让人看到「哪些区完全没堆」（2026-11-20 实测）。
+    if (typeof raw !== 'number') continue
     if (stat.startsWith('__') || /^(outOfCombat|inCombat)[A-Z]/.test(stat)) continue
     // 技能倍率类（按技能等级成长）不属于「配装属性」，排除出属性表（用户 2026-11-20）
     if (isNonAttributeField(stat)) continue
+    // 内部字段（能量上限 / 开关 / 档位）不是属性：它们没有 `STAT_META` 登记、也没有乘区归属，
+    // 若不挡在这里就会整批落进「待归类」，把真正的新字段淹没（2026-11-20 实测）。
+    if (!isAttributeValueField(stat)) continue
     const zoneId = zoneOfColumn(stat)
     const list = byZone.get(zoneId) ?? []
     list.push({ stat, value: raw })
     byZone.set(zoneId, list)
   }
+  // 「待归类」区：`statZoneOf(UNMAPPED_ZONE_ID)` 没有登记，必须显式补一行，
+  // 否则新字段会被静默丢弃——那正是用户要看到的「这个字段还没分类」（2026-11-20 实测）。
+  const unmappedStats = byZone.get(UNMAPPED_ZONE_ID) ?? []
   const rows: ZoneOverviewRow[] = []
   for (const zone of STAT_ZONES) {
     const stats = (byZone.get(zone.id) ?? []).sort((a, b) => labelOf(a.stat).localeCompare(labelOf(b.stat)))
@@ -509,6 +653,25 @@ export function buildZoneOverview(
         display: displayValue(item.stat, item.value),
       })),
       invested: stats.length > 0,
+    })
+  }
+  if (unmappedStats.length) {
+    const stats = [...unmappedStats].sort((a, b) => labelOf(a.stat).localeCompare(labelOf(b.stat)))
+    rows.push({
+      zoneId: UNMAPPED_ZONE_ID,
+      label: '未登记乘区',
+      chain: 'resource',
+      depth: 0,
+      effectText: effectLabel({ direct: false, anomaly: false }),
+      note: '未在乘区表登记：请补 src/core/statZoneFields.ts（判据 statZones 会红）',
+      stats: stats.map(item => ({
+        stat: item.stat,
+        label: labelOf(item.stat),
+        value: item.value,
+        display: displayValue(item.stat, item.value),
+      })),
+      invested: true,
+      unmapped: true,
     })
   }
   return rows

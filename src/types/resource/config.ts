@@ -10,10 +10,28 @@ import type { PanelValues } from '../catalog'
 // （判据 29：同形字面量写两处以上就起名/引用具名类型）。去掉 `slot` 是因为注入前已按槽切分，
 // 序列内部再带槽号是冗余信息（构造侧 `convergence.ts` 正是 `e.slot` 分组后才 push）。
 import type { StackSequenceEntry } from '@/core/stunAxisStack'
+import type { StunPlanProjection } from './time'
+
+/**
+ * 虚实对账的**交互次数覆写项**（用户裁决 2026-11-27：只开测试/探针通道，不给用户 UI）。
+ *
+ * 为什么需要：实战日志能数出「这槽弹了几次、其中几次接了支援突击」，而
+ * 「弹刀不接支援突击」(`parryNoFollowUpCount`) 在 store 上没有字段（`resourceCalc/helpers.ts` 恒写 0，
+ * 真值由 `convergence` 的弹刀拆分从 Boss 预设反推）⇒ 对账需要一条不污染产品默认值的通道。
+ *
+ * 消费点 = `resourceCalc/convergence.ts` 的 merged cfg 组装末尾，在降配/预算/parrySplit/x弹全部之后。
+ */
+export interface InteractionCountOverride {
+  /** 目标槽位（0–2） */
+  slot: number
+  /** 只允许这几个交互次数字段（其余字段走产品既有通道） */
+  field: 'parryCount' | 'parryNoFollowUpCount' | 'parryDecibelOnlyCount' | 'perfectBlockCount' | 'dodgeCounterCount' | 'blockCount' | 'dualCounterCount'
+  /** 覆写值（整数；调用方自行保证语义） */
+  value: number
+}
 
 /** `AgentConfig.axisSequence` 的元素：core 序列条目去掉已按槽切分的 `slot` */
 export type AxisSequenceEntry = Omit<StackSequenceEntry, 'slot'>
-import type { StunPlanProjection } from './time'
 
 // ============ 计算输入 ============
 

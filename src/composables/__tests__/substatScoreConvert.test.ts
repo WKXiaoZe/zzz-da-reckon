@@ -170,17 +170,20 @@ describe('substatScoreConvert · 木桩模式（线性、无操作分）', () =>
     expect(new Set([n, c, d]).size).toBe(3)
   })
 
-  it('木桩打死了（ratio ≥ 1）如实报钳制，总分仍不叠操作分', () => {
-    const r = buildScoreConversion({ ...base, mode: 'training_dummy', score: 60000, aDamage: 1, bDamage: 3 })!
+  // 用户 2026-11-28 打满击杀实测：木桩满分是 90000（危局两档才是 60000）
+  it('木桩打死了（ratio ≥ 1）如实报钳制，总分仍不叠操作分（上限 90000）', () => {
+    const r = buildScoreConversion({ ...base, mode: 'training_dummy', score: 90000, aDamage: 1, bDamage: 3 })!
     expect(r.clamped).toBe(true)
-    expect(r.damageScoreTo).toBe(60000)
-    expect(r.scoreTo).toBe(60000)
+    expect(r.damageScoreTo).toBe(90000)
+    expect(r.scoreTo).toBe(90000)
   })
 
   it('切换模式不会把上一模式的操作分带进来（clamp 按模式）', () => {
     expect(clampOperationScore(5000, 'defense')).toBe(5000)
     expect(clampOperationScore(5000, 'training_dummy')).toBe(0)
     expect(splitTotalScore(65000, 5000, 'defense')).toEqual({ damageScore: 60000, operationScore: 5000 })
-    expect(splitTotalScore(65000, 5000, 'training_dummy')).toEqual({ damageScore: 60000, operationScore: 0 })
+    // 木桩上限 90000 ⇒ 65000 不被钳（危局才会钳到 60000）
+    expect(splitTotalScore(65000, 5000, 'training_dummy')).toEqual({ damageScore: 65000, operationScore: 0 })
+    expect(splitTotalScore(95000, 0, 'training_dummy')).toEqual({ damageScore: 90000, operationScore: 0 })
   })
 })

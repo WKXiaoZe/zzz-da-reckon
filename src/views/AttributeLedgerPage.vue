@@ -243,7 +243,7 @@
           </table>
         </div>
         <div v-else-if="showFacet" class="facet-grid">
-          <div v-for="facet in facets" :key="facet.kind" class="facet-card">
+          <div v-for="facet in facets" :key="facet.key" class="facet-card">
             <div class="facet-title">
               <span>{{ facet.kind }}</span>
               <span class="muted">{{ facet.rows.length }} 条</span>
@@ -292,7 +292,9 @@
       </template>
       <div class="drill-summary">
         <span class="muted">当前层该属性合计</span>
-        <b class="drill-total">{{ formatAttributeValue(activeStat ?? '', drillTotal) }}</b>
+        <b v-for="item in drillTotals" :key="item.key" class="drill-total">
+          {{ item.label }} {{ item.text }}
+        </b>
         <span class="muted">共 {{ drillRows.length }} 条来源</span>
       </div>
       <div v-if="drillRows.length" class="table-wrap drill-table-wrap">
@@ -522,7 +524,21 @@ const drillRows = computed<LayeredContribution[]>(() => {
   if (!activeStat.value) return []
   return drillContributions(visibleRows.value, activeStat.value, activeProvider.value ?? undefined)
 })
-const drillTotal = computed(() => drillRows.value.reduce((sum, row) => sum + row.amount, 0))
+/**
+ * 抽屉合计必须按**列键**分组：`atk` 这类乘算属性同时有 `atkPct` 与 `atkFlat` 两列，
+ * 直接相加是「百分比点数 + 固定值」——量纲不同，用户看到的合计没有意义（2026-11-20 实测）。
+ */
+const drillTotals = computed(() => {
+  const groups = new Map<string, number>()
+  for (const row of drillRows.value) {
+    groups.set(row.key, (groups.get(row.key) ?? 0) + row.amount)
+  }
+  return [...groups.entries()].map(([key, amount]) => ({
+    key,
+    label: attributeLabel(key),
+    text: formatAttributeValue(key, amount),
+  }))
+})
 
 const KIND_LABELS: Record<string, string> = {
   agent: '角色', wEngine: '音擎', driveDisc: '驱动盘', teammate: '队友',
