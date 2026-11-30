@@ -336,6 +336,23 @@
           </div>
         </div>
       </div>
+      <div class="mb-modebar">
+        <n-radio-group v-model:value="selectedMode" size="small" data-testid="pool-axis-mode">
+          <n-radio-button value="pool">池视图</n-radio-button>
+          <n-radio-button value="axis" :disabled="!selectedPoint?.stunProfile?.axisPreset">随点轴视图</n-radio-button>
+        </n-radio-group>
+        <span class="muted">两种模式分别重放、分别登记覆盖；图表仍只读存档，不被重算结果替换。</span>
+      </div>
+      <InteractionTierComparison
+        v-if="selectedScene"
+        :rows="tierRows"
+        :active-tier="activeInteractionTier"
+        :running="tierRunning"
+        :results="tierResults"
+        :error="tierError"
+        @run="runTierComparison"
+        @select="selectInteractionTier"
+      />
       <PointOverridePanel
         v-bind="pointOverride.panelProps.value"
         @update:overrides="pointOverride.setOverrides"
@@ -351,11 +368,35 @@
           · 连携 {{ selectedPool.pool.value.stunPool?.chainCountTotal ?? 0 }} 次
           · 重算 {{ fmt(selectedPool.pool.value.ms, 0) }}ms
         </div>
-        <div v-if="selectedPool.pool.value" class="mb-axis-detail">
+        <div v-if="selectedPool.pool.value && selectedReplayError !== null" class="mb-replay-check" data-testid="replay-error">
+          存档总伤 {{ fmt(selectedBaseDamage ?? 0, 0) }} · 重放 − 存档
+          <b>{{ selectedReplayError >= 0 ? '+' : '' }}{{ fmt(selectedReplayError, 6) }}</b>
+          <span class="muted">（判据：池误差 0；轴 DPS 误差 ≤ 0.000001）</span>
+        </div>
+        <div v-if="selectedMode === 'axis' && selectedPool.pool.value" class="mb-axis-detail">
           <div class="mb-axis-title">
             这一档的轴 · <b>{{ selectedAxisDetail.title }}</b>
             <span class="muted">（{{ selectedAxisDetail.note }}；来源：{{ selectedAxisSourceLabel }}）</span>
           </div>
+          <p v-if="selectedStunProfile?.axisPreset?.note" class="muted mb-axis-provenance">{{ selectedStunProfile.axisPreset.note }}</p>
+          <details v-if="selectedAxisBlocks.length > 0" class="mb-axis-blocks" open data-testid="axis-block-replay">
+            <summary>随点轴逐块兑现（{{ selectedAxisBlocks.length }} 块；sequence / skipped 均来自本次轴重放）</summary>
+            <div class="mb-axis-table-wrap">
+              <table class="mb-axis-table">
+                <thead><tr><th>窗</th><th>块</th><th>槽位</th><th>招式</th><th>声明 t</th><th>请求次数</th><th>实际 t</th><th>兑现 / 跳过</th></tr></thead>
+                <tbody>
+                  <tr v-for="row in selectedAxisBlocks" :key="row.window + ':' + row.actionIndex" :class="'mb-axis-block-' + row.status">
+                    <td>{{ row.window }}</td><td>{{ row.actionIndex + 1 }}</td>
+                    <td>{{ selectedPool.pool.value?.slotLabels[row.slot] ?? row.slot + 1 }}</td>
+                    <td>{{ selectedAxisNameOf(row.slot, row.moveId) }}<span class="muted"> · {{ row.moveId }}</span></td>
+                    <td>{{ fmt(row.declaredStartTime, 2) }}s</td><td>{{ fmt(row.requestedCount, 3) }}</td>
+                    <td>{{ actualStartTimesText(row) }}</td>
+                    <td>{{ axisBlockStatusText(row) }}<template v-if="row.executedCount > 0">（{{ fmt(row.executedCount, 3) }} 次）</template></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </details>
           <div v-if="selectedAxisDetail.skipTotals.length > 0" class="mb-axis-skips">
             跳过原因：
             <span v-for="(item, index) in selectedAxisDetail.skipTotals" :key="item.reason" class="mb-axis-skip-tag">
@@ -419,7 +460,7 @@
  * 点覆盖也只在该 scene 上重算，不改 UI store，不替换图表读数。
  */
 import { computed, h, onBeforeUnmount, ref, watch } from 'vue'
-import { NButton, NCard, NCheckbox, NDataTable, NInputNumber, NSelect } from 'naive-ui'
+import { NButton, NCard, NCheckbox, NDataTable, NInputNumber, NRadioButton, NRadioGroup, NSelect } from 'naive-ui'
 import type { DataTableColumns } from 'naive-ui'
 import { assignTeamColors, teamColorOf } from '@/composables/teamColors'
 import {
@@ -430,7 +471,9 @@ import {
   membersOf,
   paramDiff,
   paramsInGroup,
-  pointSceneOf,
+  pointAxisSceneOf,
+  pointPoolSceneOf,
+  axisBlockReplayRows,
   stunBonusOf,
   type BoardPoint,
   type ReleaseAxis,
@@ -450,13 +493,25 @@ import { fmt } from '@/utils/format'
 import { getImageUrl } from '@/utils/image'
 import { useCurvePointPool } from '@/composables/curvePointPool'
 import { axisMoveNameResolver } from '@/composables/axisMoveName'
-import { axisDetailOf } from '@/composables/axisMarker'
+import { AXIS_SKIP_REASON_TEXT, axisDetailOf } from '@/composables/axisMarker'
 import { axisStateOf } from '@/composables/difficultyAxis'
 import PointOverridePanel from '@/components/PointOverridePanel.vue'
 import PointModificationLegend from '@/components/PointModificationLegend.vue'
 import ResourcePoolView from '@/components/ResourcePoolView.vue'
 import { usePointOverride } from '@/composables/usePointOverride'
 import { usePointOverrideStore } from '@/stores/pointOverride'
+import InteractionTierComparison from '@/components/InteractionTierComparison.vue'
+import { withAnalysisScenario } from '@/composables/analysisScenario'
+import {
+  computeInteractionTierRows,
+  type InteractionTier,
+  type InteractionTierRow,
+} from '@/composables/teamComparePointScenes'
+import { INTERACTION_COUNT_KEYS } from '@/composables/interactionControls'
+import { interactionFieldTypeOf } from '@/composables/agentMechanicView'
+import type { InteractionItem, TeamPreset } from '@/types/teamPreset'
+import type { PointScene } from '@/types/configDelta'
+import type { PointRecomputeResult } from '@/types/pointOverride'
 
 const store = useManualBoardStore()
 const catalogStore = useCatalogStore()
@@ -806,23 +861,34 @@ const selectedBonus = computed(() => (selectedStunProfile.value ? stunBonusOf(se
 const selectedRanges = computed(() => selectedStunProfile.value?.bounds?.ranges ?? [])
 
 const selectedPool = useCurvePointPool()
-const pointOverride = usePointOverride(
-  () => selectedRow.value ? 'manualBoard:' + selectedRow.value.id : '',
-  { title: '修改这一点（局部重算）' },
-)
+const selectedMode = ref<'pool' | 'axis'>('pool')
+const activeOverrideId = ref('')
+const ownedOverrideKeys = new Set<string>()
+const pointOverride = usePointOverride(() => activeOverrideId.value, { title: '修改这一点（局部重算）' })
 const pointOverrideStore = usePointOverrideStore()
-const selectedPoolTitle = computed(() => selectedRow.value?.title ?? '')
+const activeInteractionTier = ref<InteractionTier>('manual')
+const tierRows = ref<InteractionTierRow[]>([])
+const tierRunning = ref(false)
+const tierError = ref('')
+let tierRunSerial = 0
+
+const selectedScene = computed<PointScene | undefined>(() => {
+  const point = selectedPoint.value
+  if (!point) return undefined
+  return selectedMode.value === 'axis' ? pointAxisSceneOf(point) : pointPoolSceneOf(point)
+})
+const selectedPoolTitle = computed(() => (selectedRow.value?.title ?? '') + (selectedMode.value === 'axis' ? ' · 轴视图' : ' · 池视图'))
 const selectedPoolReason = computed(() => {
   const point = selectedPoint.value
   if (!point?.scene) return '该点没有保存结构化 scene；参数说明文本仅供阅读，不会被解析成计算输入。'
-  if (point.stunProfile?.axisSource === 'preset' && !pointSceneOf(point)) {
-    return '该点声明了用户预设轴，但没有随点保存有效轴值；不会读取当前 UI 预设。'
+  if (selectedMode.value === 'axis' && !pointAxisSceneOf(point)) {
+    return '该点没有随点保存有效轴；不会读取当前 UI 预设，也不会拿池结果冒充轴结果。'
   }
   return ''
 })
 const selectedAxisSourceLabel = computed(() => {
   const profile = selectedStunProfile.value
-  if (profile?.axisSource === 'engine') return '引擎自推'
+  if (profile?.axisSource === 'engine') return '引擎自推 · 随点静态存档'
   if (profile?.axisSource === 'preset') return '用户预设 · ' + (profile.axisPreset?.name ?? profile.axisPreset?.id ?? '未保存')
   return '未记录'
 })
@@ -841,25 +907,54 @@ const selectedAxisDetail = computed(() => {
   })
   return axisDetailOf(state, pool?.axisStack ?? null, selectedAxisNameOf.value)
 })
+const selectedAxisBlocks = computed(() => selectedMode.value === 'axis'
+  ? axisBlockReplayRows(selectedStunProfile.value?.axisPreset, selectedPool.pool.value?.axisStack)
+  : [])
+function actualStartTimesText(row: (typeof selectedAxisBlocks.value)[number]): string {
+  return row.actualStartTimes.length ? row.actualStartTimes.map(time => fmt(time, 2)).join(' / ') : '—'
+}
+function axisBlockStatusText(row: (typeof selectedAxisBlocks.value)[number]): string {
+  const reasons = [...new Set(row.skippedReasons)].map(reason => AXIS_SKIP_REASON_TEXT[reason]).join('、')
+  if (row.status === 'zero') return '0 次（池无此直接执行）'
+  if (row.status === 'skipped') return '整块跳过 · ' + (reasons || '引擎门控')
+  if (row.status === 'partial') return '部分执行 / 跳过 · ' + reasons
+  if (row.status === 'missing') return '未兑现（无 sequence / skipped 记录）'
+  return '已执行'
+}
 
 function numberOrNull(value: unknown): number | null {
   const number = typeof value === 'number' ? value : Number(value)
   return Number.isFinite(number) ? number : null
 }
-
-watch(() => selectedRow.value?.id, (id, _previousId, onCleanup) => {
-  // usePointOverride 换 id 不会隐式注销；按旧 id 清理覆盖、结果与登记，避免跨点残留。
-  onCleanup(() => {
-    if (id) pointOverrideStore.unregister('manualBoard:' + id)
-  })
+function stateOfScene(scene: PointScene): Record<string, unknown> { return { ...scene.base, ...scene.delta } }
+function battleTimeOf(scene: PointScene | undefined): number | null {
+  if (!scene) return null
+  const enemy = stateOfScene(scene).enemy as Record<string, unknown> | undefined
+  return numberOrNull(enemy?.battleTime)
+}
+const selectedBaseDamage = computed(() => {
+  const point = selectedPoint.value
+  const battleTime = battleTimeOf(selectedScene.value)
+  if (!point || battleTime === null || battleTime <= 0) return null
+  const dps = selectedMode.value === 'axis' ? point.stunProfile?.axisDps : point.dps
+  return typeof dps === 'number' ? dps * battleTime : null
+})
+const selectedReplayError = computed(() => {
+  const damage = selectedPool.pool.value?.damage
+  const base = selectedBaseDamage.value
+  return damage === undefined || base === null ? null : damage - base
+})
+function cleanupOverrides(): void {
+  for (const key of ownedOverrideKeys) pointOverrideStore.unregister(key)
+  ownedOverrideKeys.clear()
+  activeOverrideId.value = ''
+}
+async function activateScene(scene: PointScene | undefined, key: string, label: string, baseDamage: number | null): Promise<void> {
   selectedPool.clear()
-  if (!id) return
-  const point = store.pointById(id)
-  if (!point) return
-  const scene = pointSceneOf(point)
-  if (!scene) return
-
-  const state = { ...scene.base, ...scene.delta }
+  if (!scene || !key) { activeOverrideId.value = ''; return }
+  activeOverrideId.value = key
+  ownedOverrideKeys.add(key)
+  const state = stateOfScene(scene)
   const team = Array.isArray(state.team) ? state.team : []
   const slots = team.flatMap((raw, index) => {
     const row = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw as Record<string, unknown> : null
@@ -874,23 +969,90 @@ watch(() => selectedRow.value?.id, (id, _previousId, onCleanup) => {
     }]
   })
   const enemy = state.enemy && typeof state.enemy === 'object' && !Array.isArray(state.enemy)
-    ? state.enemy as Record<string, unknown>
-    : {}
-  const hp = numberOrNull(enemy.hp)
-  const battleTime = numberOrNull(enemy.battleTime)
-  const stunCountLock = numberOrNull(enemy.stunCountLock)
+    ? state.enemy as Record<string, unknown> : {}
   pointOverride.register({
-    label: point.label || selectedRow.value?.title || point.id,
-    subtitle: '按该点保存的现场重放；改动只作用于此点',
-    scene,
-    baseDamage: battleTime !== null && battleTime > 0 ? point.dps * battleTime : null,
-    slots,
-    enemy: { hp, battleTime, stunCountLock },
+    label,
+    subtitle: '按该点冻结现场重放；池 / 轴 / 交互档各有独立覆盖',
+    scene, baseDamage, slots,
+    enemy: { hp: numberOrNull(enemy.hp), battleTime: numberOrNull(enemy.battleTime), stunCountLock: numberOrNull(enemy.stunCountLock) },
   })
-  void selectedPool.load(scene)
+  await selectedPool.load(scene)
+}
+
+watch([() => selectedRow.value?.id, selectedMode], ([id, mode], _previous, onCleanup) => {
+  tierRunSerial += 1
+  tierRows.value = []
+  tierError.value = ''
+  tierRunning.value = false
+  activeInteractionTier.value = 'manual'
+  cleanupOverrides()
+  selectedPool.clear()
+  onCleanup(cleanupOverrides)
+  if (!id) return
+  const point = store.pointById(id)
+  if (!point) return
+  void activateScene(selectedScene.value, 'manualBoard:' + id + ':' + mode + ':manual',
+    (point.label || selectedRow.value?.title || point.id) + (mode === 'axis' ? ' · 轴视图' : ' · 池视图'), selectedBaseDamage.value)
 }, { immediate: true })
 
+const tierResults = computed<Record<string, PointRecomputeResult | undefined>>(() =>
+  Object.fromEntries(tierRows.value.map(row => [row.pointId, pointOverrideStore.resultOf(row.pointId) ?? undefined])),
+)
+async function selectInteractionTier(tier: InteractionTier): Promise<void> {
+  const row = tierRows.value.find(item => item.tier === tier)
+  if (!row) return
+  activeInteractionTier.value = tier
+  await activateScene(row.scene, row.pointId, (selectedRow.value?.title ?? row.pointId) + ' · ' + row.label, row.damage)
+}
+function interactionItemsOfScene(scene: PointScene): InteractionItem[] {
+  const common: Record<string, string> = {
+    parryCount: 'parry', dodgeCounterCount: 'dodge', blockCount: 'block', perfectBlockCount: 'perfectBlock',
+    tauntCancelCount: 'tauntCancel', claretBurialInterruptCount: 'claretBurialInterrupt', yixuanPerfectBlockCount: 'yixuanPerfectBlock',
+  }
+  const team = stateOfScene(scene).team
+  if (!Array.isArray(team)) return []
+  const out: InteractionItem[] = []
+  team.forEach((raw, slot) => {
+    const row = raw && typeof raw === 'object' ? raw as Record<string, unknown> : {}
+    const agentId = typeof row.agentId === 'string' ? row.agentId : ''
+    for (const field of INTERACTION_COUNT_KEYS) {
+      const count = numberOrNull(row[field])
+      if (count === null || count <= 0) continue
+      const type = interactionFieldTypeOf(agentId, field) ?? common[field]
+      if (type) out.push({ type, count, slot })
+    }
+  })
+  return out
+}
+async function runTierComparison(): Promise<void> {
+  const point = selectedPoint.value
+  const scene = selectedScene.value
+  if (!point || !scene) { tierError.value = '该模式没有可重放现场'; return }
+  const request = ++tierRunSerial
+  const sourceKey = point.id + ':' + selectedMode.value
+  tierRunning.value = true
+  tierError.value = ''
+  try {
+    const rows = await withAnalysisScenario(s => computeInteractionTierRows(s, {
+      sourceScene: scene,
+      // computeInteractionTierRows 只消费 interactions；manual 必须从冻结 scene 恢复手填次数。
+      preset: { interactions: interactionItemsOfScene(scene) } as TeamPreset,
+      identity: { kind: 'scatter', runId: 'manualBoard:' + selectedMode.value, presetId: point.id, goldCount: 0 },
+    }))
+    if (request !== tierRunSerial || selectedPoint.value?.id + ':' + selectedMode.value !== sourceKey) return
+    cleanupOverrides()
+    tierRows.value = rows
+    await selectInteractionTier('manual')
+  } catch (error) {
+    if (request === tierRunSerial) tierError.value = error instanceof Error ? error.message : String(error)
+  } finally {
+    if (request === tierRunSerial) tierRunning.value = false
+  }
+}
+
 onBeforeUnmount(() => {
+  tierRunSerial += 1
+  cleanupOverrides()
   selectedPool.clear()
 })
 
@@ -1138,6 +1300,63 @@ const selectedCover = computed(() => {
   font-size: 12px;
 }
 
+.mb-modebar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 12px 0 10px;
+  padding: 9px 10px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-sm);
+  background: var(--app-inset);
+}
+.mb-replay-check {
+  padding: 7px 10px;
+  color: var(--fg-2);
+  background: var(--app-inset);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.mb-axis-provenance {
+  margin: 7px 0;
+  overflow-wrap: anywhere;
+}
+.mb-axis-blocks {
+  margin-top: 9px;
+  border: 1px solid var(--app-border);
+  border-radius: var(--radius-sm);
+  background: var(--app-panel);
+}
+.mb-axis-blocks > summary {
+  padding: 8px 10px;
+  color: var(--app-text);
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+}
+.mb-axis-table-wrap { overflow-x: auto; }
+.mb-axis-table {
+  width: 100%;
+  min-width: 980px;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+.mb-axis-table th,
+.mb-axis-table td {
+  padding: 5px 7px;
+  border-top: 1px solid var(--app-border);
+  text-align: left;
+  white-space: nowrap;
+}
+.mb-axis-table th { color: var(--fg-3); font-weight: 500; }
+.mb-axis-table td:nth-child(4) { min-width: 210px; }
+.mb-axis-table td:last-child { white-space: normal; min-width: 190px; }
+.mb-axis-block-skipped td { color: var(--c-error-strong); background: var(--c-error-soft); }
+.mb-axis-block-partial td { color: var(--c-warning-strong); background: var(--c-warning-soft); }
+.mb-axis-block-zero td { color: var(--fg-3); }
+.mb-axis-block-missing td { color: var(--c-warning-strong); }
 .mb-pool-state,
 .mb-pool-error,
 .mb-pool-summary {

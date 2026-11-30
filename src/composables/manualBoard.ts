@@ -28,6 +28,7 @@
 
 import type { StunAxisPreset } from '@/data/stunAxisPresets'
 import type { PointScene } from '@/types/configDelta'
+import type { StackTraversalResult } from '@/core/stunAxisStack'
 
 export type ParamGroup = 'outOfCombat' | 'inCombat'
 
@@ -83,7 +84,7 @@ export interface StunProfile {
   bounds?: StunParamBounds
   /** 轴模式的轴从哪来（'engine' = 引擎自推；'preset' = 用户预设）。缺省 = 未记 */
   axisSource?: 'engine' | 'preset'
-  /** 预设模式使用的固定轴，随点存档；不依赖运行时当前选择的预设 */
+  /** 轴模式使用的固定轴/方案，随点存档；engine 与 preset 来源都不读取运行时当前选择 */
   axisPreset?: Pick<StunAxisPreset, 'id' | 'name' | 'team' | 'note' | 'axes' | 'plans'>
 }
 
@@ -152,13 +153,24 @@ export interface BoardPoint {
   avatars?: Record<string, string>
 }
 
-/** 返回供详情重放的现场；预设模式强制使用随点存下来的轴，不读取当前 UI 选择。 */
-export function pointSceneOf(point: Pick<BoardPoint, 'scene' | 'stunProfile'>): PointScene | undefined {
+/** 池模式现场：显式清掉轴状态，绝不与轴视图共用一次重放或覆盖注册结果。 */
+export function pointPoolSceneOf(point: Pick<BoardPoint, 'scene'>): PointScene | undefined {
   const scene = point.scene
   if (!scene) return undefined
-  if (point.stunProfile?.axisSource !== 'preset') return scene
-  const preset = point.stunProfile.axisPreset
-  if (!preset) return undefined
+  return {
+    base: scene.base,
+    delta: { ...scene.delta, stunAxes: [], stunAxisPlans: [], useStunAxis: false },
+  }
+}
+
+/**
+ * 轴模式现场：同一 base/delta 上叠加**随点存档**的轴；axisSource='engine' 也不例外。
+ * 不读取用户当前预设；缺轴或轴内容为空时拒绝重放，不拿池结果冒充轴结果。
+ */
+export function pointAxisSceneOf(point: Pick<BoardPoint, 'scene' | 'stunProfile'>): PointScene | undefined {
+  const scene = pointPoolSceneOf(point)
+  const preset = point.stunProfile?.axisPreset
+  if (!scene || !preset) return undefined
   const plans = preset.plans?.length ? preset.plans : []
   const axes = plans.length ? [] : (preset.axes ?? [])
   if (plans.length === 0 && axes.length === 0) return undefined
@@ -166,6 +178,14 @@ export function pointSceneOf(point: Pick<BoardPoint, 'scene' | 'stunProfile'>): 
     base: scene.base,
     delta: { ...scene.delta, stunAxes: axes, stunAxisPlans: plans, useStunAxis: true },
   }
+}
+
+/**
+ * 兼容入口：用户预设点沿用轴重放；引擎轴点默认仍是主 point.dps 对应的池模式。
+ * 详情的池/轴双视图必须分别调 pointPoolSceneOf / pointAxisSceneOf。
+ */
+export function pointSceneOf(point: Pick<BoardPoint, 'scene' | 'stunProfile'>): PointScene | undefined {
+  return point.stunProfile?.axisSource === 'preset' ? pointAxisSceneOf(point) : pointPoolSceneOf(point)
 }
 
 /** 记录板存档（版本号 + 点集合；导出/导入走同一形状） */
@@ -586,6 +606,71 @@ export function stunBonusOf(p: StunProfile): StunBonusReadout {
   const capacity = p.coverage > 0 ? axisCoverage / p.coverage : 1
   const uplift = p.poolDps > 0 ? p.axisDps / p.poolDps : upliftFromCoverage
   return { capacity, uplift, upliftFromCoverage, ceiling }
+}
+
+export interface AxisBlockReplayRow {
+  window: number
+  actionIndex: number
+  slot: number
+  moveId: string
+  declaredStartTime: number
+  requestedCount: number
+  executedCount: number
+  actualStartTimes: number[]
+  skippedReasons: Array<StackTraversalResult['skipped'][number]['reason']>
+  status: 'zero' | 'executed' | 'partial' | 'skipped' | 'missing'
+}
+
+/**
+ * 随点固定轴逐块 ↔ 引擎 sequence/skipped。只重排引擎已产出的记录，不重算门控。
+ * 同窗同招重复块按声明序与执行序配对；count>1 的块消费对应数量的 sequence 项。
+ */
+export function axisBlockReplayRows(
+  preset: NonNullable<StunProfile['axisPreset']> | undefined,
+  stack: Pick<StackTraversalResult, 'sequence' | 'skipped'> | null | undefined,
+): AxisBlockReplayRow[] {
+  const rows: AxisBlockReplayRow[] = []
+  let windowOffset = 0
+  for (const axis of preset?.axes ?? []) {
+    const repetitions = Math.max(0, Math.floor(axis.count ?? 1))
+    for (let repeat = 0; repeat < repetitions; repeat++) {
+      const window = windowOffset + repeat + 1
+      axis.actions.forEach((action, actionIndex) => rows.push({
+        window, actionIndex, slot: action.slot, moveId: action.moveId,
+        declaredStartTime: action.startTime ?? 0, requestedCount: action.count,
+        executedCount: 0, actualStartTimes: [], skippedReasons: [], status: 'missing',
+      }))
+    }
+    windowOffset += repetitions
+  }
+  const groups = new Map<string, AxisBlockReplayRow[]>()
+  for (const row of rows) {
+    const key = row.window + ':' + row.slot + ':' + row.moveId
+    const group = groups.get(key) ?? []
+    group.push(row)
+    groups.set(key, group)
+  }
+  for (const [key, group] of groups) {
+    const sequence = (stack?.sequence ?? []).filter(item => key === item.window + ':' + item.slot + ':' + item.moveId)
+    const skipped = (stack?.skipped ?? []).filter(item => key === item.window + ':' + item.slot + ':' + item.moveId)
+    let sequenceCursor = 0
+    let skipCursor = 0
+    for (const row of group) {
+      const expected = Math.max(0, Math.ceil(row.requestedCount))
+      const executed = sequence.slice(sequenceCursor, sequenceCursor + expected)
+      sequenceCursor += executed.length
+      row.executedCount = executed.reduce((sum, item) => sum + item.count, 0)
+      row.actualStartTimes = executed.map(item => item.startTime)
+      const skippedCount = Math.min(expected - executed.length, skipped.length - skipCursor)
+      row.skippedReasons = skipped.slice(skipCursor, skipCursor + skippedCount).map(item => item.reason)
+      skipCursor += skippedCount
+      row.status = expected === 0 ? 'zero'
+        : row.executedCount > 0 && skippedCount > 0 ? 'partial'
+          : skippedCount === expected ? 'skipped'
+            : row.executedCount > 0 ? 'executed' : 'missing'
+    }
+  }
+  return rows
 }
 
 /** 序列化（导出文件；解析→序列化→解析 幂等是判据） */

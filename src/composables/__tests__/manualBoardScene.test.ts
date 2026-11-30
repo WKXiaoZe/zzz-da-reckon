@@ -7,7 +7,8 @@ import { withAnalysisScenario } from '@/composables/analysisScenario'
 import { restoreStateDelta } from '@/composables/configDelta'
 import { setupHarness } from '@/test/harness'
 import { useConfigStore } from '@/stores/config'
-import { normalizeBoardState, pointSceneOf } from '@/composables/manualBoard'
+import { stunBurstAggregateOf } from '@/core/stunVulnRow'
+import { axisBlockReplayRows, normalizeBoardState, pointAxisSceneOf, pointPoolSceneOf, pointSceneOf } from '@/composables/manualBoard'
 
 describe('人工记录板点 scene 重放', () => {
   it('规范化保留结构化 scene 与随点存档的预设轴', () => {
@@ -55,6 +56,25 @@ describe('人工记录板点 scene 重放', () => {
     }
   })
 
+  it('Battle 43 的 48 簇随点 import 不丢失，池/轴 scene 不混用', () => {
+    const point = MANUAL_BOARD_POINTS.find(p => p.id === 'feiweidan-b43')!
+    const preset = point.stunProfile!.axisPreset!
+    expect(preset.note).toContain('2026-11-28/Battle 43')
+    expect(preset.note).toContain('1.5s')
+    expect(preset.axes!.map(axis => axis.actions.length)).toEqual([18, 17, 13])
+    expect(preset.axes!.flatMap(axis => axis.actions)).toHaveLength(48)
+    expect(preset.axes!.flatMap(axis => axis.actions).filter(action => action.count === 0)).toHaveLength(5)
+
+    const restored = normalizeBoardState(JSON.parse(JSON.stringify({ points: [point] }))).points[0]!
+    expect(restored.stunProfile!.axisPreset).toEqual(preset)
+    expect(pointPoolSceneOf(restored)?.delta).toMatchObject({ stunAxes: [], stunAxisPlans: [], useStunAxis: false })
+    expect(pointAxisSceneOf(restored)?.delta).toMatchObject({ stunAxes: preset.axes, stunAxisPlans: [], useStunAxis: true })
+    expect(pointAxisSceneOf(restored)?.base).toBe(pointPoolSceneOf(restored)?.base)
+    expect(pointSceneOf(restored)).toEqual(pointPoolSceneOf(restored))
+    expect(Math.abs(restored.dps - 1239687.0755234456)).toBeLessThanOrEqual(1e-6)
+    expect(Math.abs(restored.dpsDeviation - (restored.stunProfile!.axisDps - restored.dps))).toBeLessThanOrEqual(1e-6)
+  })
+
   it('每个点的重放伤害与存储 DPS 相差不超过 1e-6，且不改 UI 现场', async () => {
     await setupHarness([])
     const config = useConfigStore()
@@ -79,5 +99,45 @@ describe('人工记录板点 scene 重放', () => {
     }
 
     expect(JSON.stringify(config.$state), '重放不能污染 UI store').toBe(uiBefore)
+  }, 600_000)
+
+  it('菲欧妮 Battle 43 的 48 簇轴独立重放，误差 ≤1e-6 且 UI store 不变', async () => {
+    await setupHarness([])
+    const config = useConfigStore()
+    config.setAnomalyOpeningGapSeconds(17)
+    const uiBefore = JSON.stringify(config.$state)
+    const point = MANUAL_BOARD_POINTS.find(p => p.id === 'feiweidan-b43')!
+    const scene = pointAxisSceneOf(point)
+    expect(scene).toBeDefined()
+    const replay = await withAnalysisScenario(scenario => {
+      restoreStateDelta(scenario.config, scene!.base, scene!.delta)
+      const damage = scenario.calc.teamTotalDamage.value
+      return {
+        damage,
+        coverage: stunBurstAggregateOf(scenario.calc.damagePoolRows.value).baseWeightedCoverage,
+        axisDetails: scenario.calc.stunAxisResult.value?.axisDetails,
+        traversal: scenario.calc.stackTraversalResult.value,
+      }
+    })
+    const blocks = axisBlockReplayRows(point.stunProfile!.axisPreset, replay.traversal)
+    expect(blocks).toHaveLength(48)
+    expect(blocks.filter(row => row.status === 'zero')).toHaveLength(5)
+    expect(blocks.filter(row => row.status === 'skipped')).toEqual([
+      expect.objectContaining({ window: 3, slot: 2, moveId: '1581016', skippedReasons: expect.arrayContaining(['decibel']) }),
+    ])
+    expect(blocks.filter(row => row.status === 'executed').length).toBeGreaterThan(0)
+    const battleTime = 180
+    const replayDps = replay.damage / battleTime
+    expect(Math.abs(replayDps - point.stunProfile!.axisDps),
+      '48 簇轴总伤 ' + replay.damage + ' / 180s，存档 ' + point.stunProfile!.axisDps,
+    ).toBeLessThanOrEqual(1e-6)
+    expect(replay.damage).not.toBe(223143673.59422022)
+    expect(Math.abs(replay.coverage - point.stunProfile!.axisBaseCoverage!)).toBeLessThanOrEqual(1e-12)
+    expect(replay.axisDetails).toHaveLength(3)
+    expect(replay.traversal?.windowTrace).toHaveLength(3)
+    expect(replay.traversal?.skipped).toEqual(expect.arrayContaining([
+      expect.objectContaining({ slot: 2, moveId: '1581016', reason: 'decibel', window: 2 }),
+    ]))
+    expect(JSON.stringify(config.$state)).toBe(uiBefore)
   }, 600_000)
 })

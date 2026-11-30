@@ -30,7 +30,8 @@ import type { PointScene } from '@/types/configDelta'
 
 /** 真实配装探针的总伤害；原 223140000 只是 0.01M 展示精度的舍入值。 */
 const FEIWEIDAN_POOL_DAMAGE = 223143673.59422022
-const FEIWEIDAN_AXIS_DAMAGE = 231940000
+// 现代 48 施放簇 + hit_split/池次数口径的全精度重放；旧值来自 35 块 hit 占比轴，详见 provenance。
+const FEIWEIDAN_AXIS_DAMAGE = 236077838.17812225
 
 /** B43 实战配装 + 训练木桩 + 无全局 buff + 记录交互；非轴池模式。 */
 const FEIWEIDAN_SCENE = {
@@ -149,20 +150,364 @@ export const MANUAL_BOARD_POINTS: BoardPoint[] = [
       '弹刀 2/6 是「适度」假设值，不是实测；上下限见 stunProfile.bounds',
     ],
     derivedFrom: null,
-    note: '池模式 223.14M / 6000 分；轴模式 231.94M / 6236 分（+3.94%）',
+    note: '池模式 223.14M / 6000 分；48 簇轴模式 236.08M / 6346 分（+5.79%）',
     createdAt: '2026-11-29',
     dpsSource: 'engine',
     stunProfile: {
       poolDps: FEIWEIDAN_POOL_DAMAGE / 180,
       axisDps: FEIWEIDAN_AXIS_DAMAGE / 180,
       coverage: 0.2111,
-      axisBaseCoverage: 0.2365,
+      axisBaseCoverage: 0.27729440376154435,
       stunVuln: 1.5,
+      /**
+       * 48 块由日志派生后固化，运行时不再读 /tmp。
+       * 差额 9 块 = 7 个重复施放簇 + 2 个边界招；完整 hits 行映射随交付报告归档。
+       * 旧 231936766.45001283 = 35 块 hit 占比口径；此处改用 hit_split 占比 × 当前池执行次数。
+       */
       axisSource: 'engine',
+      axisPreset: {
+        "id": "feiweidan-b43-log-48",
+        "name": "菲维丹 · Battle 43 实战 48 簇",
+        "team": [
+          "1641",
+          "1561",
+          "1581"
+        ],
+        "note": "来源 2026-11-28/Battle 43；正伤数字 hits 按同招 1.5s 聚类，窗前后各 0.6s；每簇 count = 簇 hit_split 占比 × 池执行次数。旧 axis.json sha256=1cd09fecc0b4e5fb5a5785418d1b0a2dadcfae380b77ca3d8da1cfa05e685f；axis2.cjs sha256=25123a08468ad47d10497a55224f34f3324e00efe368904c8b3ed303550a243f。",
+        "axes": [
+          {
+            "name": "窗1",
+            "kind": "fixed",
+            "count": 1,
+            "basicFillerSlot": 0,
+            "actions": [
+              {
+                "slot": 0,
+                "moveId": "1641003",
+                "count": 0.5906040268456375,
+                "startTime": 0
+              },
+              {
+                "slot": 0,
+                "moveId": "1641023",
+                "count": 1.3333333333333333,
+                "startTime": 0
+              },
+              {
+                "slot": 1,
+                "moveId": "1561007",
+                "count": 1,
+                "startTime": 0
+              },
+              {
+                "slot": 2,
+                "moveId": "1581023",
+                "count": 0.6252216242969625,
+                "startTime": 1.68
+              },
+              {
+                "slot": 0,
+                "moveId": "1641004",
+                "count": 0.5833333333333338,
+                "startTime": 1.79
+              },
+              {
+                "slot": 0,
+                "moveId": "1641008",
+                "count": 0.8,
+                "startTime": 3.35
+              },
+              {
+                "slot": 1,
+                "moveId": "1561007",
+                "count": 5,
+                "startTime": 3.73
+              },
+              {
+                "slot": 1,
+                "moveId": "1561008",
+                "count": 0,
+                "startTime": 3.77
+              },
+              {
+                "slot": 2,
+                "moveId": "1581015",
+                "count": 0.9999999999999991,
+                "startTime": 3.99
+              },
+              {
+                "slot": 2,
+                "moveId": "1581016",
+                "count": 1.333333333333334,
+                "startTime": 6.34
+              },
+              {
+                "slot": 0,
+                "moveId": "1641012",
+                "count": 1.0000000000000002,
+                "startTime": 9.26
+              },
+              {
+                "slot": 2,
+                "moveId": "1581002",
+                "count": 0,
+                "startTime": 11.7
+              },
+              {
+                "slot": 0,
+                "moveId": "1641005",
+                "count": 1.0169491525423735,
+                "startTime": 11.77
+              },
+              {
+                "slot": 2,
+                "moveId": "1581008",
+                "count": 1.0000000000000022,
+                "startTime": 11.88
+              },
+              {
+                "slot": 2,
+                "moveId": "1581009",
+                "count": 0,
+                "startTime": 15.08
+              },
+              {
+                "slot": 1,
+                "moveId": "1561009",
+                "count": 1.0909090909090906,
+                "startTime": 15.54
+              },
+              {
+                "slot": 0,
+                "moveId": "1641012",
+                "count": 1.0000000000000002,
+                "startTime": 16.65
+              },
+              {
+                "slot": 0,
+                "moveId": "1641003",
+                "count": 0.05369127516778523,
+                "startTime": 18.58
+              }
+            ]
+          },
+          {
+            "name": "窗2",
+            "kind": "fixed",
+            "count": 1,
+            "basicFillerSlot": 0,
+            "actions": [
+              {
+                "slot": 0,
+                "moveId": "1641014",
+                "count": 0,
+                "startTime": 0
+              },
+              {
+                "slot": 1,
+                "moveId": "1561007",
+                "count": 2.5,
+                "startTime": 0
+              },
+              {
+                "slot": 2,
+                "moveId": "1581015",
+                "count": 0.9999999999999991,
+                "startTime": 0
+              },
+              {
+                "slot": 2,
+                "moveId": "1581016",
+                "count": 1.333333333333334,
+                "startTime": 2.08
+              },
+              {
+                "slot": 0,
+                "moveId": "1641012",
+                "count": 1.0000000000000002,
+                "startTime": 4.94
+              },
+              {
+                "slot": 2,
+                "moveId": "1581002",
+                "count": 0,
+                "startTime": 7.27
+              },
+              {
+                "slot": 2,
+                "moveId": "1581008",
+                "count": 1.0000000000000022,
+                "startTime": 7.47
+              },
+              {
+                "slot": 1,
+                "moveId": "1561007",
+                "count": 5,
+                "startTime": 7.59
+              },
+              {
+                "slot": 2,
+                "moveId": "1581011",
+                "count": 1.271071419946335,
+                "startTime": 10.57
+              },
+              {
+                "slot": 1,
+                "moveId": "1561009",
+                "count": 1.0909090909090906,
+                "startTime": 11.31
+              },
+              {
+                "slot": 0,
+                "moveId": "1641012",
+                "count": 1.0000000000000002,
+                "startTime": 12.39
+              },
+              {
+                "slot": 0,
+                "moveId": "1641023",
+                "count": 1.3333333333333333,
+                "startTime": 14.33
+              },
+              {
+                "slot": 2,
+                "moveId": "1581023",
+                "count": 0.6252216242969625,
+                "startTime": 15
+              },
+              {
+                "slot": 0,
+                "moveId": "1641003",
+                "count": 0.483221476510067,
+                "startTime": 15.2
+              },
+              {
+                "slot": 0,
+                "moveId": "1641013",
+                "count": 1.3333333333333333,
+                "startTime": 16.32
+              },
+              {
+                "slot": 0,
+                "moveId": "1641019",
+                "count": 1.333333333333333,
+                "startTime": 17.21
+              },
+              {
+                "slot": 0,
+                "moveId": "1641003",
+                "count": 0.483221476510067,
+                "startTime": 17.95
+              }
+            ]
+          },
+          {
+            "name": "窗3",
+            "kind": "fixed",
+            "count": 1,
+            "basicFillerSlot": 0,
+            "actions": [
+              {
+                "slot": 0,
+                "moveId": "1641004",
+                "count": 0.5833333333333338,
+                "startTime": 0
+              },
+              {
+                "slot": 1,
+                "moveId": "1561007",
+                "count": 3.5,
+                "startTime": 0
+              },
+              {
+                "slot": 1,
+                "moveId": "1561009",
+                "count": 2.181818181818181,
+                "startTime": 1.07
+              },
+              {
+                "slot": 0,
+                "moveId": "1641003",
+                "count": 0.483221476510067,
+                "startTime": 2.69
+              },
+              {
+                "slot": 0,
+                "moveId": "1641004",
+                "count": 0.5833333333333338,
+                "startTime": 3.79
+              },
+              {
+                "slot": 2,
+                "moveId": "1581024",
+                "count": 0.31999878128221243,
+                "startTime": 4.05
+              },
+              {
+                "slot": 0,
+                "moveId": "1641008",
+                "count": 0.8,
+                "startTime": 5.32
+              },
+              {
+                "slot": 0,
+                "moveId": "1641013",
+                "count": 1.3333333333333333,
+                "startTime": 6.44
+              },
+              {
+                "slot": 1,
+                "moveId": "1561013",
+                "count": 4,
+                "startTime": 7.72
+              },
+              {
+                "slot": 2,
+                "moveId": "1581015",
+                "count": 0.9999999999999991,
+                "startTime": 10.16
+              },
+              {
+                "slot": 2,
+                "moveId": "1581016",
+                "count": 1.333333333333334,
+                "startTime": 12.88
+              },
+              {
+                "slot": 2,
+                "moveId": "1581008",
+                "count": 1.0000000000000022,
+                "startTime": 15.04
+              },
+              {
+                "slot": 0,
+                "moveId": "1641019",
+                "count": 0.8,
+                "startTime": 18.13
+              }
+            ]
+          }
+        ]
+      },
       perSlot: [
-        { agentId: '1561', name: '维琳娜', b: 0.797, share: 0.587 },
-        { agentId: '1581', name: '蕾米埃尔', b: 1.651, share: 0.362 },
-        { agentId: '1641', name: '菲欧妮', b: 1.352, share: 0.051 },
+        {
+          "agentId": "1561",
+          "name": "维琳娜",
+          "b": 0.5999278848607928,
+          "share": 0.5947909697182229
+        },
+        {
+          "agentId": "1581",
+          "name": "蕾米埃尔",
+          "b": 2.477294798989744,
+          "share": 0.3450929185057378
+        },
+        {
+          "agentId": "1641",
+          "name": "菲欧妮",
+          "b": 1.6929109968199916,
+          "share": 0.06011611177603925
+        }
       ],
       bounds: {
         ranges: [
