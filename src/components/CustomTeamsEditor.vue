@@ -26,7 +26,7 @@
           @update:value="v => { groupVarying = v as 0 | 1 | 2; groupStatus = '' }"
         />
         <template v-for="s in fixedSlots" :key="s">
-          <span class="ct-group-label">固定·{{ SLOT_LABELS[s] }}</span>
+          <span class="ct-group-label">固定·{{ slotLabels[s] }}</span>
           <n-select
             class="ct-group-agent"
             size="tiny"
@@ -34,7 +34,7 @@
             filterable
             :value="groupFixed[s] ?? null"
             :options="agentOptions"
-            :placeholder="SLOT_LABELS[s]"
+            :placeholder="slotLabels[s]"
             @update:value="v => { groupFixed[s] = v; groupStatus = '' }"
           />
         </template>
@@ -59,7 +59,7 @@
           :value="groupCode"
           placeholder="可留空"
           :status="groupCodeInvalid ? 'error' : undefined"
-          title="选填：写进新建队伍的三个槽（两位数字：左影画 0-6 / 右精炼 1-5，如 01）；留空 = 三槽都不固定（走 01 基线/加金）"
+          title="选填：写进新建队伍的三个槽（两位数字：左影画 0-6 / 右精炼 0-5，如 01）；留空 = 三槽都不固定（走 01 基线/加金）"
           @update:value="v => { groupCode = v; groupStatus = '' }"
         />
         <n-button size="tiny" type="primary" :disabled="!canCreateGroup" :title="createTitle" @click="onCreateGroup">
@@ -68,7 +68,7 @@
         <span v-if="groupStatus" class="ct-group-status">{{ groupStatus }}</span>
       </div>
       <div class="ct-group-tip">
-        {{ fixedSlots.map(s => `固定·${SLOT_LABELS[s]}`).join(' + ') }} + 候选逐个进「{{ SLOT_LABELS[groupVarying] }}」
+        {{ fixedSlots.map(s => `固定·${slotLabels[s]}`).join(' + ') }} + 候选逐个进「{{ slotLabels[groupVarying] }}」
         ⇒ <b>每个候选一支队</b>；成员与配置码都相同的队（已在清单里的）自动跳过并计入提示。
         新建的队伍会<b>自动勾选</b>，可直接去算难度曲线。
       </div>
@@ -98,7 +98,7 @@
           filterable
           :value="def.team[slot] || null"
           :options="agentOptions"
-          :placeholder="SLOT_LABELS[slot]"
+          :placeholder="slotLabels[slot]"
           @update:value="v => store.setSlot(def.id, slot, v)"
         />
         <n-input
@@ -107,15 +107,43 @@
           :value="codeText(def, slot)"
           :placeholder="'配置码'"
           :status="codeInvalid(def, slot) ? 'error' : undefined"
-          :title="'该槽固定配装：左=影画 0-6、右=精炼 1-5（20 = 2命无专武）。留空 = 不固定（走 01 基线/加金）'"
+          :title="'该槽固定配装：左=影画 0-6、右=精炼 0-5（20 = 2命无专武）。留空 = 不固定（走 01 基线/加金）'"
+          @focus="activeCell = { id: def.id, slot }"
+          @paste="event => pasteCodes(event, def.id, slot)"
           @update:value="v => onCode(def.id, slot, v)"
         />
       </template>
-      <n-button size="tiny" quaternary type="error" @click="store.remove(def.id)">删</n-button>
+      <span v-if="showInteractions" class="ct-hint">{{ baseGoldOf(store.toCustomPreset(def)) }} 金</span>
+      <n-popover v-if="showInteractions" trigger="click" placement="bottom">
+        <template #trigger><n-button size="tiny" quaternary>操作次数</n-button></template>
+        <div v-for="slot in SLOTS.filter(slot => def.team[slot])" :key="slot" class="ct-group-row">
+          <span class="ct-group-label">{{ slotLabels[slot] }}</span>
+          <label v-for="action in interactionFields" :key="action.value" class="ct-group-label">
+            {{ action.label }}
+            <n-input-number
+              size="tiny" :min="0" :precision="0" :show-button="false" style="width: 64px"
+              :value="def.interactions?.find(item => (item.slot ?? 0) === slot && item.type === action.value)?.count ?? null"
+              @update:value="value => store.setInteraction(def.id, slot, action.value, value)"
+            />
+          </label>
+        </div>
+      </n-popover>
+      <n-button size="tiny" quaternary @click="duplicate(def.id)">复制</n-button>
+      <n-button size="tiny" quaternary type="error" @click="remove(def.id)">删除</n-button>
     </div>
 
     <!-- 批量配置码（用户 2026-10-29：「配置码也支持批量修改，比如全填 01」）——写的是
          **队伍自带**的槽位码（CustomTeamDef.slotCodes，配置跟着队伍走） -->
+    <div v-if="activeCell && store.defs.length > 1" class="ct-head">
+      <span class="ct-hint">{{ activeCellLabel }}</span>
+      <label class="ct-head ct-hint">
+        目标行数
+        <n-input-number v-model:value="fillLength" :min="1" :max="store.defs.length" :precision="0" size="tiny" style="width: 78px" />
+      </label>
+      <n-button size="tiny" @click="fillCodes(false)">向下填充</n-button>
+      <n-button size="tiny" @click="fillCodes(true)">续填序列</n-button>
+    </div>
+    <div v-if="fillStatus" aria-live="polite" class="ct-hint">{{ fillStatus }}</div>
     <SlotCodeBatchBar
       v-if="store.defs.length > 0"
       label="批量配置码"
@@ -144,12 +172,13 @@
  * 语义与去重口径在 `customTeams.ts#createGroup`（含「码不同 ⇒ 是另一支队」这条）。
  */
 import { computed, ref } from 'vue'
-import { NButton, NCheckbox, NInput, NSelect } from 'naive-ui'
+import { NButton, NCheckbox, NInput, NInputNumber, NPopover, NSelect } from 'naive-ui'
 import { useCatalogStore } from '@/stores/catalog'
 import { useCustomTeamsStore, CUSTOM_TEAM_PREFIX, type CustomTeamDef } from '@/composables/customTeams'
 import SlotCodeBatchBar from '@/components/SlotCodeBatchBar.vue'
 import { formatSetupCode, parseSetupCode } from '@/utils/setupCode'
 import { localized } from '@/utils/format'
+import { baseGoldOf } from '@/composables/teamCompare'
 
 /**
  * 逐槽配置码的**编辑态**（用户 2026-10-25：「队友是固定65丽娜61克拉蕾」「比较同样克拉蕾和丽娜配置的
@@ -206,6 +235,8 @@ function onCode(id: string, slot: 0 | 1 | 2, text: string) {
 const props = defineProps<{
   /** 已选队伍 id（与预设队共用一个数组；本组件只增删属于自定义队的那些） */
   selectedIds: string[]
+  numberedSlots?: boolean
+  showInteractions?: boolean
 }>()
 const emit = defineEmits<{ 'update:selectedIds': [string[]] }>()
 
@@ -214,12 +245,19 @@ const catalogStore = useCatalogStore()
 
 /** 槽位号（0=主C / 1=击破 / 2=辅助，与预设库槽位约定一致） */
 const SLOTS = [0, 1, 2] as const
-const SLOT_LABELS = ['主C位', '击破位', '支援位'] as const
+const slotLabels = computed(() => props.numberedSlots ? ['1 号位', '2 号位', '3 号位'] : ['主C位', '击破位', '支援位'])
 
 /** 角色下拉：全目录（含 hidden 之外的全部可见角色），标签 = 中文名 */
 const agentOptions = computed(() =>
   catalogStore.displayAgents.map(a => ({ value: a.id, label: localized(a.name, a.id) })),
 )
+
+const interactionFields = [
+  { value: 'parry', label: '弹刀' },
+  { value: 'dodge', label: '闪反' },
+  { value: 'block', label: '格挡' },
+  { value: 'tauntCancel', label: '嘲讽取消' },
+]
 
 const selectedIds = computed(() => props.selectedIds)
 
@@ -236,6 +274,18 @@ function onAdd() {
   emit('update:selectedIds', [...props.selectedIds, def.id])
 }
 
+function duplicate(id: string) {
+  const copy = store.duplicate(id)
+  if (copy) toggle(copy.id, true)
+}
+
+function remove(id: string) {
+  store.remove(id)
+  dropDrafts([id])
+  if (activeCell.value?.id === id) activeCell.value = undefined
+  toggle(id, false)
+}
+
 // ============ 创建组（批量建队）============
 const showGroup = ref(false)
 /** 变化槽位（缺省支援位：最常见的对比是「同两人、换第三个」） */
@@ -246,14 +296,14 @@ const groupCandidates = ref<string[]>([])
 const groupCode = ref('')
 const groupStatus = ref('')
 
-const varyingOptions = SLOTS.map(s => ({ value: s, label: SLOT_LABELS[s] }))
+const varyingOptions = computed(() => SLOTS.map(s => ({ value: s, label: slotLabels.value[s] })))
 const fixedSlots = computed(() => SLOTS.filter(s => s !== groupVarying.value))
 const groupCodeInvalid = computed(() => groupCode.value.trim() !== '' && parseSetupCode(groupCode.value) === null)
 const canCreateGroup = computed(() => groupCandidates.value.length > 0 && !groupCodeInvalid.value)
 const createTitle = computed(() => {
   if (groupCandidates.value.length === 0) return '先在「候选」里多选几个角色'
   if (groupCodeInvalid.value) return '配置码格式错误：要两位数字（左命座 0-6 / 右精炼 0-5）'
-  return `建 ${groupCandidates.value.length} 支队：${fixedSlots.value.map(s => SLOT_LABELS[s]).join(' + ')} 固定，候选逐个进${SLOT_LABELS[groupVarying.value]}`
+  return `建 ${groupCandidates.value.length} 支队：${fixedSlots.value.map(s => slotLabels.value[s]).join(' + ')} 固定，候选逐个进${slotLabels.value[groupVarying.value]}`
 })
 
 function onCreateGroup() {
@@ -277,6 +327,63 @@ const batchScopes = computed(() => [
   { label: '仅勾选', ids: props.selectedIds.filter(id => id.startsWith(CUSTOM_TEAM_PREFIX)) },
 ])
 
+const activeCell = ref<{ id: string; slot: number }>()
+const fillStatus = ref('')
+const fillLength = ref<number | null>(1)
+const activeCellLabel = computed(() => {
+  const cell = activeCell.value
+  const source = cell && store.byId(cell.id)
+  return source && cell ? store.displayName(source) + ' · ' + slotLabels.value[cell.slot] : ''
+})
+
+function pasteCodes(event: ClipboardEvent, id: string, slot: number) {
+  const text = event.clipboardData?.getData('text/plain') ?? ''
+  const matrix = text.replace(/\r\n?/g, '\n').replace(/\n$/, '')
+  if (!/[\t\n]/.test(matrix)) return
+  event.preventDefault()
+  const rows = matrix.split('\n').map(row => row.split('\t').map(cell => cell.trim()))
+  if (rows.some(row => row.some(cell => cell && !parseSetupCode(cell)))) {
+    fillStatus.value = '粘贴内容含无效配置码，未写入。'
+    return
+  }
+  const startRow = store.defs.findIndex(def => def.id === id)
+  if (startRow < 0 || rows.length > store.defs.length - startRow || rows.some(row => row.length > 3 - slot)) {
+    fillStatus.value = '粘贴区域超出队伍表，请先添加所需的行。'
+    return
+  }
+  const updated = store.pasteCodes(id, slot, rows.map(row => row.map(cell => parseSetupCode(cell))))
+  dropDrafts(updated)
+  fillStatus.value = '已粘贴 ' + updated.length + ' 行。'
+}
+
+function fillCodes(sequence: boolean) {
+  const cell = activeCell.value
+  if (!cell) return
+  const index = store.defs.findIndex(def => def.id === cell.id)
+  const first = store.defs[index]?.slotCodes?.[cell.slot]
+  const second = sequence ? store.defs[index + 1]?.slotCodes?.[cell.slot] : first
+  if (!first || !second) {
+    fillStatus.value = sequence ? '序列需要相邻两行作为起点。' : '请先填写起始配置码。'
+    return
+  }
+  const cinemaStep = second.cinema - first.cinema
+  const engineStep = second.wengine - first.wengine
+  const firstTarget = index + (sequence ? 2 : 1)
+  const target = store.defs[firstTarget]
+  if (!target) return
+  const rows: Array<Array<{ cinema: number; wengine: number }>> = []
+  const end = Math.min(store.defs.length, firstTarget + (fillLength.value ?? 1))
+  for (let row = firstTarget; row < end; row++) {
+    const cinema = first.cinema + (row - index) * cinemaStep
+    const wengine = first.wengine + (row - index) * engineStep
+    if (cinema < 0 || cinema > 6 || wengine < 0 || wengine > 5) break
+    rows.push([{ cinema, wengine }])
+  }
+  const updated = store.pasteCodes(target.id, cell.slot, rows)
+  dropDrafts(updated)
+  fillStatus.value = '已填充 ' + updated.length + ' 行。'
+}
+
 /** 写进队伍自带的 slotCodes（配置跟着队伍走）；text 为空 = 清这几个槽 */
 function applyBatchCodes(text: string, slots: readonly number[], ids: readonly string[]): number {
   const code = text.trim() === '' ? null : parseSetupCode(text)
@@ -292,7 +399,7 @@ function applyBatchCodes(text: string, slots: readonly number[], ids: readonly s
 .ct-title { font-size: 12px; color: var(--fg-2); }
 .ct-hint { font-size: 11px; color: var(--fg-3); }
 .ct-empty { font-size: 12px; color: var(--fg-2); margin-top: 6px; }
-.ct-row { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+.ct-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
 .ct-name { width: 150px; }
 .ct-slot { width: 118px; }
 .ct-code { width: 68px; }

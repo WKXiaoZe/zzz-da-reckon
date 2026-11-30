@@ -76,6 +76,18 @@ describe('自定义队伍（2026-10-11）', () => {
     expect(p.subgroup).toBeUndefined()
   })
 
+  it('从指定格写入配置码矩形，邻接格和行保留原值', () => {
+    const store = useCustomTeamsStore()
+    const [first, second, third] = [store.add(), store.add(), store.add()]
+    const baseline = { cinema: 0, wengine: 1 }
+    const upgraded = { cinema: 2, wengine: 1 }
+    store.setCodesMany([first.id, second.id, third.id], [0, 1, 2], baseline)
+    expect(store.pasteCodes(first.id, 1, [[upgraded, null], [baseline, upgraded]])).toEqual([first.id, second.id])
+    expect(store.byId(first.id)?.slotCodes).toEqual([baseline, upgraded, null])
+    expect(store.byId(second.id)?.slotCodes).toEqual([baseline, baseline, upgraded])
+    expect(store.byId(third.id)?.slotCodes).toEqual([baseline, baseline, baseline])
+  })
+
   it('id 不与预设库撞车（同名空间共存的前提）', async () => {
     await loadCatalog()
     const store = useCustomTeamsStore()
@@ -132,7 +144,7 @@ describe('自定义队伍（2026-10-11）', () => {
   it('存档解析：损坏条目/全空队/错前缀一律丢弃，好条目保留；目录未就绪时不整批抹掉', () => {
     const [a] = firstTwoAgentIds()
     const raw = [
-      { id: 'custom-1', name: '', team: [a, '', ''] },      // 好
+      { id: 'custom-1', name: '', team: [a, '', ''], slotCodes: [{ cinema: 2, wengine: 0 }, null, null] },
       { id: 'custom-2', name: '', team: ['', '', ''] },      // 全空 → 丢
       { id: 'auto-9', name: '', team: [a, '', ''] },         // 错前缀 → 丢
       { id: 'custom-3', name: '', team: [a, ''] },           // 不是三元组 → 丢
@@ -144,6 +156,22 @@ describe('自定义队伍（2026-10-11）', () => {
     // 目录尚未 load ⇒ 成员不被当成幽灵删掉（parseCustomTeams 刻意不查目录）
     expect(store.defs.map(d => d.id)).toEqual(['custom-1'])
     expect(store.defs[0]!.team[0]).toBe(a)
+    expect(store.defs[0]!.slotCodes?.[0]).toEqual({ cinema: 2, wengine: 0 })
+  })
+
+  it('复制配置后，副本与原队可分别编辑和删除', () => {
+    const store = useCustomTeamsStore()
+    const source = store.add()
+    store.setSlot(source.id, 0, '1011')
+    store.setSlotCode(source.id, 0, { cinema: 2, wengine: 1 })
+    const copy = store.duplicate(source.id)!
+    expect(copy.id).not.toBe(source.id)
+    expect(copy.team).toEqual(store.byId(source.id)?.team)
+    expect(copy.slotCodes?.[0]).toEqual({ cinema: 2, wengine: 1 })
+    store.setSlotCode(copy.id, 0, { cinema: 3, wengine: 1 })
+    expect(store.byId(source.id)?.slotCodes?.[0]?.cinema).toBe(2)
+    store.remove(copy.id)
+    expect(store.defs.map(def => def.id)).toEqual([source.id])
   })
 
   it('存档整体损坏 ⇒ 回落空数组（不抛）', () => {

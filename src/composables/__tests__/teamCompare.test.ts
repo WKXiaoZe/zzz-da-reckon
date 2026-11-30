@@ -6,7 +6,7 @@ import { useConfigStore } from '@/stores/config'
 import { useResourceCalc } from '@/composables/useResourceCalc'
 import { withAnalysisScenario } from '@/composables/analysisScenario'
 import { interactionSurvivalBySlot, roundInteractionCount } from '@/composables/liveInteractions'
-import { applyAxisBinding, applyPresetInteractions, applyGoldSteps, baseGoldOf, buildGoldStepsFromConfig, computeAutoEnginePicks, DEFAULT_AUTO_ENGINE_POOL, computeOptimalGoldAllocations, type GoldAllocationAlternative, computeTeamComparePoints, isLimitedWEngine, resolveGoldLevel, teamGoldOf } from '@/composables/teamCompare'
+import { applyAxisBinding, applyPresetInteractions, applyGoldSteps, baseGoldOf, buildGoldStepsFromConfig, computeAutoEnginePicks, DEFAULT_AUTO_ENGINE_POOL, computeOptimalGoldAllocations, type GoldAllocationAlternative, computeTeamComparePoints, generateGoldConfigurations, isLimitedWEngine, resolveGoldLevel, teamGoldOf } from '@/composables/teamCompare'
 import { computeDifficulty, defaultInteractionExponent, BOSS_ATTACK_INTERACTIONS } from '@/composables/operationalDifficulty'
 import { catalogGoldSteps, presetBaseEngines, goldStepsForPreset } from '@/composables/goldStepsFromCatalog'
 import { teamPresets } from '@/data/teamPresets'
@@ -72,6 +72,30 @@ const FAKE_PHASE: BossPresetPhase = {
 }
 
 describe('teamCompare 金数/难度口径', () => {
+  it('逐金生成仅升级允许的槽位，生成配置与散点读回一致', async () => {
+    await setupHarness(TEST_PRESET.team.map(agentId => ({ agentId })))
+    const catalog = useCatalogStore()
+    await catalog.load()
+    await catalog.loadTeammateBuffs()
+    const environment = { boss: FAKE_BOSS, phase: FAKE_PHASE }
+    const source: TeamPreset = { ...TEST_PRESET, slotCodes: [{ cinema: 1, wengine: 0 }, null, null] }
+    const [start] = await withAnalysisScenario(scenario => generateGoldConfigurations(scenario, source, {
+      ...environment, slots: [], kinds: [], maxGold: Infinity,
+    }))
+    const rows = await withAnalysisScenario(scenario => generateGoldConfigurations(scenario, source, {
+      ...environment, slots: [0], kinds: ['cinema'], maxGold: start.gold + 2,
+    }))
+    expect(rows.map(row => row.gold)).toEqual([start.gold, start.gold + 1, start.gold + 2])
+    expect(rows.map(row => row.slotCodes[0]?.cinema)).toEqual([1, 2, 3])
+    expect(rows.every(row => row.slotCodes[1]?.cinema === start.slotCodes[1]?.cinema)).toBe(true)
+    const points = await withAnalysisScenario(scenario => computeTeamComparePoints(scenario, {
+      ...environment,
+      presets: rows.map((row, i) => ({ ...source, id: 'configuration-' + i, slotCodes: row.slotCodes })),
+      goldLevels: [0, 10, 20], fixedConfigurations: true,
+    }))
+    expect(points.map(point => point.goldCount)).toEqual(rows.map(row => row.gold))
+    expect(points.map(point => point.cinemas[0])).toEqual([1, 2, 3])
+  })
   it('金数 = 总限定金（目标值钳制到队伍档位）；标准Steps 不占金', () => {
     // 无专武：baseGold = 3（3 限定角色本体）；目标 0 金 < 最低 → 钳制到 3 金（0 步）
     const g0 = applyGoldSteps(TEST_PRESET.goldSteps, 0, 3)

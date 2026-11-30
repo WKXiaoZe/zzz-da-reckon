@@ -677,8 +677,7 @@
       <n-space vertical :size="14">
         <n-text depth="3" style="font-size: 12px; display: block">
           设置当前队伍的影画（命座）与精炼。金数口径：限定 S 角色本体/音擎本体各 1 金，影画与精炼每级 1 金；
-          常驻角色（莱卡恩等）与常驻音擎不计。「应用」只改当前队伍配置（「队伍对比」页走预设文件的 goldSteps）；
-          如需把当前命座/精炼写回预设文件，用下方「保存到预设文件」。
+          常驻角色与常驻音擎不计。「应用」更新当前队伍。要在队伍对比中比较不同投入，可在该页复制队伍配置。
         </n-text>
 
         <!-- 加金档位快捷按钮（口径见 _template.json note：两位 = 一角色「影画+精炼」） -->
@@ -746,47 +745,6 @@
           </div>
         </div>
 
-        <!-- 保存到预设文件：把当前命座/精炼写回 goldSteps/standardSteps（浏览器无法直接写项目文件 → 下载 JSON 替换） -->
-        <div class="gold-save-section">
-          <div class="gold-save-row">
-            <n-space align="center" :size="8">
-              <span class="gold-save-label">保存到预设</span>
-              <n-select
-                v-model:value="saveTargetGroupSel"
-                :options="cfgPresetGroupOptions"
-                size="small"
-                style="width: 90px"
-                placeholder="职业"
-              />
-              <n-select
-                v-model:value="saveTargetSubSel"
-                :options="saveTargetSubOptions"
-                size="small"
-                style="width: 90px"
-                placeholder="属性"
-              />
-              <n-select
-                v-model:value="saveTargetId"
-                :options="saveTargetOptions"
-                size="small"
-                filterable
-                style="width: 220px"
-                placeholder="选择目标预设文件"
-              />
-            </n-space>
-            <n-space>
-              <n-button size="small" :disabled="!saveTargetPresetId" @click="copyPresetJson">复制 JSON</n-button>
-              <n-button size="small" type="primary" :disabled="!saveTargetPresetId" @click="savePresetJson">保存到预设文件</n-button>
-            </n-space>
-          </div>
-          <n-text v-if="saveTargetPreset" depth="3" style="font-size: 12px; display: block">
-            将把当前命座/精炼重写为 {{ saveStepsPreview.gold }} 条 goldSteps + {{ saveStepsPreview.standard }} 条 standardSteps（常驻角色/音擎不计限定金）。
-            点击后下载 <code>{{ saveTargetPreset.id }}.json</code>，替换 <code>src/data/teamPresets/{{ saveTargetPreset.id }}.json</code> 后刷新页面生效。
-          </n-text>
-          <n-text v-if="saveTeamMismatch" type="warning" style="font-size: 12px; display: block">
-            ⚠ 当前队伍与「{{ saveTargetPreset?.name }}」的阵容不一致，步骤将按槽位写入该预设队伍，请确认后再保存。
-          </n-text>
-        </div>
 
         <div class="gold-footer">
           <n-text style="font-size: 12px">
@@ -934,7 +892,6 @@ const { statLabel, formatStatValue } = useStatLabel()
 import { teamPresets } from '@/data/teamPresets'
 import { usePresetFilter } from '@/composables/usePresetTeamPicker'
 import { teamGoldOf, applyTeamPresetConfig } from '@/composables/teamCompare'
-import { useTeamConfigPresetIO } from '@/composables/teamConfigPresetIO'
 import { buildInteractionHint } from '@/composables/interactionHint'
 const presetSelectValue = ref<string | null>(null)
 
@@ -961,13 +918,6 @@ const { groupSel: cfgPresetGroupSel, subSel: cfgPresetSubSel, groupOptions: cfgP
 // 2026-10-11：两级各可「不限」（值为 null），故判据不再要求两级都选中——任一级一变就复位触发值，
 // 否则从具体分类切到「不限」时上一次的触发值会留在框上。
 watch([cfgPresetGroupSel, cfgPresetSubSel], () => { presetSelectValue.value = null })
-/** 金数弹窗保存目标：三联动（职业/属性/队伍），选中即写 saveTargetPresetId */
-const { groupSel: saveTargetGroupSel, subSel: saveTargetSubSel, subOptions: saveTargetSubOptions, teamOptions: saveTargetOptions } = usePresetFilter({ group: cfgPresetGroupSel.value, subgroup: cfgPresetSubSel.value })  // CC-482
-const saveTargetId = ref<string | null>(null)
-watch([saveTargetGroupSel, saveTargetSubSel], () => { saveTargetId.value = null })
-watch(saveTargetId, id => { saveTargetPresetId.value = id })
-/** 最近一次应用的预设 id（「预设金数」弹窗保存到预设文件时默认目标） */
-const lastAppliedPresetId = ref<string | null>(null)
 function onPresetSelect(id: string | number | null) {
   presetSelectValue.value = null // 下拉只做触发，即使未就绪也复位。
   const preset = teamPresets.find(t => t.id === id)
@@ -980,7 +930,6 @@ function onPresetSelect(id: string | number | null) {
   try {
     // CC-351：与分析器同一映射（预设音擎 / 交互等），主页算的就是队伍对比报的那支队；命座 / 精炼保留用户档位
     applyTeamPresetConfig(configStore, preset)
-    lastAppliedPresetId.value = preset.id
   } catch (cause: unknown) {
     message.error(cause instanceof Error ? cause.message : '应用队伍预设失败')
   }
@@ -1001,16 +950,12 @@ const GOLD_TIERS: { label: string; cinemas: [number, number, number]; mods: [num
 
 const message = useMessage()
 
-/** 保存到预设文件：目标预设 id（默认最近应用的预设） */
-const saveTargetPresetId = ref<string | null>(null)
-
 function openGoldDialog() {
   // 从当前队伍初始化草稿（刚应用预设 = 预设队伍）
   goldDraft.value = {
     cinemas: configStore.team.map(c => c.cinemaLevel),
     mods: configStore.team.map(c => c.wEngineModLevel),
   }
-  saveTargetPresetId.value = lastAppliedPresetId.value
   goldDialogVisible.value = true
 }
 
@@ -1043,13 +988,6 @@ function agentName(slot: number): string {
   const agent = catalogStore.getAgent(id)
   return localized(agent?.name, id)
 }
-
-// ========== 保存到预设文件（下载 JSON 写回 goldSteps/standardSteps） ==========
-// 实现已外置到 composables/teamConfigPresetIO.ts（依赖同名注入，见该文件头注释）。
-// `buildPresetJson` 只被 savePresetJson/copyPresetJson 内部消费（两者已随实现外置），
-// 页面侧不再直接引用 ⇒ 不解构（解构出来会触发 vue-tsc TS6133）。
-const { saveTargetPreset, saveTeamMismatch, saveStepsPreview, savePresetJson, copyPresetJson } =
-  useTeamConfigPresetIO({ configStore, goldDraft, saveTargetPresetId, message })
 
 const selectedChar = computed<CharacterConfig>(() => configStore.team[uiStore.selectedSlot])
 // 潜能开关（2026-11-01）：只有声明 potentialSwitch 的角色露出——老角色（11号等）不显示、行为不变

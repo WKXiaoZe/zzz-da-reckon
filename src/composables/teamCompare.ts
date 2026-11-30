@@ -31,6 +31,7 @@ import { liveInteractions } from '@/composables/liveInteractions'
 import { interactionFieldForType } from '@/composables/agentMechanicView'
 import { type StunAxisState, type ConfigModel } from '@/stores/config'
 import type { AnalysisContext } from '@/composables/analysisScenario'
+import { yieldToMacrotask } from '@/composables/batchTask'
 import { useCatalogStore } from '@/stores/catalog'
 import type { BossPreset, BossPresetPhase, PhaseBuffCard } from '@/types/bossPreset'
 import { phaseBuffRows, LAYER_BUFF_PREFIX } from '@/utils/phaseBuff'
@@ -39,6 +40,7 @@ import { fmt, localized } from '@/utils/format'
 import {
   type GoldStep,
   type InteractionItem,
+  type SlotCodeSpec,
   type TeamComparePoint,
   type TeamPreset,
 } from '@/types/teamPreset'
@@ -46,7 +48,6 @@ import type { ResourceCalc } from '@/composables/useResourceCalc'
 import type { TeamGoldState } from '@/composables/teamTimeline'
 import { takeBestGoldStep } from '@/composables/goldGreedy'
 import { catalogGoldSteps, goldStepsForPreset, presetBaseEngines } from '@/composables/goldStepsFromCatalog'
-import { signatureWEngineOf } from '@/composables/signatureWEngine'
 import { downgradePoolFor } from '@/data/downgradeWEngines'
 import { applySlotOverrides, NO_SLOT_OVERRIDES, type SlotOverrides } from '@/composables/presetSlotOverrides'
 import { DOWNGRADE_MODS, downgradeCandidateOf, wearBestWEngine, type DowngradeCandidate } from '@/composables/downgradeWEngine'
@@ -89,6 +90,8 @@ export interface TeamCompareOptions {
   presets: TeamPreset[]
   /** 每个队伍跑的金数档位（如 [0, 2, 4, 6]） */
   goldLevels: number[]
+  /** 每份配置只求值一次，配置决定金数。 */
+  fixedConfigurations?: boolean
   /**
    * 收集「同队同金不同分配」候选（用户 2026-09-14）：传入数组即逐队逐档追加；缺省不收集 = 零额外开销。
    * r728 前是布尔开关 + 返回数组上的不可枚举属性 `.goldAlternatives`，读的一侧要断言成 `T[] & { … }`。
@@ -165,15 +168,9 @@ export function baseGoldOf(preset: TeamPreset): number {
   if (!locked || locked.every(c => c === null)) {
     return teamGoldOf(preset.team, presetBaseEngines(preset, useCatalogStore()), [0, 0, 0], [1, 1, 1])
   }
-  // 固定槽的音擎按「右位 ≥1 ⇒ 该角色专武」解析（wEngines 留空 = 自动推荐，不是"没武器"）；
-  // 右位 0（无专武）⇒ 空，不计音擎金。
   const catalog = useCatalogStore()
-  const wEngines = [0, 1, 2].map(s => {
-    const c = locked[s]
-    if (!c) return presetBaseEngines(preset, catalog)[s]
-    const agentId = preset.team[s]
-    return c.wengine >= 1 && agentId ? (signatureWEngineOf(catalog, agentId)?.id ?? '') : ''
-  })
+  const { preset: equipped } = applySlotOverrides(preset, undefined, catalog)
+  const wEngines = presetBaseEngines(equipped, catalog)
   return teamGoldOf(
     preset.team,
     wEngines,
@@ -616,9 +613,10 @@ export function applyBuffToStore(configStore: ConfigModel, card: PhaseBuffCard |
 function pickBestBuff(
   calc: Calc,
   configStore: ConfigModel,
-  options: TeamCompareOptions,
+  options: Pick<TeamCompareOptions, 'buffs' | 'manualBuffTitle'>,
 ): PhaseBuffCard | null {
   const cards = options.buffs ?? []
+  if (options.manualBuffTitle) return cards.find(card => card.title === options.manualBuffTitle) ?? null
   if (cards.length === 0) return null
   let best: PhaseBuffCard | null = null
   let bestDmg = -1
@@ -838,6 +836,91 @@ export function applyComparisonInteractionLevel(ctx: import('@/composables/timeW
   applyTimeWeightAllocation({ ...ctx, interactionOptions: { maximizeNetGains: level === 'max' } }, INTERACTION_OPTIMUM_STRATEGY_ID)
 }
 
+export function readComparisonConfiguration(config: ConfigModel): TeamGoldState {
+  const [first, second, third] = config.team
+  const slots = [first, second, third] as const
+  return {
+    cinemas: slots.map(slot => slot?.cinemaLevel ?? 0) as TeamGoldState['cinemas'],
+    wengineMods: slots.map(slot => slot?.wEngineModLevel ?? 1) as TeamGoldState['wengineMods'],
+    wEngines: slots.map(slot => slot?.wEngineId ?? '') as TeamGoldState['wEngines'],
+  }
+}
+
+export interface GeneratedGoldConfiguration {
+  gold: number
+  slotCodes: Array<SlotCodeSpec | null>
+}
+
+/** 从选中的配置出发，按已允许的范围逐金试算。每档都可独立保存。 */
+export async function generateGoldConfigurations(
+  scenario: AnalysisContext,
+  source: TeamPreset,
+  options: {
+    boss: BossPreset
+    phase: BossPresetPhase
+    overrides?: SlotOverrides
+    buffs?: TeamCompareOptions['buffs']
+    manualBuffTitle?: string
+    maxGold: number
+    slots: readonly number[]
+    kinds: readonly GoldStep['kind'][]
+    signal?: AbortSignal
+    onProgress?: (gold: number, trials: number) => void
+  },
+): Promise<GeneratedGoldConfiguration[]> {
+  const { config, calc } = scenario
+  const catalog = useCatalogStore()
+  const { preset, locked } = applySlotOverrides(source, options.overrides, catalog)
+  const axis = config.getAxisState()
+  applyTeamToStore(config, preset)
+  const base = applyGoldSteps([], 0, 0, preset.standardSteps ?? [], presetBaseEngines(preset, catalog))
+  applyGoldAllocationToStore(config, {
+    ...base,
+    cinemas: base.cinemas.map((level, slot) => locked[slot]?.cinema ?? level),
+    wengineMods: base.wengineMods.map((level, slot) => Math.max(1, locked[slot]?.wengine ?? level)),
+  })
+  applyAxisBinding(config, axis, preset)
+  applyBossRoom(config, options.boss, options.phase)
+  config.syncTeammateBuffsFromTeam()
+  if (options.slots.length && options.kinds.length) applyBuffToStore(config, pickBestBuff(calc, config, options))
+  let state = readComparisonConfiguration(config)
+  let gold = teamGoldOf(preset.team, state.wEngines, state.cinemas, state.wengineMods)
+  let trials = 0
+  const rows: GeneratedGoldConfiguration[] = []
+  const steps = catalogGoldSteps(preset.team, state.wEngines, catalog).filter(step =>
+    options.slots.includes(step.slot) && options.kinds.includes(step.kind),
+  )
+  while (!options.signal?.aborted && gold <= options.maxGold) {
+    rows.push({
+      gold,
+      slotCodes: preset.team.map((agentId, slot) => agentId ? {
+        cinema: state.cinemas[slot],
+        wengine: state.wengineMods[slot],
+        wEngineId: state.wEngines[slot] || undefined,
+      } : null),
+    })
+    options.onProgress?.(gold, trials)
+    if (gold === options.maxGold) break
+    await yieldToMacrotask()
+    if (options.signal?.aborted) break
+    const candidates = steps.filter(step => {
+      const slot = step.slot
+      if (step.kind === 'cinema') return step.value === state.cinemas[slot] + 1
+      const limited = isLimitedWEngine(state.wEngines[slot])
+      return step.wEngineId ? !limited : limited && step.value === state.wengineMods[slot] + 1
+    })
+    const { best, trials: evaluated } = takeBestGoldStep(config, state, candidates, () => calc.teamTotalDamage.value)
+    trials += evaluated.length
+    if (!best) {
+      options.onProgress?.(gold, trials)
+      break
+    }
+    state = best.state
+    gold = teamGoldOf(preset.team, state.wEngines, state.cinemas, state.wengineMods)
+  }
+  return rows
+}
+
 export function computeTeamComparePoints(scenario: AnalysisContext, options: TeamCompareOptions): TeamComparePoint[] {
   const { config: configStore, calc } = scenario
   const baseAxis = configStore.getAxisState()
@@ -872,14 +955,14 @@ export function computeTeamComparePoints(scenario: AnalysisContext, options: Tea
      * 实测那份顺序在 96 队 285 档里 **227 档选错配装、均值低 10.32%、最大低 43.40%**
      * ——把「我们自己编的顺序」当成默认结果报给用户，正是「自动加金完全不准」的来源。
      */
-    const goldSteps = goldStepsForPreset(preset, useCatalogStore())
+    const goldSteps = options.fixedConfigurations ? [] : goldStepsForPreset(preset, useCatalogStore())
     /**
      * **贪婪的候选池**（与默认阶梯分开，用户裁决 2026-10-26）：
      * 默认阶梯 = 用户显式配置（空 ⇒ 只出全 01 一个点）；勾了「最优加金」时，
      * 搜索空间 = 预设写回的 `goldSteps`（有的话）**或** catalog 推的候选池。
      * 两者只有在用户真的勾了贪婪/写了配置时才会产生「多金档位」，不会静默替用户做决定。
      */
-    const goldCandidates = goldSteps.length > 0
+    const goldCandidates = options.fixedConfigurations || goldSteps.length > 0
       ? goldSteps
       : catalogGoldSteps(preset.team, presetBaseEngines(preset, useCatalogStore()), useCatalogStore())
     // CC-339：无论是否开启 optimalGold，均先把队伍置于该预设基础金分配（基础音擎 + 0命1精 + standardSteps），
@@ -891,21 +974,16 @@ export function computeTeamComparePoints(scenario: AnalysisContext, options: Tea
     // boss 一次应用（与金数档无关）；必须在选 buff 前应用，推荐排序才基于所选期数的敌人配置
     applyBossRoom(configStore, options.boss, options.phase)
     // 选 buff：手动指定 > 每队自动取三张牌伤害最高（用第一个金数档推荐）
-    let chosen: PhaseBuffCard | null = null
-    if (options.manualBuffTitle) {
-      chosen = (options.buffs ?? []).find(b => b.title === options.manualBuffTitle) ?? null
-    } else {
-      chosen = pickBestBuff(calc, configStore, options)
-    }
+    const chosen = pickBestBuff(calc, configStore, options)
     applyBuffToStore(configStore, chosen)
     // 自动下位音擎（缺省开）：boss/buff 已应用，从真实场景出发在装填池内择优；每队一次
-    const autoPicks = options.autoEngine === false
+    const autoPicks = options.fixedConfigurations || options.autoEngine === false
       ? []
       : computeAutoEnginePicks(calc, configStore, preset, options)
     // 最优加金：预计算 ≤12 金各档的最优分配（含伤害，避免点循环里重算）
     // 候选只在页面要「同队同金不同分配」表时才收集（调用方传 options.goldAlternatives；缺省零额外开销）
     const optimalMap = new Map<number, OptimalGoldAllocation>()
-    if (options.optimalGold) {
+    if (!options.fixedConfigurations && options.optimalGold) {
       const sink = options.goldAlternatives
       const alternatives: GoldAllocationAlternative[] = []
       const allocs = computeOptimalGoldAllocations(
@@ -919,9 +997,9 @@ export function computeTeamComparePoints(scenario: AnalysisContext, options: Tea
       if (sink) for (const alt of alternatives) sink.push({ ...alt, presetId: preset.id, presetName: preset.name })
     }
     const seen = new Set<number>()
-    for (const gold of options.goldLevels) {
+    for (const gold of options.fixedConfigurations ? [baseGold] : options.goldLevels) {
       // 难度门槛：低于该难度要求的最低总限定金不生成点（如 5嗔火10大 需琉音配置足够高）
-      if (gold < (preset.minGold ?? 0)) continue
+      if (!options.fixedConfigurations && gold < (preset.minGold ?? 0)) continue
       // 目标限定金越界时钳制到最近档位；同一队伍同一钳制结果只出一个点
       /**
        * 可达档位：
@@ -1005,13 +1083,17 @@ export function computeTeamComparePoints(scenario: AnalysisContext, options: Tea
           lockedGold += goldOf(lock.cinema, lock.wengine) - goldOf(0, 1)
         }
       }
+      if (options.fixedConfigurations) {
+        const actual = readComparisonConfiguration(configStore)
+        lockedGold = teamGoldOf(preset.team, actual.wEngines, actual.cinemas, actual.wengineMods)
+      }
       points.push({
         presetId: preset.id,
         presetName: preset.name,
         // 显示用金数 = 总限定金（限定角色本体+限定音擎本体+影画/精炼步+仍穿的限定下位本体；
         // 有逐槽锁定时按最终配置重算，见上）
         goldCount: lockedGold,
-        goldLabel: label,
+        goldLabel: options.fixedConfigurations ? fmt(lockedGold, 0) + '金' : label,
         standardGoldLabel: standardLabel || undefined,
         cinemas,
         wengineMods,

@@ -28,7 +28,7 @@ import { defineStore } from 'pinia'
 import { persistedRef } from '@/composables/persistedRef'
 import { teamPresets } from '@/data/teamPresets'
 import { useCatalogStore } from '@/stores/catalog'
-import type { TeamPreset } from '@/types/teamPreset'
+import type { InteractionItem, SlotCodeSpec, TeamPreset } from '@/types/teamPreset'
 
 /** localStorage 键（改键名 = 用户已存的自定义队丢失，故带版本后缀，与 stores/ui.ts 同惯例） */
 export const CUSTOM_TEAMS_KEY = 'zzz-custom-teams:v1'
@@ -37,10 +37,7 @@ export const CUSTOM_TEAMS_KEY = 'zzz-custom-teams:v1'
 export const CUSTOM_TEAM_PREFIX = 'custom-'
 
 /** 一个槽位的固定配置码（`null` = 不固定）；形状与 `TeamPreset.slotCodes` 一致 */
-export interface SlotCode {
-  cinema: number
-  wengine: number
-}
+export type SlotCode = SlotCodeSpec
 
 /** 自定义队定义：只有成员是用户输入的，其余全是派生 */
 export interface CustomTeamDef {
@@ -61,6 +58,9 @@ export interface CustomTeamDef {
    * 长度 3，`null` = 该槽不固定（走 01 基线/加金）。
    */
   slotCodes?: Array<SlotCode | null>
+  interactions?: InteractionItem[]
+  /** 保存复制来源的预设轴与槽位权重。 */
+  sourcePresetId?: string
 }
 
 /**
@@ -83,7 +83,7 @@ function parseCustomTeams(stored: unknown): CustomTeamDef[] | undefined {
     const slots = team.map(v => (typeof v === 'string' ? v : '')) as [string, string, string]
     if (!slots.some(Boolean)) continue // 全空的条目没有意义，静默丢弃
     seen.add(id)
-    // slotCodes：只收形状合法的（三位、每位 null 或 {cinema 0-6, wengine 1-5}）；坏条目整体丢弃
+    // slotCodes：只收形状合法的（三位、每位 null 或 {cinema 0-6, wengine 0-5}）；坏条目整体丢弃
     // 而不是部分保留——半份配置比没有更危险（用户会以为锁上了）
     const rawCodes: unknown = 'slotCodes' in raw ? (raw as Record<string, unknown>).slotCodes : undefined
     let slotCodes: CustomTeamDef['slotCodes']
@@ -94,11 +94,20 @@ function parseCustomTeams(stored: unknown): CustomTeamDef[] | undefined {
         const cinema: unknown = 'cinema' in code ? (code as Record<string, unknown>).cinema : undefined
         const wengine: unknown = 'wengine' in code ? (code as Record<string, unknown>).wengine : undefined
         return typeof cinema === 'number' && Number.isFinite(cinema) && cinema >= 0 && cinema <= 6
-          && typeof wengine === 'number' && Number.isFinite(wengine) && wengine >= 1 && wengine <= 5
+          && typeof wengine === 'number' && Number.isInteger(wengine) && wengine >= 0 && wengine <= 5
+          && (!('wEngineId' in code) || typeof code.wEngineId === 'string')
       })
       if (ok) slotCodes = rawCodes as CustomTeamDef['slotCodes']
     }
-    out.push({ id, name: typeof name === 'string' ? name : '', team: slots, ...(slotCodes ? { slotCodes } : {}) })
+    const { interactions: rawInteractions, sourcePresetId } = raw as Partial<CustomTeamDef>
+    const interactions = Array.isArray(rawInteractions) ? rawInteractions.filter(item =>
+      item && typeof item.type === 'string' && Number.isFinite(item.count) && item.count >= 0
+      && (item.slot === undefined || item.slot === 0 || item.slot === 1 || item.slot === 2),
+    ) : undefined
+    out.push({
+      id, name: typeof name === 'string' ? name : '', team: slots, slotCodes, interactions,
+      sourcePresetId: typeof sourcePresetId === 'string' ? sourcePresetId : undefined,
+    })
   }
   return out.length > 0 ? out : undefined
 }
@@ -174,6 +183,43 @@ export const useCustomTeamsStore = defineStore('customTeams', () => {
     const def: CustomTeamDef = { id: nextId(), name: '', team: ['', '', ''] }
     defs.value = [...defs.value, def]
     return def
+  }
+
+  /** 副本保留阵容和配置，可与原队同时参与对比。 */
+  function duplicate(id: string): CustomTeamDef | undefined {
+    const index = defs.value.findIndex(def => def.id === id)
+    const source = defs.value[index]
+    if (!source) return
+    const copy: CustomTeamDef = {
+      id: nextId(),
+      name: `${displayName(source)}（副本）`,
+      team: [...source.team],
+      slotCodes: source.slotCodes?.map(code => code && { ...code }),
+      interactions: source.interactions?.map(item => ({ ...item })),
+      sourcePresetId: source.sourcePresetId,
+    }
+    defs.value = [...defs.value.slice(0, index + 1), copy, ...defs.value.slice(index + 1)]
+    return copy
+  }
+
+  function copyConfigurations(source: TeamPreset, rows: readonly { name: string; slotCodes?: TeamPreset['slotCodes'] }[]): string[] {
+    const next = [...defs.value]
+    const ids: string[] = []
+    const sourcePresetId = source.id.startsWith(CUSTOM_TEAM_PREFIX) ? byId(source.id)?.sourcePresetId : source.id
+    for (const row of rows) {
+      const id = nextId(next)
+      next.push({
+        id,
+        name: row.name,
+        team: [...source.team],
+        slotCodes: row.slotCodes?.map(code => code && { ...code }),
+        interactions: source.interactions.map(item => ({ ...item })),
+        sourcePresetId,
+      })
+      ids.push(id)
+    }
+    if (ids.length) defs.value = next
+    return ids
   }
 
   function remove(id: string) {
@@ -252,6 +298,33 @@ export const useCustomTeamsStore = defineStore('customTeams', () => {
     return changed
   }
 
+  /** 写入从指定单元格开始的配置码区域。 */
+  function pasteCodes(startId: string, startSlot: number, rows: readonly (readonly (SlotCode | null)[])[]): string[] {
+    const startRow = defs.value.findIndex(def => def.id === startId)
+    if (startRow < 0 || startSlot < 0 || startSlot > 2) return []
+    const updated: string[] = []
+    defs.value = defs.value.map((def, index) => {
+      const row = rows[index - startRow]
+      if (!row?.length) return def
+      const codes = [...(def.slotCodes ?? [null, null, null])]
+      for (let column = 0; column < row.length && startSlot + column < 3; column++) {
+        codes[startSlot + column] = row[column]
+      }
+      updated.push(def.id)
+      return { ...def, slotCodes: codes.some(Boolean) ? codes : undefined }
+    })
+    return updated
+  }
+
+  function setInteraction(id: string, slot: 0 | 1 | 2, type: string, count: number | null) {
+    defs.value = defs.value.map(def => {
+      if (def.id !== id) return def
+      const interactions = (def.interactions ?? []).filter(item => (item.slot ?? 0) !== slot || item.type !== type)
+      if (count !== null) interactions.push({ slot, type, count })
+      return { ...def, interactions }
+    })
+  }
+
   function setName(id: string, name: string) {
     defs.value = defs.value.map(d => (d.id === id ? { ...d, name } : d))
   }
@@ -267,7 +340,12 @@ export const useCustomTeamsStore = defineStore('customTeams', () => {
       // 换人 ⇒ 该槽的固定码作废（见 setSlotCode 注释）
       const codes: Array<SlotCode | null> | null = d.slotCodes ? [...d.slotCodes] : null
       if (codes) codes[slot] = null
-      return { ...d, team, ...(codes && codes.some(c => c !== null) ? { slotCodes: codes } : { slotCodes: undefined }) }
+      return {
+        ...d,
+        team,
+        slotCodes: codes?.some(Boolean) ? codes : undefined,
+        interactions: d.interactions?.filter(item => (item.slot ?? 0) !== slot),
+      }
     })
   }
 
@@ -279,7 +357,10 @@ export const useCustomTeamsStore = defineStore('customTeams', () => {
     defs.value = defs.value.map(d => {
       if (d.id !== id) return d
       const next: Array<SlotCode | null> = d.slotCodes ? [...d.slotCodes] : [null, null, null]
-      next[slot] = code
+      const current = next[slot]
+      next[slot] = code && code.wengine > 0 && current?.wEngineId
+        ? { ...code, wEngineId: current.wEngineId }
+        : code
       return { ...d, slotCodes: next.every(c => c === null) ? undefined : next }
     })
   }
@@ -292,12 +373,19 @@ export const useCustomTeamsStore = defineStore('customTeams', () => {
 
   /** 物化成 TeamPreset —— 与预设库同一种形状，故下游（对比/曲线/切轴）零改动直接吃 */
   function toCustomPreset(def: CustomTeamDef): TeamPreset {
+    const source = def.sourcePresetId ? teamPresets.find(preset => preset.id === def.sourcePresetId) : undefined
+    const sameLineup = source && source.team.every((agentId, slot) => agentId === def.team[slot])
     return {
+      ...(sameLineup ? {
+        stunAxisPresetId: source.stunAxisPresetId,
+        chainCountPerStun: source.chainCountPerStun,
+        basicAttackTimeWeight: source.basicAttackTimeWeight,
+      } : {}),
       id: def.id,
       name: displayName(def),
       team: def.team,
       goldSteps: [],
-      interactions: [],
+      interactions: def.interactions ?? [],
       // 逐槽固定配置（2026-10-25）：有码 ⇒ 这支队带固定配装，散点/曲线/对拍全走同一条路
       ...(def.slotCodes && def.slotCodes.some(c => c !== null) ? { slotCodes: def.slotCodes } : {}),
     }
@@ -336,7 +424,7 @@ export const useCustomTeamsStore = defineStore('customTeams', () => {
 
   return {
     defs, presets, knownAgentIds,
-    add, createGroup, remove, setName, setSlot, setSlotCode, setCodesMany,
+    add, duplicate, copyConfigurations, createGroup, remove, setName, setSlot, setSlotCode, setCodesMany, pasteCodes, setInteraction,
     displayName, toCustomPreset, byId, hasUnknownMembers,
   }
 })

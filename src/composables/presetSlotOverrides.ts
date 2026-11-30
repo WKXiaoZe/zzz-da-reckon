@@ -121,7 +121,10 @@ export function applySlotOverrides(
        *    （用户 2026-10-26：「想找下位也有默认下位表，找不到再启动更重的算法」）。
        * ⚠ 空音擎实测比下位低 34~41%（那是「没带武器」而不是「没抽专武」）⇒ 留空是错数，不是"更保守"。
        */
-      if (lock.wengine >= 1) {
+      const explicitEngine = overrides[s]?.wEngineId
+      if (explicitEngine) {
+        wEngines[s] = explicitEngine
+      } else if (lock.wengine >= 1) {
         wEngines[s] = signatureWEngineOf(catalog, agentId)?.id ?? ''
       } else {
         const picked = overrides[s]?.downgradeWEngineId

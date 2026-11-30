@@ -119,6 +119,8 @@ export interface SlotCodeSpec {
   wengine: number
   /** 下位音擎 id（仅 `wengine === 0` 生效；缺省 = 走默认下位表） */
   downgradeWEngineId?: string
+  /** 复制或生成配置时保留的实际音擎。 */
+  wEngineId?: string
 }
 
 export interface TeamPreset {
@@ -175,7 +177,7 @@ export interface TeamPreset {
    * 固定槽的 `goldSteps` / `standardSteps` 会被剔除（该槽的金是"预支"的），
    * 金数由 `baseGoldOf` 按最终配置如实计入。实现见 `composables/presetSlotOverrides.ts`。
    */
-  slotCodes?: ReadonlyArray<{ cinema: number; wengine: number } | null>
+  slotCodes?: ReadonlyArray<SlotCodeSpec | null>
   /** 展开标记：本条目由哪个源预设展开而来（仅加载器写入；保存回写 goldSteps 时重定向到源文件） */
   variantOf?: string
 }
