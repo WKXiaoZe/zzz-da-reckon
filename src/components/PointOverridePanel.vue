@@ -1,178 +1,109 @@
 <template>
-  <n-card size="small" :bordered="true" class="point-override-card">
-    <template #header>
-      <div class="po-head">
-        <span class="po-title">{{ title }}</span>
-        <n-tag v-if="overrides.length > 0" size="tiny" type="warning" :bordered="false">
-          已修改 {{ overrides.length }} 项
-        </n-tag>
-        <n-tag v-else size="tiny" :bordered="false">未修改</n-tag>
-        <span class="po-sub">{{ subtitle }}</span>
-      </div>
-    </template>
+  <div class="point-override-root">
+    <button v-if="!open" ref="launcherRef" type="button" class="po-launcher" @click="openDrawer">
+      <span>{{ title }}</span><b>{{ overrides.length > 0 ? `已修改 ${overrides.length} 项` : '未修改' }}</b>
+    </button>
 
-    <div class="po-note">
-      改动只作用于<b>这一个计算点</b>，不改当前全局现场。改完点「<b>重算这一点</b>」得到新读数；
-      下方「改动清单」会随图一起展示，别人一眼能看到这张图被改了什么。
-    </div>
+    <div v-else class="po-layer">
+      <button type="button" class="po-backdrop" aria-label="关闭点覆盖编辑器" @click="closeDrawer" />
+      <aside class="point-override-drawer" role="dialog" aria-modal="true" :aria-label="title" @keydown.esc="closeDrawer">
+        <header class="po-header">
+          <div class="po-head">
+            <span class="po-title">{{ title }}</span>
+            <span class="po-mod-tag" :class="{ active: overrides.length > 0 }">{{ overrides.length > 0 ? `已修改 ${overrides.length} 项` : '未修改' }}</span>
+            <span class="po-sub">{{ subtitle }}</span>
+          </div>
+          <button type="button" class="po-close" aria-label="关闭" @click="closeDrawer">×</button>
+        </header>
 
-    <!-- ① 快速旋钮：只列本点队伍里真实存在的槽位/角色，空槽不列 -->
-    <div v-if="slotRows.length > 0" class="po-group">
-      <div class="po-group-title">队伍（逐槽）</div>
-      <div v-for="row in slotRows" :key="'slot' + row.slot" class="po-row">
-        <span class="po-label">
-          <span class="po-slot">{{ row.slot + 1 }}</span>{{ row.name }}
-        </span>
-        <div class="po-controls">
-          <label class="po-field" title="影画（命座）0–6；改它会让限定金同步变化">
-            <span class="po-field-label">影画</span>
-            <n-input-number
-              :value="row.cinema" :min="0" :max="6" :step="1" size="tiny" style="width: 74px"
-              @update:value="v => setKnob('cinema', String(row.slot), v)"
-            />
-          </label>
-          <label class="po-field" title="音擎精炼 1–5">
-            <span class="po-field-label">精炼</span>
-            <n-input-number
-              :value="row.mod" :min="1" :max="5" :step="1" size="tiny" style="width: 74px"
-              @update:value="v => setKnob('wengineMod', String(row.slot), v)"
-            />
-          </label>
-          <label class="po-field" title="潜能等级 1–6">
-            <span class="po-field-label">潜能</span>
-            <n-input-number
-              :value="row.potential" :min="1" :max="6" :step="1" size="tiny" style="width: 74px"
-              @update:value="v => setKnob('potentialLevel', String(row.slot), v)"
-            />
-          </label>
+        <div class="po-note">改动只作用于<b>这一个计算点</b>，不改当前全局现场。修改后点击「<b>重算这一点</b>」更新读数；改动清单随图展示。</div>
+
+        <div class="po-toolbar">
+          <label class="po-search"><span>搜索参数</span><input ref="searchRef" :value="query" type="search" placeholder="搜索名称、分组或参数" @input="onSearchInput" /></label>
+          <label class="po-modified-only"><input :checked="onlyModified" type="checkbox" @change="onOnlyModifiedInput" />只看已修改</label>
         </div>
-      </div>
-    </div>
 
-    <!-- ② 敌人 / 战斗口径 -->
-    <div class="po-group">
-      <div class="po-group-title">敌人与战斗口径</div>
-      <div class="po-row">
-        <span class="po-label">敌人血量</span>
-        <n-input-number
-          :value="enemyHp" :min="0" :step="10000" size="tiny" style="width: 160px"
-          @update:value="v => setKnob('enemyHp', '', v)"
-        />
-      </div>
-      <div class="po-row">
-        <span class="po-label">战斗时间</span>
-        <n-input-number
-          :value="battleTime" :min="1" :step="10" size="tiny" style="width: 120px"
-          @update:value="v => setKnob('battleTime', '', v)"
-        />
-        <span class="po-unit">s</span>
-      </div>
-      <div class="po-row">
-        <span class="po-label">锁定失衡次数</span>
-        <n-input-number
-          :value="stunCountLock" :min="-1" :step="1" size="tiny" style="width: 120px"
-          @update:value="v => setKnob('stunCountLock', '', v)"
-        />
-        <span class="po-unit">次（-1 = 不锁）</span>
-      </div>
-    </div>
-
-    <!-- ③ 改动清单（**图注同源**：图上也渲染这份，见 `overrideLegendText`） -->
-    <div class="po-group">
-      <div class="po-group-title">改动清单<span class="po-hint">（这张图做过的修改，随图展示）</span></div>
-      <div v-if="overrides.length === 0" class="po-empty">还没有改动。改上面的任意一项就会记在这里，可逐条撤销。</div>
-      <div v-else class="po-chips">
-        <n-tag
-          v-for="o in overrides" :key="o.id" size="small" type="warning" closable :bordered="false"
-          :title="describeOverride(o)" @close="emit('update:overrides', removeOverride(overrides, o.id))"
-        >{{ describeOverride(o) }}</n-tag>
-        <n-button size="tiny" quaternary @click="emit('update:overrides', clearOverrides())">全部撤销</n-button>
-      </div>
-    </div>
-
-    <!-- ④ 运算 -->
-    <div class="po-actions">
-      <n-button type="primary" size="small" :loading="loading" :disabled="!canRecompute" @click="emit('recompute')">
-        重算这一点
-      </n-button>
-      <n-button v-if="result" size="small" tertiary @click="emit('apply-to-team')">把这份改动写回当前队伍</n-button>
-      <span v-if="disabledReason" class="po-disabled">{{ disabledReason }}</span>
-      <span v-else-if="result?.ms != null" class="po-cost">上次重算 {{ fmt(result.ms, 0) }} ms</span>
-    </div>
-
-    <!-- ⑤ 结果 + 约束核对 -->
-    <div v-if="result" class="po-result">
-      <div class="po-damage">
-        <span class="po-damage-value">{{ fmt(result.damage, 0) }}</span>
-        <span class="po-damage-label">总伤害</span>
-        <span class="po-delta" :class="result.deltaDamage >= 0 ? 'up' : 'down'">
-          {{ result.deltaDamage >= 0 ? '+' : '' }}{{ fmt(result.deltaDamage, 0) }}
-          <template v-if="result.deltaPct != null">（{{ result.deltaPct >= 0 ? '+' : '' }}{{ fmt(result.deltaPct * 100, 2) }}%）</template>
-        </span>
-      </div>
-      <div class="po-checks">
-        <div
-          v-for="c in result.checks" :key="c.id" class="po-check"
-          :class="c.changed ? 'changed' : 'same'"
-        >
-          <span class="po-check-label">{{ c.label }}</span>
-          <span class="po-check-value">{{ c.before }} → {{ c.after }}</span>
-          <span v-if="c.detail" class="po-check-detail">{{ c.detail }}</span>
+        <div class="po-region-tabs" role="tablist" aria-label="参数范围">
+          <button type="button" role="tab" :aria-selected="region === 'outer'" :class="{ active: region === 'outer' }" @click="region = 'outer'">局外 <small>队伍 / 配装 / 敌人 / Buff</small></button>
+          <button type="button" role="tab" :aria-selected="region === 'inner'" :class="{ active: region === 'inner' }" @click="region = 'inner'">局内 <small>机制 / 覆盖率 / 异常 / 轴</small></button>
         </div>
-      </div>
-      <div v-if="changedChecks.length > 0" class="po-warn">
-        ⚠ 这次改动动了同场对比的前提：{{ changedChecks.map(c => c.label).join('、') }}。图表已按「非同等条件」标注。
-      </div>
+
+        <div v-if="region === 'outer' && slots.length > 0" class="po-slot-tabs" role="group" aria-label="角色槽位">
+          <span>角色槽位</span>
+          <button v-for="row in slots" :key="row.slot" type="button" :class="{ active: activeSlot === row.slot }" @click="activeSlot = row.slot">{{ row.slot + 1 }} · {{ row.name }}</button>
+        </div>
+
+        <div class="po-drawer-body">
+          <div v-if="visibleGroups.length === 0" class="po-empty">没有匹配的参数。可切换局外/局内、角色槽位，或清除搜索与「只看已修改」。</div>
+          <section v-for="group in visibleGroups" :key="group.id" class="po-group">
+            <h3>{{ group.label }} <small>{{ group.fields.length }} 项</small></h3>
+            <PointOverrideField v-for="field in group.fields" :key="field.key" :field="field" @update:value="value => updateField(field, value)" @reset="resetField(field)" />
+          </section>
+
+          <section class="po-group po-change-list">
+            <h3>改动清单 <small>这张图做过的修改，随图展示；全部清空 = 全部撤销</small></h3>
+            <div v-if="overrides.length === 0" class="po-empty">还没有改动。任意输入都会记入这里，可逐条撤销。</div>
+            <div v-else class="po-chips">
+              <span v-for="override in overrides" :key="override.id" class="po-chip">
+                <span>{{ describeOverride(override) }}</span>
+                <button type="button" :aria-label="`撤销 ${override.label}`" @click="emit('update:overrides', removeOverride(overrides, override.id))">×</button>
+              </span>
+            </div>
+          </section>
+        </div>
+
+        <footer class="po-footer">
+          <div class="po-result-line">
+            <span class="po-footer-count">修改 <b>{{ overrides.length }}</b> 项</span>
+            <template v-if="result">
+              <span class="po-damage-value">{{ fmt(result.damage, 0) }}</span><span class="po-damage-label">总伤害</span>
+              <span class="po-delta" :class="result.deltaDamage >= 0 ? 'up' : 'down'">{{ result.deltaDamage >= 0 ? '+' : '' }}{{ fmt(result.deltaDamage, 0) }}<template v-if="result.deltaPct != null">（{{ result.deltaPct >= 0 ? '+' : '' }}{{ fmt(result.deltaPct * 100, 2) }}%）</template></span>
+            </template>
+            <span v-else class="po-cost">尚未重算</span>
+            <span v-if="loading" class="po-loading" role="status">重算中…</span>
+          </div>
+          <div v-if="error" class="po-error" role="alert">重算失败：{{ error }}</div>
+          <div v-if="disabledReason" class="po-disabled">{{ disabledReason }}</div>
+
+          <div v-if="result" class="po-checks">
+            <div v-for="check in result.checks" :key="check.id" class="po-check" :class="check.changed ? 'changed' : 'same'">
+              <span class="po-check-label">{{ check.label }}</span><span class="po-check-value">{{ check.before }} → {{ check.after }}</span>
+              <span v-if="check.detail" class="po-check-detail">{{ check.detail }}</span>
+            </div>
+            <div v-if="changedChecks.length > 0" class="po-warn">⚠ 这次改动动了同场对比的前提：{{ changedChecks.map(check => check.label).join('、') }}。图表已按「非同等条件」标注。</div>
+          </div>
+          <div v-else-if="!disabledReason && !error" class="po-empty">修改只写入覆盖清单；点「重算这一点」后才重新求值。无改动时重算可核对原读数。</div>
+
+          <div class="po-actions">
+            <button type="button" class="po-button subtle" :disabled="overrides.length === 0" @click="emit('update:overrides', clearOverrides())">全部清空（全部撤销）</button>
+            <button v-if="result" type="button" class="po-button subtle" @click="emit('apply-to-team')">写回当前队伍</button>
+            <span v-if="result?.ms != null" class="po-cost">{{ fmt(result.ms, 0) }} ms</span>
+            <button type="button" class="po-button primary" data-testid="recompute" :disabled="!canRecompute" @click="emit('recompute')">{{ loading ? '重算中…' : '重算这一点' }}</button>
+          </div>
+        </footer>
+      </aside>
     </div>
-    <div v-else-if="!disabledReason" class="po-empty">
-      改完点「重算这一点」。没有改动时重算 = 核对这一点的原读数（用于确认现场重放可信）。
-    </div>
-  </n-card>
+  </div>
 </template>
 
 <script setup lang="ts">
 /**
- * **点覆盖编辑面板**（用户 2026-11-29：「可以对已经计算的内容进行局部修改，然后局部重算画出新的图」）。
- *
- * 可复用：**任何比较页**（队伍对比 / 位置对比 / 自由对比 / 记录板…）点中一个已算完的点后，
- * 把它挂上去即可——面板只管「改哪些项」和「重算结果是啥」，不认页面、不认图型。
- *
- * ## 三个不能省的东西
- *
- * 1. **改动清单随图展示**：用户原话「需要标注该图做了哪些修改」⇒ 清单是**结果的一部分**，
- *    不是后台设置（`overrideLegendText` 与图注同源，见 `views/PointLabPage.vue`）。
- * 2. **金数等前提翻转必须标红**：`PointRecomputeResult.checks` 里 `changed` 的项会渲染成警告条
- *    （「6 金对比里偷偷混进 36 金」正是这条要拦的）。
- * 3. **撤销粒度到单条**：每枚 chip 可关；「全部撤销」回到分析器原本算出来的那个点。
- *
- * 组件是**受控**的：`overrides` 由父组件持有（`v-model:overrides`），本组件不存状态——
- * 同一个点在不同页面/不同图里共享同一份覆盖清单。
+ * 点覆盖编辑器：白名单 controls → 搜索/分组字段 → update:overrides；重算只由显式按钮触发。
+ * controls 的 baselineValue 来自该点冻结 PointScene；legacy props 仅作兼容，不读当前全局 config。
  */
-import { computed } from 'vue'
-import { NCard, NTag, NInputNumber, NButton } from 'naive-ui'
+import { computed, nextTick, ref, watch } from 'vue'
 import { fmt } from '@/utils/format'
-import {
-  POINT_KNOB_BY_ID,
-  clearOverrides,
-  describeOverride,
-  removeOverride,
-  upsertOverride,
-} from '@/composables/pointOverride'
+import { clearOverrides, describeOverride, removeOverride } from '@/composables/pointOverride'
 import type { PointOverride, PointRecomputeResult } from '@/types/pointOverride'
+import PointOverrideField from './pointOverride/PointOverrideField.vue'
+import {
+  buildEditorFields, EDITOR_GROUP_LABELS, filterEditorFields, resetEditorValue, setEditorValue,
+  type EditorField, type EditorGroup, type EditorRegion, type EditorSlotRow, type PointOverrideControl,
+} from './pointOverride/editorModel'
 
-/** 一个槽位的当前读数（父组件从该点现场里取；空槽不传） */
-export interface PointOverrideSlotRow {
-  slot: number
-  name: string
-  cinema: number | null
-  mod: number | null
-  potential: number | null
-}
-
-const props = defineProps<{
-  /** 面板标题（如「散点·3金档」「记录板·某版本」） */
+export interface PointOverrideSlotRow extends EditorSlotRow {}
+const props = withDefaults(defineProps<{
   title: string
-  /** 副标题：说明改的是哪个点（父组件拼，如「艾莲 C0 R1 · 木桩」） */
   subtitle?: string
   overrides: PointOverride[]
   slots: PointOverrideSlotRow[]
@@ -181,85 +112,115 @@ const props = defineProps<{
   stunCountLock: number | null
   result: PointRecomputeResult | null
   loading?: boolean
-  /** 不能重算的原因（空 = 可重算）；如「该点没有采现场」 */
   disabledReason?: string
-}>()
-
+  controls?: PointOverrideControl[]
+  error?: string | null
+}>(), { subtitle: '', loading: false, disabledReason: '', error: null })
 const emit = defineEmits<{
   (e: 'update:overrides', value: PointOverride[]): void
   (e: 'recompute'): void
-  /** 把这份覆盖写回当前 UI 队伍（用户确认后由父组件调 store setter） */
   (e: 'apply-to-team'): void
 }>()
 
-const slotRows = computed(() => props.slots)
+// SSR 展开以保留可检索文本/旧测试；浏览器默认只显示启动条，避免页面一加载就遮挡图表。
+const open = ref(typeof window === 'undefined')
+const query = ref('')
+const onlyModified = ref(false)
+const region = ref<EditorRegion>('outer')
+const activeSlot = ref<number | null>(props.slots[0]?.slot ?? null)
+const searchRef = ref<HTMLInputElement | null>(null)
+const launcherRef = ref<HTMLButtonElement | null>(null)
+watch(() => props.slots, rows => {
+  if (!rows.some(row => row.slot === activeSlot.value)) activeSlot.value = rows[0]?.slot ?? null
+}, { deep: true })
+function openDrawer() { open.value = true; nextTick(() => searchRef.value?.focus()) }
+function closeDrawer() { open.value = false; nextTick(() => launcherRef.value?.focus()) }
+function onSearchInput(event: Event) { query.value = (event.target as HTMLInputElement).value }
+function onOnlyModifiedInput(event: Event) { onlyModified.value = (event.target as HTMLInputElement).checked }
 
-const canRecompute = computed(() => !props.loading && !props.disabledReason)
-
-const changedChecks = computed(() => (props.result?.checks ?? []).filter(c => c.changed))
-
-/** 写一个旋钮值（`null` = 用户清空了输入框 ⇒ 撤销该项，而不是写 0） */
-function setKnob(knobId: string, param: string, raw: number | null) {
-  const knob = POINT_KNOB_BY_ID.get(knobId)
-  if (!knob) return
-  const path = knob.pathOf(param)
-  if (!path) return
-  if (raw === null) {
-    // 清空 = 撤销这一项（不写 0：写 0 会把「没填」变成「填了 0」）
-    emit('update:overrides', props.overrides.filter(o => o.path !== path))
-    return
-  }
-  if (!Number.isFinite(raw)) return
-  emit('update:overrides', upsertOverride(props.overrides, knob, param, raw))
+const fields = computed(() => buildEditorFields(props))
+const filteredFields = computed(() => filterEditorFields(fields.value, {
+  region: region.value, query: query.value, onlyModified: onlyModified.value, activeSlot: activeSlot.value,
+}))
+const GROUP_ORDER: Record<EditorRegion, EditorGroup[]> = {
+  outer: ['team', 'equipment', 'enemy', 'buffs', 'misc'],
+  inner: ['mechanics', 'coverage', 'anomaly', 'axis', 'misc'],
 }
+const visibleGroups = computed(() => GROUP_ORDER[region.value].flatMap(id => {
+  const rows = filteredFields.value.filter(field => field.group === id)
+  return rows.length > 0 ? [{ id, label: EDITOR_GROUP_LABELS[id], fields: rows }] : []
+}))
+const canRecompute = computed(() => !props.loading && !props.disabledReason)
+const changedChecks = computed(() => (props.result?.checks ?? []).filter(check => check.changed))
+function updateField(field: EditorField, value: unknown) { emit('update:overrides', setEditorValue(props.overrides, field, value)) }
+function resetField(field: EditorField) { emit('update:overrides', resetEditorValue(props.overrides, field)) }
 </script>
 
 <style scoped>
-.point-override-card { margin-bottom: 12px; }
-.po-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.po-title { font-size: 14px; font-weight: 600; color: var(--app-text-solid); }
-.po-sub { font-size: 12px; color: var(--app-text-dim); }
-.po-note {
-  font-size: 12px; line-height: 1.6; color: var(--app-text-dim);
-  background: var(--app-inset); border-radius: 6px; padding: 6px 10px; margin-bottom: 10px;
-}
-.po-group { margin-bottom: 10px; }
-.po-group-title {
-  font-size: 12px; font-weight: 600; color: var(--app-text);
-  padding-bottom: 4px; margin-bottom: 6px; border-bottom: 1px solid var(--app-border);
-}
-.po-hint { font-weight: 400; color: var(--app-text-dim); margin-left: 4px; }
-.po-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 3px 0; }
-.po-label { font-size: 12px; color: var(--app-text); min-width: 120px; display: inline-flex; align-items: center; gap: 6px; }
-.po-slot {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 16px; height: 16px; border-radius: 4px; font-size: 10px;
-  background: var(--app-inset); color: var(--app-text-dim);
-}
-.po-controls { display: flex; gap: 10px; flex-wrap: wrap; }
-.po-field { display: inline-flex; align-items: center; gap: 4px; }
-.po-field-label { font-size: 11px; color: var(--app-text-dim); }
-.po-unit { font-size: 11px; color: var(--app-text-dim); }
-.po-empty { font-size: 12px; color: var(--app-text-dim); padding: 4px 0; }
-.po-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.po-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
-.po-cost, .po-disabled { font-size: 12px; color: var(--app-text-dim); }
-.po-result { border-top: 1px solid var(--app-border); padding-top: 10px; }
-.po-damage { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
-.po-damage-value { font-size: 20px; font-weight: 700; color: var(--app-text-solid); }
-.po-damage-label { font-size: 12px; color: var(--app-text-dim); }
-.po-delta { font-size: 13px; font-weight: 600; }
-.po-delta.up { color: #4ade80; }
-.po-delta.down { color: #f87171; }
-.po-checks { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; }
-.po-check { display: flex; align-items: baseline; gap: 8px; font-size: 12px; flex-wrap: wrap; }
-.po-check-label { min-width: 96px; color: var(--app-text-dim); }
+.point-override-root { min-width: 0; }
+.po-layer { position: fixed; inset: 0; z-index: 1200; pointer-events: none; }
+.po-backdrop { position: absolute; inset: 0; border: 0; background: var(--wa-600); pointer-events: auto; cursor: default; }
+.point-override-drawer { position: absolute; top: 0; right: 0; width: min(720px, 100vw); height: 100dvh; display: flex; flex-direction: column; pointer-events: auto; color: var(--app-text); background: var(--app-bg); border-left: 1px solid var(--app-border); box-shadow: -12px 0 36px var(--wa-300); outline: none; }
+.po-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 18px 8px; }
+.po-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+.po-title { font-size: 17px; font-weight: 700; color: var(--app-text-solid); }
+.po-sub { font-size: 12px; color: var(--app-text-dim); overflow-wrap: anywhere; }
+.po-mod-tag { font-size: 11px; color: var(--fg-2); background: var(--app-inset); border-radius: 4px; padding: 2px 7px; }
+.po-mod-tag.active { color: var(--c-warning-strong); background: var(--c-warning-soft); }
+.po-close { border: 0; background: transparent; color: var(--fg-2); font-size: 26px; line-height: 1; cursor: pointer; padding: 0 5px; }
+.po-note { margin: 0 18px 10px; font-size: 12px; line-height: 1.6; color: var(--fg-2); background: var(--app-inset); border-radius: 6px; padding: 7px 10px; }
+.po-toolbar { display: flex; gap: 12px; align-items: flex-end; padding: 0 18px 10px; }
+.po-search { display: grid; gap: 4px; flex: 1; min-width: 0; color: var(--fg-2); font-size: 11px; }
+.po-modified-only { display: flex; align-items: center; gap: 6px; color: var(--app-text); font-size: 12px; white-space: nowrap; min-height: 32px; }
+.po-region-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 0 18px 10px; }
+.po-region-tabs button { border: 1px solid var(--app-border); background: var(--app-panel); color: var(--fg-2); border-radius: 6px; padding: 8px; cursor: pointer; font-weight: 600; }
+.po-region-tabs button.active { border-color: var(--app-primary); color: var(--app-text-solid); background: var(--app-inset); }
+.po-region-tabs small { display: block; font-size: 10px; font-weight: 400; margin-top: 3px; }
+.po-slot-tabs { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 0 18px 10px; color: var(--fg-2); font-size: 11px; }
+.po-slot-tabs button { border: 1px solid var(--app-border); border-radius: 5px; background: transparent; color: var(--fg-2); padding: 4px 8px; cursor: pointer; }
+.po-slot-tabs button.active { color: var(--app-text-solid); border-color: var(--app-primary); }
+.po-drawer-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0 18px 16px; }
+.po-group { margin-bottom: 14px; }
+.po-group h3 { margin: 0; padding: 7px 0; border-bottom: 1px solid var(--app-border); color: var(--app-text-solid); font-size: 13px; }
+.po-group h3 small { color: var(--fg-3); font-size: 11px; font-weight: 400; margin-left: 6px; }
+.po-empty { color: var(--fg-3); font-size: 12px; line-height: 1.6; padding: 7px 0; }
+.po-chips { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 8px; }
+.po-chip { display: inline-flex; align-items: center; gap: 5px; max-width: 100%; border-radius: 5px; background: var(--c-warning-soft); color: var(--c-warning-strong); padding: 4px 7px; font-size: 11px; overflow-wrap: anywhere; }
+.po-chip button { border: 0; background: transparent; color: inherit; cursor: pointer; padding: 0 2px; }
+.po-footer { flex: 0 0 auto; max-height: 46dvh; overflow-y: auto; border-top: 1px solid var(--app-border); background: var(--app-panel); padding: 10px 18px 12px; }
+.po-result-line { display: flex; align-items: baseline; gap: 7px; flex-wrap: wrap; }
+.po-footer-count { color: var(--fg-2); font-size: 12px; margin-right: auto; }
+.po-damage-value { color: var(--app-text-solid); font-size: 20px; font-weight: 700; }
+.po-damage-label, .po-cost, .po-disabled { color: var(--fg-3); font-size: 11px; }
+.po-delta { font-size: 12px; font-weight: 600; }
+.po-delta.up { color: var(--c-success-strong); }
+.po-delta.down { color: var(--c-danger-strong); }
+.po-loading { color: var(--app-primary); font-size: 12px; }
+.po-error { color: var(--c-danger-strong); background: var(--c-danger-soft); border-radius: 5px; padding: 6px 8px; margin-top: 7px; font-size: 12px; }
+.po-checks { margin-top: 7px; }
+.po-check { display: flex; gap: 7px; align-items: baseline; flex-wrap: wrap; padding: 2px 0; font-size: 11px; }
+.po-check-label { min-width: 90px; color: var(--fg-3); }
 .po-check-value { color: var(--app-text); }
-.po-check.changed .po-check-value { color: #fbbf24; font-weight: 600; }
-.po-check-detail { color: var(--app-text-dim); font-size: 11px; flex-basis: 100%; padding-left: 104px; }
-.po-warn {
-  margin-top: 8px; font-size: 12px; line-height: 1.6; color: #fbbf24;
-  background: rgba(251, 191, 36, 0.08); border: 1px solid rgba(251, 191, 36, 0.3);
-  border-radius: 6px; padding: 6px 10px;
+.po-check.changed .po-check-value { color: var(--c-warning-strong); font-weight: 600; }
+.po-check-detail { flex-basis: 100%; color: var(--fg-3); padding-left: 97px; }
+.po-warn { margin-top: 7px; color: var(--c-warning-strong); background: var(--c-warning-soft); border: 1px solid var(--c-warning); border-radius: 5px; padding: 6px 8px; font-size: 11px; line-height: 1.5; }
+.po-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; margin-top: 9px; }
+.po-button { border: 1px solid var(--app-border); border-radius: 6px; padding: 7px 12px; cursor: pointer; font-weight: 600; }
+.po-button.primary { background: var(--app-primary); border-color: var(--app-primary); color: var(--app-text-solid); }
+.po-button.subtle { background: transparent; color: var(--fg-2); }
+.po-button:disabled { opacity: .5; cursor: not-allowed; }
+.po-launcher { width: 100%; display: flex; justify-content: space-between; gap: 10px; border: 1px solid var(--app-border); border-radius: 7px; background: var(--app-panel); color: var(--app-text); padding: 10px 12px; cursor: pointer; }
+input, select { font: inherit; }
+.point-override-drawer input[type="search"], .point-override-drawer input[type="text"], .point-override-drawer input[type="number"], .point-override-drawer select { box-sizing: border-box; border: 1px solid var(--app-border); border-radius: 5px; background: var(--app-inset); color: var(--app-text-solid); padding: 6px 8px; min-height: 32px; }
+.point-override-drawer input:focus-visible, .point-override-drawer select:focus-visible, .point-override-drawer button:focus-visible { outline: 2px solid var(--app-primary); outline-offset: 2px; }
+@media (max-width: 767px) {
+  .point-override-drawer { width: 100vw; border-left: 0; box-shadow: none; }
+  .po-header, .po-toolbar, .po-region-tabs, .po-slot-tabs, .po-drawer-body, .po-footer { padding-left: 12px; padding-right: 12px; }
+  .po-note { margin-left: 12px; margin-right: 12px; }
+  .po-toolbar { align-items: center; flex-wrap: wrap; gap: 7px; }
+  .po-search { flex-basis: 100%; }
+  .po-footer { max-height: 50dvh; }
+  .po-check-detail { padding-left: 0; }
 }
+@media (min-width: 768px) { .po-backdrop { background: var(--wa-450); } }
 </style>

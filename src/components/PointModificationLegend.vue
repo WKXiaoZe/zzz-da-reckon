@@ -55,7 +55,7 @@ const legends = computed(() => props.legends)
 </script>
 
 <style scoped>
-.point-mod-legend { margin-top: 10px; }
+.point-mod-legend { margin-top: 10px; min-width: 0; }
 .pml-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .pml-title { font-size: 13px; font-weight: 600; color: var(--app-text-solid); }
 .pml-sub { font-size: 11px; color: var(--app-text-dim); }
@@ -63,12 +63,13 @@ const legends = computed(() => props.legends)
 .pml-rows { display: flex; flex-direction: column; gap: 4px; }
 .pml-row { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; font-size: 12px; }
 .pml-label { font-weight: 600; color: var(--app-text); min-width: 120px; }
-.pml-text { color: var(--app-text-dim); flex: 1 1 240px; }
+.pml-text { color: var(--app-text-dim); flex: 1 1 240px; min-width: 0; overflow-wrap: anywhere; }
 .pml-delta { font-weight: 600; }
-.pml-delta.up { color: #4ade80; }
-.pml-delta.down { color: #f87171; }
+.pml-delta.up { color: var(--c-success-strong); }
+.pml-delta.down { color: var(--c-danger-strong); }
 .pml-warn {
-  flex-basis: 100%; font-size: 11px; color: #fbbf24;
-  background: rgba(251, 191, 36, 0.08); border-radius: 4px; padding: 2px 6px;
+  flex-basis: 100%; font-size: 11px; color: var(--c-warning-strong);
+  background: var(--c-warning-soft); border-radius: 4px; padding: 2px 6px;
 }
+@media (max-width: 520px) { .pml-label { min-width: 0; } }
 </style>
