@@ -33,7 +33,9 @@ export type PullPlannerWorkerRequest = {
   request: PullPlannerWorkerPayload
 }
 
+type PullPlannerWorkerErrorMessage = { type: 'error'; runId: number; error: string }
+
 export type PullPlannerWorkerMessage =
   | { type: 'progress'; runId: number; progress: BatchProgress }
   | { type: 'result'; runId: number; result: PlannerRunResult }
-  | { type: 'error'; runId: number; error: string }
+  | PullPlannerWorkerErrorMessage

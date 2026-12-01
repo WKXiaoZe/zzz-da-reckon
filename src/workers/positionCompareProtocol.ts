@@ -25,7 +25,9 @@ export type PositionCompareWorkerRequest = {
   request: PositionCompareWorkerPayload
 }
 
+type PositionCompareWorkerErrorMessage = { type: 'error'; runId: number; error: string }
+
 export type PositionCompareWorkerMessage =
   | { type: 'progress'; runId: number; progress: PositionCompareProgress }
   | { type: 'result'; runId: number; result: PositionCompareRow[] }
-  | { type: 'error'; runId: number; error: string }
+  | PositionCompareWorkerErrorMessage

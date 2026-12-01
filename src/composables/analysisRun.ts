@@ -41,7 +41,7 @@ export const ANALYSIS_RUN_STORAGE_KEYS = {
 } as const
 /** 既有抽卡键的兼容别名（不随文件 schema 迁移而变）。 */
 export const ANALYSIS_RUN_STORAGE_KEY = ANALYSIS_RUN_STORAGE_KEYS['pull-planner']
-// @fact AnalysisRun·多kind隔离 口径: v3混合文件按kind读取且各页独立存储键，旧抽卡默认接口不变 | 据 用户授权自主泛化@2026-12-01 | 验 src/composables/__tests__/analysisRunComparison.test.ts | 锚 src/composables/analysisRun.ts#createAnalysisRunStore | 信 高
+// @fact AnalysisRun·多kind隔离 口径: v3混合文件按kind读取且各页独立存储键，旧抽卡默认接口不变 | 据 用户授权自主泛化@2026-12-01 | 验 src/composables/__tests__/analysisRunComparison.test.ts | 锚 src/composables/analysisRun.ts#createAnalysisRunStore | 信 高 | ⟳复核: 新增或删除分析 kind、调整存储键或升级容器 schema 时，确认混合文件仍按 kind 过滤、各页存储互不串读且旧抽卡默认接口不变 | 到期 2027-05-31
 /** 容量规则：条数上限与序列化字节上限（超出淘汰最旧；UI 有说明） */
 export const ANALYSIS_RUN_MAX_COUNT = 20
 export const ANALYSIS_RUN_MAX_BYTES = 1_500_000

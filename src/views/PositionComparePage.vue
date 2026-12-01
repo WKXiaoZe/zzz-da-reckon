@@ -450,7 +450,7 @@ async function run() {
       stage.value = '计算完成'
     })
   } catch (error) {
-    if ((error as { name?: string })?.name !== 'AbortError') run.commit(() => {
+    if ((error as Record<string, unknown> | null)?.name !== 'AbortError') run.commit(() => {
       stage.value = '计算失败：' + (error instanceof Error ? error.message : String(error))
     })
   } finally {
