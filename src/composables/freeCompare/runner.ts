@@ -1,0 +1,44 @@
+/**
+ * 自由对比 Worker 内的唯一求值入口。
+ * 目录三件套、beta、行融合规则、源模型与独立场景都在这里重建；算法仍只有 computeFreeCompare。
+ * 直接求值对拍也调用本入口，避免测试另写一套 Worker 装配。
+ */
+import { createPinia, setActivePinia } from 'pinia'
+import { reactive } from 'vue'
+import { createAnalysisScenario } from '@/composables/analysisScenario'
+import { computeFreeCompare, type FreeCompareResult } from '@/composables/freeCompare/engine'
+import { setActiveRowFusionRules } from '@/logicEditor/fusion'
+import { useCatalogStore } from '@/stores/catalog'
+import { createConfigModel, type EvalConfig } from '@/stores/config'
+import type { BatchProgress } from '@/composables/batchTask'
+import type { FreeCompareWorkerPayload } from '@/workers/freeCompareProtocol'
+
+export async function runFreeCompareWorkerRequest(
+  request: FreeCompareWorkerPayload,
+  onProgress: (progress: BatchProgress) => void = () => {},
+): Promise<FreeCompareResult> {
+  onProgress({ pct: 0, text: 'Worker：加载目录与队伍规则…' })
+  setActivePinia(createPinia())
+  const catalog = useCatalogStore()
+  catalog.setBetaEnabled(request.betaEnabled)
+  await catalog.load()
+  await catalog.loadTeammateBuffs()
+  await catalog.loadBuildRecommendations()
+  if (!catalog.teammateBuffsReady) throw new Error('Worker 队友 Buff 数据未就绪')
+  setActiveRowFusionRules(request.fusionRules)
+
+  const stateKeys = Object.keys(request.configState)
+  const model = createConfigModel(catalog, request.configState) as unknown as Record<string, unknown>
+  const $state = reactive(Object.fromEntries(stateKeys.map(key => [key, model[key]])))
+  const source = reactive({ ...model, $state }) as unknown as EvalConfig
+  const scenario = createAnalysisScenario(source, catalog)
+  try {
+    onProgress({ pct: 0, text: 'Worker：场景就绪，开始对比…' })
+    return await computeFreeCompare(scenario, {
+      ...request.options,
+      onProgress,
+    })
+  } finally {
+    scenario.dispose()
+  }
+}

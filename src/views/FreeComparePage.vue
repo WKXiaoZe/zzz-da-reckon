@@ -272,7 +272,7 @@
       <!-- ===== 跑 ===== -->
       <div class="ctl-row run-row">
         <n-button type="primary" size="small" :loading="computing" @click="runCompare">对比</n-button>
-        <n-button v-if="computing" size="small" quaternary @click="abort">取消</n-button>
+        <n-button v-if="computing" size="small" quaternary title="取消并丢弃本次部分结果" @click="abort">取消</n-button>
         <span class="cost-hint">{{ costHint }}</span>
       </div>
       <div v-if="computing || progress" class="progress-row">
@@ -563,7 +563,7 @@
  *
  * **工作台化（2026-10-17 第二轮；用户：输入/输出/显示/预设都是重复内容）**：
  * - 输入 = 内置模板 + 用户预设（`freeCompare/presets.ts` / `data/analysisPresets.ts`），预设只存参数；
- * - 求值 = 仍然只调一次 `computeFreeCompare`（不因换视角重算）；
+ * - 求值 = 一次 Worker 运行调用一次 `computeFreeCompare`（不因换视角重算）；
  * - 输出 = 同一份 `FreeCompareResult` 的投影（`freeCompare/views.ts`：表格/折线/切片/3D/差值）；
  * - 联动 = 图例显隐与「当前片」跨视角共用；点切片面板/3D 折线同步切换当前片。
  * 判据：加一种视角 = 往 `ANALYSIS_VIEWS` + 一个 `v-else-if`；加一个模板 = 往 `data/analysisPresets` 加一条。
@@ -573,12 +573,13 @@
  * - `versionChartGeometry#scYRangeOf / scYStepOf / scYOf / scYGridOf / scGridStartOf`：纵轴几何直接复用（CC-427；
  *   此前本页手抄了一份，理由写的是「x 维度动态」——但纵轴几何只吃 y 值与 PlotBox，与 x 无关）
  * - `agentPresentation.ts#colorOf`：系列配色（与全仓图表同一套）
- * - `composables/analysisScenario.ts#withAnalysisScenario`：求值跑在独立场景上（r372，求值器内部已封装，本页不碰）
+ * - `workers/freeCompareClient.ts`：求值跑在 Worker 的独立场景上，本页只发送纯数据现场
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import { FREE_COMPARE_AGENTS } from '@/data/viewAgentDefaults'
 import { NAlert, NButton, NCard, NCheckbox, NCollapse, NCollapseItem, NInput, NInputNumber, NProgress, NSelect, NTag } from 'naive-ui'
 import { useCatalogStore } from '@/stores/catalog'
+import { useConfigStore } from '@/stores/config'
 import SliceGridChart from '@/components/charts/SliceGridChart.vue'
 import FreeCompare3DChart from '@/components/charts/FreeCompare3DChart.vue'
 import ChartLegend from '@/components/charts/ChartLegend.vue'
@@ -593,14 +594,14 @@ import {
 } from '@/components/freeCompare/input'
 import StepGainMatrix from '@/components/charts/StepGainMatrix.vue'
 import { BUILTIN_ANALYSIS_PRESETS } from '@/data/analysisPresets'
-import { withAnalysisScenario } from '@/composables/analysisScenario'
+import { captureFreeCompareWorkerRequest, createFreeCompareWorkerClient } from '@/workers/freeCompareClient'
+import type { FreeCompareResult } from '@/composables/freeCompare/engine'
 import { useBatchOwner } from '@/composables/batchTask'
 import { useSeriesFilter } from '@/composables/seriesFilter'
 import { colorOf } from '@/composables/charts/agentPresentation'
 import ChartTable from '@/components/charts/ChartTable.vue'
 import { datasetCsv, datasetFromFreeCompare, resultFromDataset } from '@/composables/analysis/dataset'
 import { transferredAnalyses, type TransferredAnalysis } from '@/composables/analysis/transfer'
-import { computeFreeCompare } from '@/composables/freeCompare/engine'
 import {
   AXIS_BY_ID,
   DEFAULT_AXIS_ID,
@@ -658,6 +659,8 @@ import {
   type FreeCompareRunInput,
 } from '@/composables/analysisRun'
 const catalog = useCatalogStore()
+const config = useConfigStore()
+const freeCompareWorker = createFreeCompareWorkerClient()
 
 // ---------- 数据 ----------
 const bossPresets = ref<BossPreset[]>([])
@@ -1066,7 +1069,7 @@ function deleteCurrentPreset() {
 // ---------- 跑批 ----------
 const computing = ref(false)
 const progress = ref<{ pct: number; text: string } | null>(null)
-const result = ref<Awaited<ReturnType<typeof computeFreeCompare>> | null>(null)
+const result = ref<FreeCompareResult | null>(null)
 /** 与 result 同时发布的输入快照；跑完后继续改控件也不会让保存的运行错配。 */
 const lastRunInput = ref<FreeCompareRunInput | null>(null)
 /** 批任务归属（S4，CC-343）：新一次对比吊销前任，离开页面也吊销；进度/结果只归当前运行 */
@@ -1129,7 +1132,7 @@ const costHint = computed(() => {
   const hasNoWengine = (setupCodes.value ?? []).some(c => c[1] === '0') || axisId.value === 'wengine' || sliceIsWengine
   const picks = hasNoWengine ? nSeries * buffMult * 2 * (slices > 1 ? slices : 1) : 0
   const sec = Math.round((n + picks) * 0.35)
-  return `预计 ${n + picks} 次求值 ≈ ${sec}s${autoBuild.value ? '（开了推荐配装，会更慢）' : ''}${buffMult > 1 ? `（全状态对比 ×${buffMult}）` : ''}${slices > 1 ? `（${slices} 片）` : ''}`
+  return `预计 ${n + picks} 次求值 ≈ ${sec}s · Worker 后台计算${autoBuild.value ? '（开了推荐配装，会更慢）' : ''}${buffMult > 1 ? `（全状态对比 ×${buffMult}）` : ''}${slices > 1 ? `（${slices} 片）` : ''}`
 })
 
 async function runCompare() {
@@ -1194,8 +1197,7 @@ async function runCompare() {
   computing.value = true
   progress.value = null
   try {
-    // r372：对比在独立场景上求值（逐档位 yield，UI store 全程看不到中间态）
-    const res = await withAnalysisScenario(scenario => computeFreeCompare(scenario, {
+    const request = captureFreeCompareWorkerRequest(config, catalog, {
       series: specs,
       axisId: axisId.value,
       axisOptions: axisOpts.value,
@@ -1214,21 +1216,24 @@ async function runCompare() {
             ? 'none'
             : currentBuffs.value.find(b => `card:${b.title}` === buffChoice.value) ?? 'none',
       },
-      control: { signal: run.signal },
+    })
+    const res = await freeCompareWorker.run(request, {
+      signal: run.signal,
       onProgress: p => run.commit(() => { progress.value = p }),
-    }))
+    })
     run.commit(() => {
       imported.value = null
       lastRunInput.value = inputSnapshot
       result.value = res
     })
   } catch (e) {
+    if ((e as { name?: string })?.name === 'AbortError') return
     run.commit(() => { error.value = e instanceof Error ? e.message : String(e) })
   } finally {
     run.commit(() => { computing.value = false; progress.value = null })
   }
 }
-/** 「取消」按钮：停掉当前运行；已算档位由该运行自己发布（求值器中止时保留已算部分） */
+/** 取消立即 terminate；Worker 已算的部分结果不发布，避免迟到结果覆盖下一次运行。 */
 function abort() {
   batchOwner.cancel()
   computing.value = false
