@@ -42,7 +42,7 @@ import { buildDamagePoolRows } from '@/composables/resourceCalc/damagePool'
 import { applyDamagePanelCoverage } from '@/composables/resourceCalc/damagePanels'
 import { findWindSlot, getWindInfectionCoverage } from '@/composables/resourceCalc/anomalyPanels'
 import { getAgentMechanic } from '@/mechanics'
-import { continuityTruncEnabled, deliveredStunWindowClip } from '@/composables/resourceCalc/solveTeam'
+import { continuityTruncEnabled, deliveredStunWindowClip } from '@/composables/resourceCalc/stunWindowDelivery'
 import type { SubstatContinuousOutput } from '@/composables/substatScore'
 import type { DamagePoolContext } from '@/composables/resourceCalc/damagePool'
 import type { DamagePoolRow } from '@/composables/resourceCalc/helpers'
@@ -512,7 +512,7 @@ export interface SceneReading {
   /**
    * 本帧**交付的末窗截短 δ**（秒，0 = 末窗完整）。
    *
-   * 算式单源 = `solveTeam#deliveredStunWindowClip`（装配溢出与攒条截短取大，上限一窗）——
+   * 算式单源 = `stunWindowDelivery#deliveredStunWindowClip`（装配溢出与攒条截短取大，上限一窗）——
    * 与引擎真的从覆盖率里扣掉的那个量**同一个数**。冻结失衡状态时钉的就是它（见 `freezeClipOf`）：
    * 钉 `convergence` 那一路会在「装配溢出更大」的队上钉出一个引擎没算过的完整末窗。
    */

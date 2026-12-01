@@ -18,6 +18,9 @@ import { readFileSync } from 'node:fs'
 
 const SOLVE_TEAM_PATH = new URL('../resourceCalc/solveTeam.ts', import.meta.url)
 const source = readFileSync(SOLVE_TEAM_PATH, 'utf8')
+const outerSource = readFileSync(new URL('../resourceCalc/outerLoop.ts', import.meta.url), 'utf8')
+const deliverySource = readFileSync(new URL('../resourceCalc/stunWindowDelivery.ts', import.meta.url), 'utf8')
+const solverSources = [source, outerSource, deliverySource]
 
 /** 从源码里抽出所有 import/export 说明符（含 `import type`、`export … from`、动态 import）。 */
 function importSpecifiers(src: string): string[] {
@@ -32,7 +35,7 @@ function importSpecifiers(src: string): string[] {
 
 describe('CC-10 solveTeam 纯度（Vue 无关契约）', () => {
   it('值导入面不含 vue / pinia / @/stores / useResourceCalc', () => {
-    const specs = importSpecifiers(source)
+    const specs = solverSources.flatMap(importSpecifiers)
     // 反空洞：至少要有 import，否则正则或文件出问题（下面另有更强的形状断言）
     expect(specs.length).toBeGreaterThan(0)
     const forbidden = specs.filter(s =>
@@ -43,8 +46,10 @@ describe('CC-10 solveTeam 纯度（Vue 无关契约）', () => {
   })
 
   it('反向依赖：不得 import 编排入口 useResourceCalc（防循环/回退）', () => {
-    expect(source).not.toMatch(/from\s*['"][^'"]*useResourceCalc['"]/)
-    expect(source).not.toMatch(/import\s*\(\s*['"][^'"]*useResourceCalc['"]\s*\)/)
+    for (const solverSource of solverSources) {
+      expect(solverSource).not.toMatch(/from\s*['"][^'"]*useResourceCalc['"]/)
+      expect(solverSource).not.toMatch(/import\s*\(\s*['"][^'"]*useResourceCalc['"]\s*\)/)
+    }
   })
 
   it('形状锁：文件确实导出 solveTeam 且依赖同目录纯函数模块（反「清空即绿」）', () => {
@@ -52,11 +57,15 @@ describe('CC-10 solveTeam 纯度（Vue 无关契约）', () => {
     expect(source).toMatch(/export\s+interface\s+SolveTeamInput\b/)
     expect(source).toMatch(/export\s+interface\s+SolveTeamResult\b/)
     const specs = importSpecifiers(source)
-    // 同目录纯函数依赖（搬移后 solveTeam 自己承担这些 import）
-    for (const dep of ['./roundThreads', './outerCycle', './feasibilitySearch']) {
+    // 编排、外层不动点、共享判据各有清晰边界（防清空/并回巨型闭包）。
+    for (const dep of ['./outerLoop', './stunWindowDelivery', './feasibilitySearch']) {
       expect(specs, `solveTeam.ts 应依赖 ${dep}`).toContain(dep)
     }
-    // 单轮工厂只允许 type-only（不引入 convergence 的运行时依赖）
-    expect(source).toMatch(/import\s+type\s*\{[^}]*createRunCalcRound[^}]*\}\s*from\s*'\.\/convergence'/)
+    expect(outerSource).toMatch(/export\s+function\s+createOuterLoopSolver\s*\(/)
+    expect(importSpecifiers(outerSource)).toEqual(expect.arrayContaining(['./roundThreads', './outerCycle']))
+    // 两个求解文件的单轮工厂都只允许 type-only（不引入 convergence 的运行时依赖）。
+    for (const solverSource of [source, outerSource]) {
+      expect(solverSource).toMatch(/import\s+type\s*\{[^}]*createRunCalcRound[^}]*\}\s*from\s*'\.\/convergence'/)
+    }
   })
 })

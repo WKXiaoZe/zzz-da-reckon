@@ -41,7 +41,7 @@
  */
 import type { AnalysisContext } from '@/composables/analysisScenario'
 import { isBatchAborted, yieldToMacrotask, type BatchControl } from '@/composables/batchTask'
-import { netFitsBudget } from '@/composables/resourceCalc/solveTeam'
+import { netFitsBudget } from '@/composables/resourceCalc/stunWindowDelivery'
 import { continuousStunClip, continuousStunCount } from '@/core/stunPool'
 import { netFrontlineOccupation } from '@/core/resource/timeOccupation'
 import { nextTick } from 'vue'
@@ -241,7 +241,7 @@ export async function scanKFrontier(
       effectiveTime: calc.stunEffectiveTime.value,
       /**
        * **本帧末窗被时钟截短的秒数**（引擎读数 `convergence.stunContinuityClip` + 装配溢出取大，
-       * 与页面时间轴 / `solveTeam#deliveredStunWindowClip` 同一算式）。
+       * 与页面时间轴 / `stunWindowDelivery#deliveredStunWindowClip` 同一算式）。
        * 收敛帧一律读它；钉 K 帧另由 `scanKFrontier` 自己的 `clip` 决定（那是计划口径）。
        */
       clip: (rr as unknown as { convergence?: { stunContinuityClip?: number } } | null)?.convergence?.stunContinuityClip ?? 0,
