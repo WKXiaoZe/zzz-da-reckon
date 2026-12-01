@@ -186,9 +186,10 @@ import { usePresetTeamPicker } from '@/composables/usePresetTeamPicker'
 import { useCustomTeamsStore, resolveSelectedPresets } from '@/composables/customTeams'
 import CustomTeamsEditor from '@/components/CustomTeamsEditor.vue'
 import { useCatalogStore } from '@/stores/catalog'
-import { withAnalysisScenario } from '@/composables/analysisScenario'
 import { useBatchOwner } from '@/composables/batchTask'
-import { computePositionCompare, type ComparePosition, type PositionCompareRow } from '@/composables/positionCompare'
+import { type ComparePosition, type PositionCompareRow } from '@/composables/positionCompare'
+import { useConfigStore } from '@/stores/config'
+import { capturePositionCompareWorkerRequest, createPositionCompareWorkerClient } from '@/workers/positionCompareClient'
 import PositionCompareChart from '@/components/charts/PositionCompareChart.vue'
 import ChartTable from '@/components/charts/ChartTable.vue'
 import type { BossPreset } from '@/types/bossPreset'
@@ -409,6 +410,7 @@ const canRun = computed(() => eligiblePresets.value.length >= 1 && selectedBoss.
 
 /** 批任务归属（S4，CC-343）：重算吊销上一次，离开页面也吊销 */
 const owner = useBatchOwner()
+const workerClient = createPositionCompareWorkerClient()
 watch([position, selectedPresets, selectedBoss, selectedPhase], () => {
   owner.cancel()
   results.value = []
@@ -433,17 +435,23 @@ async function run() {
     await catalog.load()
     await catalog.loadTeammateBuffs()
     if (run.signal.aborted) return
-    const res = await withAnalysisScenario(scenario => computePositionCompare(scenario, presets, boss, phase, {
-      position: selectedPosition,
+    const payload = capturePositionCompareWorkerRequest(
+      useConfigStore(), catalog, presets, boss, phase, selectedPosition,
+    )
+    const res = await workerClient.run(payload, {
       signal: run.signal,
       onProgress: next => run.commit(() => {
         progress.value = { completed: next.completed, total: next.total }
         stage.value = next.stage
       }),
-    }))
-    if (!run.signal.aborted) run.commit(() => {
+    })
+    run.commit(() => {
       results.value = res
       stage.value = '计算完成'
+    })
+  } catch (error) {
+    if ((error as { name?: string })?.name !== 'AbortError') run.commit(() => {
+      stage.value = '计算失败：' + (error instanceof Error ? error.message : String(error))
     })
   } finally {
     run.commit(() => { computing.value = false })

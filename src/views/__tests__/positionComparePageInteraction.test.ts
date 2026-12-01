@@ -11,10 +11,11 @@ function deferred<T>() {
 }
 
 describe('PositionComparePage 批任务交互契约', () => {
-  it('页面传入 signal，经当前 run 提交进度，提供取消并始终使用可 dispose 的场景入口', () => {
+  it('页面经 Worker 客户端传入 signal，经当前 run 提交进度并提供取消', () => {
     expect(pageSource).toContain('signal: run.signal')
     expect(pageSource).toContain('onProgress: next => run.commit')
-    expect(pageSource).toContain('withAnalysisScenario(scenario => computePositionCompare')
+    expect(pageSource).toContain('capturePositionCompareWorkerRequest(')
+    expect(pageSource).toContain('workerClient.run(payload, {')
     expect(pageSource).toContain('@click="cancelRun"')
     expect(pageSource).toContain('已完成 {{ progress.completed }} / {{ progress.total }} 队')
     expect(pageSource).toContain('function cancelRun()')
