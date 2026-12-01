@@ -26,7 +26,7 @@ import { useResourceCalc } from '@/composables/useResourceCalc'
 import { effectiveBattleTime } from '@/core/effectiveTime'
 import { teamPresets } from '@/data/teamPresets'
 import { probeFlag } from '@/core/probeTrace'
-import { deliveredStunWindowClip } from '@/composables/resourceCalc/solveTeam'
+import { deliveredStunWindowClip } from '@/composables/resourceCalc/stunWindowDelivery'
 
 describe('C：覆盖率与失衡池次数同源', () => {
   it('全库预设：stunCoverage == clamp((池次数 × 窗长 − 决算损失) / 有效时间)', async () => {
@@ -63,7 +63,7 @@ describe('C：覆盖率与失衡池次数同源', () => {
        * ⇒ 同源恒等式变成 `隐含窗数 + clip/W == 池次数`。回退闸关时 clip 恒 0（退回原式）。
        */
       /**
-       * **算式单源 = `solveTeam#deliveredStunWindowClip`**（本文件不另拼一份）。
+       * **算式单源 = `stunWindowDelivery#deliveredStunWindowClip`**（本文件不另拼一份）。
        *
        * 2026-11-07 起末窗截短有**两笔成因**（装配溢出 + 攒条侧 δ，后者是本卡新开的结算路径），
        * 取 max 后上限一窗。旧写法只读 `overflowSeconds` ⇒ 一旦某队走了攒条截短，本条会把它判成

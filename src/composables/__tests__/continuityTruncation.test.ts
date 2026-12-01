@@ -34,7 +34,7 @@ import { setCalcOutputMemoEnabled, useResourceCalc } from '@/composables/useReso
 import { applyTeamToStore } from '@/composables/teamCompare'
 import { teamPresets } from '@/data/teamPresets'
 import { continuousStunClip, continuousStunCount } from '@/core/stunPool'
-import { deliveredStunWindowClip } from '@/composables/resourceCalc/solveTeam'
+import { deliveredStunWindowClip } from '@/composables/resourceCalc/stunWindowDelivery'
 
 const PRESET = 'auto-1371-1481-1451'
 const C4 = 4
