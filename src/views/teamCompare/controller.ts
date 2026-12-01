@@ -115,7 +115,7 @@ onMounted(async () => {
     const data = await useCatalogStore().loadBossPresets()
     // 木桩永远排第一（用户 2026-11-10：「队伍对比之类的地方，怪物选择默认木桩」）——
     // 它是中性测试场，不携带任何一期的血量/抗性/弱点/关卡 buff。
-    bossPresets.value = withTrainingDummy(data.bosses ?? []) as BossPreset[]
+    bossPresets.value = withTrainingDummy(data.bosses) as BossPreset[]
     phaseViews.value = data.phaseViews ?? []
     // 默认 = 木桩（不是「最新期第一个 Boss」：那样每个数字都自带某期环境）
     selectedPeriodId.value = TRAINING_DUMMY_PHASE_ID
@@ -393,9 +393,9 @@ const curveContextText = computed(() => {
     '环境模式：' + (curveEnv.value ? '开（每条道 = 该队版本内该 Boss 的每一期，各吃该期血量+buff）' : '关（全部队用当前期数、不吃 buff）'),
     '期数 buff：' + buffText,
     '难度权重：时间压力 ×' + fmt(w.timePressure, 2) + '；交互逐类型 '
-      + (Object.entries(w.interaction ?? {}).map(([t, v]) => t + '×' + fmt(v, 2)).join('、') || '—')
-      + (Object.keys(w.interactionFormula ?? {}).length > 0
-        ? '（含自定义公式 ' + Object.keys(w.interactionFormula ?? {}).length + ' 项）'
+      + (Object.entries(w.interaction).map(([t, v]) => t + '×' + fmt(v, 2)).join('、') || '—')
+      + (Object.keys(w.interactionFormula).length > 0
+        ? '（含自定义公式 ' + Object.keys(w.interactionFormula).length + ' 项）'
         : '')
       + '（「难度权重」弹层可调）',
     '队伍（' + selectedPresets.value.length + '）：' + (selectedPresets.value.map(p => p.name).join('、') || '（未选）'),
@@ -440,7 +440,7 @@ function setVersionOverride(presetId: string, slot: number | null) {
 const presetInputs = computed(() => selectedPresets.value.map(p => ({
   presetId: p.id,
   name: p.name,
-  team: (p.team ?? ['', '', '']) as readonly string[],
+  team: p.team as readonly string[],
 })))
 
 /** 结果侧版本轴（展示用）：只覆盖**可见**队，隐藏队退出轴范围（图例筛选传导） */

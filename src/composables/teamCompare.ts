@@ -82,9 +82,6 @@ function mainWEngineId(id: string): string {
   return id ? (useCatalogStore().getWEngine(id)?.id ?? id) : ''
 }
 
-/** 同金分配候选 + 所属预设（`TeamCompareOptions.goldAlternatives` 的元素，对比页「同金分配」表的行） */
-export type PresetGoldAlternative = GoldAllocationAlternative & { presetId: string; presetName: string }
-
 export interface TeamCompareOptions {
   /** 参与对比的预设队伍 */
   presets: TeamPreset[]
@@ -92,11 +89,6 @@ export interface TeamCompareOptions {
   goldLevels: number[]
   /** 每份配置只求值一次，配置决定金数。 */
   fixedConfigurations?: boolean
-  /**
-   * 收集「同队同金不同分配」候选（用户 2026-09-14）：传入数组即逐队逐档追加；缺省不收集 = 零额外开销。
-   * r728 前是布尔开关 + 返回数组上的不可枚举属性 `.goldAlternatives`，读的一侧要断言成 `T[] & { … }`。
-   */
-  goldAlternatives?: PresetGoldAlternative[]
   /** 目标 Boss */
   boss: BossPreset
   /** 目标期数 */
@@ -840,9 +832,9 @@ export function readComparisonConfiguration(config: ConfigModel): TeamGoldState 
   const [first, second, third] = config.team
   const slots = [first, second, third] as const
   return {
-    cinemas: slots.map(slot => slot?.cinemaLevel ?? 0) as TeamGoldState['cinemas'],
-    wengineMods: slots.map(slot => slot?.wEngineModLevel ?? 1) as TeamGoldState['wengineMods'],
-    wEngines: slots.map(slot => slot?.wEngineId ?? '') as TeamGoldState['wEngines'],
+    cinemas: slots.map(slot => slot.cinemaLevel) as TeamGoldState['cinemas'],
+    wengineMods: slots.map(slot => slot.wEngineModLevel) as TeamGoldState['wengineMods'],
+    wEngines: slots.map(slot => slot.wEngineId) as TeamGoldState['wEngines'],
   }
 }
 
@@ -981,20 +973,14 @@ export function computeTeamComparePoints(scenario: AnalysisContext, options: Tea
       ? []
       : computeAutoEnginePicks(calc, configStore, preset, options)
     // 最优加金：预计算 ≤12 金各档的最优分配（含伤害，避免点循环里重算）
-    // 候选只在页面要「同队同金不同分配」表时才收集（调用方传 options.goldAlternatives；缺省零额外开销）
     const optimalMap = new Map<number, OptimalGoldAllocation>()
     if (!options.fixedConfigurations && options.optimalGold) {
-      const sink = options.goldAlternatives
-      const alternatives: GoldAllocationAlternative[] = []
       const allocs = computeOptimalGoldAllocations(
-        calc, configStore, preset, baseGold, autoPicks,
-        sink ? { alternatives } : {},
-        goldCandidates,
+        calc, configStore, preset, baseGold, autoPicks, {}, goldCandidates,
       )
       for (const a of allocs) {
         optimalMap.set(a.budgetGold, a) // 预算域键：resolveGoldLevel 的钳制口径不含限定下位附加
       }
-      if (sink) for (const alt of alternatives) sink.push({ ...alt, presetId: preset.id, presetName: preset.name })
     }
     const seen = new Set<number>()
     for (const gold of options.fixedConfigurations ? [baseGold] : options.goldLevels) {

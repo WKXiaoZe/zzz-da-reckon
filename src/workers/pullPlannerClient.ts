@@ -76,7 +76,7 @@ function abortError(): DOMException {
 
 function workerError(event: unknown): Error {
   if (event instanceof Error) return event
-  const message = (event as { message?: unknown } | null)?.message
+  const message = (event as Record<string, unknown> | null)?.message
   return new Error(typeof message === 'string' ? message : String(event))
 }
 

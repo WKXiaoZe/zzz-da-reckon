@@ -1,7 +1,7 @@
 import { computed, ref, type ComputedRef, type Ref } from 'vue'
 import {
   assignLabelLanes, attributeDmgChanges, estimateLabelWidth, pickNonOverlapping, linkCountToDmg,
-  buildCurveChart, majorChanges, axisWorseThanNoAxis, type DifficultyCurveRow, type KeyCountChange,
+  buildCurveChart, majorChanges, axisWorseThanNoAxis, type DifficultyCurveRow, type KeyCountChange, type TruncationHint,
 } from '@/composables/difficultyCurve'
 import { axisKindLabel } from '@/composables/difficultyAxis'
 import { axisCutMarkerOf, axisMarkerOf } from '@/composables/axisMarker'
@@ -391,7 +391,7 @@ const curveJumpRows = computed(() =>
               ? '完整 ' + prevWindows + '→' + windows + ((stunDelta ?? 0) > 0 ? ' ▲' : ' ▼')
               : '完整 ' + windows),
           stunTitle: j.stunProgress
-            ? `已完整 ${windows} 次；距下一次完整失衡 ${fmt((j.stunProgress.nextWindowProgress ?? 0) * 100, 0)}%，再攒 ${fmt(j.stunProgress.missingBuildUp ?? 0, 0)} 点失衡值`
+            ? `已完整 ${windows} 次；距下一次完整失衡 ${fmt(j.stunProgress.nextWindowProgress * 100, 0)}%，再攒 ${fmt(j.stunProgress.missingBuildUp, 0)} 点失衡值`
             : '该档没采到连续失衡读数',
           upText: cntCellsText(up),
           upTitle: cntCellsTitle(up),
@@ -477,7 +477,7 @@ const curveTtY = computed(() =>
  * 截断提醒的一行文案（tooltip 与面板共用，**同一份口径**）：
  * 「此档交互被砍到 X 次（本档交互 N）· 达标需难度 ≈ Z」/ 曲线内达不到时如实写「曲线内无法达到（最多 M 次）」。
  */
-function truncHintText(h: { filled: number; played: number; cut: number; overflow: number; neededX: number | null; maxPlayed: number | null }): string {
+function truncHintText(h: TruncationHint): string {
   const cut = `此档交互被砍到 ${cntNum(h.played)} 次（本档交互 ${cntNum(h.filled)}${h.cut > 1e-6 ? `，少 ${cntNum(h.cut)} 次` : ''}${h.overflow > 1 ? `，截断 ${fmt(h.overflow, 1)}s` : ''}）`
   const reach = h.neededX !== null
     ? `达标需难度 ≈ ${fmt(h.neededX, 0)} 点`

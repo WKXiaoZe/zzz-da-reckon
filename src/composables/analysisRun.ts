@@ -538,12 +538,18 @@ export interface RunInputDiffRow {
   b: string
 }
 
+interface RunNumberDiff {
+  a: number
+  b: number
+  delta: number
+}
+
 export interface AnalysisRunDiff {
   /** 只列有差异的输入行；customHoldings 逐卡一行（key = 'custom:<agentId>'，UI 可映射卡名） */
   inputs: RunInputDiffRow[]
-  totalScore: { a: number; b: number; delta: number }
-  totalSpent: { a: number; b: number; delta: number }
-  finalBank: { a: number; b: number; delta: number }
+  totalScore: RunNumberDiff
+  totalSpent: RunNumberDiff
+  finalBank: RunNumberDiff
   periods: { a: number; b: number }
   /** 终态持有档位差（只列不同的卡；0 = 未持有） */
   holdings: Array<{ agentId: string; a: number; b: number }>
@@ -620,7 +626,7 @@ function metricDiff(key: string, label: string, a: number | null, b: number | nu
 }
 
 function diffInputRows(rows: Array<[string, string, unknown, unknown]>): RunInputDiffRow[] {
-  const text = (value: unknown): string => typeof value === 'string' ? value : JSON.stringify(value) ?? '—'
+  const text = (value: unknown): string => typeof value === 'string' ? value : JSON.stringify(value)
   return rows.flatMap(([key, label, av, bv]) => {
     const a = text(av)
     const b = text(bv)
@@ -891,7 +897,7 @@ export function createAnalysisRunStore<R extends AnyAnalysisRun = AnalysisRun>(
       const existingIds = new Set(runs.map(r => r.id))
       const imported = parsed.runs.map(run => {
         if (!existingIds.has(run.id)) return run
-        return { ...run, id: createAnalysisRunId(), name: (run.name + '（导入）').slice(0, 60) } as R
+        return { ...run, id: createAnalysisRunId(), name: (run.name + '（导入）').slice(0, 60) }
       })
       runs = [...runs, ...imported]
       evictOverflow()

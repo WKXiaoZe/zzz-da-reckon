@@ -180,7 +180,7 @@ function registerPoolPoint(pick: ComparePoolPick): void {
     const slot = Number(row?.slot)
     return [{
       slot: Number.isFinite(slot) ? slot : team.indexOf(raw),
-      name: catalogStore.getAgent(agentId)?.name?.zhCN ?? agentId,
+      name: catalogStore.getAgent(agentId)?.name.zhCN ?? agentId,
       cinema: Number(row?.cinemaLevel ?? 0),
       mod: Number(row?.wEngineModLevel ?? 1),
       potential: Number(row?.potentialLevel ?? 6),
@@ -384,7 +384,7 @@ const axisMoveNameOf = axisMoveNameResolver({
   // 轴详情必须解析**选中点现场**的角色；UI store 可能正停在另一支队。
   agentIdOf: slot => {
     const team = poolSceneState.value?.team
-    const row = Array.isArray(team) ? team[slot] as { agentId?: unknown } | null : null
+    const row = (Array.isArray(team) ? team[slot] : null) as Record<string, unknown> | null
     return typeof row?.agentId === 'string' ? row.agentId : ''
   },
   skillsOf: agentId => catalogStore.getAgentSkills(agentId),
