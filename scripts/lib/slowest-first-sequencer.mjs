@@ -2,6 +2,7 @@ import { BaseSequencer } from 'vitest/node'
 import { readFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { createDurationLookup, TEST_FILE_PATHS } from './test-duration-keys.mjs'
 
 /**
  * **按实测耗时降序排文件**（LPT，Longest Processing Time first）。
@@ -38,17 +39,21 @@ function loadDurations() {
 }
 
 export default class SlowestFirstSequencer extends BaseSequencer {
+  constructor(ctx, { durations, testFiles } = {}) {
+    super(ctx)
+    this.durations = durations
+    this.testFiles = testFiles
+  }
+
   async sort(files) {
     // 逃生口：VITEST_SEQUENCER=off 时退回文件发现顺序（A/B 对照与「怀疑排序造成长尾」时用）
     if (process.env.VITEST_SEQUENCER === 'off') return files
-    const durations = loadDurations()
-    const secondsOf = (spec) => {
-      const name = String(spec.moduleId ?? spec.taskId ?? '').split('/').pop()
-      return durations[name] ?? 0
-    }
+    const durations = this.durations ?? loadDurations()
+    const secondsOf = createDurationLookup(this.testFiles ?? TEST_FILE_PATHS, durations)
+    const durationOf = spec => secondsOf(String(spec.moduleId ?? spec.taskId ?? '')) ?? 0
     // 稳定排序：耗时降序，同耗时按原来的相对顺序（否则同一套测试每次跑出不同的长尾）
     return files
-      .map((spec, i) => ({ spec, i, seconds: secondsOf(spec) }))
+      .map((spec, i) => ({ spec, i, seconds: durationOf(spec) }))
       .sort((a, b) => b.seconds - a.seconds || a.i - b.i)
       .map(x => x.spec)
   }

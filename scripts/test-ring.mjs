@@ -46,16 +46,20 @@
  */
 
 import { execFileSync } from 'node:child_process'
-import { dirname, join } from 'node:path'
+import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { readFileSync, readdirSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
+import { computeExclusionPaths, createDurationLookup, TEST_FILE_PATHS } from './lib/test-duration-keys.mjs'
+
+// 四环 API 的公共接缝：测试与 sequencer 都从这里取路径身份与计时 lookup（单一来源）。
+export { computeExclusionPaths, createDurationLookup, TEST_FILE_PATHS }
 
 export const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
 /** 逐文件实测秒数的**唯一输入**（`scripts/gen-test-ring.mjs` 从全量 json 产物生成） */
 const DURATIONS_FILE = join(ROOT, 'scripts', 'lib', 'test-durations.json')
 const durationsDoc = JSON.parse(readFileSync(DURATIONS_FILE, 'utf8'))
-/** 文件名 → 实测秒数（2026-11-04 全量 `--reporter=json` 产物） */
+/** 仓库相对路径（新格式）或唯一 basename（旧格式）→ 实测秒数。 */
 export const MEASURED_SECONDS = durationsDoc.entries
 export const MEASURED_AT = durationsDoc.measuredAt
 export const MEASURED_HEAD = durationsDoc.measuredHead
@@ -130,43 +134,34 @@ const OPT_IN_FILE_SET = new Set(OPT_IN_FILES)
 
 const INVARIANT_FILES = new Set(CORE_INVARIANTS.map(i => i.file))
 
-/** 全部实测文件的文件名（派生的输入面） */
-function measuredFiles() {
-  return Object.keys(MEASURED_SECONDS)
+function uniquePathsFor(names, allPaths = TEST_FILE_PATHS) {
+  return names.map(name => {
+    const matches = allPaths.filter(path => basename(path) === name)
+    if (matches.length !== 1) throw new Error(name + ' 必须唯一对应一个现存测试路径，实际 ' + matches.length + ' 个')
+    return matches[0]
+  })
 }
 
-function allTestFiles() {
-  const out = []
-  const walk = dir => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const path = join(dir, entry.name)
-      if (entry.isDirectory()) walk(path)
-      else if (entry.name.endsWith('.test.ts')) out.push(entry.name)
-    }
-  }
-  walk(join(ROOT, 'src'))
-  return out
-}
+export const CURVE_PATHS = uniquePathsFor(CURVE_FILES)
+export const OPT_IN_PATHS = uniquePathsFor(OPT_IN_FILES)
+const INVARIANT_PATHS = uniquePathsFor([...INVARIANT_FILES])
 
-/**
- * **core 排除集**：由实测秒数派生（`scripts/lib/test-durations.json`）。
- *
- * 为什么派生而不是手写：手写清单在 2026-10-18~11-04 之间腐坏过两次（漏进 12 个 ≥20s 的新文件、
- * 3 条该放回来的没放回来），而没有任何机器判据会红——**因为判据本身就是那份清单**。
- */
-// ⚠ opt-in 两件**必须留在排除集里**（排除 = 不跑）；此前写成 `!OPT_IN_FILE_SET.has(f)` 会把它们
-//   从排除集剔掉 ⇒ 反而变成「每个默认环都跑」——方向反了（2026-11-20 判据 32 当场抓到）。
-export const CORE_EXCLUDES = measuredFiles()
-  .filter(f => !INVARIANT_FILES.has(f))
-  .filter(f => OPT_IN_FILE_SET.has(f) || (MEASURED_SECONDS[f] ?? 0) >= CORE_MAX_SECONDS)
-  .sort((a, b) => (MEASURED_SECONDS[b] ?? 0) - (MEASURED_SECONDS[a] ?? 0))
-  .map(f => ({
-    file: f,
-    seconds: MEASURED_SECONDS[f],
-    why: OPT_IN_FILE_SET.has(f)
+const currentSecondsOf = createDurationLookup(TEST_FILE_PATHS, MEASURED_SECONDS)
+const CORE_PATH_DETAILS = TEST_FILE_PATHS.map(path => ({ path, seconds: currentSecondsOf(path) })).filter(({ path, seconds }) => OPT_IN_PATHS.includes(path)
+  || (!INVARIANT_PATHS.includes(path) && (seconds === undefined || seconds >= CORE_MAX_SECONDS)))
+  .sort((a, b) => (b.seconds ?? -1) - (a.seconds ?? -1))
+  .map(({ path, seconds }) => ({
+    file: basename(path),
+    seconds: seconds ?? null,
+    why: OPT_IN_PATHS.includes(path)
       ? '仅在 optIn 环显式运行（方案 B）'
-      : '实测 ' + MEASURED_SECONDS[f] + 's ≥ 门槛 ' + CORE_MAX_SECONDS + 's（' + MEASURED_AT + ' @' + MEASURED_HEAD + '）',
+      : seconds === undefined
+        ? '无可靠路径级耗时（未知或 basename 重名），fail-closed 出 core/fast'
+        : '实测 ' + seconds + 's ≥ 门槛 ' + CORE_MAX_SECONDS + 's（' + MEASURED_AT + ' @' + MEASURED_HEAD + '）',
   }))
+
+/** 旧 basename 兼容视图；真实运行一律走 exclusionPathsFor。 */
+export const CORE_EXCLUDES = [...new Map(CORE_PATH_DETAILS.map(e => [e.file, e])).values()]
 
 /**
  * **路径 → 必须升环**（`advise` 用）。这是「少跑」与「跑得对」的分界：
@@ -206,27 +201,37 @@ export const RING_ADVICE = [
   },
 ]
 
-/** 环名 → 该环排除集；core、fast、full 依次扩大。 */
-export function excludesFor(ring) {
-  if (ring === 'core') return CORE_EXCLUDES.map(e => e.file)
-  // fast = core 排除面里 ≥ FAST_MAX_SECONDS 那批（opt-in 两件已在 CORE_EXCLUDES 里，天然继承）
-  if (ring === 'fast') return CORE_EXCLUDES.filter(e => OPT_IN_FILE_SET.has(e.file) || e.seconds >= FAST_MAX_SECONDS).map(e => e.file)
-  // full 也要排除 opt-in 两件（方案 B：它们不进任何默认环）
-  if (ring === 'full') return [...CURVE_FILES, ...OPT_IN_FILES]
-  if (ring === 'curve') return allTestFiles().filter(f => !CURVE_FILE_SET.has(f) || OPT_IN_FILE_SET.has(f))
-  // opt-in 环：排除「除 OPT_IN_FILES 之外的全部」⇒ 只跑这两份
-  if (ring === 'optIn') return allTestFiles().filter(f => !OPT_IN_FILE_SET.has(f))
-  throw new Error('未知环：' + ring + '（合法：core / fast / full / curve / optIn）')
+/** 路径级主 API：真实 Vitest 参数与覆盖判据都使用它。 */
+const DEFAULT_RING_OPTIONS = {
+  allPaths: TEST_FILE_PATHS,
+  durations: MEASURED_SECONDS,
+  curvePaths: CURVE_PATHS,
+  optInPaths: OPT_IN_PATHS,
+  invariantPaths: INVARIANT_PATHS,
+  coreMaxSeconds: CORE_MAX_SECONDS,
+  fastMaxSeconds: FAST_MAX_SECONDS,
 }
 
-/** 环 → 保住多少文件 / 多少 CPU 秒 / 最长文件（由实测派生，不是手抄） */
+export function exclusionPathsFor(ring, options = DEFAULT_RING_OPTIONS) {
+  return computeExclusionPaths(ring, options)
+}
+
+/** 旧 basename 兼容视图，仅供 check-guards 判据 32 等旧消费者。 */
+export function excludesFor(ring, options) {
+  return [...new Set(exclusionPathsFor(ring, options).map(path => basename(path)))]
+}
+
+/** 环 → 全部保留文件 / 已知 CPU 秒 / unknown-kept；未知不计 0 秒冒充实测。 */
 export function measureRing(ring) {
-  const excl = new Set(excludesFor(ring))
-  const kept = measuredFiles().filter(f => !excl.has(f))
-  const seconds = kept.reduce((a, f) => a + (MEASURED_SECONDS[f] ?? 0), 0)
+  const excl = new Set(exclusionPathsFor(ring))
+  const kept = TEST_FILE_PATHS.filter(path => !excl.has(path))
+  const secondsOf = createDurationLookup(TEST_FILE_PATHS, MEASURED_SECONDS)
+  const known = kept.map(file => ({ file, seconds: secondsOf(file) })).filter(x => x.seconds !== undefined)
+  const seconds = known.reduce((sum, x) => sum + x.seconds, 0)
   let longest = { file: '', seconds: 0 }
-  for (const f of kept) if ((MEASURED_SECONDS[f] ?? 0) > longest.seconds) longest = { file: f, seconds: MEASURED_SECONDS[f] }
-  return { seconds, files: kept.length, longest }
+  for (const x of known) if (x.seconds > longest.seconds) longest = x
+  const unknownKept = kept.length - known.length
+  return { seconds, files: kept.length, longest, unknown: unknownKept, unknownKept }
 }
 
 /** 环 → 保住多少文件 / 多少 CPU 秒（判据用；派生值，随 `test-durations.json` 自动更新） */
@@ -239,8 +244,8 @@ export const RING_MEASURED = {
 }
 
 /** vitest 命令行参数 */
-export function vitestArgsFor(ring) {
-  return excludesFor(ring).map(f => '--exclude=**/' + f)
+export function vitestArgsFor(ring, options) {
+  return exclusionPathsFor(ring, options).map(path => '--exclude=' + path)
 }
 
 /** 按改动路径给出「这次该跑到哪一环」（只提示，不阻断） */
@@ -259,13 +264,15 @@ export function adviseFor(changedPaths) {
 }
 
 function main(argv) {
-  const [cmd, arg] = argv
+  const [cmd, arg, flag] = argv
   if (cmd === 'excludes') {
-    console.log(JSON.stringify(excludesFor(arg ?? 'core'), null, 1))
+    const paths = flag === '--paths'
+    console.log(JSON.stringify(paths ? exclusionPathsFor(arg ?? 'core') : excludesFor(arg ?? 'core'), null, 1))
     return 0
   }
   if (cmd === 'measured') {
-    const fmt = r => r.files + ' 文件 / ' + Math.round(r.seconds) + 's CPU / 最长 ' + r.longest.seconds + 's（' + r.longest.file + '）'
+    const fmt = r => r.files + ' 文件 / ' + Math.round(r.seconds) + 's 已知 CPU / unknown-kept '
+      + r.unknownKept + ' / 最长 ' + r.longest.seconds + 's（' + r.longest.file + '）'
     for (const ring of ['core', 'fast', 'full', 'curve', 'optIn']) console.log(ring.padEnd(5) + ' ' + fmt(RING_MEASURED[ring]))
     console.log('（实测 ' + MEASURED_AT + ' @' + MEASURED_HEAD + '；输入 scripts/lib/test-durations.json）')
     return 0

@@ -2,6 +2,7 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
+import { createDurationLookup, TEST_FILE_PATHS } from './lib/test-duration-keys.mjs'
 
 // 根目录按脚本位置推（与 gen-test-ring.mjs 同口径）：从任何 cwd 调都不跑偏
 const root = path.resolve(new URL('..', import.meta.url).pathname)
@@ -38,8 +39,10 @@ const baseline = loadEntries(baselinePath, 'baseline')
 const current = loadEntries(currentPath, 'current measurements')
 if (!baseline || !current) process.exit(0)
 const drift = []
+const currentSecondsOf = createDurationLookup(TEST_FILE_PATHS, current)
 for (const [file, oldSeconds] of Object.entries(baseline)) {
-  const newSeconds = current[file]
+  // 新旧 path/basename 格式可比较；重名旧键没有可靠身份，不共享计时。
+  const newSeconds = currentSecondsOf(file)
   if (!Number.isFinite(oldSeconds) || !Number.isFinite(newSeconds) || oldSeconds <= 0 || newSeconds <= 0) continue
   const multiplier = newSeconds / oldSeconds
   if (multiplier >= ratio) drift.push({ file, oldSeconds, newSeconds, multiplier })
