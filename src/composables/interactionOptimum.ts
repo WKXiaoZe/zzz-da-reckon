@@ -56,7 +56,7 @@ interface SearchState {
   absorb: number
   taunts: number[]
 }
-interface Score { damage: number; executed: number; rows: number; skips: number; overflow: number; amount: number; axisFallback: boolean; axisBroken: boolean; repairTotal: number }
+interface Score { damage: number; executed: number; rows: number; skips: number; overflow: number; amount: number; axisFallback: boolean; axisBroken: boolean; repairTotal: number; bossExcess: number }
 const DAMAGE_EPS = 1e-6
 const TIME_EPS = 1e-6
 
@@ -235,6 +235,8 @@ export function createInteractionOptimumStrategy(_balance?: (ctx: TimeWeightAllo
         const value = { damage, executed, rows, skips, overflow: rrNow?.convergence.timeTruncatedSeconds ?? 0,
           axisFallback: rrNow?.convergence.axisFallback === true,
           axisBroken,
+          // 与伤害同刻采；Score 命中时 better() 不得再读响应式 resourceResult 暗中重算。
+          bossExcess: bossAttackExcess(ctx),
           repairTotal: 0,
           amount: coords.reduce((sum, c) => sum + Number(config.team[c.slot]?.[c.field] ?? 0), 0) }
         scores.set(key, value)
@@ -318,7 +320,7 @@ export function createInteractionOptimumStrategy(_balance?: (ctx: TimeWeightAllo
          * 落在非法区的点引擎会按池夹回去（`convergence` 的 `allocateBossAttackBudget`），
          * 于是「搜索以为涨了、实际没涨」——那正是要避免的静默劣化。
          */
-        && bossAttackExcess(ctx) <= 1e-9
+        && s.bossExcess <= 1e-9
       /**
        * ## 修轴臂（旧 `optimizeInteractionsPerSlot` 的同一条，2026-11-04 移植回来）
        *
