@@ -103,6 +103,11 @@ export declare function burndownMeasures(
 export interface Lease { path: string; lane: string; at: number; ttlMs: number }
 export declare function readLeases(): Lease[]
 export declare function writeLeases(leases: Lease[]): void
+export declare function withLeaseLock<T>(
+  root: string,
+  callback: () => T | Promise<T>,
+  options?: { timeoutMs?: number; staleMs?: number },
+): Promise<T>
 /**
  * 跨进程时钟容差（ms）：时间戳由别的进程写、`now` 由当前进程取时允许的抖动上限。
  * 消费点 = `recentlyOwnedPaths`（`age` 的负向边界）——见 `scripts/zc.mjs` 该常量注释。

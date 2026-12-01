@@ -32,8 +32,9 @@
 //   node scripts/zc.mjs lang                      打印事实语法（唯一权威）
 // 状态目录 .zc/（已 gitignore，与 .claude/ledgers 同性质：工作状态，不是项目知识）。
 // 逃生口：租约冲突可用 --force 覆盖（会在 journal 留痕，供事后追责，不静默）。
-import { execSync, execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync, appendFileSync } from 'node:fs'
+import { execSync, execFileSync, spawn } from 'node:child_process'
+import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync, appendFileSync } from 'node:fs'
+import { randomUUID } from 'node:crypto'
 import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createRequire } from 'node:module'
@@ -775,12 +776,13 @@ export function scanOpenItemsHygiene(root = ROOT) {
   const all = raw.split('\n')
   // 行数按「实际内容行」算（与 wc -l 对齐）：末尾换行不额外算一行。
   if (all.length && all[all.length - 1] === '') all.pop()
-  const CLOSED = /✅|已结案|已结清|已收口|已完结|不立项/
+  const CLOSED = /✅|已结案|已结清|已收口|已完结|不立项|已交付|已修|已作废|已否决|已闭合|已完成|已解决|已归档/
+  const PARTIAL = /仍活|仍待|待开工|待处理|待修|未完成|未闭合|部分完成|部分交付/
   const closedHeadings = []
   for (let i = 0; i < all.length; i++) {
     const line = all[i]
     if (!/^#{2,3} /.test(line)) continue
-    if (!CLOSED.test(line)) continue
+    if (!CLOSED.test(line) || PARTIAL.test(line)) continue
     const title = line.replace(/^#+\s*/, '').trim()
     closedHeadings.push({ line: i + 1, title: title.length > 80 ? title.slice(0, 80) : title })
   }
@@ -795,6 +797,58 @@ export function readLeases() {
 export function writeLeases(leases) {
   if (!existsSync(STATE_DIR)) mkdirSync(STATE_DIR, { recursive: true })
   writeFileSync(LEASES_FILE, JSON.stringify(leases, null, 2) + '\n')
+}
+
+/**
+ * leases.json 的进程间互斥锁：mkdir 原子创建，冲突检查→写入必须在同一 critical section。
+ * stale 锁先原子 rename 到隔离名再删除，避免误删另一个进程刚获取的新锁；owner token
+ * 防止本进程的 finally 删掉已经易主的锁。锁只保护状态写，verifier 绝不持锁执行。
+ */
+export async function withLeaseLock(root, callback, options = {}) {
+  const stateDir = join(root, '.zc')
+  const lockDir = join(stateDir, 'leases.lock')
+  const ownerFile = join(lockDir, 'owner')
+  const timeoutMs = options.timeoutMs ?? 10_000
+  const staleMs = options.staleMs ?? 30_000
+  const token = `${process.pid}:${randomUUID()}`
+  const started = Date.now()
+  mkdirSync(stateDir, { recursive: true })
+  while (true) {
+    try {
+      mkdirSync(lockDir)
+      try { writeFileSync(ownerFile, token) } catch (error) { rmSync(lockDir, { recursive: true, force: true }); throw error }
+      break
+    } catch (error) {
+      if (error?.code !== 'EEXIST') throw error
+      let stale = false
+      try { stale = Date.now() - statSync(lockDir).mtimeMs > staleMs } catch (statError) {
+        if (statError?.code !== 'ENOENT') throw statError
+        continue
+      }
+      if (stale) {
+        const quarantine = join(stateDir, `leases.lock.stale.${process.pid}.${randomUUID()}`)
+        try {
+          renameSync(lockDir, quarantine)
+          rmSync(quarantine, { recursive: true, force: true })
+          continue
+        } catch (renameError) {
+          if (renameError?.code !== 'ENOENT') throw renameError
+          continue
+        }
+      }
+      if (Date.now() - started >= timeoutMs) throw new Error(`等待租约锁超时（${timeoutMs}ms）：${lockDir}`)
+      await new Promise(resolve => setTimeout(resolve, 25))
+    }
+  }
+  try {
+    return await callback()
+  } finally {
+    try {
+      if (readFileSync(ownerFile, 'utf8') === token) rmSync(lockDir, { recursive: true, force: true })
+    } catch (error) {
+      if (error?.code !== 'ENOENT') throw error
+    }
+  }
 }
 
 /**
@@ -1072,32 +1126,37 @@ async function verbClaim(args, root = ROOT) {
   if (paths.length === 0) return envelope('claim', false, {}, 'zc claim <路径…> [--as 车道] [--ttl 分钟]')
   const lane = currentLane(args.as)
   const ttlMs = (Number(args.ttl) || 90) * 60 * 1000
-  const leases = readLeases()
-  const conflicts = findConflicts(leases, paths, lane)
-  if (conflicts.length > 0 && !args.force) {
-    return envelope('claim', false, { conflicts }, '这些文件已被其他车道占用：' + conflicts.map(c => c.path + '←' + c.holder.lane).join(', ') + '。换文件、等它释放，或 --force（会在 journal 留痕）')
-  }
-  const next = applyClaim(leases, paths, lane, ttlMs)
-  writeLeases(next)
-  if (conflicts.length > 0) appendJournal({ kind: 'force-claim', lane, paths, over: conflicts.map(c => c.holder.lane) })
-  // 机制①：占道即自动带出该文件的上下文（钉死的口径/决策树行/职责声明）——agent 不用再记得单独跑 ctx
+  const claimed = await withLeaseLock(root, () => {
+    const leases = readLeases()
+    const conflicts = findConflicts(leases, paths, lane)
+    if (conflicts.length > 0 && !args.force) {
+      return envelope('claim', false, { conflicts }, '这些文件已被其他车道占用：' + conflicts.map(c => c.path + '←' + c.holder.lane).join(', ') + '。换文件、等它释放，或 --force（会在 journal 留痕）')
+    }
+    writeLeases(applyClaim(leases, paths, lane, ttlMs))
+    if (conflicts.length > 0) appendJournal({ kind: 'force-claim', lane, paths, over: conflicts.map(c => c.holder.lane) })
+    return { conflicts }
+  })
+  if (claimed.ok === false) return claimed
+  // 上下文检索在锁外执行：慢 IO 不阻塞其它车道的租约操作。
   const { buildWhere } = await import(pathToFileURL(join(root, 'scripts/zc-where.mjs')).href)
   const context = paths.map(p => buildWhere(p, { root })).filter(w => w.resolved)
-  return envelope('claim', true, { lane, paths, ttlMinutes: ttlMs / 60000, forced: conflicts.length > 0, context }, '改完记得 zc done --verifier <命令> --coverage <范围>')
+  return envelope('claim', true, { lane, paths, ttlMinutes: ttlMs / 60000, forced: claimed.conflicts.length > 0, context }, '改完记得 zc done --verifier <命令> --coverage <范围>')
 }
 
-function verbRelease(args) {
+async function verbRelease(args, root = ROOT) {
   const lane = currentLane(args.as)
   // 大声失败：既没给路径也没给 --all 时不要静默「释放 0 条」
-  // （踩过：npm run zc release --all 被 npm 吞掉 --all，看起来成功其实没释放）
   if (!args.all && args.positional.length === 0) {
     return envelope('release', false, {}, 'node scripts/zc.mjs release <路径…> 或 release --all（注意：带 -- 开头的参数别走 npm run，npm 会自己吃掉）')
   }
   const target = args.all ? '--all' : args.positional
-  const before = readLeases()
-  const after = applyRelease(before, target, lane)
-  writeLeases(after)
-  return envelope('release', true, { lane, released: before.length - after.length }, null)
+  return withLeaseLock(root, () => {
+    const before = readLeases()
+    const releasedPaths = before.filter(l => l.lane === lane && (target === '--all' || target.includes(l.path))).map(l => l.path)
+    writeLeases(applyRelease(before, target, lane))
+    if (releasedPaths.length) appendJournal({ kind: 'release', lane, paths: releasedPaths, reason: 'manual' })
+    return envelope('release', true, { lane, released: releasedPaths.length, paths: releasedPaths }, null)
+  })
 }
 
 function verbLanes() {
@@ -1148,9 +1207,7 @@ async function verbBrief(args, root = ROOT) {
     facts: harvest.facts.filter(f => f.subject === 'agent:' + id).slice(0, 6).map(f => formatFact(f)),
     tests: testsForSubject('agent:' + id, root).slice(0, 6),
   }))
-  const verify = brief.tier === 'fast'
-    ? ['npm run check-guards', 'npx vitest run <相关测试文件>']
-    : ['npm run check', 'npm run typecheck', brief.tier === 'loop' ? 'npm run verify' : 'npx vitest run <相关测试文件>']
+  const verify = ['npm run test:scope -- <触达测试文件…>']
   const next = brief.where.length === 0
     ? '决策树没命中 → 自己读 docs/ARCHITECTURE.md §3（别猜），命中不了就说明这类任务还没进决策树，做完补一行'
     : 'node scripts/zc.mjs claim ' + (brief.where[0]?.to.match(/[\w/.-]+\.(?:ts|vue|json)/)?.[0] ?? '<目标文件>')
@@ -1209,19 +1266,81 @@ function appendJournal(entry) {
   appendFileSync(JOURNAL_FILE, JSON.stringify({ at: new Date().toISOString(), ...entry }) + '\n')
 }
 
+const VERIFIER_OUTPUT_TAIL_CHARS = 8192
+
+/** 只执行调用者显式给出的 shell 命令；持续保留输出尾部，超时杀整个进程组。 */
+async function executeVerifier(command, root, timeoutSeconds) {
+  const executedAt = new Date().toISOString()
+  return new Promise(resolve => {
+    let outputTail = ''
+    let timedOut = false
+    let settled = false
+    const child = spawn(command, { cwd: root, shell: true, detached: true, stdio: ['ignore', 'pipe', 'pipe'] })
+    const appendOutput = chunk => {
+      outputTail = (outputTail + chunk.toString()).slice(-VERIFIER_OUTPUT_TAIL_CHARS)
+    }
+    child.stdout.on('data', appendOutput)
+    child.stderr.on('data', appendOutput)
+    const finish = exitCode => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      resolve({ verifier: command, exitCode, executedAt, outputTail, timedOut })
+    }
+    const timer = setTimeout(() => {
+      timedOut = true
+      appendOutput(`\n[zc] verifier 超过 ${timeoutSeconds}s，已终止`)
+      try { process.kill(-child.pid, 'SIGKILL') } catch { child.kill('SIGKILL') }
+    }, timeoutSeconds * 1000)
+    child.on('error', error => { appendOutput(`\n[zc] ${error.message}`); finish(null) })
+    child.on('close', exitCode => finish(exitCode))
+  })
+}
+
 // @fact engine:zc/收工落盘 决: 规则 9 的 verifier+coverage 必须经 zc done 进 .zc/journal.jsonl，只写在聊天里等于没写（全仓 'verifier' 曾只出现 2 次） | 据 实测@2026-08-31·复核@2026-09-04·复核@2026-09-08·复核@2026-09-25·锚未变@2026-09-27 | 验 src/scripts/__tests__/zc.test.ts | 锚 scripts/zc.mjs#verbDone | 信 确认
-function verbDone(args) {
+async function verbDone(args, root = ROOT) {
   if (!args.verifier || !args.coverage) {
-    return envelope('done', false, {}, 'zc done --verifier "<证明它生效的命令/测试>" --coverage "<影响到哪些角色/页面/文件>" [--deps <新增依赖> --risk <可能崩点>]（规则 9）')
+    return envelope('done', false, {}, 'zc done --verifier "<证明它生效的命令/测试>" --coverage "<影响到哪些角色/页面/文件>" [--no-files] [--timeout 秒]（规则 9）')
+  }
+  const timeoutSeconds = Number(args.timeout ?? 120)
+  if (!Number.isFinite(timeoutSeconds) || timeoutSeconds <= 0) {
+    return envelope('done', false, {}, '--timeout 必须是正数（秒）')
   }
   const lane = currentLane(args.as)
-  const changed = readGitChanges().map(c => c.path)
-  const now = Date.now()
-  const scopes = readLeases().filter(l => l.lane === lane && !isExpired(l, now)).map(l => l.path)
-  const ownedPaths = changed.filter(p => scopes.some(scope => pathCoveredBy(p, scope)))
-  // changed 保留全树快照兼容旧报告；归属独立记录，绝不吞掉其它会话的未提交工作。
-  appendJournal({ kind: 'done', lane, verifier: args.verifier, coverage: args.coverage, deps: args.deps ?? null, risk: args.risk ?? null, note: args.note ?? null, changed, ownedPaths })
-  return envelope('done', true, { lane, verifier: args.verifier, coverage: args.coverage, deps: args.deps ?? null, risk: args.risk ?? null, changed: changed.length, owned: ownedPaths.length }, '已落盘 .zc/journal.jsonl（下一个 agent 用 zc status 就能看到）')
+  const snapshot = () => {
+    const changed = readGitChanges(root).map(c => c.path)
+    const now = Date.now()
+    const ownLeases = readLeases().filter(l => l.lane === lane && !isExpired(l, now))
+    const scopes = ownLeases.map(l => l.path)
+    return { changed, ownLeases, ownedPaths: changed.filter(p => scopes.some(scope => pathCoveredBy(p, scope))) }
+  }
+  // 先做无副作用预检：未 claim 的正常交付不执行可能有副作用的 verifier。
+  if (!args['no-files'] && snapshot().ownedPaths.length === 0) {
+    return envelope('done', false, { lane, ownedPaths: [] }, '正常代码交付至少一个 ownedPaths：先 zc claim <拥有文件…>；纯分析必须显式 --no-files')
+  }
+  const receipt = await executeVerifier(args.verifier, root, timeoutSeconds)
+  if (receipt.exitCode !== 0) {
+    return envelope('done', false, { lane, ...receipt, coverage: args.coverage }, `verifier 未通过（exitCode=${receipt.exitCode}${receipt.timedOut ? '，timeout' : ''}）：未写 done、未释放租约`)
+  }
+  return withLeaseLock(root, () => {
+    const { changed, ownLeases, ownedPaths } = snapshot()
+    if (!args['no-files'] && ownedPaths.length === 0) {
+      return envelope('done', false, { lane, ...receipt, ownedPaths }, 'verifier 虽成功，但 ownedPaths 为空：未写 done、未释放；先 zc claim <拥有文件…>，纯分析显式 --no-files')
+    }
+    const entry = {
+      kind: 'done', lane, ...receipt, coverage: args.coverage,
+      deps: args.deps ?? null, risk: args.risk ?? null, note: args.note ?? null,
+      changed, ownedPaths, noFiles: Boolean(args['no-files']),
+    }
+    appendJournal(entry)
+    const releasedPaths = ownLeases.map(l => l.path)
+    writeLeases(applyRelease(readLeases(), '--all', lane))
+    if (releasedPaths.length) appendJournal({ kind: 'release', lane, paths: releasedPaths, reason: 'done' })
+    return envelope('done', true, {
+      lane, ...receipt, coverage: args.coverage, deps: args.deps ?? null, risk: args.risk ?? null,
+      changed: changed.length, owned: ownedPaths.length, ownedPaths, released: releasedPaths.length,
+    }, '已落盘 .zc/journal.jsonl；本车道活跃租约已释放并留 release 审计')
+  })
 }
 
 // ─────────────────────────────────────────────────────────────────── CLI 装配
@@ -1233,7 +1352,7 @@ export function parseArgs(argv) {
     if (!a.startsWith('--')) { out.positional.push(a); continue }
     const key = a.slice(2)
     const nextArg = argv[i + 1]
-    if (['as', 'ttl', 'verifier', 'coverage', 'note', 'deps', 'risk'].includes(key)) { out[key] = nextArg; i++ }
+    if (['as', 'ttl', 'verifier', 'coverage', 'note', 'deps', 'risk', 'timeout'].includes(key)) { out[key] = nextArg; i++ }
     else out[key] = true
   }
   return out
@@ -1376,10 +1495,10 @@ export async function main(argv) {
   switch (verb) {
     case 'status': res = await verbStatus(); break
     case 'claim': res = await verbClaim(args); break
-    case 'release': res = verbRelease(args); break
+    case 'release': res = await verbRelease(args); break
     case 'lanes': res = verbLanes(); break
     case 'facts': res = verbFacts(args); break
-    case 'done': res = verbDone(args); break
+    case 'done': res = await verbDone(args); break
     case 'drift': res = await verbDrift(); break
     case 'brief': res = await verbBrief(args); break
     case 'ctx': res = await verbCtx(args); break

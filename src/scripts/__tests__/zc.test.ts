@@ -9,7 +9,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { ROOT } from '../../../scripts/zc.mjs'
@@ -50,6 +50,7 @@ import {
   scanStructureEntropy,
   scanOpenItemsHygiene,
   recentlyOwnedPaths,
+  withLeaseLock,
 } from '../../../scripts/zc.mjs'
 
 describe('L1 事实语法（parseFactLine / formatFact 互逆）', () => {
@@ -221,6 +222,18 @@ describe('L3 租约（规则 13 的机器化）', () => {
       { lane: 'me', at: new Date(now - 48 * 3600_000).toISOString(), ownedPaths: ['c.ts'] },
     ]
     expect(recentlyOwnedPaths(journal, 'me', now)).toEqual(['a.ts'])
+  })
+
+  it('锁 callback 抛异常也必须放锁，下一次获取可继续', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'zc-lock-'))
+    try {
+      await expect(withLeaseLock(root, () => { throw new Error('boom') })).rejects.toThrow('boom')
+      expect(existsSync(join(root, '.zc/leases.lock'))).toBe(false)
+      await expect(withLeaseLock(root, () => 'ok')).resolves.toBe('ok')
+      expect(existsSync(join(root, '.zc/leases.lock'))).toBe(false)
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
   })
 })
 
@@ -429,6 +442,19 @@ describe('OPEN-ITEMS 结案残留体检（只报不红；只看 ##/### 标题行
       if (!r.exists) return
       expect(r.closedHeadings).toHaveLength(4)
       expect(r.closedHeadings[0].title).toHaveLength(80)
+    })
+  })
+
+  it('⑥ 14 类结案标题全部检出，部分完成/仍有活项不得整条吞掉', () => {
+    const closed = ['✅', '已结案', '已结清', '已收口', '已完结', '不立项', '已交付', '已修', '已作废', '已否决', '已闭合', '已完成', '已解决', '已归档']
+    const partial = ['期 1 已交付；期 2/3/4 仍活', '部分已完成，剩余待开工', '✅ 阶段一完成，阶段二仍活']
+    const content = [...closed.map(word => `## ${word}：事项`), ...partial.map(title => `## ${title}`)].join('\n')
+    withFixture(content, (root) => {
+      const r = scanOpenItemsHygiene(root)
+      expect(r.exists).toBe(true)
+      if (!r.exists) return
+      expect(r.closedHeadings).toHaveLength(14)
+      expect(r.closedHeadings.map(h => h.title)).toEqual(closed.map(word => `${word}：事项`))
     })
   })
 })

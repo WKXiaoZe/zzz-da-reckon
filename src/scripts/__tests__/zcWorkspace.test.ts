@@ -1,13 +1,31 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync, utimesSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { parsePorcelain, recentlyOwnedPaths, detectForeignWip, isExpired } from '../../../scripts/zc.mjs'
 import { withGitFixture, type GitFixture } from '@/test/gitHarness'
 
+const readJournal = (root: string) => {
+  const file = join(root, '.zc/journal.jsonl')
+  return existsSync(file) ? readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).map(line => JSON.parse(line)) : []
+}
+
+const runCli = (f: GitFixture, args: string[]) => {
+  try {
+    return JSON.parse(f.exec(process.execPath, [join(f.root, 'scripts/zc.mjs'), ...args]))
+  } catch (error) {
+    const stdout = (error as { stdout?: string }).stdout
+    if (stdout) return JSON.parse(stdout)
+    throw error
+  }
+}
+
 /** 复制真实 CLI 到隔离仓库：状态文件也相对临时 ROOT，绝不碰主工作区 .zc。 */
 function withZcFixture(run: (fixture: GitFixture) => void) {
   withGitFixture(f => {
     f.write('scripts/zc.mjs', readFileSync(new URL('../../../scripts/zc.mjs', import.meta.url), 'utf8'))
+    for (const script of ['zc-where.mjs', 'zc-brief.mjs']) {
+      f.write(`scripts/${script}`, readFileSync(new URL(`../../../scripts/${script}`, import.meta.url), 'utf8'))
+    }
     // zc.mjs 的 import 闭包必须一起复制：只拷 zc.mjs 会让它 import 到不存在的
     // scripts/lib/*.mjs（ERR_MODULE_NOT_FOUND）。新增 zc 的 lib 依赖时同步加这里。
     for (const lib of ['date-utils.mjs', 'guide-entry-budget.mjs']) {
@@ -16,7 +34,7 @@ function withZcFixture(run: (fixture: GitFixture) => void) {
     f.write('README.md', 'committed\n')
     f.write('.gitignore', '.zc/\n')
     f.git('init', '--quiet')
-    f.git('add', '--', 'scripts/zc.mjs', 'scripts/lib', 'README.md', '.gitignore')
+    f.git('add', '--', 'scripts/zc.mjs', 'scripts/zc-where.mjs', 'scripts/zc-brief.mjs', 'scripts/lib', 'README.md', '.gitignore')
     f.git('commit', '--quiet', '-m', 'workspace fixture')
     run(f)
   })
@@ -50,10 +68,10 @@ describe('zc 工作区状态：Git 路径必须无损', () => {
     f.write('notes/nested.txt', 'nested\n')
     const result = JSON.parse(f.exec(process.execPath, [
       join(f.root, 'scripts/zc.mjs'), 'done', '--as', 'mine',
-      '--verifier', 'fixture', '--coverage', 'fixture', '--json',
+      '--verifier', 'node -e "process.exit(0)"', '--coverage', 'fixture', '--no-files', '--json',
     ]))
     expect(result.ok).toBe(true)
-    const entry = JSON.parse(readFileSync(join(f.root, '.zc/journal.jsonl'), 'utf8').trim())
+    const entry = readJournal(f.root)[0]
     expect(entry.changed).toEqual(expect.arrayContaining(['README.md', special, 'notes/nested.txt']))
     expect(entry.changed).not.toContain('EADME.md')
     expect(entry.changed).not.toContain('docs/')
@@ -134,8 +152,8 @@ describe('zc 收工归属：工作树快照不是所有权', () => {
     ]
     f.write('.zc/leases.json', JSON.stringify(leases))
     const result = JSON.parse(f.exec(process.execPath, [join(f.root, 'scripts/zc.mjs'), 'done',
-      '--as', 'mine', '--verifier', 'fixture', '--coverage', 'fixture', '--json']))
-    const entry = JSON.parse(readFileSync(join(f.root, '.zc/journal.jsonl'), 'utf8').trim())
+      '--as', 'mine', '--verifier', 'node -e "process.exit(0)"', '--coverage', 'fixture', '--json']))
+    const entry = readJournal(f.root)[0]
     expect(entry.changed.slice().sort()).toEqual(changed.slice().sort())
     expect(entry.ownedPaths).toEqual(['mine.ts', 'src/child.ts'])
     expect(result.data.owned).toBe(2)
@@ -149,13 +167,95 @@ describe('zc 收工归属：工作树快照不是所有权', () => {
       .toEqual(['expired.ts', 'foreign.ts', 'src-other/no.ts'])
   }))
 
-  it('无租约可以记验证快照，但不能凭空认领所有变更', () => withZcFixture(f => {
+  it('纯分析显式 --no-files 可以记验证快照，但不能凭空认领所有变更', () => withZcFixture(f => {
     f.write('foreign.ts', 'not claimed\n')
     f.exec(process.execPath, [join(f.root, 'scripts/zc.mjs'), 'done', '--as', 'mine',
-      '--verifier', 'fixture', '--coverage', 'fixture', '--json'])
-    const entry = JSON.parse(readFileSync(join(f.root, '.zc/journal.jsonl'), 'utf8').trim())
+      '--verifier', 'node -e "process.exit(0)"', '--coverage', 'fixture', '--no-files', '--json'])
+    const entry = readJournal(f.root)[0]
     expect(entry.changed).toEqual(['foreign.ts'])
     expect(entry.ownedPaths).toEqual([])
     expect(recentlyOwnedPaths([entry], 'mine')).toEqual([])
+  }))
+})
+
+describe('zc done：真验证、真归属、真释放', () => {
+  it('verifier 非零：回执带真实 exitCode/outputTail，零 done/release 且租约保留', () => withZcFixture(f => {
+    f.write('mine.ts', 'changed\n')
+    expect(runCli(f, ['claim', 'mine.ts', '--as', 'mine', '--json']).ok).toBe(true)
+    const before = readFileSync(join(f.root, '.zc/leases.json'), 'utf8')
+    const result = runCli(f, ['done', '--as', 'mine', '--verifier',
+      'node -e "console.log(\'verifier-ran\'); process.exit(7)"', '--coverage', 'fixture', '--json'])
+    expect(result.ok).toBe(false)
+    expect(result.data).toMatchObject({ verifier: expect.stringContaining('process.exit(7)'), exitCode: 7 })
+    expect(result.data.outputTail).toContain('verifier-ran')
+    expect(result.data.executedAt).toEqual(expect.any(String))
+    expect(readJournal(f.root)).toEqual([])
+    expect(readFileSync(join(f.root, '.zc/leases.json'), 'utf8')).toBe(before)
+  }))
+
+  it('verifier 超时同样零落盘、零释放', () => withZcFixture(f => {
+    f.write('mine.ts', 'changed\n')
+    runCli(f, ['claim', 'mine.ts', '--as', 'mine', '--json'])
+    const result = runCli(f, ['done', '--as', 'mine', '--verifier',
+      'node -e "setTimeout(() => {}, 10000)"', '--coverage', 'fixture', '--timeout', '0.05', '--json'])
+    expect(result.ok).toBe(false)
+    expect(result.data.timedOut).toBe(true)
+    expect(readJournal(f.root)).toEqual([])
+    expect(JSON.parse(readFileSync(join(f.root, '.zc/leases.json'), 'utf8'))).toHaveLength(1)
+  }))
+
+  it('成功回执含执行时间与输出尾部，只释放本车道并追加 release 审计', () => withZcFixture(f => {
+    f.write('mine.ts', 'changed\n')
+    runCli(f, ['claim', 'mine.ts', '--as', 'mine', '--json'])
+    const leases = JSON.parse(readFileSync(join(f.root, '.zc/leases.json'), 'utf8'))
+    leases.push({ path: 'other.ts', lane: 'other', at: Date.now(), ttlMs: 90 * 60_000 })
+    f.write('.zc/leases.json', JSON.stringify(leases))
+    const result = runCli(f, ['done', '--as', 'mine', '--verifier',
+      'node -e "console.log(\'stdout-proof\'); console.error(\'stderr-proof\')"', '--coverage', 'fixture', '--json'])
+    expect(result.ok).toBe(true)
+    expect(result.data).toMatchObject({ exitCode: 0, timedOut: false, released: 1 })
+    expect(result.data.outputTail).toContain('stdout-proof')
+    expect(result.data.outputTail).toContain('stderr-proof')
+    const journal = readJournal(f.root)
+    expect(journal.map((entry: { kind: string }) => entry.kind)).toEqual(['done', 'release'])
+    expect(journal[0]).toMatchObject({ exitCode: 0, executedAt: expect.any(String), outputTail: expect.any(String), ownedPaths: ['mine.ts'] })
+    expect(journal[1]).toMatchObject({ lane: 'mine', paths: ['mine.ts'] })
+    expect(JSON.parse(readFileSync(join(f.root, '.zc/leases.json'), 'utf8'))).toEqual([
+      expect.objectContaining({ path: 'other.ts', lane: 'other' }),
+    ])
+  }))
+
+  it('正常交付没有 ownedPaths 时大声失败；只有显式 --no-files 才豁免', () => withZcFixture(f => {
+    f.write('foreign.ts', 'not claimed\n')
+    const result = runCli(f, ['done', '--as', 'mine', '--verifier', 'node -e "process.exit(0)"', '--coverage', 'fixture', '--json'])
+    expect(result.ok).toBe(false)
+    expect(result.next).toContain('claim')
+    expect(readJournal(f.root)).toEqual([])
+  }))
+
+  it('20 个进程抢同一路径只有 1 个 claim 成功', () => withZcFixture(f => {
+    f.write('contended.ts', 'changed\n')
+    f.exec('bash', ['-c', `
+      root=$1
+      node=$2
+      for i in $(seq 1 20); do
+        "$node" "$root/scripts/zc.mjs" claim contended.ts --as "lane-$i" --json > "$root/claim-$i.json" 2> "$root/claim-$i.err" &
+      done
+      wait
+    `, 'bash', f.root, process.execPath])
+    const results = Array.from({ length: 20 }, (_, i) => JSON.parse(readFileSync(join(f.root, `claim-${i + 1}.json`), 'utf8')))
+    expect(results.filter(result => result.ok)).toHaveLength(1)
+    expect(results.filter(result => !result.ok)).toHaveLength(19)
+    expect(JSON.parse(readFileSync(join(f.root, '.zc/leases.json'), 'utf8'))).toHaveLength(1)
+  }), 30000)
+
+  it('stale 锁可恢复，正常 claim 不被旧锁永久阻断', () => withZcFixture(f => {
+    f.write('mine.ts', 'changed\n')
+    f.write('.zc/leases.lock/owner', 'dead-process')
+    const stale = new Date(Date.now() - 120_000)
+    utimesSync(join(f.root, '.zc/leases.lock'), stale, stale)
+    const result = runCli(f, ['claim', 'mine.ts', '--as', 'mine', '--json'])
+    expect(result.ok).toBe(true)
+    expect(existsSync(join(f.root, '.zc/leases.lock'))).toBe(false)
   }))
 })
