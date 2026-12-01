@@ -1229,8 +1229,8 @@ async function verbBrief(args, root = ROOT) {
   }))
   const verify = ['npm run test:scope -- <触达测试文件…>']
   const next = brief.where.length === 0
-    ? '决策树没命中 → 自己读 docs/ARCHITECTURE.md §3（别猜），命中不了就说明这类任务还没进决策树，做完补一行'
-    : 'node scripts/zc.mjs claim ' + (brief.where[0]?.to.match(/[\w/.-]+\.(?:ts|vue|json)/)?.[0] ?? '<目标文件>')
+    ? '决策树未命中，去读 docs/ARCHITECTURE.md §3（别猜）；这类任务还没进决策树，做完补一行。确认目标后再跑 node scripts/zc.mjs claim <目标文件>'
+    : 'node scripts/zc.mjs claim ' + (brief.where[0]?.to.match(/[\w/.-]+\.(?:ts|vue|json|mjs)/)?.[0] ?? '<目标文件>')
   return envelope('brief', true, { ...brief, entityFacts, verify }, next)
 }
 

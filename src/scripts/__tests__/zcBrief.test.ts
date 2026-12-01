@@ -150,3 +150,47 @@ describe('仓库级：真实任务描述能命中该读的那几行', () => {
     expect(b.where).toHaveLength(0)
   })
 })
+
+describe('首条精度金标（真实任务：相关首条或明确未命中）', () => {
+  const cases: Array<[string, RegExp | null]> = [
+    ['拆分 2144 行设计令牌检查器', null],
+    ['修 zc 的租约锁', /共享工作区状态.*租约/],
+    ['给新角色录机制', /录新角色.*补机制/],
+    ['改难度曲线', /改难度曲线.*伤害-难度图型/],
+    ['PositionCompare 太慢', null],
+    ['给爱丽丝加一个覆盖率滑块', /加一个可调滑块/],
+    ['改伤害乘区顺序', /改伤害公式.*乘区/],
+    ['改面板计算与转模', /改面板计算.*转模/],
+    ['改失衡轴时间轴', /改失衡轴时间轴.*捏轴操作栏/],
+    ['改 Boss 预设默认值', /改 Boss 预设默认值/],
+  ]
+
+  it.each(cases)('%s', (query, expected) => {
+    const b = buildBrief(query)
+    if (expected === null) expect(b.where).toHaveLength(0)
+    else expect(b.where[0]?.task).toMatch(expected)
+  })
+
+  it('低置信 CLI 大声未命中，claim 只给占位；JSON 字段保持原结构', async () => {
+    const { execFileSync } = await import('node:child_process')
+    const query = '拆分 2144 行设计令牌检查器'
+    const text = execFileSync(process.execPath, ['scripts/zc.mjs', 'brief', query], { encoding: 'utf8' })
+    expect(text).toContain('决策树未命中，去读 docs/ARCHITECTURE.md §3')
+    expect(text).toContain('node scripts/zc.mjs claim <目标文件>')
+    expect(text).not.toContain('claim public/static/boss-presets.json')
+
+    const json = JSON.parse(execFileSync(process.execPath, ['scripts/zc.mjs', 'brief', query, '--json'], { encoding: 'utf8' }))
+    expect(json.data.where).toEqual([])
+    expect(Object.keys(json.data)).toEqual(expect.arrayContaining([
+      'query', 'tier', 'entities', 'rules', 'where', 'pits', 'causes', 'counts', 'entityFacts', 'verify',
+    ]))
+    expect(json.next).toContain('claim <目标文件>')
+  })
+
+  it('高置信 CLI 才给真实 claim，且不漏掉 mjs 目标', async () => {
+    const { execFileSync } = await import('node:child_process')
+    const text = execFileSync(process.execPath, ['scripts/zc.mjs', 'brief', '修 zc 的租约锁'], { encoding: 'utf8' })
+    expect(text).toContain('→ node scripts/zc.mjs claim scripts/zc.mjs')
+    expect(text).not.toContain('claim <目标文件>')
+  })
+})

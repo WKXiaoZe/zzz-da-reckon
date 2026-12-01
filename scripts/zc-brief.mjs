@@ -56,6 +56,37 @@ export function hasStrongOverlap(query, text) {
   return false
 }
 
+/**
+ * 决策树置信门：拉丁标识符精确命中仍直接放行；中文则要求命中二元组实际覆盖
+ * ≥40% 的查询字符，而非「任意一个二元组」。按字符覆盖而非二元组个数计数，
+ * 「租约」这类嵌入长句的关键短语不会被句边界稀释成低置信。
+ */
+function hasConfidentOverlap(query, text) {
+  const q = cjkTokens(query)
+  const t = cjkTokens(text)
+  // `PositionCompare` 与 `positionCompare.ts` 是同一标识符；扩展名不该抹掉精确命中。
+  const withFileStems = words => words.flatMap(w => [w, w.replace(/\.(?:ts|vue|json|mjs)$/, '')])
+  const tLatin = new Set(withFileStems(t.latin))
+  if (withFileStems(q.latin).some(w => tLatin.has(w))) return true
+
+  const tGrams = new Set(t.grams.filter(g => g.length >= 2))
+  const runs = String(query ?? '').toLowerCase().match(/[\u4e00-\u9fff]+/g) ?? []
+  let total = 0
+  let covered = 0
+  for (const run of runs) {
+    if (run.length < 2) continue
+    total += run.length
+    const hit = new Set()
+    for (let i = 0; i + 1 < run.length; i++) {
+      if (!tGrams.has(run.slice(i, i + 2))) continue
+      hit.add(i)
+      hit.add(i + 1)
+    }
+    covered += hit.size
+  }
+  return total > 0 && covered / total >= 0.4
+}
+
 /** markdown 表格 → 行（带原始行号）；表头判定交给调用方 */
 export function parseMarkdownTables(md) {
   const lines = String(md).split('\n')
@@ -170,8 +201,8 @@ export function buildBrief(query, opts = {}) {
   const pipeline = readDoc(root, 'docs/ENGINE_PIPELINE_GUIDE.md')
   const sop = readDoc(root, 'docs/AGENT_RECORDING_SOP.md')
 
-  const pick = (rows, textOf, n = topN) => rows
-    .map(r => ({ ...r, score: scoreText(query, textOf(r)), strong: hasStrongOverlap(query, textOf(r)) }))
+  const pick = (rows, textOf, n = topN, overlapOf = hasStrongOverlap) => rows
+    .map(r => ({ ...r, score: scoreText(query, textOf(r)), strong: overlapOf(query, textOf(r)) }))
     .filter(r => r.strong && r.score > 0.08)
     .sort((a, b) => b.score - a.score)
     .slice(0, n)
@@ -189,7 +220,12 @@ export function buildBrief(query, opts = {}) {
       for (const row of t.rows) taskRows.push({ ...row, file })
     }
   }
-  const hitTasks = pick(taskRows, r => r.cells.join(' '))
+  // 决策树宁可空也不误指：先过查询覆盖门，再让任务列主导排序；
+  // 长「先读/再改」只保留 1/4 权重，避免细节长行把直接对应的任务行顶下去。
+  const hitTasks = pick(taskRows, r => r.cells.join(' '), taskRows.length, hasConfidentOverlap)
+    .map(r => ({ ...r, score: scoreText(query, r.cells[0]) + r.score * 0.25 }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, topN)
 
   const pitStart = findHeadingLine(pipeline, /常见坑/)
   const pits = pitStart
