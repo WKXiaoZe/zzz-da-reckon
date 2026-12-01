@@ -1,0 +1,666 @@
+
+
+// ---------------------------------------------------------------- 基线
+
+/**
+ * 硬编码色值的合法白名单：这些位置的字面色值是**定义本体**，不是散落的重复。
+ * 注：判据只扫 .vue 的 <style> 声明区与 <template> 内联样式——<script> 里的
+ * 属性/职业色板是 UI_THEME_GUIDE §5 认可的「数据色」，不计入。
+ */
+export const HARDCODED_WHITELIST = [
+  'src/App.vue', // Naive UI themeOverrides 必须给具体色值（JS 侧，无 CSS 变量可用）
+]
+
+/**
+ * 硬编码色值基线（按文件，2026-08-31 首次运行 `node scripts/check-tokens.mjs --report` 实测冻结）。
+ * 口径：<style> 声明区 + <template> 内联样式里的 hex / rgb() / rgba() / hsl() / hsla()。
+ * 合计 184 处。棘轮：每文件只允许「等于基线」，多于基线 = 新增债务，少于基线 = 进步但
+ * 必须把数字下调（防止基线变死数据，与 check-guards 的 AGENT_BRANCH_BASELINE 同纪律）。
+ */
+export const HARDCODED_BASELINE = {
+  // 2026-09-21 UI 外壳打磨：3 → 2。`.brand-badge` 的 `color: #241a03` 与
+  // `box-shadow: rgba(255,181,0,.35)`、`.dev-tabs` 的 `#a855f7` 全部收进
+  // `--brand-ink` / `--brand-glow` / `--dev-accent`（global.css 双主题各一份）。
+  // 剩余 2 处 = `mask-image` / `brand-sheen-sweep` 关键帧里的 `rgba(0,0,0,α)`：
+  // 那是**遮罩通道**不是颜色（alpha 才有意义，RGB 恒被忽略），换令牌无意义。
+  'src/components/AppHeader.vue': 2,
+  'src/components/BossCard.vue': 7,
+  'src/components/BossSelectCard.vue': 3,
+  'src/components/CharacterCard.vue': 3,
+  'src/components/FinalPanel.vue': 3,
+  'src/components/ImpactChart.vue': 4,
+  'src/components/MarginalUtilityCard.vue': 1,
+  'src/components/ResourceResultCard.vue': 7,
+  'src/components/StatPanel.vue': 6,
+  'src/views/AttributeConfigPage.vue': 2,
+  'src/views/BossHpInflationPage.vue': 1,
+  'src/views/CalculatorView.vue': 1,
+  'src/views/CharIncrementPage.vue': 3,
+  'src/views/PositionComparePage.vue': 3,
+  'src/views/ResourceUtilizationPage.vue': 2,
+  // 2026-11-03 T188 资源池共享视图：结果页那 3 处字面色值（#f0a020 ×2 + 模板内联「（赠）」标记）
+  // 随资源块搬进 src/components/ResourcePoolView.vue 并全部令牌化 ⇒ 本页 3 → 1
+  // （剩下的 1 处是合轴率弹窗的 .combo-align-time-display 绿色 rgba，属存量、本次不碰）。
+  'src/views/ResultPage.vue': 1,
+  'src/views/RunArchivePage.vue': 4,
+  // 2026-10-30：17 → **0**（本页清零）。轴编辑器那 17 处抄的是**深色档**令牌值
+  // （rgba(99,226,183,·)=--c-success、rgba(240,160,32,·)=--c-warning、#f0a020），
+  // UI_THEME_GUIDE §5 实测这类值在亮色档只有 1.03~1.82:1；全部改走语义别名
+  // （--c-success(-soft/-strong) / --c-warning(-soft/-strong) / --fg-2 / --fill-active）。
+  // 同轮判据 11 抓出一处真缺陷：.sap-mw-banner 的墨按页面底调的 --wa-600 坐上新贴片后
+  // 亮色档 4.37 < 4.5 ⇒ 一并改 --fg-2。方向 = 棘轮要求的方向。
+  'src/views/StunAxisPage.vue': 0,
+  'src/views/TeamComparePage.vue': 4,
+  'src/views/TeamConfigPage.vue': 0,
+  // 2026-09-12 评审 #14 第十刀：悬浮卡样式整体搬进 components/ChartHoverCard.vue
+  // （scoped 样式不作用到子组件 ⇒ 必须随组件走）。该文件 2 处字面色值是**逐字搬迁**：
+  // `.hc-swap` 的 #f6ad55 与 `.hover-card` 的 box-shadow rgba(0,0,0,.4)——本次不改观感，
+  // 若将来要令牌化，属独立的视觉调整（需实机比对）。
+  'src/components/ChartHoverCard.vue': 1,
+  // 2026-09-14 直伤系数图抽组件（components/charts/DirectDamageChart.vue）：2 处字面色值是**逐字搬迁**——
+  // 模板里测试服阴影的 rgba(246,173,85,.06) 与 .dd-label 的 paint-order 描边 rgba(10,10,14,.85)。
+  // 页面侧同轮下降 33 → 32（删掉了随组件走的 4 条 dd-* 规则里的字面色值）。
+  // 2 → **1**（2026-10-12 修「亮色档描边光晕糊成一团」）：`.dd-label` 的 stroke 由字面量
+  // `rgba(10,10,14,.85)` 换成主题令牌 `--chart-halo`（该 fill 跟随主题 ⇒ 光晕必须成对跟随）。
+  // 剩 1 处 = 模板里测试服阴影的 rgba(246,173,85,.06)（装饰性色带，无墨色语义）。
+  // ⚠ 这是**棘轮要求的方向**（−1 处字面色值），不是放松。
+  'src/components/charts/DirectDamageChart.vue': 1,
+  // 2026-09-14 控制面板抽组件（components/charts/TimeChartsControls.vue）：1 处字面色值是**逐字搬迁**
+  // —— .boss-data-title 的 #f6ad55（原在 TimeChartsPage.css）。页面侧同轮 32 → 31。
+  'src/components/charts/TimeChartsControls.vue': 0,
+  // Chart 4 抽组件（2026-09-14）：这两处字面色值是**逐字搬迁**（`.sim-gold-line` 的 #f6ad55、
+  // `.gold-axis-label` 的 rgba(246,173,85,0.75)），原记在 TimeChartsPage.vue 名下 ⇒ 那边 20→18、
+  // 这边 +2，**合计 160 不变**（棘轮未放松）。
+  // 为什么不顺手换成 var(--c-warning)：暗色主题下 --c-warning == #f6ad55，但**亮色主题是 #b45309**
+  //（global.css 双主题对称）⇒ 换令牌 = 亮色主题金线改色 = 真视觉 delta，与「抽组件零 delta」的验收冲突。
+  // 正解（单独一轮 + 双主题实机取证）见账本 Open。
+  'src/components/charts/FilmSimChart.vue': 1,
+  // Chart 6 抽组件（2026-09-14，工人 309e86b2 复核数字、派活方登记）：18 → 12，**净 −6 全部是逐字搬迁**
+  // （lane-cell/lane-text 随 lane-* 共用类进 chart-blocks.css +2；pp-purchase/pp-team-text/pv-sel-row
+  //  + 模板 rgba(99,179,237,.13) 随组件走 +4）。三处合计 12+5+4 = 21，与改前 18+3 = 21 **相等 ⇒ 棘轮未放松**。
+  // ⚠ pv-sel-row 不换令牌也不搬进共享表：它一搬 = Chart 5 的选中高亮凭空出现 = 真视觉 delta（见该 css 头注释）。
+  'src/components/charts/PullPlannerChart.vue': 3,  // 4 → 3（2026-09-15 N2：`.pv-sel-row` 的选中行底色原写在这里、` 只有 Chart 6 一个 scope 生效；迁进 styles/chart-blocks.css 并换成语义令牌 `--c-warning-soft`（双主题各一份）⇒ 该文件的字面色值少一处。
+  'src/views/TimeChartsPage.vue': 7,   // 23 → 21（node-note 的两处字面色值随该类迁去 chart-blocks.css）
+  // → 20（2026-09-14 修「抽组件后样式留在页面 scoped」失样式面：`.kill-line-ref` 从页面 scoped
+  // 搬进 styles/chart-blocks.css 时，那条字面 `rgba(99,226,183,0.35)` 换成语义令牌
+  // `stroke: var(--c-success)` + `stroke-opacity: .35`（暗色主题逐位等价）⇒ 净 −1 处字面色值。
+  // 2026-09-14 图表块基元外置（src/styles/chart-blocks.css，经 <style scoped src> 载入）：
+  // 1 处字面色值是**逐字搬迁**——`.kill-line` 的 #63e2b7（原在 TimeChartsPage.css）。页面 31 → 30。
+  'src/styles/chart-blocks.css': 3,  // 3 → 5（2026-09-14 Chart 6 抽组件：`.lane-cell`/`.lane-text` 两条 rgba 随 lane-* 共用类**逐字搬迁**进来；
+  //   同轮页面 18→12、新组件 +4，三处合计 12+5+4 = 21 = 改前 18+3 ⇒ **总量不变、棘轮未放松**）   // 1 → 3（+ .node-note 的 #f6ad55 与 rgba(246,173,85,.35)，逐字搬迁）
+  // 2026-10-08 Chart 5 下线（用户裁决：价值要用计算器算，不用统计估）：`PullValueChart.vue` 连同
+  // `composables/pullValue.ts` / `pullValueChart.ts` / `views/timeCharts/pull-value-chart.css` 整体删除，
+  // 该文件 5 处字面色值随文件消失 ⇒ 条目销号（棘轮只减不增：留着即 stale 红）。
+  // 'src/views/WEngineFieldPage.vue' 条目销号：2026-10-28 页面整体下线（字段核对已齐全，用户裁决），
+  // 2 处字面色值随文件消失（同 Chart 5 下线先例：棘轮只减不增，留着即 stale 红）。
+  // ---- 2026-09-18 round 29：3D 可视化组件（外部协作者 `310ba51`）——**修红基线，非新增债务** ----
+  //
+  // ⚠ 背景：`310ba51` 落地两个 3D 组件时**未同步本表**，导致 HEAD 上 `check-tokens` **EXIT=1**
+  // （3 条判据红）。因 `npm run verify` 是 `&&` 链，这一红**吞掉了后面 5 步**（validate:data /
+  // validate:specs / verify:recording / vitest / build 全程不跑）——正是判据 10「红基线不允许过夜」
+  // 描述的那类失效（历史上有 job 因同样的原因整张护栏哑掉）。本表按**规则 10**（先量 delta → 逐条
+  // 归因 → 确认有意才登记）补登记。**实测归因 = 两文件贡献，逐项可被单一变量解释**：
+  //   硬编码色值：两文件 44 处（28 + 16）——但全库合计 184 → 203（**Δ+19**，非 +44）
+  //   即旧文件侧同轮净 −25（别处令牌化），棘轮方向未被本次放松。
+  //
+  // 为什么这些字面色值**不换成语义令牌**（与上面 FilmSimChart 同一条理由）：
+  // 两组件都是 **Canvas 深色场景**（`.rs3d-canvas-container` / `.td3d-canvas-wrap` 自带
+  // `radial-gradient` 固定深底，`html.light` 零覆盖），其墨色是**按深底调的**；
+  // `--c-*`/`--fg-*` 在 `html.light` 被整体压深（`--c-success` 霓虹 #63e2b7 → #0f7a5a）
+  // ⇒ 换令牌 = 深底上凭空变暗 = 真视觉 delta。**正解是让 3D 场景跟随主题**
+  // （单独一轮 + 双主题实机取证），见 OPEN-ITEMS「3D 组件主题化」条。
+  // 本轮的 `--wa-120/--wa-60/--wa-100 → --line/--fill-hover/--fill-active` 是**唯一可严格等价**的一步
+  // （这三个别名只在 `:root` 定义、委托同名 `--wa-*`，`html.light` **未重定义** ⇒ 双主题逐位不变）。
+  // ⚠ `--wa-400` **没有**这样换：`:root` 是 `--fg-placeholder: var(--wa-400)`，但 `html.light`
+  // 重定义为 `var(--wa-480)` ⇒ 换它会在亮色下改观感（**不是**等价变换）。
+  //
+  // ---- 2026-09-18 round 31：**3D 场景主题化落地**（R29-J2 结案）⇒ 两行基线大幅下调 ----
+  // 改法：`--scene-*` 场景专用令牌（`global.css` 双主题各一份，由 theme-parity 校验）+
+  // Canvas 侧 `sceneInk()`/`sceneInkAlpha()` 读回真实色值（Canvas 不解析 var()，见 R29 那条 bug）。
+  // 实测：28 → **5**（剩下 5 处见下方说明）、16 → **0**。**这是棘轮要求的方向（只减不增）。**
+  // ⚠ 剩下的 5 处是 `.rs3d-color-spectrum` 的**色阶图例**（Z 值 → 颜色的映射条），
+  // 其色标必须与 `getZColor()` 的数值分段逐位一致；换成主题令牌会让「图例说的颜色」与
+  // 「曲面实际画的颜色」分叉 ⇒ 属**数据色**（UI_THEME_GUIDE §5「明暗通吃，不进变量表」），
+  // 与 3D 场景底/墨无关，**故保留为字面值并在此登记**（不是漏网）。
+  'src/components/charts/ResponseSurface3D.vue': 5,
+  // 16 → **0**（round 31 场景主题化）：该文件的 16 处字面色值**全部**收进 `--scene-*` 令牌
+  // 或 `sceneInkAlpha()`（唯一剩下的 `TYPE_COLOR_MAP` 属性色板在 `<script>` 里 = 数据色，本判据不计）。
+  // 保留 0 这一行而不是删键：与 FONT_SIZE_BASELINE 的 `TimeChartsPage.vue: 0` 同款——
+  // **键在 = 「这个文件已被清账」这件事本身是记录**，删键会让后来者以为从未审计过。
+  'src/components/charts/TeamDamage3DChart.vue': 0,
+}
+
+/**
+ * 字号尺度档位。从现有 286 处 font-size 声明的实测频次收敛而来（不是凭空拍）：
+ * 8/9 图表刻度微标、10 次要、11 次要正文、**12 正文主力(86 处)**、13 小标题、
+ * 14 标题、16/18/20/24 显示级。
+ * 归并规则：**半档一律向下取整**（11.5→11、10.5→10、9.5→9、8.5→8），
+ * 整数离群值向下归到最近档位（15→14、17→16、22→20），7 上抬到最小档 8。
+ * 向下取整是为了守住「密度不降」——字号变大才会挤压一屏可见行数。
+ */
+export const FONT_SCALE = [8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 24]
+
+/**
+ * 离群字号基线（按文件，2026-08-31 实测冻结；B3 清洗 AppHeader 17px→--text-3xl 后 21→20）。
+ * 10.5px×5  11.5px×5  9.5px×3  15px×3  8.5px×2  7px/22px 各 1。
+ * 同棘轮语义：清洗一个文件就下调该行数字。
+ */
+export const FONT_SIZE_BASELINE = {
+  'src/components/BossCard.vue': 1,
+  'src/components/FinalPanel.vue': 4,
+  'src/views/CharIncrementPage.vue': 2,
+  'src/views/ResourcePage.vue': 2,
+  // 2026-10-29：1 → **0**。最后一处离群字号是动作块内的招式级徽标（`.sap-mw` 的 7px）——
+  // 块放到 22px / 名字 11px 之后它成了整页唯一的 7px 字，直接归到档位 10（"10 次要"）。
+  // 是**清洗**不是放松：本文件现在一个离群字号都没有（与 TimeChartsPage 同款 0 行）。
+  'src/views/StunAxisPage.vue': 0,
+  // 同上：11.5px 随样式搬入 ChartHoverCard（原就在页面的离群基线里，本次仅文件归属变化）
+  'src/components/ChartHoverCard.vue': 1,
+  'src/views/TimeChartsPage.vue': 0,   // 3 → 0：最后三处（11.5/11.5/8.5px）归到档位 11/11/8（目标里「清零两页离群字号」达成）
+  'src/components/charts/DirectDamageChart.vue': 1,   // .dd-caption 的 11.5px（搬迁前就在页面的离群基线里）
+  'src/components/charts/TimeChartsControls.vue': 1,   // .boss-data-item 的 11.5px（原在页面的离群基线里）
+  // 2026-10-08 Chart 5 下线：PullValueChart.vue 删除（其 10.5px / 8.5px 两条离群字号随文件消失）⇒ 销号。
+  // 2026-09-14 第二轮：共享控件基元（.ctl-*/.chart-progress/.progress-text/.ctl-note）收敛到
+  // src/styles/charts.css ⇒ `.ctl-note` 的 10.5px 从页面基线**平移**到本表（页面 7→6、本表 0→1），
+  // 合计不变。是归属变化不是新增债务。
+  'src/styles/charts.css': 1,
+  // 2026-09-18 round 29：3D 响应面的空态图标 36px（外部协作者 `310ba51`）。
+  // 36 不在 FONT_SCALE 档位里；但它是**空态占位图标**（`.rs3d-empty-icon`，一个 📊 类的装饰字符），
+  // 不是正文字号 ⇒ 归到档位 24 会显著改版式。按既有先例（PullValueChart 的 8.5/10.5px 同样登记在册）
+  // 冻结一行，**不动档位表**。若要清零，属独立的视觉调整（需实机比对空态观感）。
+  'src/components/charts/ResponseSurface3D.vue': 1,
+}
+
+/**
+ * --wa-* 直接引用总数基线（2026-08-31 实测 449；B3 顶栏换 --app-border/--fg-2 后 447）。
+ * 为什么要有这条：--wa-* 的 47 档是历史 codemod 的机械产物（原 rgba(255,255,255,α)），
+ * 人记不住 `--wa-250` 是描边还是悬浮底——这是「同义色散落」的同类病根。
+ * 解法是加语义别名层（--line/--line-strong/--fill-hover/--fill-active/--fg-2/--fg-3），
+ * 新代码用别名、老代码不动，本棘轮保证直接引用数只减不增。
+ */
+export const WA_REF_BASELINE = 372  /* ★ 2026-11-17 倍率系数页清理（用户口径）：删「口径说明」卡 / 「偏差清单」/「待确认口径」/明细简介 = **纯删除**，随卡片消失 3 处 --wa-* 直引；同一批新增秒均表小标题 1 处 var(--wa-680)。不是把变量改回字面量（375 → 372）。 ★ 2026-10-30 失衡轴页配色令牌化：376 → **375**（提交态实测）。
+   该页把 17 处字面色值换成语义别名，顺带把 .sap-mw-banner 的墨从 var(--wa-600) 改成 var(--fg-2)
+   （贴片墨口径，判据 11 要求）⇒ --wa-* 直引 −1。方向 = 棘轮要求的方向（只减不增）。
+   ★ 2026-10-29 改按**提交态实测**取 376：这条棘轮由 CI 跑提交态（`.github/workflows/ci.yml` 的 verify），
+   而并行车道**未提交**的文件里另有 1 处 --wa-*（共享工作区实测 377 ⇒ 提交态恒红，尺子对不上尺子的对象）。
+   本行只钉提交态；该车道落盘时按其实测再调。上一档：2026-10-28 结果页「伤害 → 分数」卡：本卡 --wa-* 直引净 0（全走语义别名），但**共享工作区实测 377**
+   ★ 2026-10-28 资源利用率页拆出「收益分析」页（UpliftAnalysisPage.vue）
+   + 副词条预算卡迁入队伍配置页：377 → **376**（新代码走语义别名 --app-panel，比删页后还少 1）。
+   ★ 2026-10-28 音擎字段页整体下线（用户裁决：字段核对已齐全、不再需要）：
+   391 → **377**（−14 处 --wa-* 直引随文件消失，与上一档「公式/字段页下线」同型）。
+   ★ 2026-10-26 公式/字段页下线（用户裁决：「和属性贡献重复，归一」）：
+   403 → **391**（−12 处 --wa-* 直引，随整页删除；该页的效果明细 / 属性公式 / 面板摘要分别由
+   属性贡献账（矩阵+公式分解+格内明细）、StatPanel/FinalPanel、音擎字段页覆盖）。
+   VAR_TOTAL_BASELINE 同步 1126 → 1108（同页 18 处 var()：12 处 --wa-* + 6 处语义别名/组件色）。
+   ★ 2026-10-26 逻辑编辑页下线（用户裁决：页面只编辑计算不消费的 spec 展示数据 +
+   一条被模块自算绕开的行规则）：407 → **403**（−4 处 --wa-* 直引，随整页删除；不是改回字面量）。
+   VAR_TOTAL_BASELINE 同步 1132 → 1126（同页 6 处 var() = 4 处 --wa-* + 2 处语义别名 --app-text-solid / --fg-2）。
+   ★ 2026-10-18 MechanicsTablePage 下线：418 → **407**（−11）。
+  纯删除——整页删除（用户裁决：该页只镜像 spec 字段、17/62 角色四张表全空），其 11 处 --wa-* 直引随之消失；
+  没有任何变量改回字面量（hardcoded-color 合计不变）。
+  VAR_TOTAL_BASELINE 同步 961 → 946（同一批删除：页面 15 处 var() = 11 处 --wa-* + 4 处语义别名）。
+  ⚠ 读数**只按已跟踪文件算**：并行会话的 InteractionSweepPage / InteractionSurface3D 是未跟踪 WIP
+  （合计 +1 wa / +27 var），把它们算进基线的后果是——提交后它们不在树里，基线立刻反报「有变量改回字面量」
+  （本批实测踩过：先按含 WIP 的 408/956 提交，在 HEAD 上 15/15 变 14/15）。
+  ★ 2026-10-17 首页紧凑化：419 → **418**（−1）。纯删除——
+  `CharacterCard.vue` 的死规则 `.empty-text`（模板零引用，正文唯一条 `var(--wa-300)`）随紧凑化删除；
+  没有任何变量改回字面量（hardcoded-color 合计仍是 3）。VAR_TOTAL_BASELINE 同步 909 → 908（同一批删除）。
+  ★ 2026-10-08 Chart 5 下线（用户裁决：抽卡价值用计算器算，不用统计估）：431 → **419**（−12）。纯删除——`PullValueChart.vue` 与其 `pull-value-chart.css` 整体删除，两者的 `var(--wa-*)` 直引一并消失，没有任何变量改回字面量（VAR_TOTAL_BASELINE 同步 792 → 774，同一批删除）。 ★ 2026-10-05 r667 T22（`3f399d82`）：437 → **431**（−6）。纯删除：result-page.css `@media (max-width:1200px)` 内与基础规则逐字相同的 10 条无效覆盖（−61 行）——var() 总数与 --wa-* 直引一起下降，都是删重复规则，不是改回字面量（CC-481 分片时被本棘轮抓到，master 红了 10 分钟）。 ★ 2026-09-28 CC-186（第 209 轮）：447 → **437**（−10）。纯删除：ResourceUtilizationPage「全队边际收益」卡片与
+   MarginalUtilityCard「副词条边际效用」区永远显示「（未计算）」（数据源 perSlotMarginalGains 生产不可写），随 core 打分模型退役删除；
+   没有任何变量改回字面量。VAR_TOTAL_BASELINE 同步 808 → 797（同一批删除）。
+   ★ 2026-09-21 UI 外壳打磨：448 → **447**（−1）。方向 = 棘轮要求的方向。
+   归因：`AppHeader` 的 `.tab-section-label` 从裸文字升级为胶囊贴片后，墨色由 `--wa-420`
+   换成 `--app-text` —— 该元素此后**自带底色**（`--shell-chip-bg`），墨必须按贴片底选，
+   实测 `--app-text-dim` 只有 dark 4.42 / light 3.27（< 4.5，tinted-contrast 判据红）。
+   ★ 2026-09-18 round 31-a2「贴片墨对比度」：466 → **448**（−18）。
+   方向 = 棘轮要求的方向（只减不增）。逐条归因：12 个文件把「按页面底调」的三级墨
+   （`--wa-350/--wa-400/--wa-450/--wa-500/--wa-520/--wa-550/--wa-600/--wa-460`）
+   换成**既有语义别名 `--fg-2`**（次级文字）——它们原是压在自己**带浅底**的贴片
+   （chip / 表头 / inset 行）上，实测亮色档掉到 2.18~3.82:1（正文门槛 4.5）。
+   `--fg-2` 在全部 22 种贴片底上两侧最差 **4.63** ⇒ 不必另立新档（规则 12：能复用就不新增）。
+   另 +2 处是 `.sap-mw-window.mw-l2/mw-l3` 换成 `--wa-700/--wa-750`（那两条底是
+   自定义半透明 rgba(…,0.35)，`--fg-2` 的 0.75α 在**夜间**只有 4.00~4.76，不够；见下）。
+   ⚠ 净 −18 里含「同值令牌化」的 4 处：`#63e2b7/#93c5fd/#f6ad55` 等字面量与
+   `--c-success/--c-info/--c-warning` **逐位同值**（手抄 :root 的产物）⇒ 改回令牌后
+   夜间逐位不变、亮色档从 1.49~1.79 升到 4.5+。
+   下方 round 31 的原始归因保留（它是 3D 场景那批的历史证据）。 */
+  /* 466（2026-09-18 round 31「3D 场景主题化」）：474 → **466**（−8）。
+   方向 = 棘轮要求的方向（只减不增）。逐条归因：两组件把**按页面底调**的 --wa-* 直引
+   （在自绘场景里语义就是错的 —— 实测亮色档压到场景底只有 1.01~2.89:1）换成
+   `--scene-*` 场景专用令牌；其中 18 处落在场景选择器/Canvas 里（由 --scene-* 接管），
+   另有 8 处 `--wa-400/--wa-450/--wa-500` 的文字墨改为 `--scene-ink-dim` ⇒ --wa-* −8，
+   而 var() 总数不变（687，1:1 换名）——**两个数字一起看才说明"换的是语义不是数量"**。
+   ⚠ 下方 round 29 的原始归因保留（它是补登记红基线那次的历史证据）。 */
+  /* 444 → 474（2026-09-18 round 29：3D 可视化组件 `310ba51` 未同步本表
+   ⇒ HEAD `check-tokens` EXIT=1，按规则 10 量 delta 后补登记。delta 逐条归因：
+   ResponseSurface3D.vue +18、TeamDamage3DChart.vue +22 ⇒ 恰好 +40；本轮把其中 6 处**严格等价**的
+   `--wa-120/--wa-60/--wa-100` 换成 `--line/--fill-hover/--fill-active`（这三个别名只在 :root 定义、
+   委托同名 --wa-*，html.light 未重定义 ⇒ 双主题逐位不变）⇒ 484 − 6 − 4(见下) = **474**。
+   ⚠ 同轮修了一个**真 bug**：`TeamDamage3DChart.vue` 的 3D 柱阵标签写
+   `ctx.fillStyle = 'var(--wa-450)'` —— Canvas **不解析 CSS 变量**且**静默忽略**该赋值
+   ⇒ 非 hover 标签继承了上一笔的 `shadeColor(s.color,-25)`。已改为 `cssVarColor('--fg-3')`
+   （getComputedStyle 读回真实色值，跟随主题）。该处同时使 --wa-* 再 −1、var() 再 +1。 */  /* 443 → 444（2026-09-14 直伤系数图抽组件：图例类随组件走，
+   组件内多出 6 处 --wa-* 引用，页面侧同步减少 ⇒ 净 +1）。 */
+  /* 446 → 443（2026-09-14 图表样式收敛）：6 个跨页同名类
+   （grid-line/axis-label/x-label/hover-line/trend-line/trend-point）从两页各自 scoped 定义
+   收敛进 src/styles/charts.css。逐字归因：删 8 个 var（时间图表 4 / 血量膨胀 4）、新增共享表 5 个
+   ⇒ 净 −3；wa 删 7、新增 4 ⇒ 净 −3。**是去重不是回退**（`--wa-80`/`--wa-450`/`--wa-350` 各从 2 份变 1 份）。
+   同轮 check-tokens 的扫描面扩到 src/styles/*.css——否则这次「搬家」会让四条棘轮一起失明。 */
+
+/** var() 引用总数基线（2026-08-31 实测 494→497→502；B4 语义色替换后 524；2026-09-03 实战对比 buff 快捷区 +1；2026-09-04 难度权重弹层 --fg-2 +1；2026-09-04 时间图表 Chart 7 同槽位对比 --c-info/--c-warning/--line-strong 等 +12；2026-09-10 失衡易伤可见化 结果页列/汇总行 + 部署页缺口折叠 = +10；2026-09-10 难度曲线「被挤掉」行 --c-danger +1（全部语义别名，同轮 hardcoded-color/tokens-defined 转绿）；2026-09-12 图表图例筛选交互（队伍对比/时间图表/血量膨胀三页图例可点 + 隐藏态 --fill-hover/--line-strong/--fg-3；血量膨胀页图例收敛到共享 seriesFilter 时把 --wa-750 换成 --fg-2）= +21；2026-09-13 Boss 卡控制技组编辑器（ca-label/ca-idx/ca-fold 全走 --fg-2/--fg-3 语义别名）= +3；2026-09-13 结果页失衡易伤逐人增幅行（--app-tablehead-bg/--app-accent-gold）= +2）。只增不减，防把变量改回字面量 */
+export const VAR_TOTAL_BASELINE = 1474  /* ★ 2026-11-29 人工记录板页（规划 · 人工记录板 Tab）：**提交态实测 1474** = 提交时 HEAD 的 1438 + 本页 36 处语义令牌 var()（--fg-3 / --fg-2 / --fill-hover / --line / --c-warning / --c-danger / --c-info / --app-accent-gold / --app-text-solid / --app-bg / --app-text / --app-inset / --app-panel），--wa-* 直引零变化（仍 372）、本页零字面色值 ⇒ 新增界面的正常增量。⚠ 口径纪律：基线取**提交态**实测值（HEAD 实测 1438 时本文件仍是 1413、已经红着，本笔记把它同步到含本页的真值），不登记的应是并行会话**未提交**的工作区增量——那些等它们各自提交时再各记一笔，本行不替它们预支。★ 2026-11-28 轴对比页补轴级设置行（轴类型/兜底槽/进窗异常条/残痕）：+4 处语义令牌 var()（--app-inset / --app-border / --app-text-dim ×2），--wa-* 直引零变化（仍 372）、hardcoded-color 合计仍 78 ⇒ 新增界面正常增量，不是变量改回字面量。 ★ 2026-11-28 轴对比页多序列改造（用户口径「捏出两个或多个轴对比就可以比较伤害和其他数值」）：轴对比页与操作板新增可拖拽时间带 / N 列损益表 / 逐条对基准净差，全部走语义令牌 var()（--app-* / --c-* / --fg-2 / --fill-*），**--wa-* 直引零变化（仍 372）**、hardcoded-color 合计仍 78 ⇒ 是新增界面的正常增量，不是把变量改回字面量，按棘轮纪律同步到实测值。 ★ 2026-11-20 待归类原因行（.overview-pending-item 的 --app-text-dim）+1，--wa-* 直引零变化（仍 372），hardcoded-color 合计仍 78。 ★ 2026-11-20 属性贡献页第四阶段（紊乱独立 + 待归类提示）：新增 4 处语义令牌 var()（.overview-unmapped 的 --app-accent-gold、.overview-pending 的 --app-text-dim、.overview-pending-tag 的 --app-inset/--app-text），--wa-* 直引零变化（仍 372），hardcoded-color 合计仍 78。 ★ 2026-11-20 属性贡献页第三阶段（全乘区总览）：新增 overview 卡片族 15 处语义令牌 var()（--app-border/--app-panel/--app-inset/--app-primary/--app-accent-gold/--app-text-dim/--app-text-solid 各若干），--wa-* 直引零变化（仍 372），hardcoded-color 合计仍 78。是新增界面的正常增量，不是把变量改回字面量。 ★ 2026-11-20 属性贡献页第二阶段（乘区分区重做）：矩阵表头改为「链 → 乘区 → 属性」三级，新增 6 处语义令牌 var()（.th-chain 的 --app-primary/--app-accent-gold/--app-text-dim、.th-zone-sub 的 --app-inset、.zone-effect 的 --app-text-dim、.th-chain 边框 --app-border），--wa-* 直引零变化（仍 372），hardcoded-color 合计仍 78。是新增界面的正常增量，不是把变量改回字面量。 ★ 2026-11-20 属性贡献页推倒重做：整页改用矩阵/分面/下钻三态视图，新增 7 处语义令牌 var()（--app-border ×2 / --app-inset ×2 / --fg-2 ×1 / --app-primary ×2），--wa-* 直引零变化（仍 372），hardcoded-color 合计仍 78。是新增界面的正常增量（旧页的 var() 一并删除后净 +7），不是把变量改回字面量。 ★ 2026-11-18 收益分析页「对比两个主体」编辑器（用户口径「11 丽娜对比 65 丽娜」）：新增 CompareSubjectEditor.vue 的 7 处语义令牌 var()（--app-border ×1 / --fg-2 ×2 / --fg-3 ×4）⇒ 1298 → 1305，--wa-* 直引零变化（仍 372），hardcoded-color 合计仍 78。是新增界面的正常增量，不是把变量改回字面量。 ★ 2026-11-18 队伍对比页新增「局内滑块」弹层（用户口径「改一条难度曲线要能调它所有内置局内滑块」）：+2 处语义令牌 var()（`.slider-customized` 的 --app-accent-gold 两处：color 与 border-color），--wa-* 直引零变化（仍 372）⇒ 是进步不是回退，按棘轮纪律把基线同步到实测值 1298。历史归因如下：
+   ★ 2026-11-16 六维图·价值轴口径修正：1283 → **1284**（+1，可归因）：
+    维度注释行新增「覆盖 n/总数」读数（`.notes .cov` 的 `color: var(--fg-3)`），语义别名，非 --wa-* 直引；
+    不是把变量改回字面量（hardcoded-color 合计仍 78）。
+    ★ 2026-11-12 代理人六维比较图（AgentProfilePage）：1263 → **1283**（+20，可归因）：
+    新增页的雷达轴/网格/图例/明细表/口径注释共 20 处 var()，**全部是语义别名或既有表面令牌**
+    （--line / --line-strong / --fg-2 / --fg-3 / --app-text / --app-text-solid / --app-primary /
+    --app-panel / --app-border / --c-warning）。--wa-* 直接引用数**仍是 375 不变**——初版写了 13 处
+    --wa-* 直引，被本棘轮当场抓住后逐个换成别名，故 wa 面零增量；也不是把变量改回字面量
+    （hardcoded-color 合计仍 78）。
+    ★ 2026-11-12 抽卡规划器 DC-LNS 读数行：1262 → **1263**（+1，可归因）：
+    `.pp-lns-gain`（Chart 6 结果摘要里「beam → 精修」那一行）取 `--app-primary`——**不是** --wa-* 直引
+    （wa 面 375 不变），也不是把某个变量改回字面量（hardcoded-color 合计仍 78）。理由：这一行是
+    「精修确实改良了 incumbent」的证据读数，要与旁边的引擎统计区分开，故用主色而非正文墨。
+    ★ 2026-11-10 副词条评分「连续失衡」行：1260 → **1262**（+2，可归因）：
+    .ssc-stun-row 的「连续失衡」行新增 `--fg-3`（无变化态）与 `--app-accent-gold`（临界态）两个**语义别名**；
+    不是 --wa-* 直引（wa 面 375 不变），也不是把变量改回字面量（hardcoded-color 合计仍 78）。
+    ★ 2026-11-07 命座提升率「逐槽 Δ%」行：1259 → **1260**（+1，走语义别名）：
+    .uplift-main-line.uplift-slots（主读数格里「本槽 / 队友」那行）取 `--fg-2` ——**不是** --wa-* 直引
+    （wa 面 375 不变；初版误用 `--wa-700` 被本棘轮当场抓住，改成语义别名），也不是把变量改回字面量
+    （hardcoded-color 合计仍 78）。同一笔新增的 .uplift-band-cell 缺口后缀只有文本、无 var()。
+    ★ 2026-11-07 命座提升率「同 K 分布条」：1255 → 1259（+4，可归因、全走语义别名）：
+    .uplift-band-cell 的 band-up / band-down / band-break 三个态各取一次 `--c-success` / `--c-danger`
+    （共 4 处 var()：up 1 + down 1 + break 1 + flat 的 `--fg-2` 1）——**不是** --wa-* 直引（wa 面 375 不变），
+    也不是把某个变量改回字面量（hardcoded-color 合计仍 78）。用户 2026-11-07 口径：「不是挑选好看或者不好看的
+    交付点数字展示，而是在整个面板显示完整的提升分布」⇒ 每个 K 一个 chip，断点用 ✕ 标出。
+    ★ 2026-11-06 命座提升率「主读数三行」：1253 → **1255**（+2，可归因、全走语义别名）：
+    .uplift-main-line.uplift-sub / .uplift-main-line.uplift-attr（收益分析页主读数第二三行的注脚墨）
+    取 `--fg-2` / `--fg-3`——**不是** --wa-* 直引（wa 面 375 不变），也不是把某个变量改回字面量
+    （hardcoded-color 合计仍 78）。同一笔新增的 .uplift-main-line 本体只用 white-space/line-height，无 var()。
+    ★ 2026-11-05 命座提升率「通道分解」列：1252 → **1253**（+1，可归因、非新增内容方向）：
+    .split-part（收益分析页三段分解的每段落行）取 `--fg-2` 语义别名——不是 --wa-* 直引（wa 面 375 不变），
+    也不是把某个变量改回字面量（hardcoded-color 合计仍 78）。同一笔新增的悬浮提示块同样全走语义别名。
+    ★ 2026-11-03 T188 资源池共享视图：1244 → **1252**（+8，同笔可归因、方向是「字面色值 → 令牌」不是新增内容）：
+   ① 3 处字面色值变 var()：`.event-name/.event-count` 与「（赠）」标记从 `#f0a020` 换 `--c-warning`、
+      `.virtual-panel-virtual` 的底从 `rgba(251,191,36,0.08)` 换 `--c-warning-soft`（其墨按贴片底改 `--c-warning-strong`）；
+   ② 5 处新增 `.rpv-*` 声明的 var()：抬头/空态标题 `--app-text` ×2、口径/空态原因 `--app-text-dim` ×2、弃轴提示 `--fg-2`；
+   ③ 原 `--wa-*` 直引 375 **不变**（本次新增/改写的声明全走语义别名，此外搬动本身是净 0——同批 `git diff` 里
+      result-page.css 的 var() 计数与新增文件互为镜像）。上一档
+    ★ 2026-11-03 T187 难度曲线「本次比较的背景条件」块：.curve-context 新增 3 处 var()（--app-border / --app-inset / --fg-2，全语义别名 ⇒ wa 面 375 不变）。★ 2026-11-02 T184 难度曲线「关键变化」面板：可点行高亮 .jump-row-open 新增 1 处 var(--fill-hover)（语义别名，非 --wa-* 直引 ⇒ wa 面不变）。★ 2026-10-31 结果页伤害池「说明 / 公式」列：.damage-formula 新增 1 处
+   var(--app-text-dim)（语义别名，不是 --wa-* 直引）⇒ 1239 → **1240**（--wa-* 直引 375 不变）。
+   ★ 2026-10-30 时间轴共享原语收敛：1185 → **1231**（提交态实测，+46）。
+   本笔 = **换尺**（与代码分笔，AGENTS 规则 17②），明细**全部**来自 `src/components/AxisWindowChart.vue`
+   这一个文件随代码笔一起入库（逐窗兑现图，前序车道一直未跟踪；其 46 处 var() 全走语义别名，--wa-* 直引 0）。
+   本次收敛自身**净增 0**：把 CSS 里的几何 px 字面量（刻度行 18 / 窗口条 12 / 窗口条块 top3+h20 / 事件标记 18）
+   改成内联 `AXIS_TIME_PX`，只动 px、不动任何颜色声明 ⇒ 同一次实测里 hardcoded-color 合计 80 不变、
+   离群字号 14 不变、--wa-* 375 不变——三个数字一起看才说明「这次改动没有放松任何棘轮」。
+   ⚠ 为什么必须上调、而不是「压在 1185 等那个车道自己落盘」：HEAD 的 `ResultPage.vue` 早就 import 了该组件
+   （悬空 import ⇒ HEAD 在干净检出下**建不起来**），本笔把它落地是补救而非新增内容；基线不跟着走，
+   CI（跑提交态）会因「点数比基线少」变红——那是尺子没跟上树，不是代码退步。
+   ★ 2026-10-30 失衡轴页配色令牌化：1163 → **1185**（提交态实测，+22）。
+   明细 = 17 处字面色值换 var()（CSS：计划条 2 / 预设块 1 / chip 1 / 窗口条 1 / 窗口标签 1 /
+   招式徽标 2 / 专属窗口道 1 / 窗口块 3 / banner 2 / 警告文字 1）+ 5 处运行期块底/描边
+   （内联样式同样吃 var()：普通块底 / 选中块底+描边 / 越界块底+描边）；
+   同轮 hardcoded-color 合计 −17（本页清零）⇒ 是「字面色值 → 别名」的正向迁移，不是新增内容。
+   ★ 2026-10-29 自定义队伍「创建组 + 批量配置码」（+7）：`CustomTeamsEditor` 组面板与新的 `SlotCodeBatchBar` 的样式全走语义别名（--fg-2 / --fg-3 / --line），--wa-* 直引净 0（377 不变）⇒ 新增内容的正常增长（不是口径纠正、也不是把变量改回字面量）。⚠ 落盘时改按**提交态实测 1163**：
+   并行车道未提交的文件里另有 54 处 var()（工作区实测 1217）——基线高于提交态实测 ⇒ 这条棘轮对那 54 处完全瞎，
+   且 CI（跑提交态）恒红。本行只钉提交态，该车道落盘时按其实测再上调。上一档
+   ★ 2026-10-28 结果页「伤害 → 分数」卡（+12）后**共享工作区实测 1210**（另 +4 来自并行车道未提交
+   WIP：result-page.css 伤害来源 9 列等；该车道落盘时自行复核）。本卡 +12 的明细：新增
+   components/charts/DeadlyAssaultScoreCard.vue 的卡面/行/结果/警示/注记全部走语义别名
+   （--app-panel / --app-accent-gold / --fg-2 / --fg-3 / --c-warning-strong），--wa-* 直引净 0
+   ⇒ 新增内容的正常增长（不是口径纠正、也不是把变量改回字面量），上调到实测 1206；上一档 1194：
+   ★ 2026-10-28 资源利用率页拆分（+3：预算卡迁入队伍配置页的
+   var() 增量）⇒ 1191 → **1194**。
+   ★ 2026-10-28 音擎字段页整体下线（用户裁决）：1212 → **1191**
+   （−21 处 var() 随文件消失；WA_REF_BASELINE 同步 391→377。不是把变量改回字面量）。
+   ★ 2026-10-28 副词条评分卡「总分拆分提示」(+2)：总分−操作分=伤害分 的实时拆解行 + 「总分低于操作分」警示（--fg-3 / --c-warning-strong），--wa-* 直引净 0（391 不变）⇒ 新增内容的正常增长，上调到实测 1212；上一档 2026-10-27 「换配装分数换算」(+11)：难度单选 / 伤害口径与已知边下拉 / 分数与操作分输入 / 结果三块与两条口径注记 + 提示小字全部走语义别名（--app-primary / --app-inset / --fg-2 / --fg-3 / --app-accent-gold / --c-warning-strong），--wa-* 直引净 0（391 不变）⇒ 是新增内容的正常增长（非口径纠正），上调到实测 1210。
+   ★ 2026-10-27 自由对比「三人命座边际」（+7）：整队系列行 / 边际区分隔线 / 逐档标注光晕 / 图下逐档矩阵标题·表头·绿字 / 表内逐档提升小字全部走语义别名（--fg-2 / --app-border / --chart-halo / --fg-3 / --c-success），--wa-* 直引净 0（391 不变）⇒ 是进步，上调到实测 1199。
+   ★ 2026-10-27 自由对比「三人命座边际」首版（+5，后并入 +7）：整队系列行 / 边际区分隔线 / 逐档标注光晕 / 表内逐档提升小字 / 最优档绿字
+   ★ 2026-10-27 资源池页「逐窗兑现」卡（+50）：动作块 / 跨界段 / 窗尾填充段 / 跳过 chip / 关窗阴影 / 死角方格全部走语义别名（--line / --line-strong / --fill-hover / --fill-active / --fg-2 / --fg-3 / --app-* / --c-*-soft|strong），**--wa-* 直引净 0**（391 不变）⇒ 是进步，按棘轮规则上调到实测 1187。
+    ★ 2026-10-27 失衡轴页「事件道」（+15）：异常触发 / 积蓄槽快照 / 入窗注入 / 毁伤原先以小标签画在动作块内（把招式名挤成 0 宽），改按时刻画进各条事件道；新增 6 条贴片规则（ev-entry/ev-trigger/ev-disorder/ev-gauge/ev-maim/ev-maimMiss）+ 3 处结构色，**全部走语义别名**（--c-*-strong/--c-*-soft/--fill-hover/--line/--fg-3），--wa-* 直引净 0（391 不变）⇒ 是进步，按棘轮规则上调到实测 1137。
+   上一档：2026-10-26 属性配置页「危局环境 Buff」卡（+15）：全局 Buff 表右侧新增当期可选牌 / 关卡固有 buff 两块，新代码全部走语义别名（--app- 系 / --line / --fill- 系 / --fg- 系 / --c- 系），**--wa-* 直引净 0**（391 不变）⇒ 是进步，按棘轮规则上调到实测 1123。
+   2026-10-26 公式/字段页下线（纯删除）：1126 → **1108**（−18 = 12 处 --wa-* +
+   6 处语义别名；WA_REF_BASELINE 同步 403 → 391。不是把变量改回字面量）。
+                                           ★ 2026-10-26 逻辑编辑页下线（纯删除）：1132 → **1126**（−6 = 4 处 --wa-* +
+   2 处语义别名，随整页删除；WA_REF_BASELINE 同步 407 → 403。不是把变量改回字面量）。
+                                           ★ 2026-10-26 「每队配置码」操作区（+4）：1128 → **1132**，
+                                           新增 TeamSlotCodeEditor.vue 的 --fg-2 / --fg-3 / --line（全语义别名，
+                                           零 raw --wa-*：407 不变、零字面色）。
+                                           ★ 2026-10-25 自由对比「两档对比」视角（+3）：1125 → **1128**，
+                                           新增 FreeCompareLevelDelta.vue 的 .fc-step-hint(--fg-3) / .fc-up(--c-success) / .fc-down(--c-danger)
+                                           （全是语义别名，零 raw --wa-*：407 不变、零字面色）。
+                                           ★ 2026-10-25 队伍对比「逐槽锁定」（+1）：1124 → **1125**，
+                                           新增 `.slot-lock .ctl-hint` 的 color: var(--fg-3)（语义别名，零 raw --wa-*：407 不变、零字面色）。
+                                           ★ 2026-10-25 B7 命座成本轴（+2）：1122 → **1124**，
+                                           新增 `.cell-pergold` / `.cell-pergold-best` 各 1 处（--fg-2 / --c-success），
+                                           **零 raw --wa-*（407 不变）、零字面色**。
+                                           ★ 2026-10-25 曲线取值域自适应（+2）：1120 → **1122**，
+                                           新增 `team-compare-page.css` 的 X 轴断口两条规则各 1 处 `var(--fg-3)`
+                                           （断口线 + 断口文案）；**零 raw --wa-*（407 不变）、零字面色**
+                                           （击杀线复用既有 .time-exceeded 的色值，本批没新增字面色）。
+                                           ★ 2026-10-25 R10 轴态可视化（+7）：1113 → **1120**，
+                                           新增 `team-compare-page.css` 的「轴态编码 / 轴视图」段 7 处 var()——全是语义别名
+                                           （--fg-2 ×2 / --fg-3 ×1 / --app-border / --app-inset / --c-warning ×2），
+                                           **零 raw --wa-*（407 不变）、零字面色**。这是新功能不是改回字面量。
+                                           ★ 2026-10-24 资源卡「综合合轴」行（+3）：1110 → **1113**，
+                                           `ResourceResultCard.vue` 的 `.action-time-combo-align` 2 条规则用
+                                           --line / --fg-3 / --fg-2 三个语义别名（分隔虚线 / 行墨 / 名称墨）；
+                                           **零 raw --wa-*（407 不变）、零字面色**。
+                                           ★ 2026-10-24 副词条收益曲线改「同批点两把尺子」（+15）：1095 → **1110**，
+                                           `SubstatCurveChart.vue` 重写：两张图各自一套轴/刻度/门槛标注 + 现场步数输入区 +
+                                           「下一步该堆谁」决策表，全部走语义别名（--fg-2/--fg-3/--app-* /--c-*）；
+                                           **零 raw --wa-*（407 不变）、零字面色**。
+                                           ★ 2026-10-23 评分卡「快速改词条」区（+2）：1093 → **1095**，
+                                           `.ssc-quick-grid` / `.ssc-quick-foot`（--fg-2 / --fg-3）；零 raw --wa-*、零字面色。
+                                           ★ 2026-10-23 评分卡「击破侧」区（+9）：1084 → **1093**，
+                                           新增 `.ssc-stun*` 7 条规则（左描边 --app-accent-gold / 底 --app-inset /
+                                           文字 --fg-2 / --fg-3）；**零 raw --wa-*（407 不变）、零字面色**。
+                                           ★ 2026-10-23 评分卡补「转模」列（+1）：1083 → **1084**，
+                                           `.ssc-conv-note` 一行说明（--fg-3）；零 raw --wa-*（407 不变）、零字面色。
+                                           ★ 2026-10-23 副词条评分卡改单人 + A/B 对比（+19）：1064 → **1083**，
+                                           \`components/charts/SubstatScoreCard.vue\` 新增（角色选择 / 双口径摘要 /
+                                           A/B 快照按钮与差值行 / 分隔线 / 差异表全部走语义令牌
+                                           --fg-2 / --fg-3 / --c-warning-strong / --app-accent-gold / --app-accent-gold）；
+                                           **零 raw --wa-*（407 不变）、零字面色值**（色点用内联数据色，UI 主题指南 §5 认可）。
+                                           ★ 2026-10-23 副词条评分卡（+11）：1064 → **1075**，
+                                           `components/charts/SubstatScoreCard.vue` 新增（表头按钮 / 说明文案 /
+                                           进度条 / 三行摘要 / 轴态提示 / 页脚 / 空态 / 色点全部走语义令牌
+                                           --fg-2 / --fg-3 / --c-warning-strong / --app-accent-gold）；
+                                           **零 raw --wa-*（407 不变）、零字面色值**（色点用内联数据色，UI 主题指南 §5 认可）。
+                                           ★ 2026-10-22 更新日志页脚自证（+3）：1061 → **1064**，
+                                           `components/ChangelogDialog.vue` 页脚新增 `.cl-footer-actions` / `.cl-footer-stamp`
+                                           （--space-5 / --fg-3 / --text-md 全走语义令牌）；**零 raw --wa-*（407 不变）、零字面色值**。
+                                           ★ 2026-10-21 副词条曲线轴态标注（+5）：1056 → **1061**，
+                                           `SubstatCurveChart.vue` 新增轴态警示（--c-warning 描边 / --c-warning-soft 提示条底 /
+                                           --c-warning-strong 文案 ×2 / --fg-3 表格「不变」列）；**零 raw --wa-*（407 不变）、零字面色值**。
+                                           ★ 2026-10-21 副词条收益曲线（+15）：1041 → **1056**，
+                                           `components/charts/SubstatCurveChart.vue` 新增（网格/刻度/门槛线/贴片圆点/
+                                           表格色点全部走语义令牌 --line/--fg-2/--fg-3/--c-warning/--c-warning-strong/
+                                           --app-inset/--c-danger/--c-warning-strong 的「配装已变」提示条）；**零 raw --wa-*（407 不变）、零字面色值**
+                                           （`<script>` 里的 STAT_COLORS 是数据色，UI_THEME_GUIDE §5 不计入）。
+                                           ★ 2026-10-20 锁值横幅（+10）：1031 → **1041**，
+                                           `--wa-*` 直引 **407 不变**。
+                                           归因：把锁值从单元格提到表头后新增 `.uplift-lock-banner` + `.th-lock`
+                                           两族（--line-strong / --fill-hover / --fill-active / --c-success /
+                                           --c-warning / --fg-2 ×2 / --fg-3 ×2），**零 raw --wa-*、零字面量**
+                                           （首轮用 color-mix + var(--c-success) 调透明度，全仓无先例 ⇒ 改成
+                                           既有贴片令牌 --fill-hover / --fill-active）。
+                                           ★ 2026-10-20 命座提升率网格（+11）：1020 → **1031**，
+                                           `--wa-*` 直引 **407 不变**。
+                                           归因：`comparePage/team-compare-page.css` 新增 `.uplift-grid` 一族
+                                           （--line / --app-tablehead-bg / --fg-2 / --fg-3 / --fill-hover /
+                                           --c-success / --c-danger），**零 raw --wa-*、零字面量**。
+                                           ★ 2026-10-20 倍率账/喧响账两个视图（+2）：1018 → **1020**，
+                                           `--wa-*` 直引 **407 不变**。
+                                           归因：页面新增 `.seg-chip` / `.decibel-*` 块
+                                          （--app-text-dim / --app-accent-gold），**零 raw --wa-*、零字面量**。
+                                          ★ 2026-10-20 删除热力图/立方体两个视图（−31）：1049 → **1018**，
+                                           `--wa-*` 直引 **407 不变**。
+                                           **不是回退到字面量**：用户裁定「太稀疏了，没法直观对比，把热力图和两个 2d 的都删了」
+                                           ⇒ `ContributionHeatmap.vue` / `ContributionCube.vue` 整体删除，
+                                           其 scoped 样式里的 var() 消费一并消失；同时撤掉为立方体加的
+                                           `canvasTheme` `--c-chart-1..9` 白名单（已无消费者）。
+                                           ★ 2026-10-20 拐力立方体（+10）：1039 → **1049**，
+                                           `--wa-*` 直引 **407 不变**（全部语义别名）。
+                                           归因：`components/charts/ContributionCube.vue`（三维散点/线框立方体）
+                                           + 页面的 `.chart-block`/`.cube-y-switch`；
+                                          Canvas 侧的 `--c-chart-1..9` 经 `canvasTheme` 白名单读取
+                                          （新增 9 条白名单项，与 global.css 夜间值逐字一致、测试锁定），
+                                          **零 raw --wa-*、零字面量**。
+                                          ★ 2026-10-20 热力图替掉伪 3D 柱状图（+15）：1024 → **1039**，
+                                           `--wa-*` 直引 **407 不变**（全部语义别名）。
+                                           归因：`ContributionHeatmap.vue` 用**单色阶**表达拐力强度
+                                          （`color-mix(in srgb, var(--c-chart-1) N%, transparent)`），
+                                          图例与格子同源；sticky 表头/首列 + 行/列小计走
+                                          --app-tablehead-bg / --app-inset / --app-text / --app-text-solid /
+                                          --app-border / --app-text-dim / --c-chart-1，**零 raw --wa-*、零字面量**。
+                                          ★ 2026-10-20 三维贡献图 + 下钻/分面视图（+8）：1016 → **1024**，
+                                           `--wa-*` 直引 **407 不变**（全部语义别名）。
+                                           归因：新增 `components/charts/Contribution3DChart.vue`
+                                          （--scene-bg-inner/outer、--scene-ink-rgb（Canvas 取色）、
+                                          --scene-ink-dim、--app-text-dim、--app-border）与页面的
+                                          `.view-mode-bar`/`.drill-bar`/`.facet-card` 块，
+                                          **零 raw --wa-*、零字面量**；3D 场景底/墨成对使用
+                                          （scene-contrast 判据要求）。
+                                          ★ 2026-10-20 属性贡献账页补「第三维」来源拆解（+10）：1006 → **1016**，
+                                           `--wa-*` 直引 **407 不变**（全部语义别名）。
+                                           归因：`.src-row` / `.src-chip` / `.formula-*` 块新增
+                                          （--app-inset / --app-text / --app-text-dim / --app-primary /
+                                          --app-accent-gold / --app-border / --app-tablehead-bg / --app-text-solid），
+                                          **零 raw --wa-*、零字面量**；首轮 `.src-chip` 墨写 `--app-text-dim`
+                                          压在 --app-inset 上被 tinted-contrast 抓出（light 3.25 < 4.5），已改 `--app-text`。
+                                          ★ 2026-10-20 属性贡献账页改三表布局（−4）：1010 → **1006**，
+                                           `--wa-*` 直引 **407 不变**。
+                                           **不是回退到字面量**：页面重写时删掉了旧布局里 4 处 var() 消费
+                                          （.row-panel/.row-gap 两行的 --app-ink/--app-text-solid 等），
+                                          新增的三表层仍全部走语义别名，零 raw --wa-*。
+                                          ★ 2026-10-20 属性贡献账新页（+21）：989 → **1010**，
+                                           `--wa-*` 直引 **407 不变**（全部走语义别名）。
+                                           归因：`views/AttributeLedgerPage.vue` 新增整页
+                                          （--app-text / --app-text-dim / --app-text-solid / --app-primary /
+                                          --app-accent-gold / --app-border / --app-panel / --app-inset /
+                                          --app-tablehead-bg），**零 raw --wa-*、零字面量**；
+                                          首轮表头墨写 `--app-text-dim` 压在 --app-tablehead-bg 上被
+                                          tinted-contrast 判据抓出（light 3.18 < 4.5），已改 `--app-text`。
+                                          ★ 2026-10-20 喧响通道拆分条（D 项）：984 → **989**（+5），
+                                          `--wa-*` 直引 **407 不变**。
+                                          归因：`components/ResourceResultCard.vue` 新增
+                                          `.decibel-channel-split` 块（--fill-hover / --fg-2 / --fg-3 ×3），
+                                          **零 raw --wa-*、零字面量**（首轮写 `--wa-700` + `color-mix`
+                                          被本棘轮当场抓出并改成语义别名）。
+                                          ★ 2026-10-19 采样让出主线程 + 图像设置套用（同批 +8）：
+                                         976 → **984**，`--wa-*` 直引 **407 不变**。
+                                         归因：`InteractionSweepPage.vue` 的批任务进度行
+                                         （`.progress-row`/`.progress-text`：--space-5/--fg-3/--text-md）
+                                         + `InteractionSurface3D.vue` 工具栏分组标签
+                                         （`.is3d-group-label`：--fg-3/--text-sm/--space-1/--space-3）。
+                                         仍是**零 raw --wa-*、零字面量**。
+                                         ★ 2026-10-18 交互 × 合轴二维面（InteractionSurface3D）：
+                                         946 → **976**（+30），`--wa-*` 直引 **407 不变**。
+                                         归因：新增 `components/charts/InteractionSurface3D.vue` 自身样式
+                                         （卡片/提示/按钮/读数字 --app-border/--app-text-dim/--app-text-solid/
+                                         --fg-2/--fg-3/--line/--fill-hover/--fill-active、圆角/间距/字号档位
+                                         --radius-… / --space-… / --text-…、涨跌 --c-success/--c-danger）
+                                         + 页面二维面卡片；
+                                         **新代码零 raw --wa-*、零字面量**（首轮曾写 3 处色值 + 1 处 --wa-60，
+                                         由本棘轮当场抓出并改成语义别名/--line）。
+                                         ★ 2026-10-18 MechanicsTablePage 下线：961 → **946**（−15）。
+                                        纯删除：整页 15 处 var()（11 --wa-* + 4 语义别名 --app-text-solid/--fg-2）随文件消失；
+                                        只按已跟踪文件计数（并行会话未跟踪页不并入基线，理由见 WA_REF_BASELINE 注释）。
+                                        ★ 2026-10-17 位置对比贡献构成条（PositionCompareChart）：
+                                       939 → **961**（+22），`--wa-*` 直引 **418 不变**。
+                                       归因：新增 `components/charts/PositionCompareChart.vue` 自身样式（堆叠段色 --c-info/
+                                       --c-success/--c-warning/--c-danger、文本/边框/轨道 --fg-2/--fg-3/--app-*、
+                                       轨道/行线语义别名 --line/--fill-hover）；新代码未加 raw --wa-*，零字面量。
+                                       * ★ 2026-10-17 跨页导入（队伍对比/时间图表/血量膨胀 → 长表 → 工作台）：
+                                       937 → **939**（+2），`--wa-*` 直引 **418 不变**。
+                                       归因：导入条 `.import-row` 的 `--app-border`（+1）、导入横幅 `.fc-import` 的
+                                       `--c-info`（+1）；零字面量。
+                                       * ★ 2026-10-17 共享表格 + 3D 场景壳：
+                                       936 → **937**（+1），`--wa-*` 直引 **418 不变**。
+                                       归因：新增全局 `styles/chart-table.css`（--app-border/--app-text/
+                                       --app-tablehead-bg/--fg-3，+4）；FreeCompareTable 删除自带 .tl-table 基座
+                                       （−3，同义令牌改由全局基座提供）⇒ 净 +1。3D 场景壳无新增 var（仍走 canvasTheme）。
+                                       新增样式零字面量。
+                                       * ★ 2026-10-17 图例共享迁移（ChartLegend 接入 4 页 + 5 个时间图表子图）：
+                                       933 → **936**（+3），`--wa-*` 直引 **418 不变**。
+                                       归因：ChartLegend 兜底墨 `var(--fg-3)`（+1，item.color 缺省时用）、
+                                       FilmSim 图例色 `var(--app-primary)` / `var(--c-warning)`（+2，与图上 stroke 同源）。
+                                       旧页面图例 markup 已删除，但其 CSS 规则仍保留（清样式时再降基线）；
+                                       新增引用全是语义/表面令牌，零字面量。
+                                       * ★ 2026-10-17 分析工作台（预设 + 视图联动）：
+                                       931 → **933**（+2），`--wa-*` 直引 **418 不变**。
+                                       归因：新增 `ChartLegend.vue`（--app-text/--fg-3/--link-color = +3）、
+                                       切片面板选中态（--c-success/--c-success-soft = +2）；
+                                       同轮删除页面旧图例与逐片表样式（−3）⇒ 净 +2。
+                                       新增样式零字面量（grep 无 #hex/rgba）。
+                                       * ★ 2026-10-17 自由对比切片（3D 图 + 多重二维切片）：
+                                       908 → **931**（+23），`--wa-*` 直引 **418 不变**。
+                                       归因：新增 `charts/SliceGridChart.vue`（6 处）、
+                                       `charts/FreeCompare3DChart.vue`（10 处场景/语义令牌）、
+                                       `FreeCompareTable.vue`（7 处）与页面新的切片工具条；
+                                       同轮删掉页面内联表格样式（−5 处 var()）后 +24；
+                                       随后删除组件里未使用的 `.fc-table-caption`（−1，纯删除）。
+                                       新增样式**零字面量**（grep 无 #hex/rgba），底/墨成对（双主题）。
+                                       ⇒ 按「只增不减」上调基线，不是把变量改回字面量。
+                                       * ★ 2026-10-17 首页紧凑化（用户「角色选择占 3 大块 + 交互栏输入框数字看不见」）：
+                                       909 → **908**（−1），`--wa-*` 直引同步 419 → **418**（−1）。
+                                       纯删除：`CharacterCard.vue` 的 `.empty-text` 是**死 CSS**
+                                       （模板零引用，规则正文只有一条 `color: var(--wa-300)`）⇒ 删规则即两数各 −1。
+                                       **没有任何变量改回字面量**（hardcoded-color 合计不变，仍是 3 =
+                                       选中态的蓝底/蓝框/蓝光三条）。同轮正常新增的 `.action-grid` 是纯布局
+                                       （display/grid/gap/minmax，零 var()）⇒ 不进本表。
+                                        * ★ 2026-10-16 T191 非轴参照曲线：907 → **909**（+2）。
+                                        * 归因：`views/comparePage/team-compare-page.css` 新增
+                                        * `.curve-noaxis-dot` / `.curve-noaxis-seg` 各 1 处 `var(--fg-3)`
+                                        * （次级墨语义别名，双主题可读）——不是把变量改回字面量。
+                                        * 同轮对照：`--wa-*` 直接引用 **419 不变**、hardcoded-color 合计 **不变**
+                                        * ⇒ 是「只增不减」方向上的正常新增。
+                                        * ★ 2026-10-16 T186 弃轴提示：906 → **907**（+1）。
+                                        * 归因：`views/resultPage/result-page.css` 新增 `.axis-fallback-hint` 的
+                                        * `color: var(--fg-2)` **1 处**（次级文字语义别名，双主题可读）——
+                                        * 不是把变量改回字面量。同轮对照：`--wa-*` 直接引用 **419 不变**、
+                                        * hardcoded-color 合计 **不变** ⇒ 是「只增不减」方向上的正常新增。
+                                        * ★ 2026-10-16 T181 难度曲线逐点资源池：905 → **906**（+1）。
+                                        * 归因：`views/comparePage/team-compare-page.css` 新增
+                                        * `.curve-hit-on` 选中描边 **1 处** `var(--app-text-solid)`
+                                        * （页面墨色语义别名，深浅主题都可读）——不是把变量改回字面量。
+                                        * 同轮对照：`--wa-*` 直接引用 **419 不变**、hardcoded-color 合计 **不变**
+                                        * ⇒ 是「只增不减」方向上的正常新增（新代码只用别名）。
+                                        * ★ 2026-10-14 T166 交互栏提示：899 → **905**（+6）。
+                                        * 归因：`views/teamConfigPage/team-config-page.css` 新增
+                                        * `.interaction-hint` 贴片（软/硬两档）——6 处 `var()` **全是语义别名**
+                                        * （`--c-warning-soft`/`-strong`/`--c-warning` 与 danger 同三档），
+                                        * **零字面量**（新增块内 `grep -E '#[0-9a-f]{3,8}|rgba?\('` 0 命中）。
+                                        * 底与墨成对用同一档令牌 ⇒ `tinted-contrast` / `tinted-ink-closure`
+                                        * 两条贴片判据均绿（那两条正是为这类自绘底色贴片补的）。
+                                        * 方向 = 新增 var（不是把变量改回字面量）⇒ 按本棘轮自述上调基线。
+                                        * ★ 2026-10-13 难度曲线「环境模式」：897 → **899**（+2）。
+                                        * 归因：`views/TeamComparePage.vue` 两处「环境设置已改，需重算」
+                                        * 提示用 `--c-warning`（语义别名，方向正确）。逐文件用本文件
+                                        * 的扫描器在提交前后各跑一次核对过，不是估算。
+                                        * ★ 2026-10-13 同步 T141 遗留的陈旧基线 + SVG 死绑定修复：891 → **897**。
+                                        * 两笔合并成一条（都属「先让 master 回绿」的账）：
+                                        * · **+5 = 补记 ce0a2277（T141）**：那次给 `views/StunAxisPage.vue`
+                                        *   新增毁伤时间轴样式（5 处 `--wa-*` + 5 处 var()）却没同步本基线，
+                                        *   于是 master 从该提交起一直是红的。同轮把这 5 处 `--wa-*` 改成
+                                        *   语义别名（`--line`/`--fg-3`/`--c-danger`）⇒ wa 424 → **419** 回基线。
+                                        * · **+1 = SVG 呈现属性死绑定修复**（见下条 892 注）：动态颜色从
+                                        *   呈现属性挪进 `:style` ⇒ 新增 1 个 var() 引用（方向是「新增 var」，
+                                        *   不是把变量改回字面量）。同轮新增判据 31 机器守住这一类。
+                                        * 归因（逐文件用本文件的扫描器在 HEAD/工作区两态各跑一次，非估算）：
+                                        * `views/TeamComparePage.vue` 896 里 +2、`views/BossHpInflationPage.vue` +1。
+                                        * 三处**全是语义别名**（`--c-warning` ×2、`--c-chart-4` ×1），
+                                        * 方向正确（同轮把 `StunAxisPage.vue` 的 5 处 `--wa-*` 直引
+                                        * 改成 `--line/--fg-3/--c-danger` ⇒ wa 424 → **419**，回到基线）。
+                                        * ⚠ 该基线在 ce0a2277（T141）时就已**陈旧**：那次提交给 StunAxisPage
+                                        * 加了 5 处 `--wa-*` 与 5 处 var() 却没同步基线，导致 master 从
+                                        * 那一提交起就是红的（本文件同日顺手修掉，wa 回到 419）。
+                                        * ★ 2026-10-12 SVG 呈现属性死绑定修复：891 → **892**（+1）。
+                                        * 归因：修「血量膨胀线条全变蓝」时，把 `.trend-line` 的动态
+                                        * 颜色从呈现属性 `:stroke` 挪进 `:style="{ stroke: b.color }"`
+                                        * （呈现属性被 charts.css 的同名类声明覆盖，是死绑定）。
+                                        * 同一批把 `opacity`/`stroke-width` 也挪进内联 ⇒ 该 style 里
+                                        * 新增 1 个 `var()` 引用。**不是变量改回字面量**（方向相反：
+                                        * 是新增 var 引用）——同轮新增判据 31 机器守住这一类。
+                                        * ★ 2026-10-12 图表描边光晕令牌：890 → **891**（+1）。
+                                        * 归因：`.dd-label` 的 stroke 由字面量换 `var(--chart-halo)`
+                                        * （修「亮色档深墨字+深墨晕糊成一团」，实测 fill-vs-stroke 1.35:1）。
+                                        * 同一改动使 HARDCODED 该文件 2 → 1（换掉一处字面色值）——
+                                        * **两个数字一起看**才说明这是「字面量 → 令牌」的正向迁移。
+                                        * ★ 2026-10-12 更新日志弹层：837 → **890**（+53）。
+                                        * 归因（规则 10：先量 delta、再逐条归因，禁止无归因重生成）：新增
+                                        * `src/components/ChangelogDialog.vue`（更新日志弹层；用户 2026-10-12 要求
+                                        * 「写个更新日志展示」并选定「页头图标按钮 → 弹层」形态）——该文件 **53 处** var() 引用，
+                                        * 全部走语义令牌（--fg-2/--fg-3/--line/--fill-hover/--fill-active/--app-* 与
+                                        * --c-*-strong/--c-danger-soft），**零字面色值**。
+                                        * 同轮对照：`--wa-*` 直接引用 **419 不变**、hardcoded-color 合计 **102 不变**
+                                        * ⇒ 是新代码「只用语义别名」的正常新增，**不是**把变量改回字面量。
+                                        * 同期 `AppHeader.vue` 只加入口按钮一枚（复用既有 .header-icon-btn 类，+0 var()）。
+                                        * ★ 2026-10-11 自定义队伍编辑器：835 → **837**（+2）。
+                                        * 归因（规则 10：先量 delta、再逐条归因，禁止无归因重生成）：新增 CustomTeamsEditor.vue
+                                        * （自定义队伍编辑器；用户 2026-10-11「两个都要」= 跨筛选自由勾选 + 手动组队）用到 **2 处**
+                                        * `var(--fg-2)`（.ct-title 标题 / .ct-empty 空态，都是坐落在卡片底上的次级文字 ⇒
+                                        * 走语义别名而不是 --wa-*）；其余样式全是布局尺寸、零色值。
+                                        * 同轮对照：`--wa-*` 直接引用 **419 不变**、hardcoded-color 合计 **不变** ⇒ 是「只增不减」
+                                        * 方向上的正常新增（新代码只用别名），**不是**把变量改回字面量。
+                                        * ★ 2026-10-11 角色选择搜索框：834 → **835**（+1）。
+                                         * 归因（规则 10：先量 delta、再逐条归因，禁止无归因重生成）：CharacterCard.vue 卡头换人下拉
+                                         * 由 NDropdown 换成 NPopselect + header 搜索框，新增 `.picker-empty` 空态墨 **1 处**
+                                         * `var(--fg-2)`（次级文字，坐落在 naive 弹层底上 ⇒ 走语义别名而不是 --wa-*）。
+                                         * 同轮对照：`--wa-*` 直接引用 **419 不变**、hardcoded-color 合计 **102 不变**、字号基线不变
+                                         * ⇒ 是「只增不减」方向上的正常新增（新代码只用别名），**不是**把变量改回字面量。
+                                         * ★ 2026-10-09 便携记录小窗 + 用户记忆文件（新功能）：751 → **834**（+83）。
+                                         * 归因（规则 10：先量 delta、再逐条归因，禁止无归因重生成）：新增 3 个组件 + 2 个模块的样式，
+                                         * 全部走**语义别名**（--app-panel/--app-border/--app-text/--app-inset/--app-tablehead-bg/--app-header-bg/
+                                         * --fg-2/--fg-3/--line-strong/--fill-hover/--c-success/--c-danger/--shadow-3，
+                                         * 以及 --radius- / --space- / --text- / --weight- / --leading- / --dur- / --ease- 各档与 --ring-focus）——RecordWindow.vue（悬浮小窗）、
+                                         * SettingsDialog.vue（设置弹层）、MemoryPanel.vue（用户记忆面板）是**新建文件**（新样式必然新增 var() 引用）；
+                                         * 另改 AppHeader.vue（设置入口按钮 + header-right gap）与 CalculatorView.vue（小窗挂载点，该文件原本 1 处）。
+                                         * 同轮对照：`--wa-*` 直接引用 **419 不变**（新代码零 `--wa-*` 直引，符合「老代码不动、新代码只用别名」的棘轮方向）、
+                                         * hardcoded-color 合计 **102 不变**（零新增字面色值）、tokens-defined/theme-parity 全绿
+                                         * ⇒ 是「只增不减」方向上的正常新增，**不是**把变量改回字面量。
+                                         * ★ 2026-10-09 合并口径（origin/master r7xx ↔ d0d1579c 重放）：**两侧删除都成立且可加**——base 792 −23（r703 删 DifficultyDescentPanel）−18（Chart 5 下线删 PullValueChart.vue + pull-value-chart.css）= **751**，与合并后实测逐位一致（`node scripts/check-tokens.mjs --report`：var() 751 / --wa-* 419）。两笔都是纯删除，不是把变量改回字面量。 ★ 2026-10-08 Chart 5 下线（同 WA_REF_BASELINE 那条）：792 → **774**（−18）。纯删除——PullValueChart.vue + pull-value-chart.css 的 var() 引用随文件消失，不是把变量改回字面量。 ★ 2026-10-07 r703 删除 `DifficultyDescentPanel.vue`（用户裁决：结果页难度下降面板与队伍对比页难度曲线重复，面板与引擎一并删）：792 → **769**（−23）。纯删除：该组件恰好 23 处 `var(--` 随文件消失，改动的 TeamComparePage/ResultPage 的 var() 计数不变；wa 431 / hardcoded-color 107 不变（该组件零字面色）——不是字面量回退。 ★ 2026-10-06 难度曲线截断提醒（`.curve-trunc-label` 用语义令牌 --c-warning，与跃迁标注的 currentColor 在图上区分开）：791 → **792**（+1）。同轮 hardcoded-color / tokens-defined / tinted-ink-closure 保持绿——新增的是语义别名，不是字面色。 ★ 2026-10-05 r667 T22（`3f399d82`）：801 → **791**（−10）。纯删除：result-page.css `@media (max-width:1200px)` 内与基础规则逐字相同的 10 条无效覆盖（−61 行）——var() 总数与 --wa-* 直引一起下降，都是删重复规则，不是改回字面量（CC-481 分片时被本棘轮抓到，master 红了 10 分钟）。 ★ 2026-10-02 r416 CC-390 轴编辑器残留块虚线边框用 --app-accent-gold：800 → 801（+1，StunAxisPage.vue）。★ 2026-09-29 抽卡价值提案落地（§3.3 零价值三态）：799 → 800（+1，PullPlannerChart.vue 新增
+                                         * `.pp-warn` 警示符号引用语义令牌 --c-warning，用于把「搜索不自洽」与「真·完全下位」在视觉上区分开；
+                                         * 同轮 hardcoded-color/tokens-defined 保持绿——没有新增字面色）。
+                                         * ★ 2026-09-29 CC-204（第 227 轮）：797 → 799（+2，freeCompare 汇总表胜负着色引用语义令牌 --c-success / --c-success-soft）。★ 2026-09-28 CC-186（第 209 轮）：808 → **797**（−11）。纯删除（同 WA_REF_BASELINE 447→437 那条）：两块永远显示
+                                        * 「未计算」的副词条边际收益 UI 连同其样式删掉；不是字面量回退，模板与样式里没有新增字面色。
+                                        * ★ 2026-09-26 R1 命座提升率多指标栏（docs/REQUIREMENTS.md R1）：801 → **808**（+7）。
+                                        * 归因：ResourceUtilizationPage.vue 新增 .cinema-uplift-* 表格样式 8 处 var()
+                                        * （--line ×1 / --fg-2 ×4 / --c-success / --c-danger / --wa-700 ×1），同时删掉模板里 1 处内联
+                                        * var(--wa-700)（搬进 class）⇒ 净 +7。全部语义别名，无新增字面色；--wa-* 直引数保持
+                                        * 447 = WA_REF_BASELINE（新分隔线用 --line，不用裸 --wa-60——那是 --fill-hover 的语义）。
+                                        * 上调 var() 下限是收紧（本键语义「只增不减」⇒ 守卫自身指示：总数增加即进步登记）。
+                                        * ★ 2026-09-22 逻辑编辑器历史提示：800 → **801**（+1；该页已于 2026-10-26 下线，见上方基线）。
+                                        * 唯一新增引用：LogicEditorPage.vue 的 .history-status 使用 --fg-2。
+                                        * 上调 var() 下限是收紧；wa 直引/字面色/字号基线不变。
+                                        * ★ 2026-09-21 UI 外壳打磨：778 → **800**（+22）。
+                                        * 本键语义 = 「只增不减，防把变量改回字面量」⇒ 上调即进步登记。
+                                        * 归因：`global.css` 新增外壳质感层 `--shell-*`/`--brand-*`/`--dev-*`（双主题各一份），
+                                        * `AppHeader` 的顶栏纹理/霓虹导轨/品牌高光/分段胶囊/tab 辉光全部走 var() 引用，
+                                        * 同轮把 `#241a03`/`rgba(255,181,0,.35)`/`#a855f7` 三处字面量收进令牌。
+                                        * ★ 2026-09-20 难度曲线（降序一般化）面板 + 难度权重弹层逐类型公式：753 → **778**（+25）。
+                                       * 这是**棘轮允许的方向**（本键语义 = 「只增不减，防把变量改回字面量」）⇒ 上调即进步登记。
+                                       * 逐条归因：新增 `DifficultyDescentPanel.vue`（曲线/表格/悬停提示，全部走 `--app-*` / `--fg-*` / `--wa-*` 令牌）
+                                       * + `TeamComparePage.vue` 的逐类型公式 UI（开关/折叠/提示）+ `team-compare-page.css` 新增块
+                                       * （`.diff-weight-boss` / `.diff-weight-tip` 等，用 `--fg-2`/`--fg-3`/`--app-inset`）。
+                                       * ⚠ 同时 **--wa-\* 直引净 0**（448，见 WA_REF_BASELINE 注释）——新代码全部走语义别名，两个数字一起看才说明。
+                                       * ★ 2026-09-19 难度曲线 3D 版本轴（DifficultyCurve3DChart 场景令牌）：743 → **753**（+10）。
+                                       * ★ 2026-09-18 round 31-a2「贴片墨对比度」：687 → **743**（+56）。
+   这是**棘轮允许的方向**（本键语义 = 「只增不减，防把变量改回字面量」）⇒ 上调即进步登记。
+   逐条归因：12 个文件的贴片墨改成 `var(--fg-2)`（既有别名）+ 4 处逐位同值字面量
+   （`#63e2b7`→`var(--c-success)` 等）改成令牌 + `.sap-mw-window.*` 两条换 `--wa-700/--wa-750`。
+   ⚠ 两个数字一起看：--wa-* 直引 **−18** 而 var() 总数 **+22** ⇒ 说明「换的是语义不是数量」。
+   下方 round 31 的原始归因保留。 */
+  /* 687（2026-09-18 round 31「3D 场景主题化」）：648 → **687**（+39）。
+   这是**棘轮允许的方向**（本键语义 = 「只增不减，防把变量改回字面量」）⇒ 上调即进步登记。
+   逐文件归因（`--report` 实测）：两组件把 44 处字面色值换成 `var(--scene-*)` /
+   `--c-*` 令牌，另加 `--line`/`--fill-hover`/`--fill-active` 既有替换；
+   ⚠ 同时 **--wa-\* 直引净 0**（474，见 WA_REF_BASELINE 注释）——两个数字一起看才说明
+   「换的是语义不是数量」。下方 round 29 的原始归因保留。 */
+  /* 605 → 648（2026-09-18 round 29：同上，3D 组件 `310ba51` 未同步）
+   —— 两文件合计 +44 处 var()（ResponseSurface3D 21 / TeamDamage3DChart 23）；
+   本轮把 6 处严格等价的 --wa-* 换成语义别名（var() 总数不变，只动 --wa-* 分项），
+   并把 1 处 Canvas 非法 `var()` 改成 `cssVarColor()` 调用（--wa-* −1、var() +1）⇒ 实到 648。
+   ⚠ 这是**补登记既有红基线**（同轮 check-tokens 由 EXIT=1 转 EXIT=0），不是新增债务：
+   棘轮方向未被本次放松——本轮自己的改动只让 --wa-* **下降**（474 < 484）。 */  /* 604 → 605（2026-09-15 N2：`.pv-sel-row` 底色由字面 rgba 换成 var(--c-warning-soft)，+1 处 var() 引用；同轮 hardcoded-color 因此 −1）。 */  /* 601 → 604（2026-09-15 同页：无专武档的下位件展示条 `<div class="fc-note">` —— 3 处全走语义别名 --fg-3/--fg-2/--line，`--wa-*` 直引仍 444 不变）。 */  /* 582 → 601（2026-09-15 自由对比工作台：`views/FreeComparePage.vue` 全页**零 `--wa-*` 直引**——11 处全走语义别名 --fg-3/--fg-2/--line，纯新增 var() 引用 +19；`--wa-*` 直引保持 444 不变，符合「老代码不动、新代码只用别名」的棘轮方向）。 */  /* 581 → 582（2026-09-14 同上：`.kill-line-ref` 的字面色值换成 var(--c-success)，+1 处 var() 引用）。 */  /* 587 → 581（2026-09-14 第三轮：`.legend` 家族全局化去重）。
+   逐字归因：该家族原本在 4 个文件各写一份（时间图表页 / 血量膨胀页 / 队伍对比页 / 直伤图组件），
+   收敛到 src/styles/charts.css 一份后，重复的 var() 引用消失 ⇒ **净 −6**（--fill-hover/--fg-2/--fg-3
+   各从 2–4 份变 1 份）。这是去重不是「改回字面量」（--wa-* 直引不变，仍 444）。 */  /* 584 → 587（同上：直伤图抽组件，图例类 var() 引用随组件走，净 +3）。 */  /* 576 → 573（2026-09-14 图表样式收敛去重）→ 577
+   （环境膨胀图 .inf-line 用 var(--c-chart-4) 等 +4）→ 582（队伍对比第三轴：时间档配色
+   4 档 --c-chart-9/3/4/6 + 未收录中性色 --fg-3 = +5，全部走语义别名）。
+   注：--wa-* 直引始终不变（443）——新图取色一律用语义别名，不用 --wa-* 直引。
+   → 584（同金分配对比表：最优行 --fill-hover + 落选代价 --c-danger = +2）。 */
+/* 2026-09-12 **口径变更（一次性重冻结）**：var() 总数与 --wa-* 直引的统计面从「src 下全部 .vue」
+   扩为「.vue + src/composables 下的 .ts」（见 scanComposableFiles）。
+
+   为什么改：图表取色/几何此前在 .vue 里，评审 #14 把它们抽进 composables/*.ts 后，本判据
+   连续四次把"搬家"误报为"改回字面量"（571→569→566→561 四次手动下调基线）。反向也漏：
+   在 .ts 里把 var(--x) 换成字面色值，本判据完全看不见 —— 而 src/composables 正是取色的主要落点。
+   扩面后实测：var 561→571、--wa-* 443→446（差值即 .ts 里原本不可见的引用），
+   且 `tokens-defined` 在同一次扫描里对 .ts 一并生效（实测无未定义令牌）。
+
+   效果：**代码在 .vue 与 .ts 之间搬家不再改变计数** ⇒ 该棘轮只对真正的"变量↔字面量"变化敏感。
+   历史（.vue-only 口径下的四次下调）：571→569→566→561，均因逻辑外迁，非回退。 */
