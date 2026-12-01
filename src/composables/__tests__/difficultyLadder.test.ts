@@ -563,24 +563,14 @@ describe('难度曲线关键旋钮点（T140c）', () => {
      *
      * ## 负控（删掉被锁行为后本测试确实变红）
      *
-     * 把 `climbDifficultyLadder` 里的 `applyRoleInteractionBaseline(ctx)` 两处调用删掉
-     * ⇒ 般岳的 `blockCount` 恒为 0 ⇒ 「② 存在且金身 > 0」两条断言红。
+     * 把 `interactionFieldsAt` 里的 block/dual 声明追加删掉 ⇒ 下方爬升面断言红。
      */
     const { catalog, config } = await setupHarness(['', '', ''], { productionBasicWeights: true })
     await catalog.loadBuildRecommendations()
     const calc = useResourceCalc()
     const p = teamPresets.find(x => x.id === 'banyue-trigger-lucia')!
-    /** 在 ② 那一刻抓交互快照（函数结束会还原现场 ⇒ 事后读 store 恒为 0，这是 T141 的整表还原契约） */
-    const snap = (c: LadderCtx) => ({
-      counts: Object.fromEntries([0, 1, 2].flatMap(s => [
-        [`block${s}`, Number(c.config.team[s]?.blockCount ?? 0)],
-        [`dual${s}`, Number(c.config.team[s]?.dualCounterCount ?? 0)],
-      ])),
-      dmgBySource: {}, overflow: 0, interactionsFilled: 0, interactionsPlayed: 0,
-    })
     const r = climbDifficultyLadder({ config, calc }, p.team as [string, string, string], {
       base: c => { applyTeamToStore(c.config, p); return c.calc.teamTotalDamage.value },
-      capture: snap,
     })
     /**
      * ① 的判据不变（T141：全 0 交互是难度原点）——本函数**不得**把基准写进 ①。
@@ -603,41 +593,20 @@ describe('难度曲线关键旋钮点（T140c）', () => {
     if (axisPt) expect(axisPt.axis.kind, '② 的轴必须真的成立').toBe('complete')
     else expect(r.axisPointMissing, '② 缺失必须如实上报 axisPointMissing').toBe(true)
     /**
-     * ★ 金身/双反必须在 ② 那一刻**真的被写进现场**。
-     * ⚠ 2026-10-25：判据从「跑完读 store」改成「读 ② 的 counts 快照」——`climbDifficultyLadder`
-     * 有整表还原契约（T141：只探测不改现场），函数返回后交互字段必然回到调用前（全 0）。
-     * 13b9f584 之后起点也是全 0，故旧写法在任何实现下都恒假（测试自证失败）。
+     * ## ★ 判据复核：钉机制可达性，不钉具体策略或搜索后的非零结果
+     *
+     * 历史上②走 joint-levers，只动平A权重/弹刀/嘲讽取消，写不到 block/dual；
+     * de8ccf6c 起 ②③④ 统一走 interaction-optimum，外部旋钮名 `joint` 只是兼容标签，
+     * 实际搜索已使用 `interactionFieldsAt` 的声明面，block/dual 可以被选中，也可以保持 0。
+     * 因此旧的「② 恒为 joint」「② 金身恒 0」钉的是已失效的实现细节，不是本用例的机制契约。
+     *
+     * 这里无条件验证般岳的金身/双反都在可写、可搜索的爬升面内：任何一个字段被排除都会变红。
+     * 不要求每次优化都选中它们——是否非 0 由收益与可行性决定，不能拿某个落点代替可达性判据。
      */
-    /**
-     * ## ★ 判据的诊断（2026-11-04 实现者复核；**前提已被历史提交改变**）
-     *
-     * 原判据「② 必须靠金身/双反立起来」在今天**结构上不可能成立**，与策略实现无关：
-     *
-     * - **② 点走 `joint`**（`readState(ctx, { interactions: 'joint' })`）= joint-levers 策略，
-     *   它只动「平A权重 / 弹刀 / 嘲讽取消」⇒ **写不到** `blockCount`/`dualCounterCount`。
-     * - 那这条判据以前为什么过？靠 `applyRoleInteractionBaseline` 把般岳声明的
-     *   `interactionDefaults: { parry:6, dodge:10, block:12, dual:3 }` 写进现场 —— 是**声明**给的，不是策略选中的。
-     * - `13b9f584`（用户裁决「交互次数全设 0 吧，没必要给他特殊做」）把那份声明改成 `0/0/0/0`，
-     *   **但没同步本判据** ⇒ 从那天起它测的对象就不存在了。
-     *
-     * 实测（本夹具，修好策略记录门后）：②落点 `parry0=6, parry2=2`、金身恒 0；
-     * ④ 走 `interaction-optimum`（爬升面 = `interactionFieldsAt` 全量声明面，含 block/dual）才能碰到金身。
-     *
-     * ⇒ 本用例改成钉**机制可达性**（这才是 ② 这一档能守的东西）：
-     *  ① 爬升面含 block/dual（能力可达，修前那次缺陷正是「字段不在爬升面」）；
-     *  ② ② 的落点**确实来自 joint 的搜索面**（防它被悄悄换成别的策略而判据失效）。
-     * ⚠ 待裁决：「金身必须被自动选中」若要继续钉，需要放宽 §6.3b 的逐步门
-     *   （实测路径 `block0: 0→24` 上 `rows` 单调降 41→34、`executed` 在 22/43/11 间跳动，
-     *   逐步硬门过不去），那是口径选择不是实现缺陷 —— 已上报。
-     */
-    expect(interactionFieldsAt(config, 0).some(f => f.startsWith('block')),
-      '★ 般岳的金身格挡必须在爬升面内（修前该字段根本不可写）').toBe(true)
-    // ② 存在时才验「它的落点来自 joint 搜索面」；缺失时（2026-11-07 起本夹具如此）该断言不适用
-    if (axisPt) {
-      expect(axisPt.knobs.interactions, '② 恒为 joint（金身只可能出现在走全量声明面的 ④）').toBe('joint')
-      expect(Object.entries(axisPt.counts ?? {}).some(([k, v]) => k.startsWith('block') && v > 0),
-        '② 走 joint ⇒ 金身不可能非 0（若这条变红，说明 ② 换了策略，上面那条诊断需重核）').toBe(false)
-    }
+    const banyueFields = interactionFieldsAt(config, 0)
+    expect(banyueFields,
+      '★ 般岳的金身格挡/双反都必须在爬升面内（修前这些字段根本不可写）')
+      .toEqual(expect.arrayContaining(['blockCount', 'dualCounterCount']))
   })
 
   /**
