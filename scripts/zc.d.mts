@@ -37,7 +37,7 @@ export declare function extractFacts(
   source: string,
 ): { facts: Fact[]; unparsed: UnmarkedSentence[] }
 export declare function subjectFromPath(path: string, moduleAgentIds?: Record<string, string>): string
-export declare function resolveModuleAgentId(source: string): string | null
+export declare function resolveModuleAgentId(source: string, modulePath?: string): string | null
 export declare function buildModuleAgentIds(root?: string): { map: Record<string, string>; unresolved: string[] }
 export declare function collectSpecNotes(value: unknown, acc?: string[]): string[]
 export declare function collectComments(source: string): string[]

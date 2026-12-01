@@ -35,7 +35,7 @@
 import { execSync, execFileSync, spawn } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, writeFileSync, appendFileSync } from 'node:fs'
 import { randomUUID } from 'node:crypto'
-import { dirname, join, relative, sep } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { createRequire } from 'node:module'
 
@@ -205,20 +205,39 @@ export function subjectFromPath(path, moduleAgentIds = {}) {
 }
 
 /**
- * 模块源码 → agentId。三种写法都要吃下（仓库实际分布）：
+ * 模块源码 + 可选模块路径 → agentId。四种写法都要吃下（仓库实际分布）：
  *   agentIds: ['1411']            字面量
  *   agentIds: [AGENT_ID]          同文件常量间接（yixuan/sigrid 等多数模块）
+ *   agentIds: [AGENT_ID]          一层相对命名 import（claret 等拆分模块）
  *   agentId: '1411'               单数字段
+ * import 只追一层：读入口直接引用的文件找 export const，绝不递归遍历依赖图。
  * 解析不出时**不猜**（规则 15）：返回 null，由调用方列进 unresolved，绝不静默降级成
  * 「这个模块没有测试覆盖」这类假结论（v0 就踩过：module:yixuan 被误报 0 测试）。
  */
-export function resolveModuleAgentId(source) {
+export function resolveModuleAgentId(source, modulePath) {
   const direct = source.match(/agentIds\s*:\s*\[\s*'(\d{4})'/) ?? source.match(/agentId\s*:\s*'(\d{4})'/)
   if (direct) return direct[1]
   const ref = source.match(/agentIds\s*:\s*\[\s*([A-Za-z_][A-Za-z0-9_]*)\s*[,\]]/)
   if (!ref) return null
   const decl = source.match(new RegExp('(?:const|let)\\s+' + ref[1] + "\\s*(?::[^=]+)?=\\s*'(\\d{4})'"))
-  return decl ? decl[1] : null
+  if (decl) return decl[1]
+  if (!modulePath) return null
+
+  const imported = source.match(new RegExp(
+    "import\\s*\\{[^}]*\\b" + ref[1] + "\\b[^}]*\\}\\s*from\\s*['\"]([^'\"]+)['\"]",
+  ))
+  if (!imported || !imported[1].startsWith('.')) return null
+  const unresolvedPath = resolve(dirname(modulePath), imported[1])
+  const importedPath = /\.[cm]?[jt]s$/.test(unresolvedPath) ? unresolvedPath : unresolvedPath + '.ts'
+  try {
+    const importedSource = readFileSync(importedPath, 'utf8')
+    const importedDecl = importedSource.match(new RegExp(
+      "export\\s+const\\s+" + ref[1] + "\\s*(?::[^=]+)?=\\s*'(\\d{4})'",
+    ))
+    return importedDecl ? importedDecl[1] : null
+  } catch {
+    return null
+  }
 }
 
 /** 模块文件名 → agentId（registry 是唯一绑定处）；解析失败的进 unresolved */
@@ -229,7 +248,8 @@ export function buildModuleAgentIds(root = ROOT) {
   if (!existsSync(dir)) return { map: out, unresolved }
   for (const name of readdirSync(dir)) {
     if (!name.endsWith('.ts')) continue
-    const id = resolveModuleAgentId(readFileSync(join(dir, name), 'utf8'))
+    const modulePath = join(dir, name)
+    const id = resolveModuleAgentId(readFileSync(modulePath, 'utf8'), modulePath)
     if (id) out[name.replace(/\.ts$/, '')] = id
     else unresolved.push('src/mechanics/agents/' + name)
   }

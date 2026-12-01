@@ -138,17 +138,44 @@ describe('L2 主体绑定（错一格就会得出假结论）', () => {
     expect(subjectFromPath('src/specs/agents/1411.json')).toBe('agent:1411')
   })
 
-  it('模块 agentId 三种写法都解析：字面量 / 常量间接 / 单数字段', () => {
+  it('模块 agentId 四种写法都解析：字面量 / 同文件常量 / 一层 import / 单数字段', () => {
     expect(resolveModuleAgentId("export const m = { agentIds: ['1411'], }")).toBe('1411')
     expect(resolveModuleAgentId("const AGENT_ID = '1371'\nexport const m = { agentIds: [AGENT_ID] }")).toBe('1371')
     expect(resolveModuleAgentId("const X: string = '1591'\nconst m = { agentIds: [X] }")).toBe('1591')
     expect(resolveModuleAgentId("export const m = { agentId: '1051' }")).toBe('1051')
+
+    const fx = mkdtempSync(join(tmpdir(), 'zc-module-agent-id-'))
+    try {
+      const entry = join(fx, 'entry.ts')
+      const source = "import { AGENT_ID } from './constants'\nexport const m = { agentIds: [AGENT_ID] }\n"
+      writeFileSync(entry, source)
+      writeFileSync(join(fx, 'constants.ts'), "export const AGENT_ID = '1611'\n")
+      expect(resolveModuleAgentId(source, entry)).toBe('1611')
+    } finally {
+      rmSync(fx, { recursive: true, force: true })
+    }
   })
 
-  it('解析不出时返回 null（不猜最像的，规则 15）', () => {
+  it('解析不出时返回 null（不猜最像的，规则 15；一层 import 不递归）', () => {
     expect(resolveModuleAgentId('export const m = { agentIds: [SOMETHING_ELSEWHERE] }')).toBeNull()
     expect(subjectFromPath('src/mechanics/agents/yixuan.ts')).toBe('module:yixuan')
     expect(subjectFromPath('src/mechanics/agents/yixuan.ts', { yixuan: '1371' })).toBe('agent:1371')
+
+    const fx = mkdtempSync(join(tmpdir(), 'zc-module-agent-id-missing-'))
+    try {
+      const entry = join(fx, 'entry.ts')
+      const missing = "import { AGENT_ID } from './missing'\nexport const m = { agentIds: [AGENT_ID] }\n"
+      writeFileSync(entry, missing)
+      expect(resolveModuleAgentId(missing, entry)).toBeNull()
+
+      const cycleA = join(fx, 'cycle-a.ts')
+      const cycleASource = "import { AGENT_ID } from './cycle-b'\nexport const m = { agentIds: [AGENT_ID] }\n"
+      writeFileSync(cycleA, cycleASource)
+      writeFileSync(join(fx, 'cycle-b.ts'), "import { AGENT_ID } from './cycle-a'\nexport const m = { agentIds: [AGENT_ID] }\n")
+      expect(resolveModuleAgentId(cycleASource, cycleA)).toBeNull()
+    } finally {
+      rmSync(fx, { recursive: true, force: true })
+    }
   })
 
   it('仓库现状：每个机制模块都能绑到 agentId（新模块写法超纲时本条会红）', () => {
