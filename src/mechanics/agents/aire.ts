@@ -200,7 +200,7 @@ function buildAireCharConfig({ cinemaLevel, cfg, panel, outOfCombatPanel, skills
  * 作为首次放大时间），后面才有 buff」。⇒ 本值只做下限 0 的钳制（允许越过战斗时间，
  * 此时窗口为空、层数为 0），上限由滑块范围的 180s 兜住。
  */
-export function aireFirstUltTime(cfg: AgentResourceInput['cfg']): number {
+function aireFirstUltTime(cfg: AgentResourceInput['cfg']): number {
   return Math.max(0, setting(cfg, 'aire.firstUltTime'))
 }
 
