@@ -686,6 +686,89 @@ describe('漂移判定：多锚逐锚判（r720）', () => {
   })
 })
 
+describe('漂移判定：锚路径搬家', () => {
+  const makeRepo = () => {
+    const root = mkdtempSync(join(tmpdir(), 'drift-move-'))
+    const git = (args: string[], date?: string) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args], {
+      cwd: root, stdio: 'pipe', env: { ...process.env, ...(date ? { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date } : {}) },
+    })
+    git(['init', '-q'])
+    mkdirSync(join(root, 'docs'))
+    mkdirSync(join(root, 'scripts'))
+    return { root, git }
+  }
+  const commitAll = (git: (args: string[], date?: string) => unknown, message: string, date: string) => {
+    git(['add', '.'])
+    git(['commit', '-q', '-m', message], date)
+  }
+  const writeFact = (root: string, anchor: string) => writeFileSync(join(root, 'docs/x.md'),
+    '- @fact engine:x/搬家 口径: f 的返回值 | 据 用户@2026-01-15 | 锚 ' + anchor + '\n')
+
+  it('新路径在据日不存在，但旧树唯一定义与当前逐字相同 ⇒ 出队', () => {
+    const { root, git } = makeRepo()
+    try {
+      writeFileSync(join(root, 'scripts/old.mjs'), 'export function f() { return 1 }\n')
+      writeFact(root, 'scripts/old.mjs#f')
+      commitAll(git, 'v1', '2026-01-01T00:00:00Z')
+      rmSync(join(root, 'scripts/old.mjs'))
+      writeFileSync(join(root, 'scripts/new.mjs'), 'export function f() { return 1 }\n')
+      writeFact(root, 'scripts/new.mjs#f')
+      commitAll(git, 'move', '2026-02-01T00:00:00Z')
+      expect(driftQueue(root)).toEqual([])
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  it('旧树唯一定义与当前不同 ⇒ 真漂移留队，并升级为 symbol 判据', () => {
+    const { root, git } = makeRepo()
+    try {
+      writeFileSync(join(root, 'scripts/old.mjs'), 'export function f() { return 1 }\n')
+      writeFact(root, 'scripts/old.mjs#f')
+      commitAll(git, 'v1', '2026-01-01T00:00:00Z')
+      rmSync(join(root, 'scripts/old.mjs'))
+      writeFileSync(join(root, 'scripts/new.mjs'), 'export function f() { return 2 }\n')
+      writeFact(root, 'scripts/new.mjs#f')
+      commitAll(git, 'move and change', '2026-02-01T00:00:00Z')
+      expect(driftQueue(root).map(r => [r.anchor, r.basis])).toEqual([['scripts/new.mjs#f', 'symbol']])
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  it('据日后新建路径与符号（旧树无定义）⇒ 不按搬家出队', () => {
+    const { root, git } = makeRepo()
+    try {
+      writeFileSync(join(root, 'scripts/existing.mjs'), 'export const existing = 1\n')
+      commitAll(git, 'v1', '2026-01-01T00:00:00Z')
+      writeFileSync(join(root, 'scripts/new.mjs'), 'export function f() { return 1 }\n')
+      writeFact(root, 'scripts/new.mjs#f')
+      commitAll(git, 'new symbol', '2026-02-01T00:00:00Z')
+      expect(driftQueue(root).map(r => [r.anchor, r.basis])).toEqual([['scripts/new.mjs#f', 'file']])
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
+  it('旧树多个文件有同名定义 ⇒ 不猜来源，保守按 file 留队', () => {
+    const { root, git } = makeRepo()
+    try {
+      writeFileSync(join(root, 'scripts/old-a.mjs'), 'export function f() { return 1 }\n')
+      writeFileSync(join(root, 'scripts/old-b.mjs'), 'export function f() { return 2 }\n')
+      writeFact(root, 'scripts/old-a.mjs#f')
+      commitAll(git, 'v1', '2026-01-01T00:00:00Z')
+      rmSync(join(root, 'scripts/old-a.mjs'))
+      rmSync(join(root, 'scripts/old-b.mjs'))
+      writeFileSync(join(root, 'scripts/new.mjs'), 'export function f() { return 1 }\n')
+      writeFact(root, 'scripts/new.mjs#f')
+      commitAll(git, 'ambiguous move', '2026-02-01T00:00:00Z')
+      expect(driftQueue(root).map(r => [r.anchor, r.basis])).toEqual([['scripts/new.mjs#f', 'file']])
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+})
+
 describe('漂移判定：按锚符号去注释比较（r715）', () => {
   const v1 = 'export const K = 2\n/** 说明 */\nexport function f(a: number) {\n  return a\n    * K // 续行以 * 开头\n}\nexport function g() { return 1 }\n'
   it('改注释 / 改同文件别的符号 ⇒ 锚代码不变；改锚内代码（含以 * 开头的续行）⇒ 变', () => {

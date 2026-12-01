@@ -605,7 +605,8 @@ function anchorDecls(src, file, symbol) {
  * 复核队列：锚代码在「据」日期之后变过的手写事实。两级判断：
  * ① 文件级初筛：锚文件最后一次代码改动晚于「据」（anchorTouchedAt，只改 @fact 行的不算）；
  * ② 符号级确认：锚带 #符号且两侧都定位得到时，比较「据」截止时刻 HEAD 线上的版本与工作区的 anchorCode——
- *    一致即出队（改的是同文件别处或注释）；定位不到符号 / 「据」日文件还不存在 ⇒ 按 ① 留队。
+ *    一致即出队（改的是同文件别处或注释）。原路径定位不到时，在旧树按符号名反查唯一声明文件，
+ *    识别纯搬家；零个 / 多个候选或当前符号也定位不到 ⇒ 按 ① 留队，不把新建或歧义重名吞掉。
  * 每行带 basis：'symbol' = 锚符号代码确实变了；'file' = 只能按文件判。
  * 多锚（r720，anchorList）逐锚判，任一锚变过即进队；行的 anchor 只列变过的锚，有一个按符号判定变了即 basis='symbol'。
  * 只报不红——红了会逼人改日期作弊。
@@ -626,6 +627,36 @@ export function driftQueue(root = ROOT) {
     }
     return srcCache.get(key)
   }
+  // 新锚路径在「据」日不存在时，区分「符号搬家」与「当时还没这个符号」。
+  // git grep 只负责取文本候选，是否有同名声明仍由 anchorCode/anchorDecls 的 AST 判据决定；
+  // 跨文件必须唯一，否则无法知道该和哪份旧实现比，保守退回文件级。按 base+symbol 缓存，
+  // 多锚与同提交拆分的多条事实共享一次搜索。execFileSync 参数传参也避免符号名进入 shell。
+  const relocatedCodeCache = new Map()
+  const relocatedAnchorCode = (base, symbol) => {
+    const key = base + '\0' + symbol
+    if (relocatedCodeCache.has(key)) return relocatedCodeCache.get(key)
+    let listed = ''
+    try {
+      listed = execFileSync('git', [
+        'grep', '-l', '-z', '-F', '-e', symbol, base, '--',
+        '*.ts', '*.tsx', '*.mts', '*.cts', '*.js', '*.jsx', '*.mjs', '*.cjs',
+      ], { cwd: root, encoding: 'utf8', maxBuffer: 256 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] })
+    } catch {
+      // git grep 无命中会 exit 1；其他读取失败同样不猜，下面的空候选会退回文件级。
+    }
+    const candidates = []
+    for (const entry of listed.split('\0')) {
+      if (!entry) continue
+      const colon = entry.indexOf(':')
+      if (colon < 0) continue
+      const path = entry.slice(colon + 1)
+      const code = anchorCode(srcAt(base, path), path, symbol)
+      if (code !== null) candidates.push(code)
+    }
+    const code = candidates.length === 1 ? candidates[0] : null
+    relocatedCodeCache.set(key, code)
+    return code
+  }
   for (const s of scanned) {
     const fact = s.fact
     if (!fact?.anchor || !fact.provenance) continue
@@ -644,8 +675,9 @@ export function driftQueue(root = ROOT) {
       if (symbol) {
         if (!baseCache.has(cutoff)) baseCache.set(cutoff, git('rev-list -1 --before="' + cutoff + '" HEAD', root))
         const base = baseCache.get(cutoff)
-        const then = base ? anchorCode(srcAt(base, anchorPath), anchorPath, symbol) : null
-        const now = then === null ? null : anchorCode(srcAt('', anchorPath), anchorPath, symbol)
+        let then = base ? anchorCode(srcAt(base, anchorPath), anchorPath, symbol) : null
+        const now = anchorCode(srcAt('', anchorPath), anchorPath, symbol)
+        if (base && then === null && now !== null) then = relocatedAnchorCode(base, symbol)
         if (then !== null && now !== null) {
           if (then === now) continue
           basis = 'symbol'
