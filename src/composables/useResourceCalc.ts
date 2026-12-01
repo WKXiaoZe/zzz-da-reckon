@@ -487,15 +487,15 @@ export function createResourceCalc(
       if (!candRr) continue
       const candIdle = candRr.convergence.timeBudgetIdleSeconds
       const candCut = candRr.overflowSeconds ?? 0
-      if (candCut > baseCut + TIME_BUDGET_TOLERANCE_SECONDS) { console.log('[REJ] cut ' + candCut.toFixed(2) + '>' + baseCut.toFixed(2) + ' seed=' + seed.toFixed(2)); continue }
-      if (cand.stunPool.stunCount < baseStun) { console.log('[REJ] stun ' + cand.stunPool.stunCount + '<' + baseStun + ' seed=' + seed.toFixed(2)); continue }
+      if (candCut > baseCut + TIME_BUDGET_TOLERANCE_SECONDS) continue
+      if (cand.stunPool.stunCount < baseStun) continue
       // ⚠ 截断为 0 ≠ 没超预算：装配截断只削招式行，物化净占用仍可能 > 预算（实测 4 支队 over 0→0.1~2.1）。
       // 超预算是被轴退化/降配/队伍对比消费的硬不变量，候选一并拒掉。
       const candNet = netFrontlineOccupation(candRr)
       const candBudget = candRr.totalTime - configStore.enemy.invincibleTime
       // 零容差（只留浮点余量）：棘轮的自洽断言按零容差比对 `over`，1s 容差会把 0.1~0.4s 的超预算放过去。
-      if (candNet > candBudget + 1e-3) { console.log('[REJ] over seed=' + seed.toFixed(2)); continue }
-      if (!(candIdle < bestIdle - 0.1)) { console.log('[REJ] idle ' + candIdle.toFixed(2) + '>=' + bestIdle.toFixed(2)); continue }
+      if (candNet > candBudget + 1e-3) continue
+      if (!(candIdle < bestIdle - 0.1)) continue
       best = cand
       bestIdle = candIdle
     }
