@@ -1,5 +1,5 @@
 /**
- * 全角色不变量 sweep（60 角色 × 命座 0/6，共 120 次全管线计算）。
+ * 全角色不变量 sweep（全角色 × 命座 0/3/4/5/6，每档一次全管线计算）。
  *
  * 把 AGENT_RECORDING_SOP §3.5 的人工「命座提升率自检」与单角色冒烟不能覆盖的
  * 全局性回归关进测试笼子。每条断言对应一类历史事故：
@@ -28,25 +28,9 @@ for (const skills of catalogData.agentSkills ?? []) {
   }
 }
 
-// ⚠ **2026-09-18 round 22：`[0, 6]` → `[0, 3, 6]`**（补盲区，与 `timeGolden.test.ts` 同批同因）。
-// ⚠ **2026-09-18 round 23：`[0, 3, 6]` → `[0, 3, 4, 6]`**（补 c4，同批同因）。
-// 通用命座规则「3 命技能等级 +2」此前从未被本 sweep 覆盖。**本 sweep 的增益与 timeGolden 不同**：
-// 它逐条断言**不变量**（时间不溢出 / moveId 有效 / 次数非负 / 伤害有限 / 三层收敛），
-// 故 c3/c4 这两列加的是「这些档位下不变量也成立」；**值回归**由 timeGolden 的快照负责判红
-// （实测：把 `cinema>=3?2:0` 改成 `2.5` ⇒ timeGolden 红（1 failed）、本 sweep 187 passed 仍绿
-//  —— 两条网分工不同，别把本 sweep 当数值判据用）。
-// ⚠ c4 的结构性证明（R23 实测）：只影响 `cinema==4` 的注入
-// （`cinema>=5?4:cinema>=4?3:cinema>=3?2:0`）在**旧口径**下本 sweep **187 passed**——
-// 它结构上看不见单档数值改动；加上 c4 后同一条注入 ⇒ `timeGolden` 15 条红。
-// ⚠ **2026-09-18 round 24：`[0, 3, 4, 6]` → `[0, 3, 4, 5, 6]`**（补 c5，同批同因）。
-// 结构性证明（R24 实测，与 c4 同法）：通用命座式是 `cinema >= 5 ? 4 : cinema >= 3 ? 2 : 0`
-// ⇒ 只影响 `cinema==5` 的注入（改成 `cinema >= 6 ? 4 : …`）在**旧口径**下
-// `timeGolden` 3 passed + 本 sweep 252 passed **全绿**（`{0,3,4,6}` 的 c4 与 c6 都跨过 5 命，
-// 结构上看不见它）；加上 c5 后同一条注入 ⇒ `timeGolden` **30 条红**
-// （15 条 stun/slack + 15 条逐槽时间账，c5 档 62 条里 30 条有差异）。
-// 反向再验 c4（`>=4?3` 注入）⇒ **15 条红**、c3（`2→2.5`）⇒ **26 条红**，两级覆盖未被削弱。
-// 口径纠正备注（规则 17②）：**扩大测量面**不是放宽判据；baseline delta = 352 → 414 条**纯新增**
-// （62 条 `:c5`，`git diff --numstat` = 558 插入 / 0 删除 ⇒ 已有条目零改动零漂移）。
+// 五档均检查时间不溢出 / moveId 有效 / 次数非负 / 伤害有限 / 三层收敛，并记录全队伤害。
+// 通用技能等级 +2 的行为回归由本文件逐角色断言：C3 > C0、C5 > C4；
+// C6 > C0 则对声明已实现命座的角色单独断言。timeGolden 是 opt-in 数值快照，不是默认防线。
 const CINEMA_LEVELS = [0, 3, 4, 5, 6] as const
 
 /** 逐 (角色, 命座) 记录全队伤害，供末尾的「命座必须有效果」不变量比对（零额外算力）。 */
@@ -115,6 +99,28 @@ describe(`全角色不变量 sweep（${agentIds.length} 角色 × 命座 ${CINEM
         ).not.toBe('maxIter')
       })
     }
+
+    it(`${agentId} 通用技能等级：C3 全队伤害必须高于 C0`, () => {
+      const d0 = damageByAgentCinema.get(`${agentId}:0`)
+      const d3 = damageByAgentCinema.get(`${agentId}:3`)
+      expect(d0, `${agentId} 缺少 C0 伤害采样`).toBeDefined()
+      expect(d3, `${agentId} 缺少 C3 伤害采样`).toBeDefined()
+      expect(
+        d3,
+        `${agentId} 通用技能等级 +2 未提高伤害：C0=${d0}，C3=${d3}，C3-C0=${(d3! - d0!).toFixed(3)}`,
+      ).toBeGreaterThan(d0!)
+    })
+
+    it(`${agentId} 通用技能等级：C5 全队伤害必须高于 C4`, () => {
+      const d4 = damageByAgentCinema.get(`${agentId}:4`)
+      const d5 = damageByAgentCinema.get(`${agentId}:5`)
+      expect(d4, `${agentId} 缺少 C4 伤害采样`).toBeDefined()
+      expect(d5, `${agentId} 缺少 C5 伤害采样`).toBeDefined()
+      expect(
+        d5,
+        `${agentId} 通用技能等级 +2 未提高伤害：C4=${d4}，C5=${d5}，C5-C4=${(d5! - d4!).toFixed(3)}`,
+      ).toBeGreaterThan(d4!)
+    })
   }
 
   /**
