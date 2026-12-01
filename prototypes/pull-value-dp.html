@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PROTOTYPE · 抽卡价值 DP 小实例</title>
+<style>
+:root{color-scheme:light;--ink:#172033;--muted:#64748b;--line:#dbe3ee;--paper:#f6f8fc;--card:#fff;--accent:#3157d5;--good:#087f5b;--warn:#b54708;--bad:#c92a2a}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:1440px;margin:auto;padding:28px}h1{margin:0;font-size:28px}h2{margin-top:30px;font-size:20px}h3{font-size:16px;margin:0 0 10px}.badge{display:inline-block;background:#172033;color:white;border-radius:5px;padding:3px 8px;font-weight:800;letter-spacing:.12em;vertical-align:middle}.lede{max-width:1000px;color:var(--muted)}
+button,select{font:inherit;border:1px solid #b8c4d8;border-radius:7px;background:white;padding:9px 14px;margin:4px 8px 4px 0;cursor:pointer}button{background:var(--accent);color:white;border-color:var(--accent);font-weight:650}button.secondary{background:white;color:var(--accent)}button:disabled{opacity:.5;cursor:wait}.note{border-left:4px solid var(--accent);background:#edf2ff;padding:12px 16px;border-radius:4px}.warning{border-left-color:var(--warn);background:#fff4e6}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}.metric{font-size:23px;font-weight:750}.label{color:var(--muted);font-size:12px}.good{color:var(--good)}.bad{color:var(--bad)}.warn{color:var(--warn)}
+.tablewrap{overflow:auto;background:white;border:1px solid var(--line);border-radius:9px;margin:10px 0 18px}table{border-collapse:collapse;width:100%;white-space:nowrap}th,td{text-align:left;padding:8px 11px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#eef2f8;font-size:12px}tr:last-child td{border-bottom:0}.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:12px}.plan{border:1px solid var(--line);border-radius:9px;background:white;padding:12px}.plan ol{padding-left:20px}.plan li{margin-bottom:12px}.team{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;color:#334155}.small{font-size:12px;color:var(--muted)}#status{min-height:24px;font-weight:650}.pill{display:inline-block;padding:1px 6px;border-radius:4px;background:#e7ecf5;margin-right:4px}footer{margin:34px 0;color:var(--muted)}
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1><span class="badge">PROTOTYPE</span> 抽卡价值 DP 小实例</h1>
+  <p class="lede">这个一次性研究原型回答：在小实例上，精确 DP 能否复现完整购买路径穷举，当前 beam 离 OPT 多远，松弛上界与禁购反事实能给出什么可证信息？不接生产页面、不写持久化、不宣称大实例最优或性能提升。</p>
+</header>
+<div class="note">
+  <b>词典序：</b>累计分降序，同分累计实际花费升序；银行始终为整数。LOO 全名 <b>leave-one-out counterfactual marginal loss</b>（禁购反事实边际损失），不是严格 VCG payment，也不可加总。<br>
+  <b>曲线快照：</b>内嵌自 <code>src/data/deadlyAssaultScore.ts</code> 的 defense 分段线性曲线；转正时必须恢复生产单源 import。本文件没有网络请求、外部依赖或本地持久化。
+</div>
+<p>
+  <select id="caseSelect" aria-label="案例"><option value="default">默认冲突案例</option><option value="1">种子 1</option><option value="2">种子 2</option><option value="3">种子 3</option><option value="4">种子 4</option><option value="5">种子 5</option><option value="6">种子 6</option><option value="7">种子 7</option><option value="8">种子 8</option></select>
+  <button id="runOne">运行所选案例</button><button id="runAll" class="secondary">运行默认案例 + 种子 1…8</button>
+</p>
+<div id="status" role="status"></div>
+<section id="result"></section>
+<section id="seeds"></section>
+<footer>一次性小实例基准。节点和 oracle 数字是实测计数；耗时会随机器变化。近似区间跨零只表示当前搜索分辨率不足，不表示零价值。</footer>
+</main>
+<script id="solver">
+const PullDp = (() => {
+  'use strict';
+  const EPS = 1e-7;
+  const CURVE = [[0,0],[4.8/87.4,4000],[11.6/87.4,8800],[20.4/87.4,16000],[30.4/87.4,25600],[42.4/87.4,36000],[57.4/87.4,43800],[1,60000]];
+  const now = () => typeof performance !== 'undefined' ? performance.now() : Date.now();
+  function scoreForDamageRatio(ratio) {
+    const r = Math.max(0, Math.min(1, ratio));
+    for (let i=0;i<CURVE.length-1;i++) {
+      const [r0,s0]=CURVE[i], [r1,s1]=CURVE[i+1];
+      if (r<=r1) return s0+(r-r0)/(r1-r0)*(s1-s0);
+    }
+    return 60000;
+  }
+  function better(a,b) {
+    return !b || a.score>b.score+EPS || (Math.abs(a.score-b.score)<=EPS && a.spent<b.spent);
+  }
+  function scoreOfSteps(steps) { return steps.reduce((sum,s)=>sum+s.assignment.score,0); }
+  function makeDefaultInstance() {
+    const free = [
+      {id:'F0',damage:[150000,155000,160000],affinity:[1.15,.95,.85]},
+      {id:'F1',damage:[140000,145000,150000],affinity:[.90,1.15,.90]},
+      {id:'F2',damage:[130000,135000,140000],affinity:[.85,.95,1.20]},
+      {id:'F3',damage:[120000,130000,135000],affinity:[1.05,.90,1.05]},
+      {id:'F4',damage:[110000,120000,125000],affinity:[.95,1.05,1.00]}
+    ];
+    return {
+      name:'默认冲突案例', seed:0, initialBank:30000, grants:[0,15000,15000],
+      hp:[[900000,1000000,1100000],[1000000,1100000,1200000],[1100000,1200000,1300000]],
+      free, synergy:1.95,
+      cards:[
+        {id:'A',windows:[0],costs:[15000,10000],damage:[175000,235000,245000],affinity:[1.10,.95,1.00]},
+        {id:'B',windows:[0],costs:[15000,10000],damage:[170000,230000,240000],affinity:[.95,1.10,1.00]},
+        {id:'C',windows:[0],costs:[15000,10000],damage:[610000,245000,185000],affinity:[1.00,1.00,1.00]},
+        {id:'D',windows:[1,2],costs:[15000,10000],damage:[0,410000,430000],affinity:[.95,1.05,1.10]}
+      ]
+    };
+  }
+  function mulberry32(seed) {
+    let a=seed>>>0;
+    return () => {a=(a+0x6d2b79f5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};
+  }
+  function makeSeedInstance(seed) {
+    if (!Number.isInteger(seed) || seed<1 || seed>8) throw new Error('seed 必须为 1…8');
+    const x=makeDefaultInstance(), rand=mulberry32(seed);
+    x.name='确定性种子 '+seed; x.seed=seed;
+    for (const a of [...x.free,...x.cards]) {
+      a.damage=a.damage.map(v=>Math.round(v*(.82+rand()*.36)));
+      a.affinity=a.affinity.map(v=>v*(.90+rand()*.20));
+    }
+    x.hp=x.hp.map(row=>row.map(v=>Math.round(v*(.90+rand()*.20))));
+    x.synergy=1.65+rand()*.55;
+    return x;
+  }
+  function holdingKey(h) { return h.join(''); }
+  function generateActions(inst,t,h,bank) {
+    const out=[];
+    function rec(start,hNow,bankNow,cost,purchases) {
+      out.push({purchases,cost,holdings:hNow,bank:bankNow});
+      for (let i=start;i<inst.cards.length;i++) {
+        const c=inst.cards[i], tier=hNow[i];
+        if (!c.windows.includes(t) || tier>=2) continue;
+        const price=c.costs[tier];
+        if (price>bankNow) continue;
+        const nh=hNow.slice(); nh[i]=tier+1;
+        rec(i,nh,bankNow-price,cost+price,purchases.concat([{cardId:c.id,tier:tier+1,cost:price}]));
+      }
+    }
+    rec(0,h.slice(),bank,0,[]);
+    return out;
+  }
+  function createOracle(inst) {
+    const cache=new Map();
+    const stats={calls:0,misses:0,teamCandidates:0,assignmentDfsNodes:0};
+    function roster(h) {
+      const owned=inst.cards.filter((c,i)=>h[i]>0).map((c,i)=>({agent:c,tier:h[inst.cards.indexOf(c)]}));
+      return inst.free.map(agent=>({agent,tier:0})).concat(owned);
+    }
+    function damage(agent,t,b,tier) {
+      const scale=tier===2?1.35:1;
+      return agent.damage[t]*agent.affinity[b]*scale;
+    }
+    function compute(t,h) {
+      const people=roster(h), rooms=[[],[],[]];
+      for (let i=0;i<people.length;i++) for (let j=i+1;j<people.length;j++) for (let k=j+1;k<people.length;k++) {
+        const trio=[people[i],people[j],people[k]];
+        for (let b=0;b<3;b++) {
+          let d=0; for (const p of trio) d+=damage(p.agent,t,b,p.tier);
+          const ids=trio.map(p=>p.agent.id);
+          if (t>=1 && ids.includes('A') && ids.includes('B')) d*=inst.synergy;
+          rooms[b].push({team:ids,score:scoreForDamageRatio(d/inst.hp[t][b])});
+        }
+      }
+      for (const room of rooms) {
+        room.sort((a,b)=>b.score-a.score || a.team.join('/').localeCompare(b.team.join('/')));
+        stats.teamCandidates+=room.length;
+      }
+      return rooms;
+    }
+    function get(t,h) {
+      const key=t+'|'+holdingKey(h);
+      if (!cache.has(key)) {stats.misses++;cache.set(key,compute(t,h));}
+      return cache.get(key);
+    }
+    function assign(t,h) {
+      stats.calls++;
+      const rooms=get(t,h), suffix=[0,0,0,0];
+      for (let r=2;r>=0;r--) suffix[r]=suffix[r+1]+(rooms[r][0]?.score||0);
+      let best={score:0,picks:[[],[],[]]}, used=new Set(), picks=[];
+      function dfs(room,score) {
+        stats.assignmentDfsNodes++;
+        if (room===3) {
+          if (score>best.score+EPS) best={score,picks:picks.map(p=>p.team)};
+          return;
+        }
+        if (score+suffix[room]<=best.score+EPS) return;
+        for (const c of rooms[room]) {
+          if (score+c.score+suffix[room+1]<=best.score+EPS) break;
+          if (c.team.some(id=>used.has(id))) continue;
+          c.team.forEach(id=>used.add(id)); picks.push(c);
+          dfs(room+1,score+c.score);
+          picks.pop(); c.team.forEach(id=>used.delete(id));
+        }
+        picks.push({team:[],score:0}); dfs(room+1,score); picks.pop();
+      }
+      dfs(0,0);
+      return {score:best.score,picks:best.picks};
+    }
+    function maxRoom(t,b,h) {
+      const rooms=get(t,h); return rooms[b][0]?.score||0;
+    }
+    return {assign,maxRoom,stats,cache};
+  }
+  function publicStats(stats,oracle,start) {
+    return {...stats,oracleCalls:oracle.stats.calls,oracleMisses:oracle.stats.misses,
+      teamCandidates:oracle.stats.teamCandidates,assignmentDfsNodes:oracle.stats.assignmentDfsNodes,timeMs:now()-start};
+  }
+  function solveDP(inst) {
+    const start=now(), oracle=createOracle(inst), memo=new Map();
+    const stats={states:0,memoHits:0,nodes:0,pruned:0};
+    function rec(t,h,bank) {
+      const key=t+'|'+holdingKey(h)+'|'+bank;
+      if (t===inst.grants.length) {
+        if (memo.has(key)) {stats.memoHits++;return memo.get(key);}
+        stats.states++;
+        const terminal={score:0,spent:0,steps:[],options:[]};
+        memo.set(key,terminal); return terminal;
+      }
+      if (memo.has(key)) {stats.memoHits++;return memo.get(key);}
+      stats.states++;
+      const bankBefore=bank+inst.grants[t], options=[];
+      let best=null;
+      for (const a of generateActions(inst,t,h,bankBefore)) {
+        stats.nodes++;
+        const assignment=oracle.assign(t,a.holdings);
+        const child=rec(t+1,a.holdings,a.bank);
+        const step={period:t,purchases:a.purchases,bankBefore,bankAfter:a.bank,assignment};
+        const value={score:assignment.score+child.score,spent:a.cost+child.spent,steps:[step,...child.steps]};
+        options.push({...value,action:a});
+        if (better(value,best)) best=value;
+      }
+      best.options=options.sort((x,y)=>better(y,x)?1:better(x,y)?-1:x.action.purchases.map(p=>p.cardId+p.tier).join(',').localeCompare(y.action.purchases.map(p=>p.cardId+p.tier).join(',')));
+      memo.set(key,best); return best;
+    }
+    const initial=new Array(inst.cards.length).fill(0), best=rec(0,initial,inst.initialBank);
+    const rootOptions=best.options.map(o=>({purchases:o.action.purchases,cost:o.action.cost,score:scoreOfSteps(o.steps),spent:o.spent,steps:o.steps}));
+    const save=rootOptions.find(o=>o.purchases.length===0);
+    for (const o of rootOptions) {o.deltaBuyNow=o.score-save.score;o.per10k=o.cost>0?o.deltaBuyNow/o.cost*10000:null;}
+    return {score:scoreOfSteps(best.steps),spent:best.spent,steps:best.steps,finalBank:best.steps.at(-1)?.bankAfter??inst.initialBank,
+      rootOptions,stats:publicStats(stats,oracle,start)};
+  }
+  function solveExhaustive(inst) {
+    const start=now(),oracle=createOracle(inst),stats={nodes:0,leaves:0};
+    let best=null;
+    function rec(t,h,bank,score,spent,steps) {
+      if (t===inst.grants.length) {
+        stats.leaves++;
+        const value={score,spent,steps,finalBank:bank};
+        if (better(value,best)) best=value;
+        return;
+      }
+      const bankBefore=bank+inst.grants[t];
+      for (const a of generateActions(inst,t,h,bankBefore)) {
+        stats.nodes++;
+        const assignment=oracle.assign(t,a.holdings);
+        rec(t+1,a.holdings,a.bank,score+assignment.score,spent+a.cost,
+          steps.concat([{period:t,purchases:a.purchases,bankBefore,bankAfter:a.bank,assignment}]));
+      }
+    }
+    rec(0,new Array(inst.cards.length).fill(0),inst.initialBank,0,0,[]);
+    best.score=scoreOfSteps(best.steps);
+    best.stats=publicStats(stats,oracle,start); return best;
+  }
+  function solveBeam(inst,width) {
+    const start=now(),oracle=createOracle(inst),stats={states:0,nodes:0,deduped:0};
+    let beam=[{h:new Array(inst.cards.length).fill(0),bank:inst.initialBank,score:0,spent:0,steps:[]}];
+    for (let t=0;t<inst.grants.length;t++) {
+      const next=[];
+      for (const s of beam) {
+        const bankBefore=s.bank+inst.grants[t];
+        for (const a of generateActions(inst,t,s.h,bankBefore)) {
+          stats.nodes++;
+          const assignment=oracle.assign(t,a.holdings);
+          next.push({h:a.holdings,bank:a.bank,score:s.score+assignment.score,spent:s.spent+a.cost,
+            steps:s.steps.concat([{period:t,purchases:a.purchases,bankBefore,bankAfter:a.bank,assignment}])});
+        }
+      }
+      const dedup=new Map();
+      for (const s of next) {
+        const key=holdingKey(s.h)+'#'+Math.round(s.bank/1000)+'#'+Math.round(s.score);
+        const old=dedup.get(key);
+        if (!old || better(s,old)) dedup.set(key,s); else stats.deduped++;
+      }
+      beam=[...dedup.values()].sort((a,b)=>b.score-a.score || a.spent-b.spent || a.bank-b.bank).slice(0,width);
+      stats.states+=beam.length;
+    }
+    let best=null; for (const s of beam) if (better(s,best)) best=s;
+    return {score:scoreOfSteps(best.steps),spent:best.spent,steps:best.steps,finalBank:best.bank,stats:publicStats(stats,oracle,start)};
+  }
+  function relaxedUB(inst) {
+    const oracle=createOracle(inst),h=new Array(inst.cards.length).fill(2);
+    let score=0;
+    for (let t=0;t<inst.grants.length;t++) for (let b=0;b<3;b++) score+=oracle.maxRoom(t,b,h);
+    return score;
+  }
+  function withoutCard(inst,cardId) {
+    const x={...inst,cards:inst.cards.filter(c=>c.id!==cardId)};
+    return x;
+  }
+  function approximateLoo({baseLb,baseUb,counterLb,counterUb}) {
+    const rawGap=baseLb-counterLb, rawLow=baseLb-counterUb, high=baseUb-counterLb;
+    const low=Math.max(0,rawLow), searchInconsistent=rawGap<0;
+    return {rawGap,low,high,rawLow,searchInconsistent,
+      resolutionInsufficient:rawLow<0 && high>=0,
+      label:searchInconsistent?'搜索不自洽':rawLow<0&&high>=0?'当前搜索分辨率不足':''};
+  }
+  function solveInstance(inst) {
+    const start=now(),dp=solveDP(inst),exhaustive=solveExhaustive(inst);
+    const beams={1:solveBeam(inst,1),2:solveBeam(inst,2),8:solveBeam(inst,8)},ub=relaxedUB(inst);
+    const loo=[];
+    for (let i=0;i<inst.cards.length;i++) {
+      const card=inst.cards[i],restricted=withoutCard(inst,card.id),counter=solveDP(restricted);
+      const counterBeam=solveBeam(restricted,2),counterUb=relaxedUB(restricted);
+      const approximate=approximateLoo({baseLb:beams[2].score,baseUb:ub,counterLb:counterBeam.score,counterUb});
+      const spentInPlan=dp.steps.flatMap(s=>s.purchases).filter(p=>p.cardId===card.id).reduce((n,p)=>n+p.cost,0);
+      loo.push({cardId:card.id,loo:dp.score-counter.score,baselineScore:counter.score,baselineSpent:counter.spent,
+        spentInPlan,tierInPlan:dp.steps.flatMap(s=>s.purchases).filter(p=>p.cardId===card.id).at(-1)?.tier||0,
+        approximate,restrictedStates:counter.stats.states});
+    }
+    return {instance:inst,dp,exhaustive,beams,ub,loo,totalMs:now()-start,
+      dpEqualsOpt:dp.score===exhaustive.score && dp.spent===exhaustive.spent};
+  }
+  function findLooBuyNowDifference(result) {
+    const singles=result.dp.rootOptions.filter(o=>o.purchases.length===1&&o.purchases[0].tier===1);
+    for (const l of result.loo) {
+      const single=singles.find(o=>o.purchases[0].cardId===l.cardId);
+      if (l.loo>EPS && single && single.deltaBuyNow< -EPS) return {kind:'sign',cardId:l.cardId,loo:l.loo,deltaBuyNow:single.deltaBuyNow};
+      for (const other of result.loo) {
+        const otherSingle=singles.find(o=>o.purchases[0].cardId===other.cardId);
+        if (single && otherSingle && l.loo>other.loo+EPS && single.deltaBuyNow<otherSingle.deltaBuyNow-EPS) {
+          return {kind:'ranking',cardId:l.cardId,otherCardId:other.cardId,loo:l.loo,otherLoo:other.loo,
+            deltaBuyNow:single.deltaBuyNow,otherDeltaBuyNow:otherSingle.deltaBuyNow};
+        }
+      }
+    }
+    return null;
+  }
+  function summarize(results) {
+    const widths=[1,2,8],optimal={},gaps={};
+    for (const w of widths) {
+      optimal[w]=results.filter(r=>Math.abs(r.beams[w].score-r.dp.score)<=EPS).length;
+      gaps[w]=results.map(r=>r.dp.score-r.beams[w].score);
+    }
+    const range=key=>{const a=results.flatMap(r=>key(r));return {min:Math.min(...a),max:Math.max(...a)};};
+    return {count:results.length,dpEqualsOpt:results.filter(r=>r.dpEqualsOpt).length,optimal,
+      averageGap:Object.fromEntries(widths.map(w=>[w,gaps[w].reduce((a,b)=>a+b,0)/results.length])),
+      maxGap:Object.fromEntries(widths.map(w=>[w,Math.max(...gaps[w])])),
+      dpStates:range(r=>[r.dp.stats.states]),dpNodes:range(r=>[r.dp.stats.nodes]),
+      exhaustiveNodes:range(r=>[r.exhaustive.stats.nodes]),oracleCalls:range(r=>[r.dp.stats.oracleCalls,r.exhaustive.stats.oracleCalls,...Object.values(r.beams).map(b=>b.stats.oracleCalls)]),
+      totalMs:range(r=>[r.totalMs])};
+  }
+  return {EPS,scoreForDamageRatio,makeDefaultInstance,makeSeedInstance,generateActions,createOracle,
+    solveDP,solveExhaustive,solveBeam,relaxedUB,withoutCard,approximateLoo,solveInstance,
+    findLooBuyNowDifference,summarize};
+})();
+</script>
+<script>
+(() => {
+  const $=id=>document.getElementById(id), result=$('result'), seedBox=$('seeds');
+  const fmt=n=>Number(n).toLocaleString('zh-CN',{maximumFractionDigits:2});
+  const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const purchase=p=>p.cardId+'→'+p.tier+'档 ('+fmt(p.cost)+')';
+  function planHtml(title,p) {
+    return '<article class="plan"><h3>'+esc(title)+' · '+fmt(p.score)+' 分 / '+fmt(p.spent)+' 菲林</h3><ol>'+
+      p.steps.map(s=>'<li><b>第 '+s.period+' 期</b> · 购买：'+(s.purchases.length?s.purchases.map(purchase).join('；'):'攒着')+
+      '<br>银行 '+fmt(s.bankBefore)+' → '+fmt(s.bankAfter)+' · 当期 '+fmt(s.assignment.score)+' 分'+
+      s.assignment.picks.map((team,i)=>'<br><span class="team">Boss '+(i+1)+'：'+(team.length?team.join(' + '):'空房')+'</span>').join('')+'</li>').join('')+'</ol></article>';
+  }
+  function statsTable(r) {
+    const rows=[['DP',r.dp],['穷举',r.exhaustive],['beam 1',r.beams[1]],['beam 2',r.beams[2]],['beam 8',r.beams[8]]];
+    return '<div class="tablewrap"><table><thead><tr><th>求解器</th><th>唯一状态</th><th>展开节点</th><th>叶子</th><th>memo 命中</th><th>oracle 调用 / 实算</th><th>全三人组候选</th><th>分配 DFS 节点</th><th>耗时 ms</th></tr></thead><tbody>'+
+      rows.map(([name,p])=>'<tr><td>'+name+'</td><td>'+(p.stats.states??'—')+'</td><td>'+fmt(p.stats.nodes)+'</td><td>'+(p.stats.leaves??'—')+'</td><td>'+(p.stats.memoHits??'—')+'</td><td>'+p.stats.oracleCalls+' / '+p.stats.oracleMisses+'</td><td>'+fmt(p.stats.teamCandidates)+'</td><td>'+fmt(p.stats.assignmentDfsNodes)+'</td><td>'+fmt(p.stats.timeMs)+'</td></tr>').join('')+'</tbody></table></div>';
+  }
+  function render(r) {
+    const b=r.beams[2], singles=r.dp.rootOptions.filter(o=>o.purchases.length===1&&o.purchases[0].tier===1);
+    const difference=PullDp.findLooBuyNowDifference(r);
+    let html='<h2>'+esc(r.instance.name)+'</h2><div class="grid">'+
+      [['DP / OPT',r.dp.score,r.dp.spent+' 菲林'],['完整穷举',r.exhaustive.score,r.exhaustive.spent+' 菲林'],['beam 2',b.score,'OPT-beam = '+fmt(r.dp.score-b.score)],['松弛 UB',r.ub,'可证区间 ['+fmt(b.score)+', '+fmt(r.ub)+']']].map(x=>'<div class="card"><div class="label">'+x[0]+'</div><div class="metric">'+fmt(x[1])+'</div><div>'+x[2]+'</div></div>').join('')+'</div>';
+    html+='<p class="'+(r.dpEqualsOpt?'good':'bad')+'">DP=OPT（含同分花费）：'+(r.dpEqualsOpt?'通过':'失败')+'</p>';
+    const boundsOk=[1,2,8].every(w=>r.beams[w].score<=r.dp.score+PullDp.EPS&&r.dp.score<=r.ub+PullDp.EPS);
+    html+='<p class="'+(boundsOk?'good':'bad')+'">beam≤OPT≤UB：'+(boundsOk?'通过':'失败')+'；OPT-beam(1/2/8) = '+[1,2,8].map(w=>fmt(r.dp.score-r.beams[w].score)).join(' / ')+'；beam 2 区间 ['+fmt(b.score)+', '+fmt(r.ub)+']</p>';
+    html+='<h2>搜索规模</h2>'+statsTable(r);
+    html+='<h2>逐期最优计划、银行与三房队伍</h2><div class="plans">'+planHtml('DP',r.dp)+planHtml('完整穷举',r.exhaustive)+planHtml('beam 1',r.beams[1])+planHtml('beam 2',r.beams[2])+planHtml('beam 8',r.beams[8])+'</div>';
+    html+='<h2>禁购价值 vs 当前买入紧迫性</h2><div class="tablewrap"><table><thead><tr><th>卡</th><th>精确 LOO</th><th>近似 LOO 区间（beam 2）</th><th>最优计划实际投入</th><th>根节点单卡 Δbuy-now</th><th>行动值 / 万菲林</th><th>反事实 OPT</th></tr></thead><tbody>'+
+      r.loo.map(l=>{const s=singles.find(o=>o.purchases[0].cardId===l.cardId);return '<tr><td>'+l.cardId+'</td><td>'+fmt(l.loo)+'</td><td>['+fmt(l.approximate.low)+', '+fmt(l.approximate.high)+'] '+(l.approximate.label?'<span class="warn">'+l.approximate.label+'</span>':'')+'</td><td>'+fmt(l.spentInPlan)+'</td><td>'+(s?fmt(s.deltaBuyNow):'窗口外')+'</td><td>'+(s&&s.per10k!==null?fmt(s.per10k):'—')+'</td><td>'+fmt(l.baselineScore)+' / '+fmt(l.baselineSpent)+' 菲林</td></tr>';}).join('')+'</tbody></table></div>';
+    if (difference) html+='<div class="note"><b>默认冲突已出现：</b>'+(difference.kind==='sign'?difference.cardId+' 的精确 LOO = '+fmt(difference.loo)+'，但根节点单买 Δbuy-now = '+fmt(difference.deltaBuyNow):difference.cardId+' / '+difference.otherCardId+' 的精确 LOO = '+fmt(difference.loo)+' / '+fmt(difference.otherLoo)+'，根节点单买 Δbuy-now 却反序为 '+fmt(difference.deltaBuyNow)+' / '+fmt(difference.otherDeltaBuyNow))+'。LOO 允许反事实重新选择 A+B 协同组合；单笔行动值只问“现在单买这一档”，并保留后续重新优化。因此“禁购有价值”不等于“当前单买紧迫”，两者排序也可不同。</div>';
+    else html+='<div class="note warning">本案例未出现 LOO 与 buy-now 的符号差异；两者定义仍不可混用。</div>';
+    const combos=r.dp.rootOptions.filter(o=>o.purchases.length>0);
+    html+='<h2>根节点购买组合榜（含协同，不拆单卡）</h2><div class="tablewrap"><table><thead><tr><th>组合</th><th>成本</th><th>Q（含后续最优）</th><th>Δbuy-now</th><th>行动值 / 万菲林</th></tr></thead><tbody>'+combos.map(o=>'<tr><td>'+o.purchases.map(purchase).join(' + ')+'</td><td>'+fmt(o.cost)+'</td><td>'+fmt(o.score)+'</td><td>'+fmt(o.deltaBuyNow)+'</td><td>'+fmt(o.per10k)+'</td></tr>').join('')+'</tbody></table></div>';
+    html+='<p class="small">save 的 Q = '+fmt(r.dp.rootOptions.find(o=>o.purchases.length===0).score)+'。Δbuy-now = Q(action)−Q(save)；负值不代表禁购后没有价值。</p>';
+    result.innerHTML=html;
+  }
+  function renderSeeds(results) {
+    const s=PullDp.summarize(results);
+    seedBox.innerHTML='<h2>默认案例 + 种子 1…8 汇总</h2><p>DP=OPT：<b>'+s.dpEqualsOpt+'/'+s.count+'</b>；beam 最优率：1 = '+(100*s.optimal[1]/s.count).toFixed(1)+'%，2 = '+(100*s.optimal[2]/s.count).toFixed(1)+'%，8 = '+(100*s.optimal[8]/s.count).toFixed(1)+'%。<br>平均 gap（1/2/8）：'+[1,2,8].map(w=>fmt(s.averageGap[w])).join(' / ')+'；最大 gap：'+[1,2,8].map(w=>fmt(s.maxGap[w])).join(' / ')+'。</p>'+
+      '<p class="small">DP 状态 '+fmt(s.dpStates.min)+'…'+fmt(s.dpStates.max)+'；DP 节点 '+fmt(s.dpNodes.min)+'…'+fmt(s.dpNodes.max)+'；穷举节点 '+fmt(s.exhaustiveNodes.min)+'…'+fmt(s.exhaustiveNodes.max)+'；oracle 调用 '+fmt(s.oracleCalls.min)+'…'+fmt(s.oracleCalls.max)+'；整例总耗时 '+fmt(s.totalMs.min)+'…'+fmt(s.totalMs.max)+' ms。</p>'+
+      '<div class="tablewrap"><table><thead><tr><th>案例</th><th>DP=OPT</th><th>OPT</th><th>gap 1 / 2 / 8</th><th>UB</th><th>DP 状态 / 节点</th><th>穷举节点 / 叶子</th><th>总耗时 ms</th></tr></thead><tbody>'+results.map(r=>'<tr><td>'+esc(r.instance.name)+'</td><td>'+(r.dpEqualsOpt?'✓':'✗')+'</td><td>'+fmt(r.dp.score)+'</td><td>'+[1,2,8].map(w=>fmt(r.dp.score-r.beams[w].score)).join(' / ')+'</td><td>'+fmt(r.ub)+'</td><td>'+r.dp.stats.states+' / '+r.dp.stats.nodes+'</td><td>'+r.exhaustive.stats.nodes+' / '+r.exhaustive.stats.leaves+'</td><td>'+fmt(r.totalMs)+'</td></tr>').join('')+'</tbody></table></div>';
+  }
+  function selectedInstance() {const v=$('caseSelect').value;return v==='default'?PullDp.makeDefaultInstance():PullDp.makeSeedInstance(Number(v));}
+  $('runOne').onclick=()=>{$('status').textContent='求解中…';setTimeout(()=>{const r=PullDp.solveInstance(selectedInstance());render(r);seedBox.innerHTML='';$('status').textContent='完成：'+r.instance.name;},20);};
+  $('runAll').onclick=()=>{$('status').textContent='正在运行 9 个完整基准…';$('runAll').disabled=true;setTimeout(()=>{const results=[PullDp.solveInstance(PullDp.makeDefaultInstance())];for(let seed=1;seed<=8;seed++)results.push(PullDp.solveInstance(PullDp.makeSeedInstance(seed)));render(results[0]);renderSeeds(results);$('status').textContent='9 个案例全部完成';$('runAll').disabled=false;},20);};
+  $('runOne').onclick();
+})();
+</script>
+</body>
+</html>
