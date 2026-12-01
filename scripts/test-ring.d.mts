@@ -2,6 +2,12 @@
  *
  * ⚠ 判据 14-C 会拿本文件与 .mjs 的运行时导出逐符号对账（多声明/漏声明都红）——
  * 改 test-ring.mjs 的 export 时**必须同步改这里**。
+ *
+ * 路径身份与 unknown 口径（实现锚：scripts/lib/test-duration-keys.mjs）：
+ * - 路径身份是唯一身份：新 path 键精确命中；旧 basename 键只在仓库中唯一对应一个路径时可用，重名一律 unknown。
+ * - unknown 在 core/fast 一律排除（fail-closed），full 保留。刷新 test-durations.json 前，
+ *   full 的 unknown-kept 就是真实读数，不要去把它压到 0。
+ * - 新增、删除或改名 export 都必须同步对应 .d.mts；判据 14-C 逐符号对账，多声明/漏声明都红。
  */
 
 export interface RingOptions {
