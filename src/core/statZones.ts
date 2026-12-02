@@ -10,7 +10,7 @@
  * > 「这个 tab 是为了让用户清楚自己的配装到什么程度了。」
  *
  * 修前只有 FormulaZone（属性归类，14 个平铺区）与 DamageFormulaRole（公式角色，8 类）两套口径，
- * 且**能量/喧响与伤害乘区并列**、**抗性/易伤挤在同一区**、**异常父区与子类（风化/紊乱/异放）平铺**——
+ * 且**能量/喧响与伤害乘区并列**、**抗性/易伤挤在同一区**、**异常父区与子类平铺**——
  * 展示层因此无法表达「谁属于谁、谁和谁相乘、谁只对直伤生效」。
  *
  * ## 本文件的口径（与引擎逐行对应）
@@ -19,7 +19,9 @@
  *   依据：core/damage.ts#calcDirectDamage 与 #calcAnomalyDamage 两条乘区链互不复用；
  *   能量经 core/resource/resourceIncome.ts 结算，**完全不进伤害式**。
  * - **父区 / 子区**（parent）：父子是**加算归属**，不是相乘。
- *   例：异常增伤是父区，风化/紊乱/异放是其子区，引擎里 anomalyDmgBonus + windAnomalyDmgBonus 直接相加。
+ *   例：异常增伤是父区，风化/异放/乱流是其子区，引擎里 anomalyDmgBonus + windAnomalyDmgBonus 直接相加。
+ *   ⚠ 紊乱**不是**子区 —— 它是与普通异常并列的独立异常事件（用户 2026-11-20「完全是并列的」），
+ *     自带 disorder.{dmgBonus,base,crit,stunVuln} 四个子区，disorder.dmgBonus 替代而非叠加异常增伤。
  * - **减防/减抗的三通道**：通用（怪物身上）直伤+异常都吃；直伤无视只进直伤链；
  *   异常专属/异放专属只进异常链。依据 core/defenseChannels.ts / core/resistanceChannels.ts
  *   头注释（用户 2026-11-09 三次裁决）——所以展示上必须是**父子从属**，不能并排当同级。
@@ -96,7 +98,7 @@ export const STAT_ZONES: StatZone[] = [
   { id: 'anomalyBuildUp.mastery', label: '异常掌控', chain: 'anomaly', parent: 'anomalyBuildUp', effect: A, order: 206, note: 'floor(掌控)/100 进积蓄乘区' },
   { id: 'anomalyBuildUp.efficiency', label: '积蓄效率', chain: 'anomaly', parent: 'anomalyBuildUp', effect: A, order: 207, note: '与掌控加算，决定触发次数' },
   { id: 'anomalyBuildUp.resist', label: '积蓄抗性', chain: 'anomaly', parent: 'anomalyBuildUp', effect: A, order: 208, note: '1 − 有效抗性，决定触发次数' },
-  { id: 'anomalyDmg', label: '异常增伤', chain: 'anomaly', effect: A, order: 210, note: '异常父区：通用异常增伤；子区（风化/紊乱/异放）并入本区' },
+  { id: 'anomalyDmg', label: '异常增伤', chain: 'anomaly', effect: A, order: 210, note: '异常父区：通用异常增伤；子区（风化/异放/乱流）并入本区。紊乱不在此列，见下方顶级 disorder' },
   { id: 'anomalyDmg.wind', label: '风化 / 风异常增伤', chain: 'anomaly', parent: 'anomalyDmg', effect: A, order: 211, note: '风属性异常子区：与通用异常增伤**加算**（父区）' },
   // 紊乱是**独立的异常事件**（用户 2026-11-20：「紊乱区是异常事件，但是和异常这几个区独立，
   // 而且触发也有条件，不是他们的子集，完全是并列的」）⇒ 顶级区，不挂异常增伤。
