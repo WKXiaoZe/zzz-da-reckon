@@ -1,5 +1,6 @@
 /**
- * §20.5-3 锁：**用户主动调高弹刀 ⇒ 失衡四舍五入反推链必须启动**（不看有没有 Boss）。
+ * §20.5-3 当前锁：**无 Boss 时用户手填普通弹刀必须进入逐槽有效次数**。
+ * 2026-11-03 起普通弹刀直读 store，不再按目标失衡反推；下方历史仅解释夹具沿革。
  *
  * ## 锁的是什么（口径）
  *
@@ -76,8 +77,8 @@ import { COMBO_ALIGN_ABSORB_RATIO_SETTING } from '@/data/resourceDefaults'
 
 const tick = () => new Promise(r => setTimeout(r, 55))
 
-describe('§20.5-3 失衡次数四舍五入：用户调高弹刀即启动反推（无 Boss 亦然）', () => {
-  it('无 Boss 手填弹刀：0/6 次 = 基线；12/20 次 ⇒ 更高且单调', async () => {
+describe('§20.5-3 手填普通弹刀进入计算（无 Boss 亦然）', () => {
+  it('0/6/12/20 次：逐槽有效次数必须有输入证据，且失衡与伤害不倒退', async () => {
     const { catalog, config } = await setupHarness(['', '', ''], { recommendedBuild: false })
     await catalog.loadBuildRecommendations()
     const calc = useResourceCalc()
@@ -125,7 +126,8 @@ describe('§20.5-3 失衡次数四舍五入：用户调高弹刀即启动反推�
       await tick()
       const sp = calc.stunPoolResult.value as unknown as Record<string, number>
       expect(sp, '失衡池有结果').toBeTruthy()
-      return { stun: sp.stunCount, dmg: calc.teamTotalDamage.value / 1e6, split: calc.parrySplitResult.value }
+      const effectiveParry = calc.specialActionBonus.value?.perSlotParry ?? []
+      return { stun: sp.stunCount, dmg: calc.teamTotalDamage.value / 1e6, split: calc.parrySplitResult.value, parry: effectiveParry }
     }
 
     const r0 = await run(0)
@@ -141,6 +143,17 @@ describe('§20.5-3 失衡次数四舍五入：用户调高弹刀即启动反推�
      * 本用例改为钉「手填交互真的进入计算」：次数越多，失衡次数不减、伤害不低于 0 档、且时间截断不增。
      * 旧断言要求 `parrySplit` 非空 = 要引擎重新按目标次数改用户输入，那正是本次要删除的行为。
      */
+    // S4 假绿实证（2026-12-02）：只保留下面的 >= 关系时，把 convergence 的 merged.parryCount
+    // 故意清零，四档读数完全相同，本用例仍 1/1 绿；evadeAssist 同次 3 红证明变异命中活路径。
+    // 因而必须直接断言 specialActionBonus.perSlotParry 的逐槽组成，不能只看总伤/失衡的相关性。
+    expect(r0.parry, '未手填时三槽普通弹刀都应为 0').toEqual([0, 0, 0])
+    for (const [label, r] of [['6', r6], ['12', r12], ['20', r20]] as const) {
+      // 不冻结有效次数本身：Boss 出手预算可以合法夹低；归零才等于输入被吞。
+      expect(r.parry[0], `手填 ${label} 次：槽 0 有效弹刀不得归零`).toBeGreaterThan(0)
+      expect(r.parry[1], `手填 ${label} 次：槽 1 有效弹刀不得归零`).toBeGreaterThan(0)
+      expect(r.parry[2], `手填 ${label} 次只改槽 0/1，槽 2 仍应为 0`).toBe(0)
+    }
+
     expect(r12.stun, '手填 12 次弹刀 ⇒ 失衡次数应高于不填档').toBeGreaterThanOrEqual(r0.stun)
     expect(r20.stun, '手填 20 次弹刀 ⇒ 失衡次数应高于不填档').toBeGreaterThanOrEqual(r0.stun)
     expect(r6.stun, '填 6 次 ⇒ 失衡不低于不填档').toBeGreaterThanOrEqual(r0.stun)
