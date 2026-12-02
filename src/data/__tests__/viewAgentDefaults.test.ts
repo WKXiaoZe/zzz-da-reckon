@@ -22,6 +22,9 @@ const idsIn = (v: unknown): string[] =>
     : Array.isArray(v) ? v.flatMap(idsIn)
       : v !== null && typeof v === 'object' ? Object.values(v).flatMap(idsIn) : []
 const ALL_VIEW_DEFAULT_AGENT_IDS = [...new Set(idsIn(Object.values(VIEW_DEFAULTS)))]
+/** 生产源码才进锁；散落在源码目录的 .test/.spec 测试夹具不属于展示层默认值。 */
+const isSourceFile = (name: string) =>
+  !/[.](?:test|spec)[.][^.]+$/.test(name) && (name.endsWith('.vue') || name.endsWith('.ts'))
 
 describe('CC-431 展示层默认角色 id 单源', () => {
   it('① 全部默认 id 都在 catalog 里', () => {
@@ -36,6 +39,13 @@ describe('CC-431 展示层默认角色 id 单源', () => {
     expect(TIMELINE_DEFAULT_CANDIDATE_POOL).not.toContain(TIMELINE_DEFAULT_MAIN_AGENT_ID)
     expect(new Set(TIMELINE_DEFAULT_CANDIDATE_POOL).size).toBe(TIMELINE_DEFAULT_CANDIDATE_POOL.length)
   })
+  it('③ 扫描面自测：跳过测试文件，但保留生产 .ts / .vue', () => {
+    expect(isSourceFile('a.test.ts')).toBe(false)
+    expect(isSourceFile('a.spec.ts')).toBe(false)
+    expect(isSourceFile('attest.ts')).toBe(true)
+    expect(isSourceFile('a.ts')).toBe(true)
+    expect(isSourceFile('a.vue')).toBe(true)
+  })
   it('③ 源码锁：views / components / composables / stores 下零角色 id 字面量', () => {
     const SRC = join(__dirname, '..', '..')
     // 全部 62 个 catalog 角色 id 都是 1xx1 形态（① 里同时断言），借此避开模板里 :step="1000" 之类的数字
@@ -45,7 +55,7 @@ describe('CC-431 展示层默认角色 id 单源', () => {
       for (const n of readdirSync(d)) {
         const f = join(d, n)
         if (statSync(f).isDirectory()) { if (n !== '__tests__') walk(f); continue }
-        if (!n.endsWith('.vue') && !n.endsWith('.ts')) continue
+        if (!isSourceFile(n)) continue
         readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
           const t = line.trim()
           if (t.startsWith('//') || t.startsWith('*') || t.startsWith('/*') || t.startsWith('<!--')) return
