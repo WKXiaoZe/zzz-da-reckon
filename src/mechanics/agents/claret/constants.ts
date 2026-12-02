@@ -71,7 +71,7 @@ export const SHARPNESS_ULTIMATE_GAIN = 10
  *   ⚠ 本条**纠正**原债务记的「极端配装（积累远快于消耗节奏）下偏乐观」：误差**不随积累速率 `L` 单调放大**，
  *     而是被 `Ds` 与 `cap` 夹住（`L` 再大，幅度也 ≤ `Ds − cap`）——原表述把两个因子说成了一个。
  *
- * @fact agent:1611/残痕时序 近似: 「同时存量≤3层」是时序约束，总量口径下 `consumed = min(L, Ds)` 是**所有自洽读法的共同上界且紧**（10 400 599 个交错穷举零越界；细粒度交错可达该界，而平A项按定义即「秒均×时间」= 连续）；天花板 = 病态「先攒满再消耗」读法取 `min(L,Ds,cap)`，幅度 `max(0, min(L,Ds)−cap)`，cap 咬合充要条件 `L>3 且 Ds>3`（实测默认夹具 ≤1 层、滑块推满 ≤53 层） | 据 nanoka 3.2 raw passive.level.1611501.desc[0]@2026-09-20·外部 6 语言×4 版本复核零差异@2026-09-20·R54 穷举 10400599 交错@2026-09-20·复核@2026-09-25·复核@2026-09-30·复核@2026-10-07 | 验 src/mechanics/__tests__/claretGashTiming.test.ts | 锚 src/mechanics/agents/claret/ledger.ts#computeClaretSharpResource | 信 高
+ * @fact agent:1611/残痕时序 近似: 「同时存量≤3层」仍只约束瞬时池；非轴总量路径先取 L=floor(总残痕值/600)，经覆盖率折算后由斩金断铁与声明的葬血强袭先扣，**剩余层全部由自动补足葬血消耗**（尾次可只耗1~2层），不再由声明次数 Ds 封顶、也不是 min(L,Ds)；该结果近似积累/消耗可及时交错，病态「先攒满再消耗」仍会溢出；轴内先逐段扣、轴外只算余量，双锋御时可用层取团队池核定份额 | 据 nanoka 3.2 raw passive.level.1611501.desc[0]@2026-09-20·外部 6 语言×4 版本复核零差异@2026-09-20·R54 穷举 10400599 交错@2026-09-20·复核@2026-09-25·复核@2026-09-30·复核@2026-10-07·复核@2026-12-02 | 验 src/mechanics/__tests__/claretGashTiming.test.ts | 锚 src/mechanics/agents/claret/ledger.ts#computeClaretSharpResource | 信 高
  * ⟳复核: 官方若给出 [残痕] 的时长/衰减子句，或引擎获得逐事件顺序通道（可落真队列）时，替换本上界并复核 cap 咬合域 | 到期 2027-03-31
  */
 /** 残余积蓄效率：核心被动 +50%（Lv.7）/ 影画1 锐暴 +20% */
@@ -112,7 +112,7 @@ export const BURIAL_MAIM_PER_CAST = 3
  * ⚠ 秽盾（`ether_purify`）不是执行行通道（只在标准式演算里），故「各项数值减半」落在
  * 伤害/失衡/喧响三列 + 时间；积蓄列本是空（`anomaly_buildup` 表内无该行）。
  *
- * @fact agent:1611/葬血强袭打断 口径: 打断葬血强袭 = 只打前半段：时间与伤害/失衡/喧响各项数值均减半（2.317s→1.1585s、626.3%→313.15%、失衡 382.5→191.25、喧响 70.098→35.049），但 **3 次毁伤照常全部触发**（不随打断减少）；入场「斩金断铁·上挑」那一下仍完整打（153.6%/0.567s） | 据 用户@2026-10-09（「打断葬血强袭，使其2.317s的招式只需打一半，伤害失衡等各项数值都丢失一半，时间也短了一半，变成1.1585s」「这个技巧之所以预计上升强度，是因为他把3次毁伤全都触发了，只是把后半部分的普通伤害去掉，节约时间」）·复核@2026-10-09 | 验 src/mechanics/__tests__/claretInterrupt.test.ts | 锚 src/mechanics/agents/claret/constants.ts#BURIAL_INTERRUPT_RATIO + src/mechanics/agents/claret/executions.ts#buildClaretExecutions | 信 确认
+ * @fact agent:1611/葬血强袭打断 口径: 打断葬血强袭 = 只打前半段：时间与伤害/失衡/喧响各项数值均减半（2.317s→1.1585s、626.3%→313.15%、失衡 382.5→191.25、喧响 70.098→35.049），但 **3 次毁伤照常全部触发**（不随打断减少）；入场「斩金断铁·上挑」那一下仍完整打（153.6%/0.567s） | 据 用户@2026-10-09（「打断葬血强袭，使其2.317s的招式只需打一半，伤害失衡等各项数值都丢失一半，时间也短了一半，变成1.1585s」「这个技巧之所以预计上升强度，是因为他把3次毁伤全都触发了，只是把后半部分的普通伤害去掉，节约时间」）·复核@2026-10-09·复核@2026-12-02 | 验 src/mechanics/__tests__/claretInterrupt.test.ts | 锚 src/mechanics/agents/claret/constants.ts#BURIAL_INTERRUPT_RATIO + src/mechanics/agents/claret/executions.ts#buildClaretExecutions | 信 确认
  * ⟳复核: 若官方改葬血强袭时长/段数（现 2.317s 三段），或实战实测打断点不在正中（现按 50% 结算），改 BURIAL_INTERRUPT_RATIO 与 BURIAL_SECONDS 并重跑 claretInterrupt | 到期 2027-03-31
  */
 export const BURIAL_INTERRUPT_RATIO = 0.5
@@ -155,7 +155,7 @@ export const DEFAULT_INSCRIPTION_WINDOW_SECONDS = 16
  *   （`DEFAULT_INSCRIPTION_WINDOW_SECONDS` 直接进两态时间解，见 `deriveClaretTwoStateTime`）。
  *   R55 实测 delta：建模后 1611 c3~c6 伤害 1.724% → 3.269~3.514%（窗口变长 ⇒ 铭刻态时间份额上升）。
  *
- * @fact agent:1611/铭刻窗口·影画2 口径: 影画2 使猩红铭刻单窗基础时长 16s → 18s（+2秒）；该窗口直接进两态时间解（铭刻总时间 = 轮数×窗口 + 连携/停表延长秒） | 据 nanoka raw talent.2.desc@2026-09-20（外部 6 语言 × 4 版本复核一致）·复核@2026-09-25·复核@2026-09-30·复核@2026-10-07 | 验 src/mechanics/__tests__/claretSmoke.test.ts | 锚 src/mechanics/agents/claret/constants.ts#C2_INSCRIPTION_WINDOW_BONUS_SECONDS + src/mechanics/agents/claret/ledger.ts#deriveClaretTwoStateTime | 信 确认
+ * @fact agent:1611/铭刻窗口·影画2 口径: 影画2 使猩红铭刻单窗基础时长 16s → 18s（+2秒）；该窗口直接进两态时间解（铭刻总时间 = 轮数×窗口 + 连携/停表延长秒） | 据 nanoka raw talent.2.desc@2026-09-20（外部 6 语言 × 4 版本复核一致）·复核@2026-09-25·复核@2026-09-30·复核@2026-10-07·复核@2026-12-02 | 验 src/mechanics/__tests__/claretSmoke.test.ts | 锚 src/mechanics/agents/claret/constants.ts#C2_INSCRIPTION_WINDOW_BONUS_SECONDS + src/mechanics/agents/claret/ledger.ts#deriveClaretTwoStateTime | 信 确认
  * ⟳复核: 官方若调整影画2 的窗口延长量（现 +2s），改本常量并重跑 timeGolden | 到期 2027-03-31
  */
 export const C2_INSCRIPTION_WINDOW_BONUS_SECONDS = 2

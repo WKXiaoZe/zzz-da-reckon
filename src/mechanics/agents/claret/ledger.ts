@@ -329,8 +329,8 @@ export function computeClaretSharpResource(input: {
  * 只有当引擎获得**逐事件时间轴**（记录每层残痕在哪个时刻攒够、那时刻是否在失衡窗内）时，
  * 逐秒建模才会有额外信息。当前没有这种消费者，做出来只会是「更贵的等价实现」（规则 12）。
  *
- * @fact agent:1611/猩红铭刻=锐能循环 口径: 猩红铭刻由锐能收支决定（60锐能/次进场 × 单窗16s/影画2 18s + 连携2s/次 + 停表白送），常态时间 = 平A总时间 − 铭刻总时间；引擎用 share 线性加权两态基准，与逐窗交替**总量等价**（伤害/失衡线性相加；残痕只看 floor(总点数/600)；毁伤 = min(层数,需求) 皆总量量） ⇒ 不需要逐秒时序模型 | 据 用户@2026-10-26「猩红状态本质是锐能的循环」+ 用户@2026-09-11「连携大招不分强化态，这些招式不掉时间，是因为它没有消耗强化时间进行招式强化」 | 验 src/mechanics/__tests__/claretSmoke.test.ts | 锚 src/mechanics/agents/claret/ledger.ts#deriveClaretTwoStateTime + src/mechanics/agents/claret/basic.ts#computeClaretBasicPerSec + src/mechanics/gashMaim.ts#gashLayersOf | 信 确认
- * ⟳复核: 若引擎引入「逐事件时间轴」并让残痕层在**失衡窗内/外**分账（当前不分），或毁伤改为逐层逐事件结算，则逐秒建模具备额外信息，重核本条 | 到期 2027-09-30
+ * @fact agent:1611/猩红铭刻=锐能循环 口径: 猩红铭刻由锐能收支决定（60锐能/次进场 × 单窗16s/影画2 18s + 连携2s/次 + 停表白送），常态时间 = 平A总时间 − 铭刻总时间；**非轴总量路径**用 share 线性加权两态基准，伤害/失衡/残痕与逐窗交替总量等价，毁伤在声明的斩金/葬血后由自动补足葬血结算剩余层，不再取 min(层数,需求)；该等价结论不覆盖已按逐段、逐窗推演并分账的轴内残痕（见 agent:1611/轴内残痕时序） | 据 用户@2026-10-26「猩红状态本质是锐能的循环」+ 用户@2026-09-11「连携大招不分强化态，这些招式不掉时间，是因为它没有消耗强化时间进行招式强化」·复核@2026-12-02 | 验 src/mechanics/__tests__/claretSmoke.test.ts | 锚 src/mechanics/agents/claret/ledger.ts#deriveClaretTwoStateTime + src/mechanics/agents/claret/basic.ts#computeClaretBasicPerSec + src/mechanics/gashMaim.ts#gashLayersOf + src/mechanics/agents/claret/ledger.ts#computeClaretSharpResource | 信 确认
+ * ⟳复核: 若锐能窗口不再由锐能收支决定，或非轴平A/残痕改为非线性分时结算，重核本条；轴内时序由 agent:1611/轴内残痕时序 单独复核 | 到期 2027-09-30
  */
 export function deriveClaretTwoStateTime(input: {
   basicAttackTime: number

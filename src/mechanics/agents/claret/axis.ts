@@ -62,7 +62,7 @@ export function expandClaretAxisAction(input: AgentAxisActionExpandInput): Stack
  *   `computeClaretSharpResource` 的既有口径自动补足（那部分吃不到失衡易伤）。
  *   ⇒ 本函数产出的 `consumed` 要从轴外可消耗层数里**扣掉**（同一池、总量守恒）。
  *
- * @fact agent:1611/轴内残痕时序 口径: 轴内残痕按**执行先后**逐条推演（积累块加分、消耗块先判够不够再扣），够才触发毁伤、不够则招式本体照打但不触发毁伤；轴内消耗的层数从轴外「自动补足」的可消耗层数里扣除（同一池、总量守恒——用户「捏了多少消耗多少后，剩下的自动计算然后放在失衡轴外」） | 据 用户@2026-10-12（「假设一开始1800残痕值进去，打3层毁伤，残痕值归零，然后又积累1800，又打毁伤3层。再积累600点，再打一次…就可以在轴内打出7次」+「需要判断这次残痕是否达标，能否消耗残痕造成毁伤」）·复核@2026-10-12 | 验 src/mechanics/__tests__/claretAxisGash.test.ts | 锚 src/mechanics/agents/claret/axis.ts#simulateAxisGashTimeline + src/mechanics/agents/claret/resource.ts#buildClaretResourceSource | 信 确认
+ * @fact agent:1611/轴内残痕时序 口径: 轴内以**单窗模板**按执行先后推演，消耗招**逐段**判定：每段有1层才扣层并触发1次毁伤，不够则该段不触发但招式本体照打；单窗结果×实际窗数（每窗都从同一进轴值起算），轴内消耗层从轴外「自动补足」的可消耗层里扣除（同一池、总量守恒） | 据 用户@2026-10-12（「假设一开始1800残痕值进去，打3层毁伤，残痕值归零，然后又积累1800，又打毁伤3层。再积累600点，再打一次…就可以在轴内打出7次」+「需要判断这次残痕是否达标，能否消耗残痕造成毁伤」）·复核@2026-10-12·复核@2026-12-02 | 验 src/mechanics/__tests__/claretAxisGash.test.ts | 锚 src/mechanics/agents/claret/axis.ts#simulateAxisGashTimeline + src/mechanics/agents/claret/resource.ts#buildClaretResourceSource | 信 确认
  * ⟳复核: 若官方给出残痕的时长/衰减子句（当前无），或轴编辑器改为支持「同一块跨窗携带残痕状态」，重核本推演 | 到期 2027-03-31
  */
 /** 轴内残痕推演的**一步**（`simulateAxisGashTimeline` 的轨迹元素；判据 29：同形状只写一次） */
