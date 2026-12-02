@@ -78,6 +78,13 @@ export function boardYOf(v: number, axis: BoardYAxis, box: PlotBox): number {
   return box.padT + box.plotH - ((v - axis.min) / span) * box.plotH
 }
 
+/** 头像组的 SVG 落点，以及是否整体翻到点的左侧。 */
+interface AvatarAnchor {
+  x: number
+  y: number
+  flip: boolean
+}
+
 /** 图上画出来的一个点 */
 export interface PlottedPoint {
   point: BoardPoint
@@ -94,7 +101,7 @@ export interface PlottedPoint {
   /** 队伍三人（主 C 在前）的头像槽：`src` 为 null = 缺图，页面画首字圆点 */
   avatars: AvatarSlot[]
   /** 头像组的落点（SVG 坐标；已排好左右避让）。页面只管画，不再自己算位置 */
-  avatarAnchor: { x: number; y: number; flip: boolean }
+  avatarAnchor: AvatarAnchor
 }
 
 /** 点旁的小头像槽（缺图回落首字圆点，不留空白） */
@@ -173,7 +180,7 @@ const AVATAR_OVERLAP = 1
  * 头像组落点：默认排点的右侧，**靠右边框时整体翻到左侧**（不出画）。
  * 竖直压在点的水平线上、略上移，避免与偏差须重叠。
  */
-function avatarAnchorOf(x: number, y: number, count: number, plotRight: number): { x: number; y: number; flip: boolean } {
+function avatarAnchorOf(x: number, y: number, count: number, plotRight: number): AvatarAnchor {
   const width = count > 0 ? count * AVATAR_RADIUS * 2 - (count - 1) * AVATAR_OVERLAP : 0
   const flip = x + AVATAR_GAP + width > plotRight
   const startX = flip ? x - AVATAR_GAP - width : x + AVATAR_GAP
