@@ -197,7 +197,7 @@ function qingyiGenericRowsTimeOf(executions: readonly SkillExecution[]): number 
  * genericRowsTime：物化钩子派发前的通用行总时间（CC-287 前经 `cfg.qingyiGenericRowsTime` 回写传递）。
  * buildExecutions 传钩子当时的行、buildResourceResult 传 `preModuleExecutions` 算出的同一值；缺省 0 ⇒ 只用公式估算。
  */
-// @fact engine:青衣/一煞轮数预算 口径: 一煞#4 连打 + 醉花月云转的轮数只能花**她自己那份平A时间**（水填分配的平A时间份额 `timeAllocation.basicAttackTime`，buildExecutions 从 `basic_attack` 汇总行读入），不是「战斗时间 − 通用招式」——后者把队友时间也算进来，会让一煞次数虚高 → 攒条虚高 → 失衡窗虚高 → 轮数=2×窗数 → 一煞再涨（自激）。实测 auto-1521-1251-1311：份额 23.0s 排成 112.3s（4.9×）、9 窗；封顶后 9→8 窗、伤害 89.97M→121.65M | 据 用户@2026-10-25（「青衣时间少了击破次数低，时间多了抢占队友时间导致伤害打不出」「这里的4失衡并不是强制的」） | 验 src/mechanics/__tests__/qingyi.test.ts | 锚 src/mechanics/agents/qingyi.ts#computeQingyiSource | 信 确认
+// @fact engine:青衣/一煞轮数预算 口径: 一煞#4 连打 + 醉花月云转的轮数只能花**她自己那份平A时间**（水填分配的平A时间份额 `timeAllocation.basicAttackTime`，buildExecutions 从 `basic_attack` 汇总行读入），不是「战斗时间 − 通用招式」——后者把队友时间也算进来，会让一煞次数虚高 → 攒条虚高 → 失衡窗虚高 → 轮数=2×窗数 → 一煞再涨（自激）。实测 auto-1521-1251-1311：份额 23.0s 排成 112.3s（4.9×）、9 窗；封顶后 9→8 窗、伤害 89.97M→121.65M | 据 用户@2026-10-25（「青衣时间少了击破次数低，时间多了抢占队友时间导致伤害打不出」「这里的4失衡并不是强制的」）·复核@2026-12-02 | 验 src/mechanics/__tests__/qingyi.test.ts | 锚 src/mechanics/agents/qingyi.ts#computeQingyiSource | 信 确认
 // ⟳复核: 若水填分配（helpers.ts#iterate 的 basicAlloc）或青衣轮数公式再改，复核「轮数 ≤ 平A份额」仍成立，并按 timeGolden 逐队归因 | 到期 2027-04-30
 export function computeQingyiSource(cfg: AgentResourceInput['cfg'], state: { exSpecialCount: number; ultimateCount: number; chainCountTotal: number }, genericRowsTime = 0, basicBudgetTime?: number): QingyiMechanicSource {
   const stunCount = Math.max(0, Math.floor(Number(cfg.qingyiStunCount ?? 0)))

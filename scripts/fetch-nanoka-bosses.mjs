@@ -43,7 +43,7 @@ const STATIC = 'https://static.nanoka.cc'
  * 正式服的排期字段名也不同（`begin`/`end`），预发布用 `live_begin`/`live_end`。
  * 口径见 docs/DATA_FETCHING.md「⚠️ 版本」；同款修法见 fetch-nanoka-full-missing.mjs。
  *
- * @fact data:bossVersion 口径: Boss 原始数据一律取 manifest.zzz.live（正式服）；预发布构建（zzz.latest，带 hash）的 layer_buff.desc 是未定稿文本，且排期字段名不同（begin/end vs live_begin/live_end） | 据 用户@2026-10-10（裁决按正式服 3.2 重抓覆盖） | 验 src/composables/__tests__/bossPresetsData.test.ts | 锚 scripts/fetch-nanoka-bosses.mjs#latestZzzVersion | 信 确认
+ * @fact data:bossVersion 口径: Boss 原始数据一律取 manifest.zzz.live（正式服）；预发布构建（zzz.latest，带 hash）的 layer_buff.desc 是未定稿文本，且排期字段名不同（begin/end vs live_begin/live_end） | 据 用户@2026-10-10（裁决按正式服 3.2 重抓覆盖）·复核@2026-12-02 | 验 src/composables/__tests__/bossPresetsData.test.ts | 锚 scripts/fetch-nanoka-bosses.mjs#latestZzzVersion | 信 确认
  * ⟳复核: 下期危局上线后重抓时，确认 manifest.zzz.live 仍是正式服版本号（若 nanoka 改为 latest=正式服/live 弃用，本条与五个抓取脚本的取版逻辑一起改） | 到期 2027-01-31
  */
 async function latestZzzVersion() {

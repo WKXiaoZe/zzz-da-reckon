@@ -59,7 +59,7 @@ export const DIMENSION_UNITS: Record<AgentProfileDimension, string> = {
   value: '分/万菲林',
 }
 
-// @fact ui:六维对比/价值性价比列 口径: value 原始值 = 每卡本地窗口（起点 = 该卡首 UP 日、其后 4 期、卡池只放这一张、免费池当队友、DC-LNS + VCG 反事实；分母 = 该卡在最优轨迹里实际花掉的菲林）=「买这张卡自己的档位值不值」，不是「一次 4 期规划跑全库」或「和别的卡抢预算谁更值」；实测覆盖 27/44 张可购卡 | 据 交接《规划器与六维图》§3.1 + 实测@2026-11-16（旧 n=2 → 新 n=27；与加金轴 Spearman −0.128） | 验 src/composables/__tests__/agentProfile.test.ts | 锚 src/composables/agentProfile.ts#GENERATED_SOURCES + src/test/agentProfilesGen.ts#collectValuePerCard | 信 高
+// @fact ui:六维对比/价值性价比列 口径: value 原始值 = 每卡本地窗口（起点 = 该卡首 UP 日、其后 4 期、卡池只放这一张、免费池当队友、DC-LNS + VCG 反事实；分母 = 该卡在最优轨迹里实际花掉的菲林）=「买这张卡自己的档位值不值」，不是「一次 4 期规划跑全库」或「和别的卡抢预算谁更值」；实测覆盖 27/46 张可购卡 | 据 交接《规划器与六维图》§3.1 + 实测@2026-11-16（旧 n=2 → 新 n=27；与加金轴 Spearman −0.128）·复核@2026-12-02 | 验 src/composables/__tests__/agentProfile.test.ts | 锚 src/composables/agentProfile.ts#GENERATED_SOURCES + src/test/agentProfilesGen.ts#collectValuePerCard | 信 高
 // ⟳复核: 期轴前移（出现 2024-12 之前的 defense 期）或 3.2~3.4 转正式版后，value 覆盖应与可购卡数同步上升——届时重跑生成器并重测覆盖 | 到期 2027-03-31
 
 export interface DimensionReading {

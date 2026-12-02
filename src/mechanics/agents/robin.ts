@@ -110,7 +110,7 @@ export const ROBIN_ULT_TEAM_SHARPNESS = 20
  * 次数来源 = `gashMaim#collectTeamMaimCount`（全队各锋御槽的 `maimCount` 之和），
  * 经跨轮通道 `ModuleFeedback` 转一圈（毁伤次数是本轮资源解的产物，当轮拿不到）。
  *
- * @fact agent:1661/每毁伤回能 口径: 全队每触发一次[毁伤] ⇒ 知更鸟固定回 15 点能量（固定值、不进回能百分比/效率乘区）；次数 = 全队各锋御槽 maimCount 之和（克拉蕾含影画6 不耗层的额外毁伤） | 据 用户@2026-11-08「角色机制哪有不做的道理」+ spec 1661 核心被动原文·复核@2026-11-08 | 验 src/mechanics/__tests__/robinMaimEnergy.test.ts | 锚 src/mechanics/agents/robin.ts#ROBIN_MAIM_ENERGY_PER_TRIGGER | 信 确认
+ * @fact agent:1661/每毁伤回能 口径: 全队每触发一次[毁伤] ⇒ 知更鸟固定回 15 点能量（固定值、不进回能百分比/效率乘区）；次数 = 全队各锋御槽 maimCount 之和（克拉蕾含影画6 不耗层的额外毁伤） | 据 用户@2026-11-08「角色机制哪有不做的道理」+ spec 1661 核心被动原文·复核@2026-11-08·复核@2026-12-02 | 验 src/mechanics/__tests__/robinMaimEnergy.test.ts | 锚 src/mechanics/agents/robin.ts#ROBIN_MAIM_ENERGY_PER_TRIGGER | 信 确认
  * ⟳复核: 若原文改数值（15 → N）/改成「按次命中」或「按层数」口径，或新增非锋御的毁伤来源（计数就不该只扫 maimCount），则本常量与 collectTeamMaimCount 的扫描面都要重核 | 到期 2027-09-30
  */
 export const ROBIN_MAIM_ENERGY_PER_TRIGGER = 15
@@ -553,7 +553,7 @@ function robinNextRoundFeedback({ adjustedResult }: AgentNextRoundFeedbackInput)
  * ⚠ 只写本槽自己的结果，且调用点在收敛之后（`solveTeam` 停点后）⇒ 不参与任何循环输入。
  * ⚠ 绝对写：重复调用结果相同（同一份结果调两次幂等）。
  *
- * @fact agent:1661/毁伤回能·滞后读数 口径: 「每毁伤回 15 能量」的明细按**本局最终毁伤次数**绝对重写（停点后回填，不参与收敛）；外层停点在环上时明细与总能量必须与本局实际次数一致，不许留「按上一轮 28 次记、结果只有 26 次」的自相矛盾 | 据 用户@2026-11-10「鸟回复15能量…明细 420 而全队毁伤 26 次」 | 验 src/mechanics/__tests__/robinMaimEnergy.test.ts | 锚 src/mechanics/agents/robin.ts#patchRobinTeamReadouts | 信 确认
+ * @fact agent:1661/毁伤回能·滞后读数 口径: 「每毁伤回 15 能量」的明细按**本局最终毁伤次数**绝对重写（停点后回填，不参与收敛）；外层停点在环上时明细与总能量必须与本局实际次数一致，不许留「按上一轮 28 次记、结果只有 26 次」的自相矛盾 | 据 用户@2026-11-10「鸟回复15能量…明细 420 而全队毁伤 26 次」·复核@2026-12-02 | 验 src/mechanics/__tests__/robinMaimEnergy.test.ts | 锚 src/mechanics/agents/robin.ts#patchRobinTeamReadouts | 信 确认
  * ⟳复核: 若残痕/毁伤次数改走当轮通道（不再滞后一轮），本回填应随之下线 | 到期 2027-06-30
  */
 function patchRobinTeamReadouts({ characters: rows }: { characters: CharacterResourceResult[] }): void {

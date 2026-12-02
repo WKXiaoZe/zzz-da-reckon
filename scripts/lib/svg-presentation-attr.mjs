@@ -38,7 +38,7 @@
  *   ② 类**不是**静态写死的（`:class` 动态表达式不判——静态解析不可靠，与判据 16 同口径）；
  *   ③ 类在样式表里没声明该属性（属性生效 ⇒ 无冲突）。
  *
- * @fact ui:样式/SVG呈现属性 口径: SVG 的 stroke/fill/stroke-width/opacity 等呈现属性优先级等同「特异性 0 的 author 规则」⇒ **低于任何类选择器**；共享表（styles/charts.css 等）里声明了同名属性的类，会让调用方的 `:stroke` / `:stroke-width` 动态绑定**静默失效**（实测 25 条折线 20 色 attribute → computed 仅 1 色；5 图 hover 加粗恒为 0.5px）。要动态控制必须走 `:style` 内联 | 据 实测@2026-10-12（用户报「血量膨胀线条全变蓝」） | 验 src/scripts/__tests__/svgPresentationAttr.test.ts | 锚 scripts/lib/svg-presentation-attr.mjs#scanSvgPresentationAttr | 信 确认
+ * @fact ui:样式/SVG呈现属性 口径: SVG 的 stroke/fill/stroke-width/opacity 等呈现属性优先级等同「特异性 0 的 author 规则」⇒ **低于任何类选择器**；共享表（styles/charts.css 等）里声明了同名属性的类，会让调用方的 `:stroke` / `:stroke-width` 动态绑定**静默失效**（实测 25 条折线 20 色 attribute → computed 仅 1 色；5 图 hover 加粗恒为 0.5px）。要动态控制必须走 `:style` 内联 | 据 实测@2026-10-12（用户报「血量膨胀线条全变蓝」）·复核@2026-12-02 | 验 src/scripts/__tests__/svgPresentationAttr.test.ts | 锚 scripts/lib/svg-presentation-attr.mjs#scanSvgPresentationAttr | 信 确认
  */
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'

@@ -79,7 +79,7 @@ const SCORE_CURVES: Record<ScoreCurveMode, ReadonlyArray<readonly [ratio: number
  * `Adversity`）**——三者同义，展示层一律用本表，别再手写「困难 / 逆境 / Adversity」。
  * 木桩 = 默认敌人「自由训练模式」，不是危局难度，但对分数换算而言是第三种曲线。
  *
- * @fact ui:分数曲线/三模式 口径: 危局普通（defense）= 87.4 管分段线性 + 操作分 ≤5000；绝境（critical_assault = 归档 Adversity）= 158 管分段线性 + 操作分 ≤5000；默认 33.47 亿血木桩（training_dummy）= 线性正比（**90000 × 伤害/血量**，即每 1% 血 900 分、满分 90000）且**没有操作分**；展示层标签只从 SCORE_MODE_LABEL 取 | 据 用户@2026-10-28（曲线性质）+ 用户@2026-11-28（木桩满分 90000：Battle 43 反解 6118、随后打满击杀实测 90000） | 验 src/core/__tests__/deadlyAssaultScore.test.ts | 锚 src/data/deadlyAssaultScore.ts#SCORE_CURVES | 信 确认
+ * @fact ui:分数曲线/三模式 口径: 危局普通（defense）= 87.4 管分段线性 + 操作分 ≤5000；绝境（critical_assault = 归档 Adversity）= 158 管分段线性 + 操作分 ≤5000；默认 33.47 亿血木桩（training_dummy）= 线性正比（**90000 × 伤害/血量**，即每 1% 血 900 分、满分 90000）且**没有操作分**；展示层标签只从 SCORE_MODE_LABEL 取 | 据 用户@2026-10-28（曲线性质）+ 用户@2026-11-28（木桩满分 90000：Battle 43 反解 6118、随后打满击杀实测 90000）·复核@2026-12-02 | 验 src/core/__tests__/deadlyAssaultScore.test.ts | 锚 src/data/deadlyAssaultScore.ts#SCORE_CURVES | 信 确认
  * ⟳复核: 游戏内改名 / 新增难度 / 木桩换血或加操作分 / 木桩满分再变时，核对 SCORE_MODE_LABEL、SCORE_CURVES、SCORE_MODE_OPERATION_CAP 与 SCORE_MODE_DAMAGE_CAP 四者是否要同扩 | 到期 2027-02-28
  */
 export const SCORE_MODE_LABEL: Readonly<Record<ScoreCurveMode, string>> = {

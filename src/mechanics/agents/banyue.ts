@@ -181,7 +181,7 @@ const ANG_XIAO_DECIBEL_RECOVERY = 86.35
  * 一刀实际收益 = 301.35 × (1 + 效率)，而 `InteractionTopUpInput` 目前不携带效率 ⇒ 该档位下
  * 反推略偏保守（次数偏多）。般岳推荐构筑效率 = 0 ⇒ 主流档位精确。
  */
-// @fact engine:banyue/反推单价 口径: 喧响缺口→弹刀次数反推的分母 = 一次普通弹刀完整链（招架判定 PARRY_DECIBEL_BONUS 215 + 支援突击：昂霄 1471026 行级 86.35）= 301.35；与游戏数据 215 分层不互换 | 据 用户@2026-10-10「215是弹刀行为的奖励喧响，没算其后面接的支援突击。你可以用291更准确点，因为反推不涉及什么数据修改」+ 实测@2026-10-10（逐行 215+86.35 + 真管线差分） | 验 src/mechanics/__tests__/handCopiedConstants.test.ts | 锚 src/mechanics/agents/banyue.ts#PARRY_TOPUP_DECIBEL_UNIT + src/mechanics/agents/banyue.ts#computeBanyueInteractionTopUp | 信 确认
+// @fact engine:banyue/反推单价 口径: 喧响缺口→弹刀次数反推的分母 = 一次普通弹刀完整链（招架判定 PARRY_DECIBEL_BONUS 215 + 支援突击：昂霄 1471026 行级 86.35）= 301.35；与游戏数据 215 分层不互换 | 据 用户@2026-10-10「215是弹刀行为的奖励喧响，没算其后面接的支援突击。你可以用291更准确点，因为反推不涉及什么数据修改」+ 实测@2026-10-10（逐行 215+86.35 + 真管线差分）·复核@2026-12-02 | 验 src/mechanics/__tests__/handCopiedConstants.test.ts | 锚 src/mechanics/agents/banyue.ts#PARRY_TOPUP_DECIBEL_UNIT + src/mechanics/agents/banyue.ts#computeBanyueInteractionTopUp | 信 确认
 // ⟳复核: 昂霄 1471026 的 `decibel_recovery` 行值变了（`handCopiedConstants.test.ts` 会先红）、或「一次普通弹刀」的招式映射改了段数（当前 = 招架判定 + 铁壁 1471023 + 昂霄 1471026，铁壁无行级喧响）时，重跑 `.zc/perf/T129exact.perf.ts` 重标定本单价 | 到期 2027-04-30
 export const PARRY_TOPUP_DECIBEL_UNIT = PARRY_DECIBEL_BONUS + ANG_XIAO_DECIBEL_RECOVERY
 
@@ -215,7 +215,7 @@ const COMBO_GROUPS_PER_RAGE = 2
  * 截断会得到一个既打不出轴、又比不打轴更差的幻觉解。非法 → 由调用方按「轴不可操作」处理，
  * 走既有的轴退化（ENGINE_PIPELINE_GUIDE §4 坑 19②）。
  */
-// @fact engine:banyue/补齐时间上限 口径: 自动填充交互的原始动作时间（未扣合轴）>200s 判本次填充非法——次数清零并走轴退化，而不是截断成半套 | 据 用户@2026-09-01·复核@2026-09-04·复核@2026-09-08·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30·复核@2026-10-07 | 验 src/mechanics/__tests__/banyue.test.ts | 锚 src/mechanics/agents/banyue.ts#AUTO_TOPUP_TIME_LIMIT_SEC + src/mechanics/agents/banyue.ts#computeBanyueInteractionTopUp | 信 确认
+// @fact engine:banyue/补齐时间上限 口径: 自动填充交互的原始动作时间（未扣合轴）>200s 判本次填充非法——次数清零并走轴退化，而不是截断成半套 | 据 用户@2026-09-01·复核@2026-09-04·复核@2026-09-08·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30·复核@2026-10-07·复核@2026-12-02 | 验 src/mechanics/__tests__/banyue.test.ts | 锚 src/mechanics/agents/banyue.ts#AUTO_TOPUP_TIME_LIMIT_SEC + src/mechanics/agents/banyue.ts#computeBanyueInteractionTopUp | 信 确认
 export const AUTO_TOPUP_TIME_LIMIT_SEC = 200
 
 /**
@@ -1584,7 +1584,7 @@ export const banyueMechanic: AgentMechanicModule = {
   // 失衡轴动作块：怒相连段（论道→狮子吼·怒 / 地动→山摇·怒）= 怒相技能，山威免费（4 山威/怒相 = 2 组），
   // 不耗闪能不回嗔火；怒相内 2 组连段可在两个块间自由分配（didong 块优先占山威配额），明王触发源两者皆认领
   //
-  // @fact agent:1471/轴内连段块能耗 口径: 两个连段块（`banyue-combo` / `banyue-combo-didong`）的 `energyCost` 恒为 **0**——它们是怒相内**山威免费强特**的轴内表达（耗山威不耗闪能），轴栈 `buildStackAxes` 按它做闪能门控；此前的 `COMBO_COST`(60) 是初始提交起的笔误，与本模块头注释 / `AXIS_EX_COST` 表注释 / `BANYUE_AXIS_MOVE_META`(cost 0) / `estimateExSpecialTime`(显式 continue) / `sideDetail` 文案五处声明矛盾（规则 11 同量多处实现）。付费连段走普通论道块 + 狮子吼·怒块（20+40） | 据 用户@2026-08「[怒] 怒相连段耗山威（每怒相 4 山威 = 2 组免费连段），不耗闪能、不回复嗔火」·修@2026-10-15 | 验 src/mechanics/__tests__/banyue.test.ts | 锚 src/mechanics/agents/banyue.ts#banyueMechanic + src/composables/resourceCalc/roundInputs.ts#buildStackAxes | 信 确认
+  // @fact agent:1471/轴内连段块能耗 口径: 两个连段块（`banyue-combo` / `banyue-combo-didong`）的 `energyCost` 恒为 **0**——它们是怒相内**山威免费强特**的轴内表达（耗山威不耗闪能），轴栈 `buildStackAxes` 按它做闪能门控；此前的 `COMBO_COST`(60) 是初始提交起的笔误，与本模块头注释 / `AXIS_EX_COST` 表注释 / `BANYUE_AXIS_MOVE_META`(cost 0) / `estimateExSpecialTime`(显式 continue) / `sideDetail` 文案五处声明矛盾（规则 11 同量多处实现）。付费连段走普通论道块 + 狮子吼·怒块（20+40） | 据 用户@2026-08「[怒] 怒相连段耗山威（每怒相 4 山威 = 2 组免费连段），不耗闪能、不回复嗔火」·修@2026-10-15·复核@2026-12-02 | 验 src/mechanics/__tests__/banyue.test.ts | 锚 src/mechanics/agents/banyue.ts#banyueMechanic + src/composables/resourceCalc/roundInputs.ts#buildStackAxes | 信 确认
   // ⟳复核: 若「轴内连段块的闪能归属」再被动过——`combos[].energyCost`、`AXIS_EX_COST`、`BANYUE_AXIS_MOVE_META.cost` 三处出现不一致，或 `buildStackAxes` 连段分支改读别的字段（含新增 `energyCostAtCinema` 覆盖）——重跑 `npx vitest run src/mechanics/__tests__/banyue.test.ts -t 轴内连段块不扣闪能` 与 `.zc/perf/T166sweep.perf.ts`（93 预设应只有 4 支般岳队与现状不同） | 到期 2027-04-30
   // `moves` = RAGE_COMBO_MOVES（单一事实源：明王扫描按同一份表给触发块自己记账）
   combos: {

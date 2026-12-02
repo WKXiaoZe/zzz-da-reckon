@@ -146,15 +146,15 @@ export function zonePathOf(id: string): StatZone[] {
   return out
 }
 
-// @fact engine:属性乘区/未知字段 口径: 未登记字段（既不在 `FIELD_ZONE`、也不匹配**元素前缀白名单**后缀、也不是角色注册字段）一律返回 undefined 进「待归类」，禁止用笼统 `*Dmg` / `*ResReduction` 结尾猜乘区 | 据 用户@2026-11-20「不然出个新角色又来一个未知名词你还是要错误分类」 | 验 src/core/__tests__/statZones.test.ts（③ 未知名词不被猜测） | 锚 src/core/statZoneFields.ts#zoneOfStatField | 信 确认
+// @fact engine:属性乘区/未知字段 口径: 未登记字段（既不在 `FIELD_ZONE`、也不匹配**元素前缀白名单**后缀、也不是角色注册字段）一律返回 undefined 进「待归类」，禁止用笼统 `*Dmg` / `*ResReduction` 结尾猜乘区 | 据 用户@2026-11-20「不然出个新角色又来一个未知名词你还是要错误分类」·复核@2026-12-02 | 验 src/core/__tests__/statZones.test.ts（③ 未知名词不被猜测） | 锚 src/core/statZoneFields.ts#zoneOfStatField | 信 确认
 // ⟳复核: 若新增元素或新元素族后缀（如新属性异常），把该元素补进白名单并重跑 statZones | 到期 2027-05-31
-// @fact engine:属性乘区/乱流减抗 口径: `turbulenceResIgnore` 是**抗性**通道（anomalyPool/helpers#calcTurbulenceSettlement 加进 totalResReduction），不是增伤；属性账归抗性区（父区 resistance），不得挂 anomalyDmg.* | 据 引擎读点实测@2026-11-20 | 验 src/core/__tests__/statZones.test.ts（③ 字段映射…） | 锚 src/core/statZoneFields.ts#FIELD_ZONE | 信 确认
+// @fact engine:属性乘区/乱流减抗 口径: `turbulenceResIgnore` 是**抗性**通道（anomalyPool/helpers#calcTurbulenceSettlement 加进 totalResReduction），不是增伤；属性账归抗性区（父区 resistance），不得挂 anomalyDmg.* | 据 引擎读点实测@2026-11-20·复核@2026-12-02 | 验 src/core/__tests__/statZones.test.ts（③ 字段映射…） | 锚 src/core/statZoneFields.ts#FIELD_ZONE | 信 确认
 // ⟳复核: 若乱流结算改读独立乘区，重核本条 | 到期 2027-05-31
-// @fact engine:属性乘区/抗性与易伤 口径: 抗性区与易伤区是**两个独立乘区**，引擎按 res × dmgTaken 分别相乘（core/damage.ts#calcDirectDamage 第 6 段抗性、第 6.5 段易伤）；展示层不得合并成「抗性/易伤区」一栏 | 据 用户@2026-11-20 | 验 src/core/__tests__/statZones.test.ts（② 抗性与易伤是两个独立乘区） | 锚 src/core/statZones.ts#STAT_ZONES | 信 确认
+// @fact engine:属性乘区/抗性与易伤 口径: 抗性区与易伤区是**两个独立乘区**，引擎按 res × dmgTaken 分别相乘（core/damage.ts#calcDirectDamage 第 6 段抗性、第 6.5 段易伤）；展示层不得合并成「抗性/易伤区」一栏 | 据 用户@2026-11-20·复核@2026-12-02 | 验 src/core/__tests__/statZones.test.ts（② 抗性与易伤是两个独立乘区） | 锚 src/core/statZones.ts#STAT_ZONES | 信 确认
 // ⟳复核: 若引擎把抗性与易伤改为同一乘区内加算，或新增跨两区的新字段，重核本分区 | 到期 2027-05-31
-// @fact engine:属性乘区/能量喧响 口径: 能量/闪能/喧响**不是伤害乘区**，只是自身资源回复属性，经 core/resource/resourceIncome.ts 结算、不进任何伤害式；展示层必须与伤害乘区分开成「资源」链，不得与其并列 | 据 用户@2026-11-20 | 验 src/core/__tests__/statZones.test.ts（② 资源不算伤害乘区） | 锚 src/core/statZones.ts#STAT_ZONES | 信 确认
+// @fact engine:属性乘区/能量喧响 口径: 能量/闪能/喧响**不是伤害乘区**，只是自身资源回复属性，经 core/resource/resourceIncome.ts 结算、不进任何伤害式；展示层必须与伤害乘区分开成「资源」链，不得与其并列 | 据 用户@2026-11-20·复核@2026-12-02 | 验 src/core/__tests__/statZones.test.ts（② 资源不算伤害乘区） | 锚 src/core/statZones.ts#STAT_ZONES | 信 确认
 // ⟳复核: 若出现「回能直接进伤害结算」的新机制（如按能量值加伤），重核资源链是否仍与伤害乘区分开 | 到期 2027-05-31
-// @fact engine:属性乘区/异常积蓄 口径: 异常掌控/积蓄效率/积蓄抗性属**异常链的积蓄乘区**（单次积蓄 = 基础 × 掌控区 × 效率区 × (1−抗性区)，触发次数 = f(总积蓄) ⇒ 直接决定异常伤害总量），归 anomalyBuildUp 父区；**不得归入资源或失衡积累** | 据 用户@2026-10-21「积蓄是积蓄乘区，相当于直接独立影响你的异常伤害」+@2026-11-20 分区层级 | 验 src/core/__tests__/statZones.test.ts（② 积蓄是异常链独立乘区） | 锚 src/core/statZones.ts#STAT_ZONES | 信 确认
+// @fact engine:属性乘区/异常积蓄 口径: 异常掌控/积蓄效率/积蓄抗性属**异常链的积蓄乘区**（单次积蓄 = 基础 × 掌控区 × 效率区 × (1−抗性区)，触发次数 = f(总积蓄) ⇒ 直接决定异常伤害总量），归 anomalyBuildUp 父区；**不得归入资源或失衡积累** | 据 用户@2026-10-21「积蓄是积蓄乘区，相当于直接独立影响你的异常伤害」+@2026-11-20 分区层级·复核@2026-12-02 | 验 src/core/__tests__/statZones.test.ts（② 积蓄是异常链独立乘区） | 锚 src/core/statZones.ts#STAT_ZONES | 信 确认
 // ⟳复核: 若积蓄改为只影响触发频率、不改变异常伤害总量（例如伤害按时间而非按次数结算），重核积蓄是否仍属异常乘区 | 到期 2027-05-31
-// @fact engine:属性乘区/父子从属 口径: 分区的父子是**加算归属**（子项并入父区再乘），不是相乘；减防/减抗按三通道从属（通用=直伤+异常 / 直伤无视=仅直伤 / 异常专属=仅异常），异常父区下辖风化·紊乱·异放·乱流子区 | 据 用户@2026-11-20「还有总减防和异常减防这种从属的展示」+ core/defenseChannels.ts/resistanceChannels.ts 头注释@2026-11-09 | 验 src/core/__tests__/statZones.test.ts（② 三通道父子 / ② 异常父子） | 锚 src/core/statZones.ts#STAT_ZONES | 信 确认
+// @fact engine:属性乘区/父子从属 口径: 分区的父子是**加算归属**（子项并入父区再乘），不是相乘；减防/减抗按三通道从属（通用=直伤+异常 / 直伤无视=仅直伤 / 异常专属=仅异常），异常增伤父区下辖风化·异放·乱流子区；紊乱是与普通异常并列的顶级区，自带增伤/基础倍率/暴击/失衡易伤子区 | 据 用户@2026-11-20「还有总减防和异常减防这种从属的展示」+ core/defenseChannels.ts/resistanceChannels.ts 头注释@2026-11-09·复核@2026-12-02 | 验 src/core/__tests__/statZones.test.ts（② 三通道父子 / ② 异常父子） | 锚 src/core/statZones.ts#STAT_ZONES | 信 确认
 // ⟳复核: 若新增异常子类（新元素异常/新结算类型）或减防减抗通道增减，重核父子表与三通道 | 到期 2027-05-31

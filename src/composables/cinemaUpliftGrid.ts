@@ -178,7 +178,7 @@ export function cumulativeUpliftPct(entries: readonly CinemaUpliftEntry[]): numb
   return (acc - 1) * 100
 }
 
-// @fact engine:命座提升率/多锁值采样 口径: 命座提升率**不是单点数**——整数台阶型命座对锁值极敏感（实测 1431 队 C4：锁3 −1.0% / 锁4 +0.4% / 锁5 +2.1%），故提供 `lockSweep` 把同一格在基准 ±邻域（`lock−1/锁/锁+1/锁+2`，负数截 0、去重、升序）各算一遍并**全部展示**；每个样本内部仍是同一把尺子，样本之间锁值不同 ⇒ 必须逐个印锁值、不可互相替代 | 据 用户@2026-10-28「精密计算可能需要在不同条件下多算几个然后全都展示了」「这个台阶我认了…然后多次偶然全部展示」 | 验 src/composables/__tests__/cinemaUpliftGrid.test.ts | 锚 src/composables/cinemaUpliftGrid.ts#lockSweepOf | 信 确认
+// @fact engine:命座提升率/多锁值采样 口径: 命座提升率**不是单点数**——整数台阶型命座对锁值极敏感（实测 1431 队 C4：锁3 −1.0% / 锁4 +0.4% / 锁5 +2.1%），故提供 `lockSweep` 把同一格在基准 ±邻域（`lock−1/锁/锁+1/锁+2`，负数截 0、去重、升序）各算一遍并**全部展示**；每个样本内部仍是同一把尺子，样本之间锁值不同 ⇒ 必须逐个印锁值、不可互相替代 | 据 用户@2026-10-28「精密计算可能需要在不同条件下多算几个然后全都展示了」「这个台阶我认了…然后多次偶然全部展示」·复核@2026-12-02 | 验 src/composables/__tests__/cinemaUpliftGrid.test.ts | 锚 src/composables/cinemaUpliftGrid.ts#lockSweepOf | 信 确认
 // ⟳复核: 若台阶抖动实测超出 ±2 窗、或 `sampleSpreadPct` 被用于跨格排序（它是敏感性读数不是结论），复核采样清单与门控 | 到期 2027-04-30
 /**
  * **锁值采样清单**（用户 2026-10-28 口径）。

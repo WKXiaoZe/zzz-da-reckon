@@ -80,7 +80,7 @@ function mainStatAllowed(pos: 4 | 5 | 6, stat: string, agentElementKey: string |
   return stat === agentElementKey
 }
 
-// @fact ui:配装最优/口径 口径: 实战对比「配装最优」= 显式按钮（缺省不跑，坑 53 B 档）；4/5/6 主词条单换扫描（池 = statRules.driveDisc.mainStatPools，5 号位只留角色属性增伤）+ 副词条真实伤害精修，逐槽爬山 = 近似最优（不保证全局最优）；1/2/3 号位是固定主词条不参与 | 据 用户@2026-10-27「加个显式的最优化，文案也得对」 | 验 src/composables/__tests__/loadoutOptimizer.test.ts | 锚 src/composables/loadoutOptimizer.ts#optimizeLoadout | 信 确认
+// @fact ui:配装最优/口径 口径: 实战对比「配装最优」= 显式按钮（缺省不跑，坑 53 B 档）；先做 4/5/6 主词条单换扫描（池 = statRules.driveDisc.mainStatPools，5 号位只留角色属性增伤），再做 4 号位主词条 / 2 件套 / 副词条联合双爆配平与真实伤害精修，逐槽爬山 = 近似最优（不保证全局最优）；1/2/3 号位是固定主词条不参与 | 据 用户@2026-10-27「加个显式的最优化，文案也得对」·复核@2026-12-02 | 验 src/composables/__tests__/loadoutOptimizer.test.ts | 锚 src/composables/loadoutOptimizer.ts#optimizeLoadout | 信 确认
 // ⟳复核: 若主词条候选池口径（statRules.driveDisc.mainStatPools）或副词条精修上限 / TOP2≤35 约束改动，重核本口径、成本声明与判据 | 到期 2027-04-30
 /**
  * 在独立场景里求「配装最优」。
