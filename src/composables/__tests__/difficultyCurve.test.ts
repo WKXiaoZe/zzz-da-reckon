@@ -974,6 +974,31 @@ const FAKE_PHASE: BossPresetPhase = {
   resistance: [],
 }
 
+/**
+ * 缺省 FAKE 场景的纯结果共享：仅用于「读取同一份结果」的断言。
+ * 独立重跑确定性、auto/none 现场隔离等负控必须直调 computeDifficultyCurves，不得走这里。
+ * 缓存键覆盖真实初始输入（preset / 轴态 / absorbCap / Boss / 相位 / environment=off），防未来夹具串值。
+ */
+const defaultCurveCache = new Map<string, DifficultyCurveRow[]>()
+function defaultCurveOnce(preset: TeamPreset): Promise<DifficultyCurveRow[]> {
+  return withAnalysisScenario(s => {
+    const key = JSON.stringify({
+      presetId: preset.id,
+      axisState: s.config.getAxisState(),
+      absorbCap: absorbCapOf(s),
+      bossId: FAKE_BOSS.id,
+      phaseId: FAKE_PHASE.phaseId,
+      environment: 'off',
+    })
+    let rows = defaultCurveCache.get(key)
+    if (!rows) {
+      rows = computeDifficultyCurves(s, { presets: [preset], boss: FAKE_BOSS, phase: FAKE_PHASE })
+      defaultCurveCache.set(key, rows)
+    }
+    return rows
+  })
+}
+
 describe('computeDifficultyCurves（真实引擎 + 现场恢复）', () => {
   it('每队一条曲线、伤害单调不减，且算完恢复现场（队伍/敌方/机制开关/权重策略）', async () => {
     const { catalog, config } = await setupHarness(['', '', ''], { recommendedBuild: false })
@@ -1002,7 +1027,7 @@ describe('computeDifficultyCurves（真实引擎 + 现场恢复）', () => {
       boss: config.appliedBoss,
     }
 
-    const rows = await withAnalysisScenario(s => computeDifficultyCurves(s, { presets: [preset!], boss: FAKE_BOSS, phase: FAKE_PHASE }))
+    const rows = await defaultCurveOnce(preset!)
 
     expect(rows).toHaveLength(1)
     const ladder = rows[0]!.ladder
@@ -1104,7 +1129,7 @@ describe('computeDifficultyCurves（真实引擎 + 现场恢复）', () => {
     const preset = teamPresets.find(p => p.id === 'banyue-liuyin-lucia')
     expect(preset?.altAxes, '般琉卢应带 10大轴切轴档（本判据的前提：库里确有声明 altAxes 的预设）').toHaveLength(1)
 
-    const rows = await withAnalysisScenario(s => computeDifficultyCurves(s, { presets: [preset!], boss: FAKE_BOSS, phase: FAKE_PHASE }))
+    const rows = await defaultCurveOnce(preset!)
     const ladder = rows[0]!.ladder
     // ① 点数仍 1~4（**没有**第 5 个切轴点）
     expect(ladder.points.length).toBeLessThanOrEqual(4)
@@ -1131,7 +1156,7 @@ describe('computeDifficultyCurves · 环境模式（用户 2026-10-13：勾了�
     const preset = teamPresets.find(p => p.id === 'auto-1521-1481-1311')!
     const base = { presets: [preset], boss: FAKE_BOSS, phase: FAKE_PHASE }
     const [a] = await withAnalysisScenario(s => computeDifficultyCurves(s, base))
-    const [b] = await withAnalysisScenario(s => computeDifficultyCurves(s, base))
+    const [b] = await withAnalysisScenario(s => computeDifficultyCurves(s, { ...base, environment: undefined }))
     // 两次调用逐位相同（本函数是纯求值器：同输入同输出）
     expect(b!.ladder.points.map(p => p.dmg)).toEqual(a!.ladder.points.map(p => p.dmg))
     expect(b!.ladder.base).toBe(a!.ladder.base)
@@ -1256,7 +1281,7 @@ describe('曲线外的补充点（altPoints，用户口径 2026-10-14「同 x �
     await catalog.loadBuildRecommendations()
     const preset = teamPresets.find(p => p.id === 'auto-1521-1481-1311')!
     expect(preset.altAxes, '反空洞：本夹具确实没有 altAxes').toBeFalsy()
-    const [row] = await withAnalysisScenario(s => computeDifficultyCurves(s, { presets: [preset], boss: FAKE_BOSS, phase: FAKE_PHASE }))
+    const [row] = await defaultCurveOnce(preset)
     expect(row!.altPoints).toEqual([])
   }, 300_000)
 })
@@ -1298,7 +1323,7 @@ describe('极限点（limitPoint，用户口径 2026-10-14「自动上调合轴�
     const { catalog } = await setupHarness(['', '', ''], { recommendedBuild: false })
     await catalog.loadBuildRecommendations()
     const preset = teamPresets.find(p => p.id === 'banyue-liuyin-lucia')!
-    const [row] = await withAnalysisScenario(s => computeDifficultyCurves(s, { presets: [preset], boss: FAKE_BOSS, phase: FAKE_PHASE }))
+    const [row] = await defaultCurveOnce(preset)
     const lp = row!.limitPoint
     expect(lp, '般岳在队 ⇒ 应有极限点声明').toBeTruthy()
     expect(lp!.name).toBe('5嗔火10大')
@@ -1335,7 +1360,7 @@ describe('极限点（limitPoint，用户口径 2026-10-14「自动上调合轴�
     const { catalog } = await setupHarness(['', '', ''], { recommendedBuild: false })
     await catalog.loadBuildRecommendations()
     const preset = teamPresets.find(p => p.id === 'auto-1521-1481-1311')!
-    const [row] = await withAnalysisScenario(s => computeDifficultyCurves(s, { presets: [preset], boss: FAKE_BOSS, phase: FAKE_PHASE }))
+    const [row] = await defaultCurveOnce(preset)
     expect(row!.limitPoint).toBeNull()
   }, 300_000)
 })
@@ -1522,7 +1547,7 @@ describe('逐点现场差分（collectScenes）', () => {
     const { catalog } = await setupHarness([{ agentId: '1611' }, { agentId: '1141' }, { agentId: '1211' }], { recommendedBuild: false })
     await catalog.loadBuildRecommendations()
     const preset = teamPresets.find(p => p.id === 'auto-1611-1141-1211')!
-    const [row] = await withAnalysisScenario(s => computeDifficultyCurves(s, { presets: [preset], boss: FAKE_BOSS, phase: FAKE_PHASE }))
+    const [row] = await defaultCurveOnce(preset)
     expect(row!.sceneBase).toBeUndefined()
     for (const p of row!.ladder.points) expect(p.scene).toBeUndefined()
   }, 300_000)
