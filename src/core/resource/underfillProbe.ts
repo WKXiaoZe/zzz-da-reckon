@@ -2,7 +2,8 @@
  * S3a 末轮欠打回填 —— 自 `core/resource.ts#calcTeamResources` 的 `runTailPipeline` 外提
  * （CC-5a，2026-09-25）。
  *
- * 职责：折叠循环退出后按「预算 − 物化净占用」重测欠打量，**折半试探**注入 `timeBudgetRefund`
+ * 职责：`timeBudgetRefundSeed > 0` 时按调用方钉住的一档填充量重收敛结算一次并直接返回（不走折半试探）。
+ * 否则，折叠循环退出后按「预算 − 物化净占用」重测欠打量，**折半试探**注入 `timeBudgetRefund`
  * 并重收敛；接受三条件（内层判稳 + `trialRows ≤ 预算 − 容差` + 行数变多）全满足才接受，否则
  * 连 cfg 一起回滚。必须是可行性门控而不是逐轮跟随（refund→平A→回能→次数→物化行 是放大环）。
  *

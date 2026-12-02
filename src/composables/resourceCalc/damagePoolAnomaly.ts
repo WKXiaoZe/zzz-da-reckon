@@ -148,7 +148,7 @@ export function emitAnomalyRows(env: AnomalyRowsEnv): void {
   // 乱流行归属 = 引擎乱流结算槽 `damageInputs.turbulence.windSlot`（`calcTurbulenceDamage` 用它取结算面板）——
   // 行归属与结算面板同源，本层不再另判风槽（r712）。有乱流明细 ⇒ 必有该入参，`?? 0` 只为类型收窄。
   const turbulenceSlot = anomalyPoolResult?.damageInputs.turbulence?.windSlot ?? 0
-  // @fact engine:anomaly/乱流·失衡易伤 口径: 乱流是**非风异常触发**的伴随事件，轴模式按「轴内非风触发 / 全局非风触发」结算失衡易伤（nonWindInAxisFractionOf，分子整场口径 triggerCountTotal），非轴保持池级时间覆盖率 stunCoverage；风化覆盖率在分子分母约掉 ⇒ 不准把 wind 触发算进任一边 | 据 用户@2026-11-28「乱流 = 标准异常触发的伴随事件」·用户@2026-11-28「要接线前面说的失衡轴模式的异常计算」 | 验 src/composables/__tests__/anomalyAxisStunVuln.test.ts | 锚 src/composables/resourceCalc/damagePoolAnomaly.ts#emitAnomalyRows | 信 确认
+  // @fact engine:anomaly/乱流·失衡易伤 口径: 乱流是**非风异常触发**的伴随事件，轴模式按「轴内非风触发 / 全局非风触发」结算失衡易伤（nonWindInAxisFractionOf，分子整场口径 triggerCountTotal），非轴保持池级时间覆盖率 stunCoverage；风化覆盖率在分子分母约掉 ⇒ 不准把 wind 触发算进任一边 | 据 用户@2026-11-28「乱流 = 标准异常触发的伴随事件」·用户@2026-11-28「要接线前面说的失衡轴模式的异常计算」·复核@2026-12-02 | 验 src/composables/__tests__/anomalyAxisStunVuln.test.ts | 锚 src/composables/resourceCalc/damagePoolAnomaly.ts#emitAnomalyRows | 信 确认
   // ⟳复核: 若后续给乱流建立逐事件时点模型（而非按非风触发占比摊），改本条口径并重跑 6 场对拍 | 到期 2027-06-30
   /**
    * 乱流的失衡易伤覆盖：乱流 = **非风异常触发**的伴随事件（用户 2026-11-28 口径），
@@ -309,7 +309,7 @@ export function emitAnomalyRows(env: AnomalyRowsEnv): void {
     // 按触发者分摊结算：每人用自己的面板独立结算
     const settlementEntries = buildAnomalySettlementEntries(build, damagePanels, effectiveTriggerCount, configStore, catalogStore)
 
-    // @fact engine:anomaly/标准异常行·失衡易伤 口径: 轴模式按「该元素异常触发在轴内占比」inWindowFraction(element) 结算失衡易伤，非轴模式保持池级时间覆盖率 stunCoverage（均匀分布假设）；标准异常事件是瞬时的（与强击同族），只有落在失衡窗内那一次才吃易伤 —— 池级覆盖率只是把「玩家能不能把高质量招式攒进失衡」当成均匀分布 | 据 用户@2026-11-28「风化如果是强击那种一次异常事件，那显然在易伤内才会吃易伤」·用户@2026-11-28「想完全精确，一定要轴模式」·用户@2026-11-28「要接线前面说的失衡轴模式的异常计算」 | 验 src/composables/__tests__/anomalyAxisStunVuln.test.ts | 锚 src/composables/resourceCalc/damagePoolAnomaly.ts#emitAnomalyRows | 信 确认
+    // @fact engine:anomaly/标准异常行·失衡易伤 口径: 轴模式按「该元素异常触发在轴内占比」inWindowFraction(element) 结算失衡易伤，非轴模式保持池级时间覆盖率 stunCoverage（均匀分布假设）；标准异常事件是瞬时的（与强击同族），只有落在失衡窗内那一次才吃易伤 —— 池级覆盖率只是把「玩家能不能把高质量招式攒进失衡」当成均匀分布 | 据 用户@2026-11-28「风化如果是强击那种一次异常事件，那显然在易伤内才会吃易伤」·用户@2026-11-28「想完全精确，一定要轴模式」·用户@2026-11-28「要接线前面说的失衡轴模式的异常计算」·复核@2026-12-02 | 验 src/composables/__tests__/anomalyAxisStunVuln.test.ts | 锚 src/composables/resourceCalc/damagePoolAnomaly.ts#emitAnomalyRows | 信 确认
     // ⟳复核: 轴模式异常触发次数（inStunAnomalyState.triggerCount）经 6 场实战对拍后若仍系统性偏离，则改 inWindowFraction 的分子口径 | 到期 2027-06-30
     // inStunAnomalyState 缺省（轴无有效窗）⇒ 回落池级覆盖率，不许静默归零
     const eventStunCoverage = isAxis && inStunAnomalyState ? inWindowFraction(prog.element) : stunCoverage
