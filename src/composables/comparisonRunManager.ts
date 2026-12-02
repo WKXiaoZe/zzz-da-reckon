@@ -46,6 +46,7 @@ export function formatRunDelta(value: number | null): string {
 }
 
 // @fact AnalysisRun·对比页交互单源 口径: 自由/位置对比共用保存、重命名、删除、导入导出与A/B选择；页面仅构造和载入领域运行 | 据 S3自主重构@2026-12-02 | 验 src/composables/__tests__/analysisRunComparison.test.ts | 锚 src/composables/comparisonRunManager.ts#useComparisonRunManager | 信 高
+// ⟳复核: 若任一页面绕开本管理器直接操作保存运行，或新增第三类对比页，复核交互单源与共享测试覆盖 | 到期 2027-06-30
 export function useComparisonRunManager<R extends ComparisonAnalysisRun>(
   options: ComparisonRunManagerOptions<R>,
 ) {

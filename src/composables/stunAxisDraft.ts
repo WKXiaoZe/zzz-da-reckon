@@ -5,6 +5,7 @@ import { canonicalizeAxis } from '@/utils/axisOrder'
 /**
  * 手动捏轴工作区缓存；configStore 仍是运行期唯一数据源，这里只负责刷新恢复。
  * @fact ui:捏轴页/工作区缓存 口径: 手动轴运行态只住 configStore；localStorage 按队伍键保存轴、开关与当前轴，页面挂载只在空手动轴且无方案时恢复，跨页返回不覆盖内存现场；六属性白名单排除流明 | 据 用户@2026-11-30（查倍率表后回来继续捏轴） | 验 src/composables/__tests__/stunAxisDraft.test.ts | 锚 src/composables/stunAxisDraft.ts#loadStunAxisDraft | 信 确认
+ * ⟳复核: 若运行态迁出 configStore、草稿版本或队伍键变化，或流明纳入捏轴属性，复核恢复与内存现场不覆盖口径 | 到期 2027-06-30
  */
 export const STUN_AXIS_DRAFT_STORAGE_KEY = 'zzz-stun-axis-workspace:v1'
 
