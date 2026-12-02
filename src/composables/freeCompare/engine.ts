@@ -268,9 +268,9 @@ function makeDowngradeResolver(calc: Calc, configStore: ConfigModel, catalog: Re
  * 复杂度：档位数 × 系列数 次全量引擎求值（单次 ~0.3-0.4s，见 `TeamComparePage.vue` 注释
  * 「每队 ~10 次 ≈ 3~4 秒」推算）⇒ **默认要给出代价预告**，别让用户点下去才知道要等一分钟。
  *
- * @fact engine:freeCompare/整队系列 口径: `kind:'team'` + `variedSlot` 只让该槽跟随 x 档位，另两槽固定用系列码（同队三人三条边际线） | 据 用户@2026-10-27 | 验 freeCompareEngine.test.ts | 锚 src/composables/freeCompare/engine.ts#computeFreeCompare | 信 高
+ * @fact engine:freeCompare/整队系列 口径: `kind:'team'` + `variedSlot` 只让该槽跟随 x 档位，另两槽固定用系列码（同队三人三条边际线） | 据 用户@2026-10-27·复核@2026-12-02 | 验 freeCompareEngine.test.ts | 锚 src/composables/freeCompare/engine.ts#computeFreeCompare | 信 高
  * ⟳复核: 整队系列再加槽位/切片语义时，复核 followLevel 与 slotCodes 优先级仍只让 variedSlot 跟 x | 到期 2027-04-27
- * @fact engine:freeCompare/锁失衡 口径: `stunLock` 取每个系列首档自由收敛的 stunCount，逐档钉死（与 cinemaUplift 同口径） | 据 用户@2026-10-27 | 验 freeCompareEngine.test.ts | 锚 src/composables/freeCompare/engine.ts#computeFreeCompare | 信 高
+ * @fact engine:freeCompare/锁失衡 口径: `stunLock` 取每个系列首档自由收敛的 stunCount，逐档钉死（与 cinemaUplift 同口径） | 据 用户@2026-10-27·复核@2026-12-02 | 验 freeCompareEngine.test.ts | 锚 src/composables/freeCompare/engine.ts#computeFreeCompare | 信 高
  * ⟳复核: cinemaUplift 的锁口径或锁值来源变更时，复核本处探针与还原 | 到期 2027-04-27
  */
 export async function computeFreeCompare(

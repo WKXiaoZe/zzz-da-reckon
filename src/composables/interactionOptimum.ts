@@ -162,9 +162,9 @@ function coordinatesOf(ctx: TimeWeightAllocationContext): Coordinate[] {
   }))
 }
 
-// @fact engine:交互优化/自动驻点 口径: 自动交互以完整引擎总伤为目标，在不新增装配截断的可行域检查逐槽±1邻域；跨节点试探同样只按实际伤害净增接受，不设失衡/嗔火/窗口目标；交互锁或失衡锁开启时零写入 | 据 用户@2026-11-03 | 验 src/composables/__tests__/interactionOptimum.test.ts | 锚 src/composables/interactionOptimum.ts#createInteractionOptimumStrategy | 信 确认
+// @fact engine:交互优化/自动驻点 口径: 自动交互以完整引擎总伤为主目标，逐槽±1与远邻可行步均要求伤害不降、装配截断不增、全队 Boss 出手池不超；修轴臂可接受「伤害不降且跳招变少」，同伤依次减截断/交互量；候选剔除弃轴，交付完整轴优先，无完整轴才用 partial，两者皆无保留输入，不设失衡/嗔火/窗口次数目标；交互锁或失衡锁开启时零写入 | 据 用户@2026-11-03·复核@2026-12-02 | 验 src/composables/__tests__/interactionOptimum.test.ts | 锚 src/composables/interactionOptimum.ts#createInteractionOptimumStrategy | 信 确认
 // ⟳复核: 交互能力声明、引擎截断或资源节点算法变化时重跑全库单调性与邻域见证 | 到期 2027-04-30
-// @fact engine:交互优化/远邻方向粗筛 口径: 远邻代理仅按本次搜索已全精度测得的局部增益排序，最高档前3方向扫完整步长、其余方向在找到跳点前保留中位远步探针，难度曲线档保持完整远邻扫描；任何接受与最终逐槽±1驻点仍由完整引擎决定，不把代理伤害当结果 | 据 用户@2026-11-29「独立后续直接做」 | 验 src/composables/__tests__/interactionOptimum.test.ts | 锚 src/composables/interactionOptimum.ts#createInteractionOptimumStrategy | 信 确认
+// @fact engine:交互优化/远邻方向粗筛 口径: 远邻代理仅按本次搜索已全精度测得的局部增益排序，最高档前3方向扫完整步长、其余方向在找到跳点前保留中位远步探针，难度曲线档保持完整远邻扫描；任何接受与最终逐槽±1驻点仍由完整引擎决定，不把代理伤害当结果 | 据 用户@2026-11-29「独立后续直接做」·复核@2026-12-02 | 验 src/composables/__tests__/interactionOptimum.test.ts | 锚 src/composables/interactionOptimum.ts#createInteractionOptimumStrategy | 信 确认
 // ⟳复核: 远邻方向数、代理排序或exhaustiveSearch调用面变化时重跑最高档对拍与曲线缺档判据 | 到期 2027-02-28
 export function createInteractionOptimumStrategy(_balance?: (ctx: TimeWeightAllocationContext) => TimeWeightAllocationResult): TimeWeightStrategy {
   return {

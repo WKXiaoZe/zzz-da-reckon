@@ -78,7 +78,7 @@ function levelLabel(variable: AxisFactorVariable, value: number): string {
 }
 
 /**
- * @fact ui:轴对比/二维因素分析 口径: X/Y 复用 impactVars 并补三槽 0–6 命变量；每个 (X,Y) 格完整求值当前全部轴，Z=各轴 totalDamage；结果直接复用 FreeCompareResult，3D/切片/表格只是同一结果的投影，不另写伤害估算 | 据 用户@2026-11-29「伤害计算可以给个二维因素分析……x是6命座，y是boss不同的失衡易伤，z就是伤害」 | 验 src/composables/__tests__/axisFactorAnalysis.test.ts | 锚 src/composables/axisFactorAnalysis.ts#computeAxisFactorAnalysis | 信 确认
+ * @fact ui:轴对比/二维因素分析 口径: X/Y 复用 impactVars 并补三槽 0–6 命变量；每个 (X,Y) 格完整求值当前全部轴，Z=各轴 totalDamage；结果直接复用 FreeCompareResult，3D/切片/表格只是同一结果的投影，不另写伤害估算 | 据 用户@2026-11-29「伤害计算可以给个二维因素分析……x是6命座，y是boss不同的失衡易伤，z就是伤害」·复核@2026-12-02 | 验 src/composables/__tests__/axisFactorAnalysis.test.ts | 锚 src/composables/axisFactorAnalysis.ts#computeAxisFactorAnalysis | 信 确认
  * ⟳复核: 若自由对比结果契约改为任意维度原生输入，或轴引擎支持批量网格，重核自定义 axisId 与逐格求值路径 | 到期 2027-06-30
  * 每个 (x,y) 格都完整求值全部轴；图表只读本函数产出的 FreeCompareResult。
  */

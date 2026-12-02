@@ -23,7 +23,7 @@ import { computeInAxisRatio } from './stunAxis'
 import type { StunWindowTrace } from './stunTimeline'
 import { canonicalizeAxis } from '@/utils/axisOrder'
 
-// @fact engine:失衡轴/伤害段折算 口径: 轴内易伤按**伤害段**与窗口的重叠折算，分母 = `damageSeconds`（伤害只发生在前 N 秒，其余为后摇）而非动作全长；时间账/资源/施放次数一律按整段 actionTime（后摇照占前台）。缺省未声明 ⇒ 分母回落全长、逐位不变。现唯一声明 = 挽昼第二段大招 1601011（伤害段 1s）⇒ 16s 轴 inAxisCount 0.7798→1、18s 轴 0.6574→1 | 据 用户@2026-10-30「第二段大招在第一秒就会把所有伤害打出来，后面3秒都是后摇……这个16s的失衡轴最后大招超出去了，但你要算都吃到易伤」 | 验 src/mechanics/__tests__/sunbringerAxisWindow.test.ts | 锚 src/core/stunAxisStack.ts#StackActionCost | 信 确认
+// @fact engine:失衡轴/伤害段折算 口径: 轴内易伤按**伤害段**与窗口的重叠折算，分母 = `damageSeconds`（伤害只发生在前 N 秒，其余为后摇）而非动作全长；时间账/资源/施放次数一律按整段 actionTime（后摇照占前台）。缺省未声明 ⇒ 分母回落全长、逐位不变。现唯一声明 = 挽昼第二段大招 1601011（伤害段 1s）⇒ 16s 轴 inAxisCount 0.7798→1、18s 轴 0.6574→1 | 据 用户@2026-10-30「第二段大招在第一秒就会把所有伤害打出来，后面3秒都是后摇……这个16s的失衡轴最后大招超出去了，但你要算都吃到易伤」·复核@2026-12-02 | 验 src/mechanics/__tests__/sunbringerAxisWindow.test.ts | 锚 src/core/stunAxisStack.ts#StackActionCost | 信 确认
 // ⟳复核: 若某个「伤害前置」招式不再用整段动作时长占前台、或伤害段声明改由 catalog 行（如 actionTime 拆段）供给，本口径与 damageSeconds 分母失效 ⇒ 重核并同步 sunbringerAxisWindow 判据 | 到期 2027-06-30
 
 export interface StackActionCost {

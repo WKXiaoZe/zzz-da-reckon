@@ -26,7 +26,7 @@
  * 是被**内存**限制 —— 12 档 7415MB + 常态其它进程（dsh web ~1GB / vite dev / mysqld）
  * ≈ 9.7GB 物理上限，于是开始 swap、**反而更慢**。
  *
- * @fact engine:vitest/worker上限 口径: `maxWorkers = min(availableParallelism(), 内存预算可容纳的 fork 数, 8)`；内存预算 = 总内存 × 0.6、峰值模型 ≈ `540MB + 573MB × workers`；优先级 `--maxWorkers=N` > `VITEST_MAX_WORKERS=N` > 本函数 | 据 实测@2026-10-12（5 档 passed 逐位相同 4700/0/26） | 验 src/scripts/__tests__/workerCap.test.ts | 锚 scripts/lib/worker-cap.mjs#workerCap + scripts/lib/worker-cap.mjs#MAX_WORKERS_CEILING | 信 高
+ * @fact engine:vitest/worker上限 口径: `maxWorkers = min(availableParallelism(), 内存预算可容纳的 fork 数, 8)`；内存预算 = 总内存 × 0.6、峰值模型 ≈ `540MB + 573MB × workers`；优先级 `--maxWorkers=N` > `VITEST_MAX_WORKERS=N` > 本函数 | 据 实测@2026-10-12（5 档 passed 逐位相同 4700/0/26）·复核@2026-12-02 | 验 src/scripts/__tests__/workerCap.test.ts | 锚 scripts/lib/worker-cap.mjs#workerCap + scripts/lib/worker-cap.mjs#MAX_WORKERS_CEILING | 信 高
  * ⟳复核: 机器规格变化（核数/内存）或 vitest 换 major 后，重跑 4/6/8/10/12 档墙钟与峰值 RSS，确认天花板 8 仍是最优 | 到期 2027-01-12
  */
 

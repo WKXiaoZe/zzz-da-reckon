@@ -29,7 +29,7 @@
  * （`JSON.stringify` 把它们写成 `null` 或直接丢键）⇒ 净化必须把它们**显式剔除**，
  * 否则同一份记忆两次导入会得到不同结果（`cloneConfigState` 头注释记着同族的坑）。
  *
- * @fact ui:用户记忆/文件格式 决: 记忆文件 = { schemaVersion, savedAt, global, teams }；两层（全局=跨队通用改动，队伍=按成员 id 集合顺序无关索引）；解析顺序队伍层优先其次全局层，两层都无 = 临时改动（回落派生默认）；解析失败必须可见报错不得静默回落；净化是幂等投影 ⇒ 导出→导入往返逐字节相同 | 据 用户@2026-10-09（记忆文件 + 两层 + 队伍身份） | 验 src/composables/__tests__/memoryFile.test.ts | 锚 src/composables/memoryFile.ts#parseMemory + src/composables/memoryFile.ts#teamKeyOf | 信 确认
+ * @fact ui:用户记忆/文件格式 决: 记忆文件 = { schemaVersion, savedAt, global, teams }；两层（全局=跨队通用改动，队伍=按成员 id 集合顺序无关索引）；解析顺序队伍层优先其次全局层，两层都无 = 临时改动（回落派生默认）；解析失败必须可见报错不得静默回落；净化是幂等投影 ⇒ 导出→导入往返逐字节相同 | 据 用户@2026-10-09（记忆文件 + 两层 + 队伍身份）·复核@2026-12-02 | 验 src/composables/__tests__/memoryFile.test.ts | 锚 src/composables/memoryFile.ts#parseMemory + src/composables/memoryFile.ts#teamKeyOf | 信 确认
  */
 
 import type { ResourceUtilizationRule } from '@/types/resource'

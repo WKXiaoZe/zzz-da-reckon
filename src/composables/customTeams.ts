@@ -17,7 +17,7 @@
  * 按「输出核心职业 + 属性」算），自定义队不进预设库就不该伪造分类（会被 `validate:data` 的分类
  * 护栏与 `teamPresets.test.ts` 的成员集合去重误伤）。UI 侧单独列在「自定义」区。
  *
- * @fact preset:自定义队伍 口径: 自定义队伍 = 用户自填槽位成员（可少于 3 人，空槽走引擎既有的按位压缩路径），物化成 TeamPreset 后与预设队同路进对比；配装/交互/金数一律取缺省（wEngines 空=自动推荐、goldSteps:[]=01 基线、interactions:[]=角色职业基准）；id 前缀固定 `custom-`，不进预设库、不落 group/subgroup | 据 用户 2026-10-11「两个都要」（跨筛选自由勾选 + 手动组队） | 验 src/composables/__tests__/customTeams.test.ts | 锚 src/composables/customTeams.ts#toCustomPreset | 信 确认
+ * @fact preset:自定义队伍 口径: 自定义队伍 = 用户自填槽位成员（可少于 3 人，空槽走引擎既有的按位压缩路径），物化成 TeamPreset 后与预设队同路进对比；未固定配置时仍取缺省（wEngines 空=自动推荐、goldSteps:[]=01 基线、interactions:[]=角色职业基准），可另存逐槽 slotCodes 与 interactions，复制预设且阵容未变时继承 stunAxisPresetId/chainCountPerStun/basicAttackTimeWeight；id 前缀固定 `custom-`，不进预设库、不落 group/subgroup | 据 用户 2026-10-11「两个都要」（跨筛选自由勾选 + 手动组队）·复核@2026-12-02 | 验 src/composables/__tests__/customTeams.test.ts | 锚 src/composables/customTeams.ts#toCustomPreset | 信 确认
  * ⟳复核: 若自定义队开始需要自带配装/交互/金数（不再一律取缺省），或预设库改为可写（自定义队能落盘成预设文件），复核「物化成 TeamPreset 且不进预设库」这条归属 | 到期 2027-01-31
  *
  * @fact preset:创建组与批量配置码 口径: 创建组 = 固定成员（只认非变化槽）+ 变化槽位候选多选 ⇒ 每候选一支队，去重键 `identityKey` = 成员集合（顺序无关）+ 配置码（码不同 ⇒ 是另一支队）；批量配置码 = 同一码一次写多队 × 多槽（空文本 = 清那几个槽），两处入口（自定义队伍区 / 每队配置码操作区）共用 `components/SlotCodeBatchBar.vue`，写哪、写多少队由父组件的 apply 决定 | 据 用户@2026-10-29「自定义队伍需要一个创建组的功能，固定两人，剩下一个位置从某个位置里面多选，批量设置多个队伍」+「而且配置码也支持批量修改，比如全填01」 | 验 src/composables/__tests__/customTeams.test.ts | 锚 src/composables/customTeams.ts#createGroup | 信 确认

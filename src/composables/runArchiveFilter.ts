@@ -33,7 +33,7 @@
  * 一律在候选范围上算、**不随行筛选变化**——否则选了玩家 A，玩家 B 的计数就跟着消失，下拉会自己抖动。
  *
  * @fact ui:实战对比/高手 口径: 高手 = 在某个（房间 × 角色）上握着该角色的最低限定金记录的人（逐角色，不是整队最低金、也不是该房最低金；记录只从**击杀** run 里取）；名单由归档导入脚本烘焙进 run-archive-experts.json#authors，页面只读不算 | 据 用户@2026-11-07「高手定义为给任意角色出过最低金就行」（同日先说过 +4 金版本，随即收窄成「最低金就行」） | 验 src/composables/__tests__/runArchiveFilter.test.ts | 锚 src/composables/runArchiveFilter.ts#lowGoldExpertAuthors | 信 确认 | ⟳复核: 下一期归档重跑后，确认「逐角色最低金 + 只认击杀」仍是用户要的口径（若嫌名单太窄则把 EXPERT_RULE.goldWindow 设 >0） | 到期 2027-01-31
- * @fact ui:实战对比/顶分与顶级玩家 口径: 顶分战斗 = 该房（赛季 × 关卡）内限定金数 ≤「该房最低金 + 顶分窗口」的满分 run（lowGoldFrontier 单一实现）；顶级玩家 = 至少有一条顶分战斗的投稿人，窗口 +N 金是「稍微宽松」的唯一旋钮（不按分数百分比放宽——数据集全员 65000，按分数放等于全放行）；顶分集合必须在玩家 / 角色筛选之前算，否则退化成「该玩家自己里最低金」 | 据 用户@2026-10-26「想看某个顶级玩家…的所有战斗，或者某个角色的所有顶分战斗」 | 验 src/composables/__tests__/runArchiveFilter.test.ts | 锚 src/composables/runArchiveFilter.ts#queryArchiveRuns | 信 确认 | ⟳复核: 下一期危局归档重跑后，确认「顶分 = 该房最低金 + 窗口」「顶级玩家 = 有顶分的投稿人」仍是用户要的口径（若用户改看「分数比例」则本条作废并改实现） | 到期 2026-12-31
+ * @fact ui:实战对比/顶分与顶级玩家 口径: 顶分战斗 = 该房（赛季 × 关卡）内限定金数 ≤「该房最低金 + 顶分窗口」的满分 run（lowGoldFrontier 单一实现）；顶级玩家 = 至少有一条顶分战斗的投稿人，窗口 +N 金是「稍微宽松」的唯一旋钮（不按分数百分比放宽——数据集全员 65000，按分数放等于全放行）；顶分集合必须在玩家 / 角色筛选之前算，否则退化成「该玩家自己里最低金」 | 据 用户@2026-10-26「想看某个顶级玩家…的所有战斗，或者某个角色的所有顶分战斗」·复核@2026-12-02 | 验 src/composables/__tests__/runArchiveFilter.test.ts | 锚 src/composables/runArchiveFilter.ts#queryArchiveRuns | 信 确认 | ⟳复核: 下一期危局归档重跑后，确认「顶分 = 该房最低金 + 窗口」「顶级玩家 = 有顶分的投稿人」仍是用户要的口径（若用户改看「分数比例」则本条作废并改实现） | 到期 2026-12-31
  */
 import { lowGoldFrontier, runLimitedGold, type LimitedGoldMember } from '@/composables/limitedGold'
 

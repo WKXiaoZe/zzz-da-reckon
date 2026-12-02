@@ -13,7 +13,7 @@
  * （页面级 localStorage ref 的唯一写法）持久化：开关、位置、勾选指标——刷新后小窗该还在原处。
  * **收起状态刻意不持久化**（刷新即展开：收起是临时动作，不该让用户下次打开以为小窗没了）。
  *
- * @fact ui:记录小窗/界面态归属 口径: 小窗开关/位置/收起/勾选指标住 stores/ui.ts（界面态），不进 config store——config.$state 是 calcOutput 记忆化键，进键字段一变就全量重算；开关/位置/勾选三项经 persistedRef 持久化，收起状态不持久化 | 据 用户@2026-10-09·口径=「设置里给一个开关，开启后常驻」 | 验 src/composables/__tests__/recordWindow.test.ts | 锚 src/stores/ui.ts#useUiStore | 信 确认
+ * @fact ui:记录小窗/界面态归属 口径: 小窗开关/位置/收起/勾选指标住 stores/ui.ts（界面态），不进 config store——config.$state 是 calcOutput 记忆化键，进键字段一变就全量重算；开关/位置/勾选三项经 persistedRef 持久化，收起状态不持久化 | 据 用户@2026-10-09·口径=「设置里给一个开关，开启后常驻」·复核@2026-12-02 | 验 src/composables/__tests__/recordWindow.test.ts | 锚 src/stores/ui.ts#useUiStore | 信 确认
  * ⟳复核: 若 config.$state 不再是 calcOutput 记忆化键、或界面态迁出本 store，复核「小窗界面态不进 config」这条归属 | 到期 2026-12-31
  */
 import { defineStore } from 'pinia'

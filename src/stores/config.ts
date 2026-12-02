@@ -355,7 +355,7 @@ export const REC_MAIN_STAT_MAP: Record<string, string> = {
  * **未入默认值的截图项**：Chain Attack Count = 3 —— 引擎没有敌人侧的连携次数字段（连携按角色侧
  * `chainCountPerStun` 计，见 `ASSIST_ACTION_BASELINE`）；三人全攻队默认正好 3 次/失衡，与截图一致。
  *
- * @fact engine:默认敌人 口径: 默认 EnemyConfig = 「自由训练模式」木桩（Dead End Butcher 改版）：hp 3347325000 / stunValue 17582.7 / stunTime 12 / stunVuln 1.5 / defense 952.8 / anomalyCoeff 1.25 / bossAnomalyCoeff 1 / 三张抗性全 0 / 无弱点 / 无秽盾能量盾；它是中性测试场，不携带任何时刻的危局环境（危局 buff 也默认清空） | 据 用户@2026-10-26 附图「Free Training Mode」数值表（Total HP 3347325000 / Daze 17582.7 / DEF 952.8 / Base Buildup 3750 / 无抗性无弱点） | 验 src/stores/__tests__/trainingDummyDefault.test.ts | 锚 src/stores/config.ts#defaultEnemy + src/stores/config.ts#defaultGlobalBuffs | 信 确认
+ * @fact engine:默认敌人 口径: 默认 EnemyConfig = 「自由训练模式」木桩（Dead End Butcher 改版）：hp 3347325000 / stunValue 17582.7 / stunTime 12 / stunVuln 1.5 / defense 952.8 / anomalyCoeff 1.25 / bossAnomalyCoeff 1 / 三张抗性全 0 / 无弱点 / 无秽盾能量盾；它是中性测试场，不携带任何时刻的危局环境（危局 buff 也默认清空） | 据 用户@2026-10-26 附图「Free Training Mode」数值表（Total HP 3347325000 / Daze 17582.7 / DEF 952.8 / Base Buildup 3750 / 无抗性无弱点）·复核@2026-12-02 | 验 src/stores/__tests__/trainingDummyDefault.test.ts | 锚 src/stores/config.ts#defaultEnemy + src/stores/config.ts#defaultGlobalBuffs | 信 确认
  * ⟳复核: 游戏出新木桩/训练场或用户给出新数值表时，逐项重核木桩九项与被清空的默认 Buff | 到期 2027-04-30
  */
 function defaultEnemy(): EnemyConfig {
@@ -885,7 +885,7 @@ export function createConfigModel(
    * 算出来的最优解就会被廉价默认档静默换掉（ENGINE_PIPELINE_GUIDE §4 坑 53 的 B 档纪律）。
    * 清除手动标记仍走 `applyBuildRecommendationForSlot`（显式「恢复自动分配」）。
    *
-   * @fact ui:副词条分配/最优写入 口径: 由计算得出的整表分配（主页「最优分配」）与手改同档——写入即标记 manual，预算设置变化不得覆盖；恢复自动分配的唯一动作是「配装推荐·一键应用」 | 据 用户@2026-10-25「可以给一个最优计算的按钮」 | 验 src/stores/__tests__/substatBudgetManual.test.ts | 锚 src/stores/config.ts#setSubStatAllocation | 信 确认
+   * @fact ui:副词条分配/最优写入 口径: 由计算得出的整表分配（主页「最优分配」）与手改同档——写入即标记 manual，预算设置变化不得覆盖；恢复自动分配的唯一动作是「配装推荐·一键应用」 | 据 用户@2026-10-25「可以给一个最优计算的按钮」·复核@2026-12-02 | 验 src/stores/__tests__/substatBudgetManual.test.ts | 锚 src/stores/config.ts#setSubStatAllocation | 信 确认
    * ⟳复核: 若预算档语义（单属性上限 / 总步数档）或「一键应用」的清除语义改动，重核本标记的置位/清除点 | 到期 2027-04-30
    */
   function setSubStatAllocation(slot: number, alloc: Record<string, number>) {

@@ -270,7 +270,7 @@ function transformKafkaExecutions({ anomalyExecs, cinemaLevel }: { anomalyExecs:
  * ⚠ 近似（L2）：平A第四段按「每轮平A一次」计；实战中第 4 段是重击收尾，只要打完一轮就有一次，
  *   故用轮数而不是命中数。若后续引入平A段级时序再改。
  *
- * @fact agent:1651 口径: 极性紊乱额外附伤 = 「X% 异常精通」直接加在同一段极性紊乱单次伤害上（走紊乱结算区，与掣电同换算：X%×精通），不另开平行行 | 据 gachabase@2026-11-20 Rev.20691792 原文 · 用户@2026-11-21「3.你建模下」 | 验 src/mechanics/__tests__/kafka.test.ts | 锚 src/mechanics/agents/kafka.ts#buildKafkaAnomalyEvents | 信 确认
+ * @fact agent:1651 口径: 极性紊乱额外附伤 = 「X% 异常精通」直接加在同一段极性紊乱单次伤害上（走紊乱结算区，与掣电同换算：X%×精通），不另开平行行 | 据 gachabase@2026-11-20 Rev.20691792 原文 · 用户@2026-11-21「3.你建模下」·复核@2026-12-02 | 验 src/mechanics/__tests__/kafka.test.ts | 锚 src/mechanics/agents/kafka.ts#buildKafkaAnomalyEvents | 信 确认
  * ⟳复核: 若原文把附伤改成独立乘区/独立招式（不再与「原紊乱×N%」同段），或极性紊乱改吃非紊乱结算区 ⇒ 重核通道 | 到期 2027-05-31
  */
 /** 平A基准段（catalog basicBenchmarkMoveId 缺省时回落第 3 段；与引擎同款） */
@@ -405,7 +405,7 @@ declare module '@/types/resource/config' {
 // （吃紊乱增伤 / 紊乱暴击 / 紊乱失衡易伤 / 防御 / 抗性），不折进任何倍率。
 // ---------------------------------------------------------------------------
 /**
- * @fact agent:1651/掣电 口径: 仅造成紊乱伤害，不是紊乱事件：不进 disorderCount、不发紊乱喧响、不推进薇薇安或星见雅的异常计数与豆子 | 据 用户@2026-11-24 + 全库161场机检（986条 ChainLightning 中926条喧响有余量、奖励0条；B11同刻真紊乱才拿85） | 验 src/mechanics/__tests__/kafka.test.ts::卡芙卡极性紊乱与掣电事件边界 | 锚 src/mechanics/agents/kafka.ts#buildKafkaExtraAnomalyRows | 信 确认
+ * @fact agent:1651/掣电 口径: 仅造成紊乱伤害，不是紊乱事件：不进 disorderCount、不发紊乱喧响、不推进薇薇安或星见雅的异常计数与豆子 | 据 用户@2026-11-24 + 全库161场机检（986条 ChainLightning 中926条喧响有余量、奖励0条；B11同刻真紊乱才拿85）·复核@2026-12-02 | 验 src/mechanics/__tests__/kafka.test.ts::卡芙卡极性紊乱与掣电事件边界 | 锚 src/mechanics/agents/kafka.ts#buildKafkaExtraAnomalyRows | 信 确认
  * ⟳复核: 若带 ChainLightning 的命中在喧响有余量时取得紊乱奖励，或被证明会推进薇薇安/星见雅资源 ⇒ 重跑机检并拆开伤害与事件账 | 到期 2027-05-31
  */
 export const KAFKA_THUNDER_AP_PCT = 460
@@ -417,9 +417,9 @@ export const KAFKA_C4_THUNDER_DISORDER_RATIO = 0.6
 /**
  * 2026-11-17 用户口径三条（都是「近似项转确认」或「近似换实测」）：
  *
- * @fact agent:1651 口径: 影画2 狩猎序曲 +40 精通/+25% 伤害、影画6 攻击 +200 均按**满覆盖**（用户确认没问题） | 据 用户@2026-11-17 | 验 src/mechanics/__tests__/kafka.test.ts | 锚 src/mechanics/agents/kafka.ts#applyKafkaPanel | 信 确认
+ * @fact agent:1651 口径: 影画2 狩猎序曲 +35 异常精通/+25% 伤害按**满覆盖**；3.4.5 已删除影画6 攻击 +200，不再入面板 | 据 用户@2026-11-17·复核@2026-12-02 | 验 src/mechanics/__tests__/kafka.test.ts | 锚 src/mechanics/agents/kafka.ts#applyKafkaPanel | 信 确认
  * ⟳复核: 3.4.4 buff 日志可用后，用实测覆盖率替换满覆盖 | 到期 2027-05-31
- * @fact agent:1651 口径: 影画6 无视防御按「6 连 E」阶梯 0/15/30/45/60/60 逐发拆行，禁止盖统一均值（6 命会刻意打 6 连 E，低命每发等收益） | 据 用户@2026-11-17 | 验 src/mechanics/__tests__/kafka.test.ts | 锚 src/mechanics/agents/kafka.ts#kafkaC6DefIgnoreForCast | 信 确认
+ * @fact agent:1651 口径: 影画6 无视防御每发固定 12%（3.4.5 已删除叠层），不再按「6 连 E」阶梯 0/15/30/45/60/60 逐发拆行；同值桶合并为一行 | 据 用户@2026-11-17·复核@2026-12-02 | 验 src/mechanics/__tests__/kafka.test.ts | 锚 src/mechanics/agents/kafka.ts#kafkaC6DefIgnoreForCast | 信 确认
  * ⟳复核: 若实战循环不是 6 连 E（3 连 / 混打）⇒ 重核阶梯分组 | 到期 2027-05-31
  * @fact agent:1651 口径: 影画4 的「原本紊乱效果」基底默认取卡芙卡自身感电（电属性 + 本槽施加），取不到才回落池均伤；次数 = 失衡次数 | 据 用户@2026-11-17 | 验 src/mechanics/__tests__/kafka.test.ts | 锚 src/mechanics/agents/kafka.ts#ownShockDisorderDamage | 信 确认
  * ⟳复核: 官方若改「原本紊乱效果」的取基口径 ⇒ 重核 | 到期 2027-05-31
