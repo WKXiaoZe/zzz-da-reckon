@@ -133,9 +133,20 @@ describe('静态产物覆盖与可玩角色范围', () => {
       && !FREE_GIFT_S_AGENT_IDS.has(row.agentId)
       && catalog.wEngines.some(engine => engine.ownerAgentId === row.agentId),
     )
+    // 分母从主数据独立派生；新增限定 S + 专武时不再留下 44 → 46 这类陈旧快照常量。
+    const expectedPurchasableCount = catalog.agents.filter(agent =>
+      !agent.isTeammateOnly
+      && agent.rarity === 'S'
+      && !STANDARD_S_AGENT_IDS.has(String(agent.id))
+      && !FREE_GIFT_S_AGENT_IDS.has(String(agent.id))
+      && catalog.wEngines.some(engine => engine.ownerAgentId === String(agent.id)),
+    ).length
     const withValue = purchasable.filter(row => row.dims.value.raw !== null)
-    expect(purchasable.length, 'value 分母只包含正式限定 S 卡').toBe(44)
-    expect(withValue.length, '每卡本地窗口的可测 value 应为 27/44').toBe(27)
+    expect(purchasable.length, 'value 分母只包含正式限定 S 卡').toBe(expectedPurchasableCount)
+    expect(withValue.length, `每卡本地窗口的可测 value 应为 27/${expectedPurchasableCount}`).toBe(27)
+    expect(file.note, '产物 note 的覆盖数与当前 catalog 同步').toContain(
+      `实测覆盖 ${withValue.length}/${purchasable.length} 张可购卡`,
+    )
     for (const row of withValue) {
       expect(Number.isFinite(row.dims.value.raw!), row.agentId + ' 的 value 不是有限数').toBe(true)
       expect(row.dims.value.raw!, row.agentId + ' 的每万菲林价值为负').toBeGreaterThanOrEqual(0)

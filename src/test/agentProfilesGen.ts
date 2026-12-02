@@ -30,6 +30,8 @@ import { cinemaFilmCostOf } from '@/composables/cinemaUpliftCost'
 import { buildPlannerCards, buildPlannerPeriods, plannerTestServerVersions, runPullPlanner } from '@/composables/pullPlannerEngine'
 import { cardValuePer10kFilm } from '@/composables/pullPlanner'
 import { matchBossPreset } from '@/composables/runArchiveImport'
+import { STANDARD_S_AGENT_IDS } from '@/data/standardMultiplierTable'
+import { FREE_GIFT_S_AGENT_IDS } from '@/data/versionTimeline'
 import type { AgentProfileFile } from '@/composables/agentProfile'
 import type { TeamPreset } from '@/types/teamPreset'
 import type { BossPreset } from '@/types/bossPreset'
@@ -219,9 +221,9 @@ function collectEnvironment(
  *（PlannerRunOptions#onlyAgents），免费池当队友。测的是「在这张卡自己的时代买它，每万菲林换多少分」。
  *
  * 于是：
- * - 覆盖 = 首 UP 窗口与**期轴**（defense 相位、排除测试服版本）有交集的卡 ⇒ 实测 27/44；
- *   其余如实 null（8 张早于期轴起点 2024-12-20、6 张只有测试服期 3.2~3.4、1 张 13 天短池恰好跨过期轴），
- *   另有 2 张窗口内有期但最优策略没买（买了不涨分 ⇒ 分母 0）；
+ * - 覆盖 = 首 UP 窗口与**期轴**（defense 相位、排除测试服版本）有交集的卡；2026-12-03 实测 27/46；
+ *   其余 17 张已测 null（8 张早于期轴起点 2024-12-20、6 张只有测试服期 3.2~3.4、1 张 13 天短池恰好跨过期轴，
+ *   2 张窗口内有期但最优策略没买），新增的卡芙卡(1651)与塞西莉亚(1671)尚未生成 value，单列待生成；
  * - 每张卡的条件集相同（都只有自己可购）⇒ 跨卡可比；但**不是**「和别的卡抢预算时谁更值」，
  *   那个问题要一次覆盖全时代的规划（小时级），且答案取决于起点持有集；
  * - 三态纪律：买得下但分数零增益 ⇒ 0（有意义的读数）；窗口内根本没有期 ⇒ null（不可测）。
@@ -276,7 +278,7 @@ async function collectValuePerCard(
     const ok = per !== null && Number.isFinite(per)
     bump(out, card.agentId, 'value', ok ? per : null)
     if (ok) measured++
-    // 逐卡进度行：44 张可购卡 × 分钟级（单卡 100~807s），没有进度行就分不清「慢」和「卡死」（脚本只打印最后一行）。
+    // 逐卡进度行：可购卡 × 分钟级（单卡 100~807s），没有进度行就分不清「慢」和「卡死」（脚本只打印最后一行）。
     // 诊断字段一起打：null 有两类成因（没买 / 搜索不自洽 rawGap<0），不打出来就分不清是哪一类。
     const diag = v
       ? 'spent=' + v.spentInPlan + ' tier=' + v.tierInPlan + ' rawGap=' + v.rawGap.toFixed(1) + (v.searchInconsistent ? ' ⚠搜索不自洽' : '')
@@ -375,9 +377,30 @@ export async function generateAgentProfiles(opts: GenerateOptions = {}): Promise
   // 输入快照指纹：本仓是多会话共享工作区，产物生成期间 catalog 可能被并行会话改写 ⇒
   // 产物里记下用的是哪一版输入，读者/后继会话能一眼看出「图与主数据是否脱节」。
   const catalogHash = createHash('sha256').update(readFileSync(join(root, 'public/static/catalog.json'))).digest('hex').slice(0, 12)
+  // 与 agentProfile.test 同口径：可玩 S ∧ 非常驻 ∧ 非赠送 ∧ 有专武；分母随主数据增长，不写快照常量。
+  const signatureOwners = new Set(
+    (catalog.catalog?.wEngines ?? []).filter(engine => engine.ownerAgentId).map(engine => String(engine.ownerAgentId)),
+  )
+  const purchasableIds = allAgents.filter(agent =>
+    agent.rarity === 'S'
+    && !STANDARD_S_AGENT_IDS.has(String(agent.id))
+    && !FREE_GIFT_S_AGENT_IDS.has(String(agent.id))
+    && signatureOwners.has(String(agent.id)),
+  ).map(agent => String(agent.id))
+  let valueMeasured = 0
+  const valuePending: string[] = []
+  for (const agentId of purchasableIds) {
+    const value = merged[agentId]?.value
+    if (value === undefined) valuePending.push(agentId)
+    else if (value !== null && Number.isFinite(value)) valueMeasured++
+  }
+  const valueNull = purchasableIds.length - valueMeasured - valuePending.length
+  const pendingNote = valuePending.length > 0
+    ? `另有 ${valuePending.length} 张新增/未分片限定 S 待生成 value（${valuePending.join('、')}），不计入下方已测 null 成因。`
+    : ''
   const file: AgentProfileFile = {
     generatedAt: new Date().toISOString(),
-    note: '六维静态产物（agentProfile.ts 的口径见该文件头）。attribute = 单人 01 标准配装的伤害属性区；environment = 归档顶分队在该房间 layerBuffs 开/关的相对增量均值；gold = 固定失衡次数下逐级命座的每万菲林收益均值；value = 抽卡规划器**每卡本地窗口**（该卡首 UP 日起 4 期、卡池只放这一张、免费池当队友、DC-LNS 精修、VCG 反事实）的每万菲林价值：分母 = 该卡在最优轨迹里实际花掉的菲林，实测覆盖 27/44 张可购卡。为 null 的四类成因（不是 0）：首 UP 早于期轴起点 2024-12-20（8 张）/ 所在版本只有测试服期（3.2~3.4，6 张）/ 13 天短池恰好跨过期轴（1471）/ 窗口内有期但最优策略没买（1321、1381：买了不涨分）。⚠ 免费池按当前全库取（无实装日期过滤）⇒ 早期窗口里的队友可能来自未来；⚠ 这是「买这张卡自己的档位值不值」，不是「和别的卡抢预算时谁更值」。null = 未量到（不是 0）。输入快照：catalog.json sha256 ' + catalogHash + '（并行会话改过 catalog 后本产物即脱节，需重跑生成器）。',
+    note: '六维静态产物（agentProfile.ts 的口径见该文件头）。attribute = 单人 01 标准配装的伤害属性区；environment = 归档顶分队在该房间 layerBuffs 开/关的相对增量均值；gold = 固定失衡次数下逐级命座的每万菲林收益均值；value = 抽卡规划器**每卡本地窗口**（该卡首 UP 日起 4 期、卡池只放这一张、免费池当队友、DC-LNS 精修、VCG 反事实）的每万菲林价值：分母 = 该卡在最优轨迹里实际花掉的菲林，实测覆盖 ' + valueMeasured + '/' + purchasableIds.length + ' 张可购卡。' + pendingNote + '已测 null ' + valueNull + ' 张的四类成因（不是 0）：首 UP 早于期轴起点 2024-12-20（8 张）/ 所在版本只有测试服期（3.2~3.4，6 张）/ 13 天短池恰好跨过期轴（1471）/ 窗口内有期但最优策略没买（1321、1381：买了不涨分）。⚠ 免费池按当前全库取（无实装日期过滤）⇒ 早期窗口里的队友可能来自未来；⚠ 这是「买这张卡自己的档位值不值」，不是「和别的卡抢预算时谁更值」。null = 未量到（不是 0）。输入快照：catalog.json sha256 ' + catalogHash + '（并行会话改过 catalog 后本产物即脱节，需重跑生成器）。',
     agents: merged,
   }
   writeFileSync(outPath, JSON.stringify(file), 'utf8')
