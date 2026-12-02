@@ -942,7 +942,7 @@ export function createConfigModel(
     return sets.find(set => localized(set.name).trim() === name)
   }
 
-  // @fact optimizer:推荐配装/百暴基线 口径: 推荐配装的百暴基线接队友拐力（队友面板暴击 / 全局 Buff / 覆盖率，与伤害管线同源 resolveSlotPanelBuffInputs），解析器由编排层注册（stores/config.ts#setRecommendationTeamPanelResolver），未注册 = 只算角色自身面板 | 据 用户@2026-10-29（「推荐配装接一下队友暴击……接了更真实。不然给别人溢出了别人看着也奇怪」） | 验 src/composables/__tests__/substatCritOverflow.test.ts | 锚 src/composables/teamAwareRecommendation.ts#installTeamAwareBuildRecommendation | 信 确认
+  // @fact optimizer:推荐配装/百暴基线 口径: 推荐配装的百暴基线接队友拐力（队友面板暴击 / 全局 Buff / 覆盖率，与伤害管线同源 resolveSlotPanelBuffInputs），解析器由编排层注册（stores/config.ts#setRecommendationTeamPanelResolver），未注册 = 只算角色自身面板 | 据 用户@2026-10-29（「推荐配装接一下队友暴击……接了更真实。不然给别人溢出了别人看着也奇怪」）·复核@2026-12-02 | 验 src/composables/__tests__/substatCritOverflow.test.ts | 锚 src/composables/teamAwareRecommendation.ts#installTeamAwareBuildRecommendation | 信 确认
   // ⟳复核: 若队友面板输入的 5 步加工（门控/覆盖率/全局 Buff）拆改，或推荐配装改走另一条取数路径，重核本端口与未注册降级路径 | 到期 2027-04-30
   /** 自动/手动应用当前角色的配装推荐：专武、驱动盘、主词条、副词条 */
   function applyBuildRecommendationForSlot(slot: number): boolean {
