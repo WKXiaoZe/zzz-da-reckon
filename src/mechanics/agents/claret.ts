@@ -49,24 +49,24 @@ import { CLARET_INTERRUPT_BURIAL_BLOCK_ID } from './claret/axis'
 /**
  * 猩红铭刻平A基准段：锻星#3（表 id 1611007，531.88%/s、gash 120/s）。
  *
- * @fact agent:1611/平A双基准 口径: 常态平A只能用[血锻四式]（基准=血锻#3 345.21%/s·gash 100/s），[猩红铭刻]下用[锻星]/[伏钺]（基准=锻星#3 531.88%/s·gash 120/s）；两态秒均倍率与残痕积累都不同，引擎单基准段必须按 `claret.inscriptionBasicTimeShare` 加权 | 据 用户@2026-09-11（gachabase 列 gash_buildup 佐证：锻星 120% vs 血锻 100%）·复核@2026-09-25·复核@2026-09-30 | 验 src/mechanics/__tests__/claretSmoke.test.ts | 锚 src/mechanics/agents/claret/constants.ts#INSCRIPTION_BENCHMARK_MOVE_ID + src/mechanics/agents/claret/basic.ts#resolveNormalBenchmark + src/mechanics/agents/claret/basic.ts#computeClaretBasicPerSec | 信 确认
+ * @fact agent:1611/平A双基准 口径: 常态平A只能用[血锻四式]（基准=血锻#3 345.21%/s·gash 100/s），[猩红铭刻]下用[锻星]/[伏钺]（基准=锻星#3 531.88%/s·gash 120/s）；两态秒均倍率与残痕积累都不同，引擎单基准段必须按 `claret.inscriptionBasicTimeShare` 加权 | 据 用户@2026-09-11（gachabase 列 gash_buildup 佐证：锻星 120% vs 血锻 100%）·复核@2026-09-25·复核@2026-09-30·复核@2026-12-02 | 验 src/mechanics/__tests__/claretSmoke.test.ts | 锚 src/mechanics/agents/claret/constants.ts#INSCRIPTION_BENCHMARK_MOVE_ID + src/mechanics/agents/claret/basic.ts#resolveNormalBenchmark + src/mechanics/agents/claret/basic.ts#computeClaretBasicPerSec | 信 确认
  */
 /**
  * 全局总延长秒：连携 ×2s/次 + **非强化招式不占强化时间**的白送时长。
  *
- * @fact agent:1611/铭刻窗口·停表 口径: 停表覆盖率 100%——铭刻时间**只被吃强化的招式（血锻/锻星/E）消耗**；连携技/终结技**不吃强化**（伤害不随态变化，所以也不消耗强化时间），其动作时长全额等价于延长窗口；连携另按 raw 送 +2s/次 | 据 用户@2026-09-11「连携大招不分强化态，这些招式不掉时间，是因为它没有消耗强化时间进行招式强化」·复核@2026-09-25·复核@2026-09-30 | 验 src/mechanics/__tests__/claretSmoke.test.ts | 锚 src/mechanics/agents/claret/ledger.ts#computeInscriptionExtension | 信 确认
+ * @fact agent:1611/铭刻窗口·停表 口径: 停表覆盖率 100%——铭刻时间**只被吃强化的招式（血锻/锻星/E）消耗**；连携技/终结技**不吃强化**（伤害不随态变化，所以也不消耗强化时间），其动作时长全额等价于延长窗口；连携另按 raw 送 +2s/次 | 据 用户@2026-09-11「连携大招不分强化态，这些招式不掉时间，是因为它没有消耗强化时间进行招式强化」·复核@2026-09-25·复核@2026-09-30·复核@2026-12-02 | 验 src/mechanics/__tests__/claretSmoke.test.ts | 锚 src/mechanics/agents/claret/ledger.ts#computeInscriptionExtension | 信 确认
  *
  * 这条与 raw 描述一致（「发动期间，[猩红铭刻]持续时间不再减少」），但**理由更本质**：
  * 不是「停表」这个动作，而是「这些招式本就不申请强化」。两处口径同时成立，停表覆盖率固定 100%；
  * `stopwatchCoverage` 参数保留只为将来出现「吃强化的非平A招式」时能按比例回退。
  */
-// @fact agent:1611/琢形送残痕 口径: 送层归属 = **支援突击：血华誓·琢形命中**（原文「重击命中敌人时，直接为目标添加1层[残痕]」）；反制支援本体 1611028 那句没有送层。按用户 2026-11-21 裁决「实战一定接」⇒ 琢形发动次数恒 = 反制支援化解组数 = `counterAssistCount`，故每组 +600 点**且不吃积蓄效率倍率**（送层不是积累），仍受 3 层上限；**不建「化解后不接琢形」分支**；表列 gash_buildup（1611028=446 / 1611030=134）按「非平A非E 不计」的全局同口径仍不计入 | 据 用户@2026-09-12（「残痕建模一下，他的确是送了」）+ 用户@2026-11-21（「实战一定接，不接的特殊分支不用算」）+ nanoka full/1611.json 琢形条目·复核@2026-09-25·复核@2026-09-30·复核@2026-10-07 | 验 src/mechanics/__tests__/claretSmoke.test.ts::反制支援送残痕 | 锚 src/mechanics/agents/claret/ledger.ts#computeClaretSharpResource | 信 确认
-// debt: 残痕总量口径天花板 「同时存量≤3层」是时序约束，总量口径只能给出 `min(L, Ds)`（已证为**紧上界**：
+// @fact agent:1611/琢形送残痕 口径: 送层归属 = **支援突击：血华誓·琢形命中**（原文「重击命中敌人时，直接为目标添加1层[残痕]」）；反制支援本体 1611028 那句没有送层。按用户 2026-11-21 裁决「实战一定接」⇒ 琢形发动次数恒 = 反制支援化解组数 = `counterAssistCount`，故每组 +600 点**且不吃积蓄效率倍率**（送层不是积累），仍受 3 层上限；**不建「化解后不接琢形」分支**；表列 gash_buildup 按融合值 446+134=580/次计入 moveGashTotal 并吃积蓄效率，与每组直接送 600 点（不吃效率）并存不双计 | 据 用户@2026-09-12（「残痕建模一下，他的确是送了」）+ 用户@2026-11-21（「实战一定接，不接的特殊分支不用算」）+ nanoka full/1611.json 琢形条目·复核@2026-09-25·复核@2026-09-30·复核@2026-10-07·复核@2026-12-02 | 验 src/mechanics/__tests__/claretSmoke.test.ts::反制支援送残痕 | 锚 src/mechanics/agents/claret/ledger.ts#computeClaretSharpResource | 信 确认
+// debt: 残痕总量口径天花板 非轴总量路径仍近似「积累与消耗可及时交错」：自动补足葬血已移除 Ds 次数上限，但未逐事件模拟「同时存量≤3层」的溢出；升级路径 = 引擎提供全局逐事件积累/消耗顺序（含双锋御共享池）后改真队列并核销。
 
 /**
  * 终结技：千锤百炼 发动时回复 10 点锐能。
  *
- * @fact agent:1611/锐能·终结技回复 口径: 终结技「血华誓·千锤百炼」发动时 +10 锐能（与进场 60 同为锐能来源；单次上限不参与总量口径，用户 2026-09 裁决） | 据 用户@2026-09-11·复核@2026-09-25·复核@2026-09-30·复核@2026-10-07 | 验 src/mechanics/__tests__/claretSmoke.test.ts | 锚 src/mechanics/agents/claret/constants.ts#SHARPNESS_ULTIMATE_GAIN + src/mechanics/agents/claret/ledger.ts#computeClaretSharpResource | 信 确认
+ * @fact agent:1611/锐能·终结技回复 口径: 终结技「血华誓·千锤百炼」发动时 +10 锐能（与进场 60 同为锐能来源；单次上限不参与总量口径，用户 2026-09 裁决） | 据 用户@2026-09-11·复核@2026-09-25·复核@2026-09-30·复核@2026-10-07·复核@2026-12-02 | 验 src/mechanics/__tests__/claretSmoke.test.ts | 锚 src/mechanics/agents/claret/constants.ts#SHARPNESS_ULTIMATE_GAIN + src/mechanics/agents/claret/ledger.ts#computeClaretSharpResource | 信 确认
  *
  * 数据侧核实（2026-09-11）：nanoka 全表 `sp_recovery` / `sp_recovery_growth` 恒 0（含终结技 1611021），
  * 锐能回复只存在于原文描述文本 → 口径锚 = `data/raw/nanoka_missing/full/1611.json`
@@ -86,14 +86,14 @@ import { CLARET_INTERRUPT_BURIAL_BLOCK_ID } from './claret/axis'
  *   且电抗数值 16 是过期值 ⇒ 后果 = **C1 玩家少拿、C2 玩家多拿**（R54 外部复核发现，刻意未修；
  *   R55 单独立项修复，避免与 R54 的「时序口径」混批致 delta 无法归因 —— 规则 17②）。
  *
- * @fact agent:1611/影画分档 口径: 影画1（淋漓古志）= 锐暴命中残痕积蓄效率 +20% 且 [毁伤] 伤害倍率 → 130%；影画2（薪火荣冠）= 猩红铭刻最大持续 +2s 且 [猩红铭刻]/[连携技]/[终结技]/[反制支援]/[支援突击] 期间攻击命中无视 **18%** 电属性伤害抗性 | 据 nanoka raw talent.1.desc + talent.2.desc@2026-09-20（外部 6 语言 × 4 版本 + gachabase 四方一致复核）·复核@2026-09-25·复核@2026-09-30·复核@2026-10-07 | 验 src/mechanics/__tests__/claretSmoke.test.ts | 锚 src/mechanics/agents/claret/constants.ts#C2_RES_IGNORE + src/mechanics/agents/claret/constants.ts#GASH_EFF_C1 + src/mechanics/agents/claret/constants.ts#C1_MAIM_MULT + src/mechanics/agents/claret/constants.ts#C2_INSCRIPTION_WINDOW_BONUS_SECONDS + src/mechanics/agents/claret/panel.ts#applyClaretPanel | 信 确认
+ * @fact agent:1611/影画分档 口径: 影画1（淋漓古志）= 锐暴命中残痕积蓄效率 +20% 且 [毁伤] 伤害倍率 → 130%；影画2（薪火荣冠）= 猩红铭刻最大持续 +2s 且 [猩红铭刻]/[连携技]/[终结技]/[反制支援]/[支援突击] 期间攻击命中无视 **18%** 电属性伤害抗性 | 据 nanoka raw talent.1.desc + talent.2.desc@2026-09-20（外部 6 语言 × 4 版本 + gachabase 四方一致复核）·复核@2026-09-25·复核@2026-09-30·复核@2026-10-07·复核@2026-12-02 | 验 src/mechanics/__tests__/claretSmoke.test.ts | 锚 src/mechanics/agents/claret/constants.ts#C2_RES_IGNORE + src/mechanics/agents/claret/constants.ts#GASH_EFF_C1 + src/mechanics/agents/claret/constants.ts#C1_MAIM_MULT + src/mechanics/agents/claret/constants.ts#C2_INSCRIPTION_WINDOW_BONUS_SECONDS + src/mechanics/agents/claret/panel.ts#applyClaretPanel | 信 确认
  * ⟳复核: 若官方改版重排影画顺序或改电抗数值（现 18%），改本组常量并同步 character-constellations.json | 到期 2027-03-31
  */
 
 /**
  * 核心被动·初始转化：每 1% **初始**暴击伤害 → 初始暴击率 +0.35%。
  *
- * @fact agent:1611/初始暴伤转暴击 口径: 每1%初始暴击伤害→初始暴击率+0.35%（读局外面板 critDmg，局内暴伤拐如珂蕾妲潜能不参与转化；初始暴伤按整 1% 计，`floor(源值+1e-9)`，CC-135 §2.18）；锋御模板基础暴伤=50（与其他 61 名角色同模板），初始暴伤 = 基础 50 + 副词条/主词条/驱动盘 | 据 nanoka live3.2原文@2026-09-12（stats.crit_damage=5000→50%；**旧写「锋御模板基础暴伤=0」是错的**——它把 8 月过期快照的 critDmg=0 当成模板口径，已订正 catalog 1611 critDmg 0→50、critRate 19.4→33.8）·复核@2026-09-25·复核@2026-09-30·复核@2026-10-07 | 验 src/mechanics/__tests__/claretSmoke.test.ts | 锚 src/mechanics/agents/claret/constants.ts#INITIAL_CRIT_DMG_TO_CRIT_RATE + src/mechanics/agents/claret/panel.ts#applyClaretPanel | 信 确认
+ * @fact agent:1611/初始暴伤转暴击 口径: 每1%初始暴击伤害→初始暴击率+0.35%（读局外面板 critDmg，局内暴伤拐如珂蕾妲潜能不参与转化；初始暴伤按整 1% 计，`floor(源值+1e-9)`，CC-135 §2.18）；锋御模板基础暴伤=50（与其他 61 名角色同模板），初始暴伤 = 基础 50 + 副词条/主词条/驱动盘 | 据 nanoka live3.2原文@2026-09-12（stats.crit_damage=5000→50%；**旧写「锋御模板基础暴伤=0」是错的**——它把 8 月过期快照的 critDmg=0 当成模板口径，已订正 catalog 1611 critDmg 0→50、critRate 19.4→33.8）·复核@2026-09-25·复核@2026-09-30·复核@2026-10-07·复核@2026-12-02 | 验 src/mechanics/__tests__/claretSmoke.test.ts | 锚 src/mechanics/agents/claret/constants.ts#INITIAL_CRIT_DMG_TO_CRIT_RATE + src/mechanics/agents/claret/panel.ts#applyClaretPanel | 信 确认
  */
 
 
