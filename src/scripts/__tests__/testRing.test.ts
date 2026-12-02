@@ -12,6 +12,10 @@ import {
 } from '../../../scripts/test-ring.mjs'
 import { entriesFromReport, normalizeReportTestPath } from '../../../scripts/gen-test-ring.mjs'
 import { resolveTestFiles } from '../../../scripts/test-scope.mjs'
+import {
+  buildRingCoverage, formatFullCommitDistance, formatRingCoverage, fullCommitDistance,
+  isFullVerification, latestFullVerification,
+} from '../../../scripts/report-ring-coverage.mjs'
 
 const SRC = join(process.cwd(), 'src')
 
@@ -227,5 +231,73 @@ describe('gen-test-ring：完整报告 → 当前路径计时', () => {
     expect(() => entriesFromReport({ numTotalTestSuites: 2, testResults: [suite(file), suite(join(process.cwd(), file))] })).toThrow(/Duplicate/)
     expect(() => entriesFromReport({ numTotalTestSuites: 1, testResults: [suite('src/a/helper.ts')] })).toThrow(/not a src/)
     expect(() => entriesFromReport({ numTotalTestSuites: 2, testResults: [suite(file)] })).toThrow(/Incomplete/)
+  })
+})
+
+describe('四环覆盖只读报告', () => {
+  const coveragePaths = ['a.test.ts', 'b.test.ts', 'c.test.ts', 'd.test.ts', 'e.test.ts', 'f.test.ts']
+  const coverageMeasured = {
+    core: { files: 2 }, fast: { files: 3 }, full: { files: 4 }, curve: { files: 1 }, optIn: { files: 1 },
+  }
+  const coverageExclusions = {
+    core: ['c.test.ts', 'd.test.ts', 'e.test.ts', 'f.test.ts'],
+    fast: ['d.test.ts', 'e.test.ts', 'f.test.ts'],
+    full: ['e.test.ts', 'f.test.ts'],
+    curve: ['a.test.ts', 'b.test.ts', 'c.test.ts', 'd.test.ts', 'f.test.ts'],
+    optIn: ['a.test.ts', 'b.test.ts', 'c.test.ts', 'd.test.ts', 'e.test.ts'],
+  }
+
+  it('区分 core 覆盖率、full 总数与仅 full 才跑的文件数', () => {
+    const coverage = buildRingCoverage({ allPaths: coveragePaths, measured: coverageMeasured, exclusions: coverageExclusions })
+    expect(coverage).toEqual({
+      total: 6, core: 2, fast: 3, full: 4, fullOnly: 1, curve: 1, optIn: 1, corePercent: 33.3,
+    })
+    const line = formatRingCoverage(coverage)
+    expect(line).toContain('core 覆盖 2/6 个测试文件（33.3%）')
+    expect(line).toContain('仅 full 才跑 1 个（full 环合计 4）')
+    expect(line).toContain('仅 curve 才跑 1 个；仅 optIn 才跑 1 个')
+  })
+
+  it('只把 check:full / verify 算作本地全量，不认 verify:recording 或探针文件名', () => {
+    expect(isFullVerification('npm run check:full')).toBe(true)
+    expect(isFullVerification('npm run check-guards && npm run verify && npm run build')).toBe(true)
+    expect(isFullVerification('npm run verify:recording')).toBe(false)
+    expect(isFullVerification('node .zc/probes/verify-dot.mjs')).toBe(false)
+    expect(isFullVerification('npx vitest run src/a.test.ts')).toBe(false)
+  })
+
+  it('取 journal 里最后一次真正的全量，而不是最后一次任意验证', () => {
+    const full = { at: '2026-11-05T01:26:44.144Z', verifier: 'npm run check:full' }
+    expect(latestFullVerification([
+      { verifier: 'npm run verify' }, full, { verifier: 'npm run test:scope -- src/a.test.ts' },
+    ])).toBe(full)
+    expect(latestFullVerification([{ verifier: 'npm run verify:recording' }])).toBeUndefined()
+  })
+
+  it('旧日志按 at 找提交基点并计算距离；新日志优先用显式 head', () => {
+    const calls: string[][] = []
+    const old = fullCommitDistance({ at: '2026-11-05T01:26:44.144Z', verifier: 'npm run check:full' }, args => {
+      calls.push(args)
+      if (args[0] === 'rev-list' && args[1] === '-1') return 'abc123\n'
+      if (args[0] === 'rev-list' && args[1] === '--count') return '42\n'
+      throw new Error('unexpected git call')
+    })
+    expect(old).toMatchObject({ kind: 'ok', base: 'abc123', count: 42 })
+    expect(calls).toEqual([
+      ['rev-list', '-1', '--before=2026-11-05T01:26:44.144Z', 'HEAD'],
+      ['rev-list', '--count', 'abc123..HEAD'],
+    ])
+    expect(formatFullCommitDistance(old)).toContain('距上次本地全量已 42 个提交')
+
+    const current = fullCommitDistance({ head: '2075f045', verifier: 'npm run verify' }, args => (
+      args[0] === 'rev-parse' ? '2075f045aaaa\n' : '7\n'
+    ))
+    expect(current).toMatchObject({ kind: 'ok', base: '2075f045aaaa', count: 7 })
+  })
+
+  it('无记录或基点不可读时明确不可算，不伪造 0', () => {
+    expect(formatFullCommitDistance(fullCommitDistance(undefined, () => ''))).toContain('提交距离不可算')
+    expect(formatFullCommitDistance(fullCommitDistance({ verifier: 'npm run verify' }, () => ''))).toContain('提交距离不可算')
+    expect(fullCommitDistance({ at: '2026-01-01', verifier: 'npm run verify' }, () => '')).toMatchObject({ kind: 'unknown' })
   })
 })
