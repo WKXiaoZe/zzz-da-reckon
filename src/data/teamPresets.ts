@@ -22,7 +22,9 @@
  *   · `stunAxisPresetId` —— 绑定失衡轴（当前唯一一条：`banyue-liuyin-lucia`）；
  *   · `interactions` —— 只手填过的队写（当前两条般岳队 = 用户 2026-09-08 确认的 10/6/12/3）；
  *   · `goldSteps` / `standardSteps` —— 只有「预设金数 → 保存到预设文件」写回的**用户配置**会落这两个键；
- *   · `disabled` —— 停用；`variants` / `altAxes` / `minGold` / `slotCodes` / `autoEngine` 等契约字段保留（当前无数据用）。
+ *   · `disabled` —— 停用；`variants` / `minGold` / `slotCodes` / `autoEngine` 等契约字段保留（当前无数据用）；
+ *   · `altAxes` —— 曲线外补充点的换轴声明（当前全库 1 条：`banyue-liuyin-lucia`），不进爬梯 1~4 点，
+ *     由 `computeAltAxisPoints` 求值并由 UI 单独渲染。
  *
  * **`name` / `group` / `subgroup` 仍在文件里**：它们是「这支队叫什么、归哪一类」的**策划标签**
  * （分类口径单源 `scripts/lib/presetCategories.mjs`，`validate:data` 逐条重算比对），不是配装。

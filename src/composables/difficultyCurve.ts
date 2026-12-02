@@ -244,7 +244,8 @@ export interface DifficultyCurveRow {
    * ⇒ 5嗔火（极限点）是**不同 x 不同 y**（曲线延伸，将来进 `points`）；
    *   10大轴是**同 x 不同 y**（曲线外补充点，在本字段）。两者形态不同，**不许混用同一个容器**。
    *
-   * 空数组 = 该预设没声明 `altAxes`（全库仅 `banyue-liuyin-lucia` 一条）或求值未启用。
+   * 本求值器返回空数组的条件 = 未声明/为空 `altAxes`、缺少 ④（max）落点，或声明的轴预设 id 全部未命中；
+   * 每个命中的 `altAxes` 档由 `computeAltAxisPoints` 产出 1 点（全库仅 `banyue-liuyin-lucia` 一条）。
    */
   altPoints: AltAxisPoint[]
   /**
@@ -257,7 +258,7 @@ export interface DifficultyCurveRow {
 /**
  * **曲线外的补充点**（`DifficultyCurveRow.altPoints` 的元素）—— 用户口径见该字段头注释。
  *
- * 「同 x」的取法：**在 ④（max，纯收益拉满 + 交互取最优）的旋钮现场**上换轴重算。
+ * 「同 x」的取法：按 `ladder.maxEntry` 复现 **④（max，纯收益拉满 + 交互取最优）实际胜出入口**的旋钮现场，再换轴重算。
  * 为什么取 ④ 而不是 ①：④ 是曲线的天花板，也是「这支队真正打起来」的那一档；
  * 在 ①（全 0 交互）上比换轴，比的是一个玩家不会用的配置。
  */
@@ -268,7 +269,7 @@ export interface AltAxisPoint {
   name: string
   /** `TeamAltAxis.note`（达成条件说明，页面直接显示） */
   note: string
-  /** 该补充点的操作难度（= 与它对照的曲线点的 x，**同 x** 的「同」就体现在这里） */
+  /** 该补充点的操作难度（换轴后实测；以 ④ 为对照，时间压力变化时 x 可能不同） */
   x: number
   /** 该补充点的伤害（**不同 y**） */
   dmg: number
@@ -277,7 +278,7 @@ export interface AltAxisPoint {
   /** 轴态（唯一事实源 `difficultyAxis.ts#axisStateOf`，与曲线点同一把尺） */
   axis: AxisState
   /**
-   * 与「同 x 的曲线点」的伤害差（**换轴值不值**的直接读数）。
+   * 与 ④（max）曲线点的伤害差（**换轴值不值**的直接读数）。
    * 正 = 换这条轴更赚；负 = 更亏。页面按符号上色。
    */
   gainVsCurve: number
@@ -287,14 +288,14 @@ export interface AltAxisPoint {
  * 逐队算难度曲线（同步）。调用方按队分批调度避免卡 UI（同 `computeTeamComparePoints`）。
  * 计算完成/异常后恢复现场（队伍/敌方/轴/全局 buff + 机制开关 + 权重分配策略）。
  *
- * ## 切轴档（`preset.altAxes`）去哪了（T140c）
+ * ## 切轴档（`preset.altAxes`）与爬梯的关系（T140c）
  *
  * 旧结构把 `altAxes` 做成一条贪心目标（`AXIS:*`）。新结构只有四个定点、且卡 §6.2 要求
- * 「每队 1~4 点」⇒ 多出第 5 点会破判据。**本卡把它整条移出曲线**：`altAxes` 表达的是
- * 「高难度段换一条轴」，而新结构的 ②③④ 已经在同一难度轴上如实报轴态（含「跳过 N 招」）
- * ⇒ 切轴档要表达的「高难段」由 ④ 的轴态如实承载。
- * ⚠ 这是**有意的行为变更**（全库仅 `banyue-liuyin-lucia` 一条预设声明 altAxes），
- *   否决记录见 `docs/ENGINE_PIPELINE_GUIDE.md` §4。
+ * 「每队 1~4 点」⇒ `altAxes` 不进 `ladder.points`，不增加第 5 点。
+ * 但「移出爬梯」不等于「无生产消费者」：每道爬梯完成后由 `computeAltAxisPoints`
+ * 在 ④（max）现场换轴求值，结果写入 `altPoints`，由 UI 作为曲线外补充点单独渲染。
+ * ④ 的轴态仍按实际轴结果上报；当前全库仅 `banyue-liuyin-lucia` 一条预设声明 `altAxes`。
+ * 历史否决记录见 `docs/ENGINE_PIPELINE_GUIDE.md` §4（其中旧「空操作」结论已被补充点判据推翻）。
  */
 export function computeDifficultyCurves(scenario: AnalysisContext, options: DifficultyCurveOptions): DifficultyCurveRow[] {
   const { config: configStore, calc } = scenario
@@ -445,12 +446,6 @@ export function computeDifficultyCurves(scenario: AnalysisContext, options: Diff
         // 环境模式带上队名：同一期往往有多支队，只写期标签在图例/摘要里分不出谁是谁
         label: lane.key === null ? preset.name : `${preset.name} · ${lane.phase.label}`,
         hp: lane.phase.hp,
-        /**
-         * **曲线外的补充点**（用户口径 2026-10-14「10大就是选择与否，同 x 难度的不同 y，
-         * 是难度曲线外面的补充点」）—— 见 `AltAxisPoint` 头注释。
-         *
-         * ⚠ 成本：每个 `altAxes` 档 = **1 次全队求值**（全库只有 1 条预设声明它 ⇒ 至多 +1 次/道）。
-         */
         limitPoint: computeLimitPointFor({
           ctx: { config: configStore, calc },
           preset,
@@ -460,6 +455,11 @@ export function computeDifficultyCurves(scenario: AnalysisContext, options: Diff
           weights: options.difficultyWeights,
           baseAxis,
         }),
+        /**
+         * **曲线外的补充点**（用户口径 2026-10-14「10大就是选择与否，同 x 难度的不同 y，
+         * 是难度曲线外面的补充点」）—— 见 `AltAxisPoint` 头注释。
+         * 成本：每个 `altAxes` 档 = **1 次全队求值**（全库只有 1 条预设声明它 ⇒ 至多 +1 次/道）。
+         */
         altPoints: computeAltAxisPoints({
           ctx: { config: configStore, calc },
           preset,
@@ -493,9 +493,10 @@ export function computeDifficultyCurves(scenario: AnalysisContext, options: Diff
  * 本实现**如实把换轴后的实测 x 带出**（`AltAxisPoint.x`），让页面能看出「是否真的同 x」，
  * 而不是伪造一个「与 ④ 相同的 x」。
  *
- * ## 为什么 ④ 缺失时返回空数组
+ * ## 空数组与跳过条件
  *
- * ④ 恒存在（卡 §4），故这条实际上不会触发；写成显式分支是为了不静默编一个落点。
+ * 未声明/为空 `altAxes` 或缺少 ④（max）落点时返回空数组；某个轴预设 id 未命中则跳过该档，
+ * 全部未命中时也为空。④ 缺失分支用于不静默编一个落点。
  */
 function computeAltAxisPoints(args: {
   /**

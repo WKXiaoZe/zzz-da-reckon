@@ -85,14 +85,16 @@ export interface AutoEngineConfig {
 }
 
 /**
- * 备选轴档（2026-09-13）：同一预设的高难度轴段——难度曲线里作为「切轴」目标档（爬梯按增益录取），
- * 一般轴 = 基础段（stunAxisPresetId），altAxes = 高难段，一条队伍一条曲线分段呈现，不再拆变体预设。
+ * 备选轴档（2026-09-13）：同一预设的高难度轴段。一般轴 = 基础段（stunAxisPresetId），
+ * altAxes = 换轴声明；它不进爬梯的 1~4 个 `ladder.points`，而由 `computeAltAxisPoints`
+ * 在 ④（max）现场求值，产出以 ④ 为对照的曲线外 `altPoints`，由 UI 单独渲染，不再拆变体预设。
  */
 export interface TeamAltAxis {
   /**
    * 档 id（英文 kebab）。
-   * ⚠ **T140c（2026-10-12）起不再进难度曲线**（曲线改为四个关键旋钮点，容纳不下第 5 个点；
-   * 且实测该档在新结构下是空操作）⇒ 本字段目前**无生产消费者**，保留为数据契约与「高难段」声明。
+   * T140c（2026-10-12）起不进爬梯的 1~4 个 `ladder.points`（不增加第 5 个点），但并非无消费者：
+   * `computeAltAxisPoints` 会在 ④（max）现场应用该档轴预设，产出 `DifficultyCurveRow.altPoints`，
+   * 由 UI 作为曲线外补充点单独渲染。
    * 改 ④ 的构成前先读 `docs/ENGINE_PIPELINE_GUIDE.md` §4 坑 43。
    */
   id: string
@@ -158,7 +160,11 @@ export interface TeamPreset {
   variants?: TeamPresetVariant[]
   /** 绑定失衡轴预设 id（缺省不绑定；变体可各自覆盖，见 TeamPresetVariant.stunAxisPresetId） */
   stunAxisPresetId?: string
-  /** 备选轴档（高难度段，2026-09-13）：难度曲线里作为「切轴」目标档逐个录取，一条队伍一条曲线分段 */
+  /**
+   * 备选轴档（高难度段，2026-09-13）：不进爬梯的 1~4 点；由 `computeAltAxisPoints`
+   * 在 ④（max）现场换轴求值，产出曲线外 `altPoints`，由 UI 单独渲染。
+   * 当前全库仅 `banyue-liuyin-lucia` 声明 1 条。
+   */
   altAxes?: TeamAltAxis[]
   /** 该预设存在的最低总限定金（低于此金数不生成对比点；变体可覆盖） */
   minGold?: number
