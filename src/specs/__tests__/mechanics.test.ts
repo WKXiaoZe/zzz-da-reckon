@@ -8,7 +8,7 @@ import {
 } from '@/specs/mechanics'
 import { nekomataMechanic } from '@/mechanics/agents/nekomata'
 import type { AgentMechanicSpec } from '@/specs/types'
-import type { CharacterOperationConfig, IterationState } from '@/types/resource'
+import type { CharacterOperationConfig, IterationState, SkillExecution } from '@/types/resource'
 
 describe('spec mechanics interpreter', () => {
   it('builds resource sections from spec resources（结果里还没有 specResources 时的静态兜底，走生产 resourceSections，CC-188）', () => {
@@ -193,6 +193,44 @@ describe('spec mechanics interpreter', () => {
     expect(executions[0].damageMultiplierOverride).toBe(true)
     expect(executions[1].damageMultiplier).toBe(555)
     expect(executions[1].damageMultiplierOverride).toBe(true)
+  })
+
+  it('无 resources 的 spec 仍生成 fixed 次数执行行（事件不应被资源门控吞掉）', () => {
+    const spec: AgentMechanicSpec = {
+      schemaVersion: 1,
+      id: 'agent:resource-independent-event',
+      name: 'ResourceIndependentEvent',
+      agentIds: ['resource_independent_event'],
+      status: 'implemented',
+      attributeConversions: [],
+      resources: [],
+      rowFusions: [],
+      events: [{
+        id: 'fixed_execution',
+        name: 'FixedExecution',
+        trigger: 'fixed',
+        eventType: 'direct_damage',
+        executionKind: 'execution',
+        countSource: 'fixed',
+        count: 3,
+        carrierMoveId: 'm_fixed',
+        status: 'implemented',
+      }],
+      verifications: [],
+      stateMachines: [],
+      notes: [],
+    }
+    const module = specToMechanicModule(spec)
+    const executions: SkillExecution[] = []
+
+    module.buildExecutions?.({
+      cfg: { mechanicRowValues: { m_fixed: 400 } } as unknown as CharacterOperationConfig,
+      state: {} as IterationState,
+      executions,
+    })
+
+    expect(executions).toHaveLength(1)
+    expect(executions[0]).toMatchObject({ moveId: 'm_fixed', count: 3, damageMultiplier: 400 })
   })
 
   it('CC-336 buildSpecAnomalyEvents 与 buildSpecEventExecutions 统一支持按 countField ?? event.id 从 counts 解析次数', () => {

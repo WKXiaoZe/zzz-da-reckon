@@ -154,8 +154,9 @@ export function specToMechanicModule(spec: AgentMechanicSpec): AgentMechanicModu
       }
     },
     buildExecutions: ({ cfg, state, executions }: AgentResourceInput) => {
-      if (!hasResources || !hasEvents) return
-      const resources = computeSpecResources(spec, cfg, state)
+      if (!hasEvents) return
+      // fixed / state 计数与资源账本无关；没有 resources 时也必须保留这些执行行。
+      const resources = hasResources ? computeSpecResources(spec, cfg, state) : new Map()
       const counts = resourceEventCounts(resources)
       const generated = buildSpecEventExecutions(spec, {
         cfg,
