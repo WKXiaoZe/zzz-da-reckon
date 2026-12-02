@@ -653,11 +653,14 @@ import { phaseBuffCardLabel } from '@/utils/phaseBuff'
 import {
   ANALYSIS_RUN_STORAGE_KEYS,
   buildFreeCompareRun,
-  createAnalysisRunStore,
-  diffComparisonRuns,
   type FreeCompareAnalysisRun,
   type FreeCompareRunInput,
 } from '@/composables/analysisRun'
+import {
+  formatRunDelta,
+  formatRunNumber,
+  useComparisonRunManager,
+} from '@/composables/comparisonRunManager'
 const catalog = useCatalogStore()
 const config = useConfigStore()
 const freeCompareWorker = createFreeCompareWorkerClient()
@@ -1495,34 +1498,21 @@ const downgradeNotes = computed(() => {
 })
 
 // ---------- 已保存运行：与「分析模板」分离，输入 + 完整结果一起显式保存 ----------
-const runStore = createAnalysisRunStore<FreeCompareAnalysisRun>(undefined, {
+const {
+  savedRuns, runMessage, runName, fileInput, compareA, compareB, runA, runB, runDiff,
+  loadRuns, saveRun, renameSavedRun, removeSavedRun, exportSavedRuns, onImportFile,
+} = useComparisonRunManager<FreeCompareAnalysisRun>({
   kind: 'free-compare',
   storageKey: ANALYSIS_RUN_STORAGE_KEYS['free-compare'],
+  filePrefix: 'free-compare-runs',
 })
-const savedRuns = ref<FreeCompareAnalysisRun[]>([])
-const runMessage = ref<string | null>(null)
-const runName = ref('')
-const fileInput = ref<HTMLInputElement | null>(null)
-const compareA = ref<string | null>(null)
-const compareB = ref<string | null>(null)
-const runA = computed(() => savedRuns.value.find(run => run.id === compareA.value) ?? null)
-const runB = computed(() => savedRuns.value.find(run => run.id === compareB.value) ?? null)
-const runDiff = computed(() => runA.value && runB.value && runA.value.id !== runB.value.id
-  ? diffComparisonRuns(runA.value, runB.value)
-  : null)
 
 function saveCurrentRun() {
   const input = lastRunInput.value
   const currentResult = result.value
   if (!input || !currentResult || imported.value) return
   const name = runName.value.trim() || currentResult.metricLabel + ' ' + new Date().toISOString().slice(0, 10)
-  const saved = buildFreeCompareRun(name, input, currentResult)
-  const res = runStore.add(saved)
-  savedRuns.value = res.runs
-  runMessage.value = res.ok
-    ? '已保存「' + saved.name + '」' + (res.evicted ? '（淘汰最旧 ' + res.evicted + ' 条）' : '')
-    : res.error
-  if (res.ok) runName.value = ''
+  saveRun(buildFreeCompareRun(name, input, currentResult))
 }
 
 function loadSavedRun(saved: FreeCompareAnalysisRun) {
@@ -1534,54 +1524,6 @@ function loadSavedRun(saved: FreeCompareAnalysisRun) {
   runMessage.value = '已载入「' + saved.name + '」（求值时的输入与结果；点「对比」才重算）'
 }
 
-function renameSavedRun(id: string, name: string) {
-  const res = runStore.rename(id, name)
-  savedRuns.value = res.runs
-  runMessage.value = res.ok ? null : res.error
-}
-
-function removeSavedRun(id: string) {
-  const res = runStore.remove(id)
-  savedRuns.value = res.runs
-  runMessage.value = res.ok ? null : res.error
-}
-
-function exportSavedRuns(ids?: string[]) {
-  const blob = new Blob([runStore.exportRuns(ids)], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = 'free-compare-runs-' + new Date().toISOString().slice(0, 10) + '.json'
-  document.body.appendChild(anchor)
-  anchor.click()
-  anchor.remove()
-  URL.revokeObjectURL(url)
-}
-
-async function onImportFile(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
-  if (!file) return
-  try {
-    const res = runStore.importRuns(await file.text())
-    savedRuns.value = res.runs
-    runMessage.value = res.ok
-      ? '已导入 ' + (res.imported ?? 0) + ' 条运行' + (res.migratedFrom ? '（从 v' + res.migratedFrom + ' 迁移）' : '')
-      : res.error
-  } catch (e) {
-    runMessage.value = '读取导入文件失败：' + (e instanceof Error ? e.message : String(e))
-  }
-}
-
-function formatRunNumber(value: number | null): string {
-  return value === null || !Number.isFinite(value) ? '—' : Math.round(value).toLocaleString()
-}
-
-function formatRunDelta(value: number | null): string {
-  return value === null ? '—' : (value > 0 ? '+' : '') + formatRunNumber(value)
-}
-
 watch(result, r => {
   if (!r) return
   selectedSliceId.value = r.slices[0]?.id ?? ''
@@ -1590,9 +1532,7 @@ watch(result, r => {
 })
 
 onMounted(async () => {
-  const stored = runStore.load()
-  savedRuns.value = stored.runs
-  if (!stored.ok) runMessage.value = stored.error
+  loadRuns()
   userPresets.value = loadUserPresets()
   try {
     const data = await useCatalogStore().loadBossPresets()

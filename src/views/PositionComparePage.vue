@@ -196,10 +196,13 @@ import type { BossPreset } from '@/types/bossPreset'
 import {
   ANALYSIS_RUN_STORAGE_KEYS,
   buildPositionCompareRun,
-  createAnalysisRunStore,
-  diffComparisonRuns,
   type PositionCompareAnalysisRun,
 } from '@/composables/analysisRun'
+import {
+  formatRunDelta,
+  formatRunNumber,
+  useComparisonRunManager,
+} from '@/composables/comparisonRunManager'
 
 const bossPresets = ref<BossPreset[]>([])
 const selectedBossId = ref('')
@@ -286,41 +289,28 @@ const tableColumns = computed(() => {
 })
 
 // ---------- 已保存运行：显式保存，载入只恢复本页输入与结果 ----------
-const runStore = createAnalysisRunStore<PositionCompareAnalysisRun>(undefined, {
+const {
+  savedRuns, runMessage, runName, fileInput, compareA, compareB, runA, runB, runDiff,
+  loadRuns, saveRun, renameSavedRun, removeSavedRun, exportSavedRuns, onImportFile,
+} = useComparisonRunManager<PositionCompareAnalysisRun>({
   kind: 'position-compare',
   storageKey: ANALYSIS_RUN_STORAGE_KEYS['position-compare'],
+  filePrefix: 'position-compare-runs',
 })
-const savedRuns = ref<PositionCompareAnalysisRun[]>([])
-const runMessage = ref<string | null>(null)
-const runName = ref('')
-const fileInput = ref<HTMLInputElement | null>(null)
-const compareA = ref<string | null>(null)
-const compareB = ref<string | null>(null)
-const runA = computed(() => savedRuns.value.find(run => run.id === compareA.value) ?? null)
-const runB = computed(() => savedRuns.value.find(run => run.id === compareB.value) ?? null)
-const runDiff = computed(() => runA.value && runB.value && runA.value.id !== runB.value.id
-  ? diffComparisonRuns(runA.value, runB.value)
-  : null)
 
 function saveCurrentRun() {
   const boss = selectedBoss.value
   const phase = selectedPhase.value
   if (results.value.length === 0 || !boss || !phase) return
   const name = runName.value.trim() || selectedPositionLabel.value + ' · ' + boss.name
-  const saved = buildPositionCompareRun(name, {
+  saveRun(buildPositionCompareRun(name, {
     presets: eligiblePresets.value.map(preset => ({ id: preset.id, name: preset.name })),
     bossId: boss.id,
     bossLabel: boss.name,
     phaseId: phase.phaseId,
     phaseLabel: phase.label + ' · ' + phase.stageName,
     position: position.value,
-  }, results.value)
-  const res = runStore.add(saved)
-  savedRuns.value = res.runs
-  runMessage.value = res.ok
-    ? '已保存「' + saved.name + '」' + (res.evicted ? '（淘汰最旧 ' + res.evicted + ' 条）' : '')
-    : res.error
-  if (res.ok) runName.value = ''
+  }, results.value))
 }
 
 function loadSavedRun(saved: PositionCompareAnalysisRun) {
@@ -338,58 +328,8 @@ function loadSavedRun(saved: PositionCompareAnalysisRun) {
     + (missing > 0 ? '；有 ' + missing + ' 支原队伍当前不存在，已保存结果仍可查看' : '')
 }
 
-function renameSavedRun(id: string, name: string) {
-  const res = runStore.rename(id, name)
-  savedRuns.value = res.runs
-  runMessage.value = res.ok ? null : res.error
-}
-
-function removeSavedRun(id: string) {
-  const res = runStore.remove(id)
-  savedRuns.value = res.runs
-  runMessage.value = res.ok ? null : res.error
-}
-
-function exportSavedRuns(ids?: string[]) {
-  const blob = new Blob([runStore.exportRuns(ids)], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = 'position-compare-runs-' + new Date().toISOString().slice(0, 10) + '.json'
-  document.body.appendChild(anchor)
-  anchor.click()
-  anchor.remove()
-  URL.revokeObjectURL(url)
-}
-
-async function onImportFile(event: Event) {
-  const input = event.target as HTMLInputElement
-  const file = input.files?.[0]
-  input.value = ''
-  if (!file) return
-  try {
-    const res = runStore.importRuns(await file.text())
-    savedRuns.value = res.runs
-    runMessage.value = res.ok
-      ? '已导入 ' + (res.imported ?? 0) + ' 条运行' + (res.migratedFrom ? '（从 v' + res.migratedFrom + ' 迁移）' : '')
-      : res.error
-  } catch (e) {
-    runMessage.value = '读取导入文件失败：' + (e instanceof Error ? e.message : String(e))
-  }
-}
-
-function formatRunNumber(value: number | null): string {
-  return value === null || !Number.isFinite(value) ? '—' : Math.round(value).toLocaleString()
-}
-
-function formatRunDelta(value: number | null): string {
-  return value === null ? '—' : (value > 0 ? '+' : '') + formatRunNumber(value)
-}
-
 onMounted(async () => {
-  const stored = runStore.load()
-  savedRuns.value = stored.runs
-  if (!stored.ok) runMessage.value = stored.error
+  loadRuns()
   try {
     const data = await useCatalogStore().loadBossPresets()
     bossPresets.value = data.bosses ?? []

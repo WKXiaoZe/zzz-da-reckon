@@ -14,6 +14,11 @@ import {
   type PositionCompareAnalysisRun,
   type PositionCompareRunInput,
 } from '@/composables/analysisRun'
+import {
+  formatRunDelta,
+  formatRunNumber,
+  useComparisonRunManager,
+} from '@/composables/comparisonRunManager'
 import type { FreeCompareResult } from '@/composables/freeCompare/engine'
 import type { PositionCompareRow } from '@/composables/positionCompare'
 
@@ -212,5 +217,103 @@ describe('analysisRun · 对比差分', () => {
     b.result[0].totalDamage = 1
     expect(store.list()[1].result[0].totalDamage).toBe(12000)
     expect(serializeRuns(store.list())).toBe(serializeRuns([positionRun('a'), positionRun('b', 12000)]))
+  })
+})
+
+describe('comparisonRunManager · 两页共用接口', () => {
+  const freeManager = (storage: ReturnType<typeof fakeStorage>) => useComparisonRunManager<FreeCompareAnalysisRun>({
+    kind: 'free-compare',
+    storageKey: ANALYSIS_RUN_STORAGE_KEYS['free-compare'],
+    filePrefix: 'free-compare-runs',
+    storage,
+  })
+  const positionManager = (storage: ReturnType<typeof fakeStorage>) => useComparisonRunManager<PositionCompareAnalysisRun>({
+    kind: 'position-compare',
+    storageKey: ANALYSIS_RUN_STORAGE_KEYS['position-compare'],
+    filePrefix: 'position-compare-runs',
+    storage,
+  })
+
+  it('自由与位置两种 kind 共用保存和重载，存储仍隔离', () => {
+    const storage = fakeStorage()
+    const free = freeManager(storage)
+    const position = positionManager(storage)
+    free.runName.value = '待清理的名字'
+    position.runName.value = '待清理的名字'
+    expect(free.saveRun(freeRun()).ok).toBe(true)
+    expect(position.saveRun(positionRun()).ok).toBe(true)
+    expect(free.savedRuns.value.map(run => run.id)).toEqual(['free-a'])
+    expect(position.savedRuns.value.map(run => run.id)).toEqual(['position-a'])
+    expect(free.runName.value).toBe('')
+    expect(position.runName.value).toBe('')
+    expect(free.runMessage.value).toBe('已保存「自由 A」')
+
+    const reopened = freeManager(storage)
+    expect(reopened.loadRuns().ok).toBe(true)
+    expect(reopened.savedRuns.value.map(run => run.id)).toEqual(['free-a'])
+    expect(reopened.savedRuns.value[0].kind).toBe('free-compare')
+  })
+
+  it('A/B、重命名、删除和失败结果都通过同一可观察接口', () => {
+    const manager = positionManager(fakeStorage())
+    manager.saveRun(positionRun('a'))
+    manager.saveRun(positionRun('b', 12000))
+    manager.compareA.value = 'a'
+    manager.compareB.value = 'b'
+    expect(manager.runA.value?.name).toBe('位置 A')
+    expect(manager.runDiff.value?.summary.find(row => row.key === 'totalDamage')?.delta).toBe(2000)
+
+    expect(manager.renameSavedRun('a', '新名字').ok).toBe(true)
+    expect(manager.runA.value?.name).toBe('新名字')
+    const beforeFailure = manager.savedRuns.value
+    expect(manager.renameSavedRun('a', '   ').ok).toBe(false)
+    expect(manager.savedRuns.value).toEqual(beforeFailure)
+    expect(manager.runMessage.value).toBe('名称不能为空')
+
+    expect(manager.removeSavedRun('b').ok).toBe(true)
+    expect(manager.savedRuns.value.map(run => run.id)).toEqual(['a'])
+    expect(manager.runDiff.value).toBeNull()
+    expect(manager.runMessage.value).toBeNull()
+  })
+
+  it('导出文件名与内容一致，导入及读取失败均给出页面消息', async () => {
+    const downloads: Array<{ text: string; fileName: string }> = []
+    const manager = useComparisonRunManager<FreeCompareAnalysisRun>({
+      kind: 'free-compare',
+      storageKey: ANALYSIS_RUN_STORAGE_KEYS['free-compare'],
+      filePrefix: 'free-compare-runs',
+      storage: fakeStorage(),
+      now: () => new Date('2026-12-02T00:00:00.000Z'),
+      download: (text, fileName) => downloads.push({ text, fileName }),
+    })
+    manager.saveRun(freeRun())
+    manager.exportSavedRuns(['free-a'])
+    expect(downloads.map(x => x.fileName)).toEqual(['free-compare-runs-2026-12-02.json'])
+    expect(parseRuns<FreeCompareAnalysisRun>(downloads[0].text, 'free-compare').ok).toBe(true)
+
+    const input = {
+      value: 'chosen.json',
+      files: [{ text: async () => serializeRuns([freeRun('imported')]) }],
+    }
+    await manager.onImportFile({ target: input } as unknown as Event)
+    expect(input.value).toBe('')
+    expect(manager.savedRuns.value.map(run => run.id)).toEqual(['free-a', 'imported'])
+    expect(manager.runMessage.value).toBe('已导入 1 条运行')
+
+    const beforeFailure = manager.savedRuns.value
+    await manager.onImportFile({
+      target: { value: 'bad.json', files: [{ text: async () => '{bad json' }] },
+    } as unknown as Event)
+    expect(manager.savedRuns.value).toEqual(beforeFailure)
+    expect(manager.runMessage.value).toContain('导入失败')
+
+    await manager.onImportFile({
+      target: { value: 'unreadable.json', files: [{ text: async () => { throw new Error('denied') } }] },
+    } as unknown as Event)
+    expect(manager.runMessage.value).toBe('读取导入文件失败：denied')
+    expect(formatRunNumber(1234.6)).toBe('1,235')
+    expect(formatRunNumber(null)).toBe('—')
+    expect(formatRunDelta(2000)).toBe('+2,000')
+    expect(formatRunDelta(null)).toBe('—')
   })
 })
