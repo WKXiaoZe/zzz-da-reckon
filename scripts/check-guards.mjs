@@ -94,6 +94,7 @@ import {
   GUIDE_CHRONICLE_LINE_CAP,
   GUIDE_ENTRY_OVERBUDGET_ALLOWLIST,
 } from './lib/guide-entry-budget.mjs'
+import { auditNounTriage as auditNounTriagePure, NOUN_STATES as NOUN_STATES_FOUR, remainingWorkload } from './lib/noun-triage-manage.mjs'
 export { RATCHET_BURNDOWN, DEBT_REGISTRY, CALIBER_TRIGGER_ALLOWLIST, RECORD_KEY_DEAD_READ_ALLOWLIST }
 
 export const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
@@ -720,7 +721,7 @@ function listTrackedFiles(root) {
   }
 }
 
-// ---- 判据 13：名词表三态对账（防「数据在源里但没人消费」） ----
+// ---- 判据 13：名词表四态对账（防「数据在源里但没人消费」） ----
 //
 // 为什么需要：2026-09-13 实测——`data/raw/nanoka_missing/noun_3.2.3.json` 68 条名词里，
 // [秽盾]（键 2000002）**全仓零消费锚点**：原文写「获得高额的防御力、减伤加成和抗打断能力提升
@@ -729,10 +730,11 @@ function listTrackedFiles(root) {
 // 且 `core/effectiveTime.ts` 头注释还把秽盾当成**无敌时间**（旧口径，2026-09-13 用户已纠正）。
 //
 // 这类缺口**没有任何失败测试**：源数据在、代码也在，只是两者之间没有连线。机器不红 ⇒ 人不知道。
-// 本判据把三态变成机器判据：**已建模**（src 有可解析消费锚点）/ **已挂账**（登记位置 + since）/
-// **未处理**（两者皆无）——未处理即红。
+// 本判据把四态变成机器判据：**已建模**（src 有可解析消费锚点）/ **已挂账**（登记位置 + since）/
+// **范围外**（产品边界外）/ **未处理**（三者皆无）——未处理即红。
+// `outOfScope` 保留源键，必须有 reason/scope/since，且不计入剩余工作量（deferred + unhandled）。
 //
-// 三态数据由 `scripts/lib/noun-triage.json` 承载（逐条判定 + 证据），本判据只做**校验**：
+// 四态数据由 `scripts/lib/noun-triage.json` 承载（逐条判定 + 证据），本判据只做**校验**：
 // ① 覆盖完整性（源里的键一个不许漏、也不许多）
 // ② `modeled` 的锚必须能被 `resolveAnchor` 解析（断锚 = 口径已过期，同判据 6 的哲学）
 // ③ `deferred` 必须有 `registeredAt` + `since`（挂账不是"口头说说"，要有落点与日期）
@@ -741,7 +743,7 @@ function listTrackedFiles(root) {
 // 为什么允许「挂账」态：一次性把 68 条全修完不现实，全红会逼人**关掉判据**（判据失效）。
 // 挂账 = 诚实处置（同 debt: registry / RATCHET_BURNDOWN 的哲学），未处理才是静默缺口。
 
-/** 名词表三态对账文件（逐条判定 + 证据；由人工/子代理维护，本判据校验其自洽性） */
+/** 名词表四态对账文件（逐条判定 + 证据；由人工/子代理维护，本判据校验其自洽性） */
 export const NOUN_TRIAGE_FILE = 'scripts/lib/noun-triage.json'
 /**
  * 名词表源（nanoka 原文）。
@@ -752,8 +754,8 @@ export const NOUN_TRIAGE_FILE = 'scripts/lib/noun-triage.json'
  * 68 条 → 141 条，新增 [流息]/[凭风]/[灼蚀]/[升变]/[异放] 等 73 条）。
  */
 export const NOUN_SOURCE_FILE = 'data/raw/nanoka_missing/noun_3.3.12.json'
-/** 三态取值（改这里 = 改判据语义，diff 里留痕） */
-export const NOUN_STATES = ['modeled', 'deferred', 'unhandled']
+/** 四态取值（单一事实源在纯检测模块；保留本导出名给既有消费者） */
+export const NOUN_STATES = NOUN_STATES_FOUR
 
 /**
  * 名词表源文件的最小键数（**只减不增地**冻结；2026-09-14 实测 68）。
@@ -766,18 +768,14 @@ export const NOUN_STATES = ['modeled', 'deferred', 'unhandled']
 export const NOUN_SOURCE_MIN_KEYS = 141
 
 /**
- * 校验名词表三态对账。返回 { ok, source, triage, missing, extra, badState, noEvidence,
- * brokenAnchor, noRegister, unhandled, sourceShrunk }。
+ * 校验名词表四态对账。返回 { ok, source, triage, missing, extra, badState, noEvidence,
+ * brokenAnchor, noRegister, badOutOfScope, deferred, unhandled, sourceShrunk }。
  *
  * 文件缺失：**源在、对账文件没了 = 红**（T15 审计 #2：那正是「把账本删掉就绿」的逃生通道）；
  * 只有两者都不在才返回 null（环境不全不误伤——与判据 9/10 同风格）。
  */
 export function auditNounTriage(root = ROOT, resolveAnchorFn = resolveAnchor) {
   const srcPath = join(root, NOUN_SOURCE_FILE)
-  // 最小键数下限只在**真实仓库**生效：单测 fixture 就是 1–2 条的最小样例（`root !== ROOT`
-  // ⇒ 降级为「源/账至少一方的存在性必须自洽」那两条，不校验绝对条数）。
-  // 否则每个最小 fixture 都得凑满 68 条噪音数据，判据的可测性反而被这条下限吃掉。
-  const minKeys = root === ROOT ? NOUN_SOURCE_MIN_KEYS : 0
   const triagePath = join(root, NOUN_TRIAGE_FILE)
   const hasSource = existsSync(srcPath)
   const hasTriage = existsSync(triagePath)
@@ -785,50 +783,22 @@ export function auditNounTriage(root = ROOT, resolveAnchorFn = resolveAnchor) {
   if (hasSource && !hasTriage) {
     return {
       ok: false, source: {}, triage: { entries: {} }, sourceKeys: [], missing: [], extra: [],
-      badState: [], noEvidence: [], brokenAnchor: [], noRegister: [], unhandled: [],
+      badState: [], noEvidence: [], brokenAnchor: [], noRegister: [], badOutOfScope: [], deferred: [], unhandled: [],
       sourceShrunk: [`源文件在（${NOUN_SOURCE_FILE}）但对账文件缺失（${NOUN_TRIAGE_FILE}）→ 补回对账文件（删账本不能让判据变绿）`],
     }
   }
   if (!hasSource && hasTriage) {
     return {
       ok: false, source: {}, triage: {}, sourceKeys: [], missing: [], extra: [],
-      badState: [], noEvidence: [], brokenAnchor: [], noRegister: [], unhandled: [],
+      badState: [], noEvidence: [], brokenAnchor: [], noRegister: [], badOutOfScope: [], deferred: [], unhandled: [],
       sourceShrunk: [`对账文件在（${NOUN_TRIAGE_FILE}）但源文件缺失（${NOUN_SOURCE_FILE}）→ 源是外部事实面，不该被删`],
     }
   }
   const source = JSON.parse(readFileSync(srcPath, 'utf8'))
   const triage = JSON.parse(readFileSync(triagePath, 'utf8'))
-  const entries = triage.entries ?? {}
-  const sourceKeys = Object.keys(source)
-  const triagedKeys = Object.keys(entries)
-  const missing = sourceKeys.filter(k => !triagedKeys.includes(k))
-  const extra = triagedKeys.filter(k => !sourceKeys.includes(k))
-  const badState = []
-  const noEvidence = []
-  const brokenAnchor = []
-  const noRegister = []
-  const unhandled = []
-  // 源被削（清空 = 无项可审 = 全绿）是最廉价的假绿通道，见 NOUN_SOURCE_MIN_KEYS
-  const sourceShrunk = sourceKeys.length < minKeys
-    ? [`源键数 ${sourceKeys.length} < 冻结下限 ${minKeys}（${NOUN_SOURCE_FILE}）→ 源是 nanoka 转录的事实面，不该变少；确需下调先改 NOUN_SOURCE_MIN_KEYS 并写明理由`]
-    : []
-  for (const [key, e] of Object.entries(entries)) {
-    if (!NOUN_STATES.includes(e.state)) badState.push(`${key} ${e.name ?? ''} → state=${e.state}`)
-    // trim：纯空格/换行不算证据（T15 审计 #9）
-    if (!e.evidence?.trim()) noEvidence.push(`${key} ${e.name ?? ''}`)
-    if (e.state === 'modeled') {
-      const r = resolveAnchorFn(e.anchor, root)
-      if (!r.ok) brokenAnchor.push(`${key} ${e.name ?? ''} → ${e.anchor ?? '(缺锚)'}（${r.reason}）`)
-    }
-    if (e.state === 'deferred' && (!e.registeredAt || !e.since)) {
-      noRegister.push(`${key} ${e.name ?? ''} → registeredAt=${e.registeredAt ?? '(缺)'} since=${e.since ?? '(缺)'}`)
-    }
-    if (e.state === 'unhandled') unhandled.push(`${key} ${e.name ?? ''}｜${e.evidence ?? '（无证据）'}`)
-  }
-  const ok = missing.length === 0 && extra.length === 0 && badState.length === 0
-    && noEvidence.length === 0 && brokenAnchor.length === 0 && noRegister.length === 0
-    && unhandled.length === 0 && sourceShrunk.length === 0
-  return { ok, source, triage, sourceKeys, missing, extra, badState, noEvidence, brokenAnchor, noRegister, unhandled, sourceShrunk }
+  // 最小键数下限只在真实仓库生效；临时 fixture 不校验绝对条数。
+  const minKeys = root === ROOT ? NOUN_SOURCE_MIN_KEYS : 0
+  return auditNounTriagePure({ source, triage, resolveAnchor: resolveAnchorFn, minKeys })
 }
 
 
@@ -1224,31 +1194,34 @@ export function runAllChecks(root = ROOT) {
       + ` → 新案例叙事进 .claude 账本或 git，手册条目按「症状/根因/判据/否决记录」四栏模板写`),
   })
 
-  // ---- 判据 13：名词表三态对账（防「数据在源里但没人消费」） ----
+  // ---- 判据 13：名词表四态对账（防「数据在源里但没人消费」） ----
   const noun = auditNounTriage(root)
   const nounCounts = noun === null ? null : noun.triage.entries && {
     modeled: Object.values(noun.triage.entries).filter(e => e.state === 'modeled').length,
-    deferred: Object.values(noun.triage.entries).filter(e => e.state === 'deferred').length,
+    // 剩余量单源 = deferred + unhandled；outOfScope 不由壳重复扣除。
+    deferred: remainingWorkload(noun) - noun.unhandled.length,
+    outOfScope: Object.values(noun.triage.entries).filter(e => e.state === 'outOfScope').length,
     unhandled: noun.unhandled.length,
   }
   results.push({
     name: noun === null
-      ? `名词表三态对账 ⚠ ${NOUN_SOURCE_FILE} 与 ${NOUN_TRIAGE_FILE} 均缺失，跳过`
-      : `名词表三态对账 (${NOUN_SOURCE_FILE}: ${noun.sourceKeys.length} 条 → modeled ${nounCounts?.modeled ?? 0} / deferred ${nounCounts?.deferred ?? 0} / unhandled ${nounCounts?.unhandled ?? 0})`,
+      ? `名词表四态对账 ⚠ ${NOUN_SOURCE_FILE} 与 ${NOUN_TRIAGE_FILE} 均缺失，跳过`
+      : `名词表四态对账 (${NOUN_SOURCE_FILE}: ${noun.sourceKeys.length} 条 → modeled ${nounCounts?.modeled ?? 0} / deferred ${nounCounts?.deferred ?? 0} / outOfScope ${nounCounts?.outOfScope ?? 0} / unhandled ${nounCounts?.unhandled ?? 0})`,
     ok: noun === null || noun.ok,
     detail: noun === null ? [] : [
       ...(noun.sourceShrunk ?? []).map(s => `  ✗ 源面异常：${s}`),
-      ...noun.missing.map(k => `  ✗ 源里有但未对账：${k} ${noun.source[k]?.name ?? ''} → 在 ${NOUN_TRIAGE_FILE} 补一条三态判定`),
+      ...noun.missing.map(k => `  ✗ 源里有但未对账：${k} ${noun.source[k]?.name ?? ''} → 在 ${NOUN_TRIAGE_FILE} 补一条四态判定`),
       ...noun.extra.map(k => `  ✗ 对账文件多出源里没有的键：${k} → 源数据已变，删该条`),
       ...noun.badState.map(s => `  ✗ state 非法：${s} → 只许 ${NOUN_STATES.join(' / ')}`),
       ...noun.noEvidence.map(s => `  ✗ 缺 evidence：${s} → 写一句话（在哪找到的什么 / 搜了什么没找到）`),
       ...noun.brokenAnchor.map(s => `  ✗ modeled 但锚解析不到：${s} → 改锚或降级为 deferred/unhandled（断锚 = 口径已过期）`),
       ...noun.noRegister.map(s => `  ✗ deferred 但缺登记：${s} → 补 registeredAt（<文件>:<行>）与 since（日期）`),
+      ...noun.badOutOfScope.map(s => `  ✗ outOfScope 但字段或区间规则不合：${s} → 补 reason/scope/since；活动键须匹配源键区间规则`),
       ...noun.unhandled.map(s => `  ✗ 未处理（红）：${s} → 建模（补 src 消费锚点）或挂账（登记进 docs 待办/DEBT_REGISTRY）；`
         + '挂账也是合法处置，见判据 13 头注释'),
       ...(noun.unhandled.length > 0 ? [
         `  → 数据在源里但没人消费 = 无失败测试的静默缺口（[秽盾] 就是这么漏了 14 天）。`,
-        `  → 本轮只要求「每条有着落」：modeled 给锚 / deferred 给登记 / unhandled 清零。`,
+        `  → 本轮只要求「每条有着落」：modeled 给锚 / deferred 给登记 / outOfScope 给边界证据 / unhandled 清零。`,
       ] : []),
     ],
   })

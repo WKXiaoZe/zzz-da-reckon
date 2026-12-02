@@ -68,7 +68,8 @@ import {
   scanManualDensity,
   scanDocReviewTriggers,
   runAllChecks,
-  // 判据 13：名词表三态对账
+  // 判据 13：名词表四态对账
+  NOUN_STATES,
   NOUN_TRIAGE_FILE,
   NOUN_SOURCE_FILE,
   NOUN_SOURCE_MIN_KEYS,
@@ -88,6 +89,8 @@ import {
   scanCaliberTriggers,
   scanCaliberTriggerDue,
 } from '../../../scripts/check-guards.mjs'
+import { remainingWorkload } from '../../../scripts/lib/noun-triage-manage.mjs'
+import type { NounTriageAudit as FourStateNounTriageAudit } from '../../../scripts/lib/noun-triage-manage.mjs'
 // parseFactLine 的单一实现在 zc.mjs（规则 11）——判据 15 的「行尾追加不破坏解析」断言要直接用它
 import { auditAuthoredFacts, burndownMeasures, parseFactLine } from '../../../scripts/zc.mjs'
 // 棘轮度量映射的**注入对象**：必须按 zc 的同一条路径（check-guards 模块命名空间）喂进去，
@@ -486,6 +489,7 @@ describe('computeBurndown（棘轮 burn-down：防「冻结 = 永久豁免」）
     const deferred = Object.values(n.triage.entries ?? {}).filter(e => e?.state === 'deferred').length
     const e = RATCHET_BURNDOWN.find(x => x.id === '名词表未处理')!
     expect(e.frozen, 'frozen 必须等于「unhandled + deferred」的实测剩余量').toBe(n.unhandled.length + deferred)
+    expect(remainingWorkload(n as FourStateNounTriageAudit)).toBe(n.unhandled.length + deferred)
     expect(e.frozen).toBeGreaterThan(0)   // 若归零，说明存量被当成还清了
     expect(deferred).toBeGreaterThan(0)
   })
@@ -805,7 +809,7 @@ describe('仓库级自洽（真实扫描）', () => {
     expect(results.some(r => r.name.includes('手册密度棘轮'))).toBe(true)
     // 判据 13/14/15：「静默缺口」体检三件（2026-09-13）——共同点是**没有任何失败测试**：
     // 源数据在、代码也在，只是两者之间没有连线（机器不红 ⇒ 人不知道）。
-    expect(results.some(r => r.name.includes('名词表三态对账'))).toBe(true)
+    expect(results.some(r => r.name.includes('名词表四态对账'))).toBe(true)
     expect(results.some(r => r.name.includes('死通道扫描'))).toBe(true)
     expect(results.some(r => r.name.includes('口径复核触发器'))).toBe(true)
     // 判据 16：scoped 样式可达性（2026-09-14）——同族第四类静默缺口，但症状在**渲染**不在数据：
@@ -976,11 +980,11 @@ function listTestFiles(dir: string): string[] {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// 判据 13：名词表三态对账（防「数据在源里但没人消费」）
+// 判据 13：名词表四态对账（防「数据在源里但没人消费」）
 // ═══════════════════════════════════════════════════════════════════════════════
 
-describe('auditNounTriage（判据 13：名词表三态）', () => {
-  /** 造一个最小仓库：源名词表 + 三态对账文件（可指定 entries 覆盖） */
+describe('auditNounTriage（判据 13：名词表四态）', () => {
+  /** 造一个最小仓库：源名词表 + 四态对账文件（可指定 entries 覆盖） */
   const fixture = (source: Record<string, unknown>, entries: Record<string, unknown>) => {
     const root = mkdtempSync(join(tmpdir(), 'noun-'))
     mkdirSync(join(root, 'data/raw/nanoka_missing'), { recursive: true })
@@ -990,13 +994,17 @@ describe('auditNounTriage（判据 13：名词表三态）', () => {
     return root
   }
   const SRC = { '2000002': { name: '[秽盾]', title: '秽盾', skill: '敌人情报' } }
-  /** 断言非 null 后返回（这些用例的 root 都建了完整 fixture，null 只可能是判据回归） */
-  const must = (x: ReturnType<typeof auditNounTriage>) => {
+  const OUT_OF_SCOPE = {
+    name: '[秽盾]', state: 'outOfScope', evidence: '已核对产品边界',
+    scope: '剧情', reason: '剧情文本不进入伤害计算管线', since: '2026-12-03',
+  }
+  /** 断言非 null 后返回；运行时已扩为四态结果，手写影子 d.mts 不在本批文件范围内。 */
+  const must = (x: ReturnType<typeof auditNounTriage>): FourStateNounTriageAudit => {
     expect(x).not.toBeNull()
-    return x!
+    return x! as FourStateNounTriageAudit
   }
 
-  it('三态齐备且锚可解析 = 绿；unhandled 才红（挂账是合法处置）', () => {
+  it('四态口径下锚可解析 = 绿；unhandled 才红（挂账与范围外是合法处置）', () => {
     const root = fixture(SRC, {
       '2000002': { name: '[秽盾]', title: '秽盾', state: 'modeled', anchor: 'src/x.ts#foo', evidence: 'ok' },
     })
@@ -1051,7 +1059,8 @@ describe('auditNounTriage（判据 13：名词表三态）', () => {
     expect(r.extra).toEqual(['9999999'])     // 判了但源里没有
   })
 
-  it('state 只许三值 + 每条必须有 evidence', () => {
+  it('state 只许四值 + 每条必须有 evidence', () => {
+    expect(NOUN_STATES).toEqual(['modeled', 'deferred', 'outOfScope', 'unhandled'])
     const root = fixture(SRC, {
       '2000002': { name: '[秽盾]', state: '随便写', evidence: 'e' },
     })
@@ -1060,6 +1069,36 @@ describe('auditNounTriage（判据 13：名词表三态）', () => {
     const root2 = fixture(SRC, { '2000002': { name: '[秽盾]', state: 'unhandled' } })
     const r2 = must(auditNounTriage(root2, () => ({ ok: true, reason: 'symbol' })))
     expect(r2.noEvidence).toHaveLength(1)
+  })
+
+  it.each(['reason', 'scope', 'since'] as const)('★ outOfScope 缺 %s = 红并进 badOutOfScope', field => {
+    const root = fixture(SRC, { '2000002': { ...OUT_OF_SCOPE, [field]: undefined } })
+    const r = must(auditNounTriage(root, () => ({ ok: true, reason: 'symbol' })))
+    expect(r.ok).toBe(false)
+    expect(r.badOutOfScope).toHaveLength(1)
+    expect(r.badOutOfScope[0]).toContain(field)
+  })
+
+  it('★ outOfScope 字段齐全 = 绿，且不计入 remainingWorkload', () => {
+    const root = fixture(SRC, { '2000002': OUT_OF_SCOPE })
+    const r = must(auditNounTriage(root, () => ({ ok: true, reason: 'symbol' })))
+    expect(r.ok).toBe(true)
+    expect(r.badOutOfScope).toEqual([])
+    expect(r.deferred).toEqual([])
+    expect(remainingWorkload(r)).toBe(0)
+  })
+
+  it('★ 活动键 4000012 的 scope/reason 不符合区间规则 = 红', () => {
+    const root = fixture(
+      { '4000012': { name: '耐久' } },
+      { '4000012': { ...OUT_OF_SCOPE, name: '耐久', scope: '订单', reason: '误填成订单规则' } },
+    )
+    const r = must(auditNounTriage(root, () => ({ ok: true, reason: 'symbol' })))
+    expect(r.ok).toBe(false)
+    expect(r.badOutOfScope).toHaveLength(1)
+    expect(r.badOutOfScope[0]).toContain('4000012')
+    expect(r.badOutOfScope[0]).toContain('应按源键规则')
+    expect(r.badOutOfScope[0]).toContain('活动武备')
   })
 
   it('文件缺失 → null（不判红，与判据 9/10 同风格：环境不全不误伤）', () => {
@@ -1076,6 +1115,9 @@ describe('auditNounTriage（判据 13：名词表三态）', () => {
     const r = must(auditNounTriage(root, () => ({ ok: true, reason: 'symbol' })))
     expect(r.ok).toBe(false)
     expect(r.sourceShrunk.join()).toContain('对账文件缺失')
+    expect(r.badOutOfScope).toEqual([])
+    expect(r.deferred).toEqual([])
+    expect(remainingWorkload(r)).toBe(0)
   })
 
   it('★ 对账文件在、源被删 = 红（源是外部事实面，不该被删）', () => {
@@ -1085,6 +1127,9 @@ describe('auditNounTriage（判据 13：名词表三态）', () => {
     const r = must(auditNounTriage(root, () => ({ ok: true, reason: 'symbol' })))
     expect(r.ok).toBe(false)
     expect(r.sourceShrunk.join()).toContain('源文件缺失')
+    expect(r.badOutOfScope).toEqual([])
+    expect(r.deferred).toEqual([])
+    expect(remainingWorkload(r)).toBe(0)
   })
 
   // T15 对抗审计 #8 发现（本轮修复）：判据是「源里的键都要有对账」⇒ **把源清空成 {} 反而全绿**
@@ -1120,10 +1165,14 @@ describe('auditNounTriage（判据 13：名词表三态）', () => {
     expect(r.brokenAnchor).toEqual([])
     expect(r.missing).toEqual([])
     expect(r.extra).toEqual([])
-    // 三态分布如实：modeled 27 / deferred 41 / unhandled 0（40 条 unhandled 按挂账处置后的终态）
+    // 四态分布如实：modeled 82 / deferred 5 / outOfScope 54 / unhandled 0（54 条活动词条保留源键）
     const states = Object.values(r.triage.entries!)
     const modeled = states.filter(e => e.state === 'modeled').length
     const deferred = states.filter(e => e.state === 'deferred').length
+    const outOfScope = states.filter(e => e.state === 'outOfScope').length
+    expect(outOfScope).toBe(54)
+    expect(r.badOutOfScope).toEqual([])
+    expect(r.deferred).toHaveLength(5)
     // ⚠ **2026-09-18 round 22 派活方核正 = R21-N3 第 2 条**：原式是
     //   `expect(states.filter(e => e.state === 'deferred').length).toBeGreaterThanOrEqual(40)`
     // ——一条**「禁止还债」的绝对地板**。`deferred` 正是 burn-down 要**减少**的那个量
@@ -1162,12 +1211,12 @@ describe('auditNounTriage（判据 13：名词表三态）', () => {
     //      及规则 17②（度量口径纠正不适用「只减不增」）冲突 ⇒ 按 `ed3c324`（判据 15 同型地板，
     //      `game.length >= 80`）的先例修正。
     //
-    // **改为钉真正的不变量** = 三态是源键集的**一个划分**（`modeled + deferred + unhandled === sourceKeys.length`）。
+    // **改为钉真正的不变量** = 四态是源键集的**一个划分**（含 outOfScope，范围外也不许删源键）。
     // 它保留了原断言的「分布要如实交代」意图，却**不禁止任何方向**（建模、挂账、改判都合法，只要账同步）。
     // **不是「删断言换绿」**：实测它比原地板**更严**——注入 `state: 'modelled'`（拼写错；
     // 旧地板看不见它，因为 `missing`/`extra`/`brokenAnchor` 都不认这个值）⇒ 旧版 2 红、新版 **3 红**
-    // （精确红在本行：`三态必须是源键集的一个划分: expected 67 to be 68`）。
-    expect(modeled + deferred + r.unhandled.length, '三态必须是源键集的一个划分').toBe(r.sourceKeys.length)
+    // （精确红在本行：四态计数之和必须等于源键数）。
+    expect(modeled + deferred + outOfScope + r.unhandled.length, '四态必须是源键集的一个划分').toBe(r.sourceKeys.length)
   })
 })
 

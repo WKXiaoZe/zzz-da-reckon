@@ -87,11 +87,11 @@ export const RATCHET_BURNDOWN = [
   {
     id: '名词表未处理',
     file: 'scripts/lib/noun-triage.json（源 = data/raw/nanoka_missing/noun_3.3.12.json）',
-    frozen: 59,
+    frozen: 5,
     target: 0,
     due: '2026-12-31',
-    current: '实测 59=5 条战斗/敌人待建模+54 条活动范围外。判据 13 仅三态且强制源键集划分，范围外不能直接删；先扩 outOfScope 再降基线。',
-    history: '三态口径见 git log --grep="名词表"',
+    current: '实测 5 条（全部是战斗/敌人待建模活债）；54 条活动词条（订单 11 / 活动武备 24 / 卡牌 19）判 outOfScope，源键不删。',
+    history: '三态口径见 git log --grep="名词表"；2026-12-03 换尺：三态 → 四态，54 条范围外从「未处理」里划出，frozen 59→5 是口径纠正不是退步',
   },
   {
     id: '滑块生效测试存量',
