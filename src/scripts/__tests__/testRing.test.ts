@@ -2,7 +2,7 @@
  * 测试四环与按需入口的行为判据：路径身份、unknown fail-closed、报告完整性与升环建议。
  * 默认 basename CLI 只是旧判据 32 的兼容视图；真实 Vitest 参数必须逐路径断言。
  */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import {
@@ -10,7 +10,7 @@ import {
   OPT_IN_FILES, OPT_IN_PATHS, MEASURED_SECONDS, TEST_FILE_PATHS,
   adviseFor, computeExclusionPaths, createDurationLookup, exclusionPathsFor, excludesFor, measureRing, vitestArgsFor,
 } from '../../../scripts/test-ring.mjs'
-import { entriesFromReport, normalizeReportTestPath } from '../../../scripts/gen-test-ring.mjs'
+import { entriesFromReport, measureTestReport, normalizeReportTestPath } from '../../../scripts/gen-test-ring.mjs'
 import { resolveTestFiles } from '../../../scripts/test-scope.mjs'
 import {
   buildRingCoverage, formatFullCommitDistance, formatRingCoverage, fullCommitDistance,
@@ -231,6 +231,81 @@ describe('gen-test-ring：完整报告 → 当前路径计时', () => {
     expect(() => entriesFromReport({ numTotalTestSuites: 2, testResults: [suite(file), suite(join(process.cwd(), file))] })).toThrow(/Duplicate/)
     expect(() => entriesFromReport({ numTotalTestSuites: 1, testResults: [suite('src/a/helper.ts')] })).toThrow(/not a src/)
     expect(() => entriesFromReport({ numTotalTestSuites: 2, testResults: [suite(file)] })).toThrow(/Incomplete/)
+  })
+
+  it('① vitest4：suite 总数含 describe 块时按 numTotalTests 对账', () => {
+    const file = 'src/a/__tests__/vitest4.test.ts'
+    const current = { ...suite(file), assertionResults: [{ duration: 100 }, { duration: 200 }] }
+    expect(entriesFromReport({ numTotalTestSuites: 3, numTotalTests: 2, testResults: [current] }))
+      .toEqual({ [file]: 1.2 })
+  })
+
+  it('② vitest3：没有 numTotalTests 时保留 suite 数对账', () => {
+    const file = 'src/a/__tests__/vitest3.test.ts'
+    expect(entriesFromReport({ numTotalTestSuites: 1, testResults: [suite(file)] }))
+      .toEqual({ [file]: 1.2 })
+  })
+
+  it('③ numTotalTests 与断言实际条数不一致时拒绝截断报告', () => {
+    const file = 'src/a/__tests__/truncated.test.ts'
+    const current = { ...suite(file), assertionResults: [{ duration: 100 }] }
+    expect(() => entriesFromReport({ numTotalTestSuites: 2, numTotalTests: 2, testResults: [current] }))
+      .toThrow(/numTotalTests=2.*received 1/)
+  })
+
+  it('④ JSON span 小于 assertion 合计时取合计，再保留 0.1s 精度', () => {
+    const file = 'src/a/__tests__/assertion-time.test.ts'
+    const current = { name: file, startTime: 0, endTime: 10, assertionResults: [{ duration: 8850 }] }
+    expect(entriesFromReport({ numTotalTestSuites: 1, numTotalTests: 1, testResults: [current] }))
+      .toEqual({ [file]: 8.9 })
+  })
+
+  it('⑤ reporter 与 JSON 严重分歧时取 reporter 并记录一次交叉校验警告', () => {
+    const file = 'src/a/__tests__/wall-clock.test.ts'
+    const current = { name: file, startTime: 0, endTime: 10, assertionResults: [{ duration: 10 }] }
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const result = measureTestReport(
+        { numTotalTestSuites: 1, numTotalTests: 1, testResults: [current] },
+        process.cwd(),
+        { logText: ` ✓ ${file} (1 tests) 203710ms` },
+      )
+      expect(result.entries).toEqual({ [file]: 203.7 })
+      expect(result.crossCheckWarnings).toBe(1)
+      expect(errors).toHaveBeenCalledTimes(1)
+      expect(errors.mock.calls[0][0]).toContain(file)
+      expect(errors.mock.calls[0][0]).toContain('203.71')
+      expect(errors.mock.calls[0][0]).toContain('0.01')
+    } finally {
+      errors.mockRestore()
+    }
+  })
+
+  it('⑥ 不传 logText 时保持原调用方式且没有交叉校验警告', () => {
+    const file = 'src/a/__tests__/backward-compatible.test.ts'
+    expect(measureTestReport({ numTotalTestSuites: 1, numTotalTests: 0, testResults: [suite(file)] }))
+      .toEqual({ entries: { [file]: 1.2 }, crossCheckWarnings: 0 })
+  })
+
+  it('⑦ reporter 只反映普通 worker 开销时不采用日志值', () => {
+    const slow = 'src/a/__tests__/worker-startup.test.ts'
+    const tiny = 'src/a/__tests__/tiny-wall-clock.test.ts'
+    const suites = [
+      { name: slow, startTime: 0, endTime: 1000, assertionResults: [{ duration: 1000 }] },
+      { name: tiny, startTime: 0, endTime: 10, assertionResults: [{ duration: 10 }] },
+    ]
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const result = measureTestReport(
+        { numTotalTestSuites: 2, numTotalTests: 2, testResults: suites },
+        process.cwd(),
+        { logText: `✓ ${slow} (1 test) 1500ms\n× ${tiny} (1 test) 500ms` },
+      )
+      expect(result).toEqual({ entries: { [slow]: 1, [tiny]: 1 }, crossCheckWarnings: 0 })
+      expect(errors).not.toHaveBeenCalled()
+    } finally {
+      errors.mockRestore()
+    }
   })
 })
 
