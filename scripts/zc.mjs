@@ -445,7 +445,14 @@ export function scanAuthoredFacts(root = ROOT) {
       // docs/ 只收 .md；src/、scripts/ 收代码文件
       const isDoc = rel.startsWith('docs/')
       if (isDoc ? !name.endsWith('.md') : !/\.(ts|mjs|vue)$/.test(name)) continue
-      const lines = readFileSync(p, 'utf8').split('\n')
+      const text = readFileSync(p, 'utf8')
+      // 生成物里的 @fact 只是**副本**，不是口径：口径的事实源永远在正主。
+      // 例：src/mechanics/agents/beta/*.ts 是 scripts/snapshot-agent.mjs 写的冻结快照
+      // （文件头「生成文件，勿手改——重跑会整体覆盖」），副本必然落后于正主；
+      // 扫进来会让复核队列出现「同一份事实两处相反」的条目，且刷复核戳等于给旧版盖章、
+      // 下次重生成还会把戳整体覆盖掉。故按文件头标记跳过（只认显式声明，不猜）。
+      if (/^\/\*\*[\s\S]{0,600}?生成文件[，,]\s*勿手改/.test(text)) continue
+      const lines = text.split('\n')
       for (let i = 0; i < lines.length; i++) {
         // docs 的列表项前缀（`- @fact`）不是注释前缀，单独剥
         const body = stripCommentPrefix(lines[i]).replace(/^[-*+]\s+/, '')
