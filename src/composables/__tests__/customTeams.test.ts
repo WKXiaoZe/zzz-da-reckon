@@ -183,14 +183,25 @@ describe('自定义队伍（2026-10-11）', () => {
   })
 
   it('源码锁：两个对比页都走合并解析（不许各自 filter 预设库）', () => {
-    const viewsDir = join(process.cwd(), 'src/views')
-    for (const f of ['PositionComparePage.vue', 'TeamComparePage.vue']) {
-      const s = readFileSync(join(viewsDir, f), 'utf8')
-      expect(s, `${f} 应走 resolveSelectedPresets`).toContain('resolveSelectedPresets(')
-      expect(s, `${f} 应挂 CustomTeamsEditor`).toContain('CustomTeamsEditor')
+    /**
+     * 2026-12-02 修：TeamComparePage.vue 于 6d1b0c2e 拆成 34 行壳，
+     * 合并解析迁到 views/teamCompare/controller.ts:218、编辑器迁到 SharedEditor.vue。
+     * 原断言仍扫页面壳 ⇒ 锁的是**已经搬家的调用点**，永红且指不到真风险。
+     * 改为扫「调用点所在文件」，语义不变：谁定义 selectedPresets 谁必须走合并解析。
+     */
+    const targets = [
+      ['PositionComparePage.vue', 'src/views/PositionComparePage.vue'],
+      ['TeamComparePage 的 controller', 'src/views/teamCompare/controller.ts'],
+    ] as const
+    for (const [label, rel] of targets) {
+      const s = readFileSync(join(process.cwd(), rel), 'utf8')
+      expect(s, `${label} 应走 resolveSelectedPresets`).toContain('resolveSelectedPresets(')
       // 旧的「只 filter 预设库」写法会让自定义队静默消失
-      expect(s).not.toMatch(/teamPresets\.filter\(\w+ => selectedPresetIds\.value\.includes/)
+      expect(s, `${label} 不许各自 filter 预设库`).not.toMatch(/teamPresets\.filter\(\w+ => selectedPresetIds\.value\.includes/)
     }
+    // 编辑器挂载点（拆页后落在 SharedEditor）
+    expect(readFileSync(join(process.cwd(), 'src/views/teamCompare/SharedEditor.vue'), 'utf8')).toContain('CustomTeamsEditor')
+    expect(readFileSync(join(process.cwd(), 'src/views/PositionComparePage.vue'), 'utf8')).toContain('CustomTeamsEditor')
   })
 
   it('★ 逐槽配置码：进 TeamPreset（散点/曲线同源）、换人自动清该槽的码、全清后字段消失', async () => {
