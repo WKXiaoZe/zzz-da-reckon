@@ -615,7 +615,7 @@ export function createConvergenceRoundInputs(deps: {
    * `fillResources` = 兜底池的资源读数（可选，见 `FillResourceBudget`）。缺省 ⇒ 钩子拿不到资源，
    * 只能按时间切分（旧调用点逐位不变）。
    *
-   * @fact engine:兜底池 口径: 兜底填充能认领的招式量**只能是本轮真物化出来的量**——引擎按 `FillResourceBudget.executed`（本轮各行 Σcount）**逐招夹紧**，夹掉的秒数退回 `basic`；只靠失衡分数的 `min(1,·)` 挡不住「认领不存在的招式」，那会**静默抢走平A的轴内秒数** | 据 用户@2026-10-27「他本身作为一个产出招式的地方，而不从余量池拿取」·钉「不能凭空多算」+「把 e 物化」 | 验 src/composables/__tests__/expandBasicFillPool.test.ts | 锚 src/composables/resourceCalc/roundInputs.ts#expandExecutedToCounts | 信 确认
+   * @fact engine:兜底池 口径: 兜底填充能认领的招式量**只能是本轮真物化出来的量**——引擎按 `FillResourceBudget.executed`（本轮各行 Σcount）**逐招夹紧**，夹掉的秒数退回 `basic`；只靠失衡分数的 `min(1,·)` 挡不住「认领不存在的招式」，那会**静默抢走平A的轴内秒数** | 据 用户@2026-10-27「他本身作为一个产出招式的地方，而不从余量池拿取」·钉「不能凭空多算」+「把 e 物化」·复核@2026-12-02 | 验 src/composables/__tests__/expandBasicFillPool.test.ts | 锚 src/composables/resourceCalc/roundInputs.ts#expandExecutedToCounts | 信 确认
    * ⟳复核: 出现第二个声明兜底池的角色、或 executed 计数通道（CharacterResourceResult.executions）改口径时，重核「认领上限 = 本轮行数」是否仍成立 | 到期 2027-06-30
    */
   function expandExecutedToCounts(

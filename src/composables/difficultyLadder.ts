@@ -996,8 +996,8 @@ export function climbDifficultyLadder(
    * 上界包络那套），**不是**再加臂、再加网格。上面这条两臂取高是「同一旋钮组合的两次起点」——
    * 成本已知（+1 次 slotLadder），不是穷举。
    *
-   * @fact engine:难度曲线/④口径 口径: ④ = **两条入口取高** —— 臂 A 从 ① 现场重来、臂 B 从 ③ 落点重来，两条都是「吸收拉满 + 逐槽交互最优（slotLadder）」的同一旋钮组合，只差搜索原点（坐标上升起点决定落点）⇒ 单臂会丢 ③ 的更好盆地（实测 auto-1461-1031-1521：③ 68.53M → 单臂 ④ 66.39M < ③；双臂 ④ 73.33M）；胜出入口 = `LadderResult.maxEntry`、各臂伤害 = `maxArms`，展示层复现 ④ 现场必须按入口选 | 据 用户@2026-11-02（「最高难度被看的最多，他要算准确…一个队伍应当这时候最强了」） | 验 src/composables/__tests__/difficultyLadder.test.ts::★ T182 | 锚 src/composables/difficultyLadder.ts#climbDifficultyLadder | 信 确认
-   * ⟳复核: ④ 的旋钮组合再变（新增第三臂 / 换 `slotLadder` 的接受门 / 出现第五个点名点）时，重核「两条入口取高」是否仍覆盖全部盆地，且 `maxArms` 的两臂仍是全部候选 | 到期 2027-06-30
+   * @fact engine:难度曲线/④口径 口径: ④ = **两条入口取高** —— 臂 A 从 ① 现场重来、臂 B 从 ③ 落点重来，两条都是「吸收拉满 + 交互最优（interaction-optimum 策略）」的同一旋钮组合，只差搜索原点（坐标上升起点决定落点）⇒ 单臂会丢 ③ 的更好盆地（实测 auto-1461-1031-1521：③ 68.53M → 单臂 ④ 66.39M < ③；双臂 ④ 73.33M）；胜出入口 = `LadderResult.maxEntry`、各臂伤害 = `maxArms`，展示层复现 ④ 现场必须按入口选 | 据 用户@2026-11-02（「最高难度被看的最多，他要算准确…一个队伍应当这时候最强了」）·复核@2026-12-02 | 验 src/composables/__tests__/difficultyLadder.test.ts::★ T182 | 锚 src/composables/difficultyLadder.ts#climbDifficultyLadder | 信 确认
+   * ⟳复核: ④ 的旋钮组合再变（新增第三臂 / 换 `interaction-optimum` 的接受门 / 出现第五个点名点）时，重核「两条入口取高」是否仍覆盖全部盆地，且 `maxArms` 的两臂仍是全部候选 | 到期 2027-06-30
    */
   interface MaxArm { entry: MaxEntry; dmg: number; snap: LadderMutSnap }
   const maxArms: MaxArm[] = []

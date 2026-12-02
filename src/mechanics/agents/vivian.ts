@@ -507,9 +507,10 @@ function applyVivianPanel({ cinemaLevel, panel, outOfCombatPanel, settings, pote
     panel.enemyAnomalyReleaseResIgnore = panel.enemyAnomalyReleaseResIgnore + VIVIAN_C2_RELEASE_RES_IGNORE
   }
   /**
-   * 潜能觉醒·星月诗篇（v2，II~VI 同文；2026-11-01 用户口径）：
-   * ① 落羽生花异常积蓄 +50% → **执行行**（见 patchVivianExecutions，招式限定）；
-   * ② 自身异常掌控 +30（本处）；③ 异放 +50% → 异放专用独立增伤区（本处）。
+   * 潜能觉醒·星月诗篇（3.4.4+20539349，II~VI 同文）：
+   * ① 落羽生花异常积蓄 +50% → **执行行**（见 transformVivianExecutions，招式限定）；
+   * ② 自身异常掌控 +10/层、至多 3 层（模型按满层 +30，本处）；
+   * ③ 异放 +35% → 异放专用独立增伤区（本处）；全队增伤/紊乱经 spec teamBuffs。
    * 入参 potentialLevel 已由潜能开关折算（关 = I 档），模块不再自己判开关。
    */
   if (potentialLevel >= 2) {
@@ -563,7 +564,7 @@ function buildVivianAnomalyEvents({ cfg, state, events, totalTime }: AgentEventI
   if (followUpCount <= 0) return
   const releaseCount = Math.max(0, Math.floor(followUpCount * hitAnomalyRatio))
 
-  // ⚠ 比例表只装原文口径（影画2 ×1.3）；潜能的「异放 +50%」走面板 anomalyReleaseDmgBonus 独立区，
+  // ⚠ 比例表只装原文口径（影画2 ×1.3）；潜能的「异放 +35%」走面板 anomalyReleaseDmgBonus 独立区，
   //   不乘进 perTen（否则污染比例语义、破坏与其它异放增伤的加算关系）。
   const perTen: Record<string, number> = {}
   for (const [element, ratio] of Object.entries(VIVIAN_RELEASE_RATIO_PER_TEN)) {
@@ -772,5 +773,5 @@ declare module '@/types/resource/agentResources' {
   }
 }
 
-// @fact agent:1331/潜能觉醒星月诗篇 口径: v2 测试服 3.4.2+20052336 憧憬的轮廓 II~VI 同文（用户 2026-11-01「后面可能微调数值」）：① 落羽生花 异常积蓄效率 +50%（**招式限定**走 exec.buildUpEfficiencyBonusPct，格莉丝同款通道；不进元素面板）② 自身异常掌控 +30（panel.anomalyMastery）③ 异放伤害 +50%（**异放专用独立增伤区** panel.anomalyReleaseDmgBonus，与普罗米娅那条加算；**不改** perTen 比例）；三条读 effective potentialLevel（≥2 生效）⇒ 关开关即归零 | 据 data/raw/nanoka_missing/full/1331.json potential_detail（正主 raw 保持 live——v2 包含 catalog 未收录新招） + 用户口径@2026-11-01 | 验 src/mechanics/__tests__/potentialSwitch.test.ts | 锚 src/mechanics/agents/vivian.ts#applyVivianPanel + src/mechanics/agents/vivian.ts#patchVivianExecutions | 信 确认
-// ⟳复核: 下一个正式包落地后，按 data/raw/nanoka_missing/full/1331.json 逐条对账 1331 潜能三条数值（用户说「后面可能微调数值」） | 到期 2027-03-31
+// @fact agent:1331/潜能觉醒星月诗篇 口径: 3.4.4+20539349 憧憬的轮廓 II~VI 同文：① 落羽生花异常积蓄效率 +50%（**招式限定**走 exec.buildUpEfficiencyBonusPct，格莉丝同款通道；不进元素面板）② 每次释放落羽生花，全队伤害 +8%、自身异常掌控 +10，至多 3 层（全队伤害按满层 24% 经 spec teamBuffs，自身掌控按满层 +30 写入 panel.anomalyMastery）③ 异放伤害 +35%（**异放专用独立增伤区** panel.anomalyReleaseDmgBonus，与普罗米娅那条加算；**不改** perTen 比例）④ 全队紊乱伤害 +25%（spec teamBuffs）；均读 effective potentialLevel（≥2 生效）⇒ 关开关即归零 | 据 data/raw/nanoka_missing/full/1331.json potential_detail（正主 raw 保持 live——v2 包含 catalog 未收录新招） + 用户口径@2026-11-01·复核@2026-12-02 | 验 src/mechanics/__tests__/potentialSwitch.test.ts | 锚 src/mechanics/agents/vivian.ts#applyVivianPanel + src/mechanics/agents/vivian.ts#transformVivianExecutions | 信 确认
+// ⟳复核: 下一个正式包落地后，按 data/raw/nanoka_missing/full/1331.json 逐条对账 1331 潜能各项数值与层数（用户说「后面可能微调数值」） | 到期 2027-03-31

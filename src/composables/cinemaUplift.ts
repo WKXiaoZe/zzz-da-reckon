@@ -898,7 +898,7 @@ export async function analyzeCinemaUplift(
      * 389 级主读数会变（>1e-9），35 级 |Δ|>1pp、最大 ±10.3pp；单角色夹具 384 级里 45 级会变、25 级 |Δ|>1pp）。
      * 典型：`billy-qingyi-lucia` 槽1 C2→C3 从 −8.97% 变 +0.4%~0.6%，那 9.5pp 全是末窗从 6.22s 被截到 15.32s 的差。
      */
-    // @fact 命座提升率·主读数 口径: 主读数 gainPct = 固定失衡·静态值——失衡次数（stunCountLock，取调用方给的锁值）与末窗截短 δ（stunClipLock = C0 帧在同一 K 锁下实测交付的 δ，含装配溢出、上限一窗）都冻住，逐级两帧处在同一个失衡状态 ⇒ 主读数只反映命座本身；连续失衡那笔收益单列在 entry.continuous（与副词条评分同形同义），恒等式 gainPct + continuous.gainPct ≡ freeformGainPct 逐级成立 | 据 用户@2026-11-10「可以迁移，毕竟核心逻辑是为了不误导用户」+ 用户@2026-11-09「失衡不变的要求一个值，失衡变了的要求一个值」 | 验 src/composables/__tests__/cinemaUpliftStaticValue.test.ts | 锚 src/composables/cinemaUplift.ts#analyzeCinemaUplift | 信 确认
+    // @fact 命座提升率·主读数 口径: 主读数 gainPct = 固定失衡·静态值——失衡次数（stunCountLock，取调用方给的锁值）与末窗截短 δ（stunClipLock = C0 帧在同一 K 锁下实测交付的 δ，含装配溢出、上限一窗）都冻住，逐级两帧处在同一个失衡状态 ⇒ 主读数只反映命座本身；连续失衡那笔收益单列在 entry.continuous（与副词条评分同形同义），恒等式 gainPct + continuous.gainPct ≡ freeformGainPct 逐级成立 | 据 用户@2026-11-10「可以迁移，毕竟核心逻辑是为了不误导用户」+ 用户@2026-11-09「失衡不变的要求一个值，失衡变了的要求一个值」·复核@2026-12-02 | 验 src/composables/__tests__/cinemaUpliftStaticValue.test.ts | 锚 src/composables/cinemaUplift.ts#analyzeCinemaUplift | 信 确认
     // ⟳复核: 复核「静态值是否仍是用户的主观察目标」——若用户要求本页的 frontier 卡也冻结 δ（另一张卡），或要求主读数改回自由口径，就把 gainPct 与 continuous 的归属重新裁决 | 到期 2027-03-31
     const frozenClip = lockK >= 0 ? beforeScene.clip : undefined
     let before = beforeScene

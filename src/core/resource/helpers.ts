@@ -673,7 +673,7 @@ function iterateBody(
   // **吸收上限**（v3，用户口径 2026-09-19「全部吸收比较难，默认队友的 40% 可以被吸收（合轴率），超过了就无力合轴了」）：
   // 每名非操作角色的容量 = `comboAlignAbsorbRatio` × 其净必要（缺省 0.4，全局变量、可调、0 = 不吸收）；
   // 吸收不完的溢出**不再**被队友兜住 ⇒ 回到封顶 / 装配截断——结构性溢出队（1431 簇）在自由口径下重新可见。
-  // @fact engine:动态合轴吸收上限 口径: 非操作角色可被合轴吸收的前台 ≤ comboAlignAbsorbRatio × 其净必要前台（全局变量，缺省 0.4，0 = 不吸收）；**吸收总量 = 容量 r·T**（T141 第 3 档：容量没被溢出用满时也吸满，差额回流平A池；容量装不下溢出时取闭式解小根，超出部分照旧封顶/截断）。**轴态与非轴态同吃本吸收**（轴内 axisOverlap 只覆盖失衡内，失衡外仍按本比例参与），两者按 max 取大不叠加 | 据 用户@2026-09-19「全部吸收比较难…默认队友的40%可以被吸收（合轴率），超过了就无力合轴了」·用户@2026-10-05「捏轴只代表失衡内…失衡外没有捏，所以还是要吃 40% 合轴率的总合轴时间」·用户@2026-10-12「拉满合轴率，不仅溢出能打，还能打更多资源和时间」 | 验 src/core/__tests__/dynamicComboAlign.test.ts | 锚 src/core/resource/helpers.ts#solveComboAlignTakeFullCapacity | 信 确认
+  // @fact engine:动态合轴吸收上限 口径: 非操作角色可被合轴吸收的前台 ≤ comboAlignAbsorbRatio × 其净必要前台（全局变量，缺省 0.4，0 = 不吸收）；**吸收总量 = 容量 r·T**（T141 第 3 档：容量没被溢出用满时也吸满，差额回流平A池；容量装不下溢出时取闭式解小根，超出部分照旧封顶/截断）。**轴态与非轴态同吃本吸收**（轴内 axisOverlap 只覆盖失衡内，失衡外仍按本比例参与），两者按 max 取大不叠加 | 据 用户@2026-09-19「全部吸收比较难…默认队友的40%可以被吸收（合轴率），超过了就无力合轴了」·用户@2026-10-05「捏轴只代表失衡内…失衡外没有捏，所以还是要吃 40% 合轴率的总合轴时间」·用户@2026-10-12「拉满合轴率，不仅溢出能打，还能打更多资源和时间」·复核@2026-12-02 | 验 src/core/__tests__/dynamicComboAlign.test.ts | 锚 src/core/resource/helpers.ts#solveComboAlignTakeFullCapacity | 信 确认
   // ⟳复核: 用户再调缺省比例或改为按角色/按招式的上限时，复核「吸收总量 == r·T（不咬合）/ 闭式小根（咬合）」两支恒等式（dynamicComboAlign.test ①）+ 1431 簇预设口径截断量（timeGolden over 字段）| 到期 2027-04-30
   const absorbRatioRaw = globalCfg.comboAlignAbsorbRatio ?? DEFAULT_COMBO_ALIGN_ABSORB_RATIO
   const absorbRatio = Number.isFinite(absorbRatioRaw) ? Math.min(1, Math.max(0, absorbRatioRaw)) : DEFAULT_COMBO_ALIGN_ABSORB_RATIO
@@ -700,7 +700,7 @@ function iterateBody(
     // 口径与实测数字见 `docs/mcp-time-allocation-algorithms.md` §3.0/§3.1/§5 批 1）；不咬合支 = T141 第 3 档
     // `solveComboAlignTakeFullCapacity`（取满容量 r·T，差额回流平A池）。本处只做「拆分 + 按容量比例摊」。
     // 相对旧 8 轮迭代：`take`/`dyn` 差 ≤ 8.04e-8s（浮点量级，**不是 0**），`cut`/伤害逐位不变；迭代轮数 41 → 1（r=0.4）。
-    // @fact engine:动态合轴吸收/求解器 口径: 容量咬合（Δ > r·T）时吸收量取二次不动点方程 (★) 的小根 g*·T（闭式、一轮到位），不再跑 8 轮小迭代；r=1 走一次分支 take=min(Δ,T)；判别式舍入为负时回落原 8 轮迭代兜底；**不咬合（Δ ≤ r·T）时取满容量 r·T（T141 第 3 档，branch='cap-full'）** | 据 推导@T117（docs/mcp-time-allocation-algorithms.md §3.0）+ T119 采纳决策表 ② + 用户@2026-10-12（第 3 档） | 验 src/core/__tests__/comboAlignClosedForm.test.ts + src/core/__tests__/dynamicComboAlign.test.ts | 锚 src/core/resource/helpers.ts#solveComboAlignTakeFullCapacity | 信 高
+    // @fact engine:动态合轴吸收/求解器 口径: 容量咬合（Δ > r·T）时吸收量取二次不动点方程 (★) 的小根 g*·T（闭式、一轮到位），不再跑 8 轮小迭代；r=1 走一次分支 take=min(Δ,T)；判别式舍入为负时回落原 8 轮迭代兜底；**不咬合（Δ ≤ r·T）时取满容量 r·T（T141 第 3 档，branch='cap-full'）** | 据 推导@T117（docs/mcp-time-allocation-algorithms.md §3.0）+ T119 采纳决策表 ② + 用户@2026-10-12（第 3 档）·复核@2026-12-02 | 验 src/core/__tests__/comboAlignClosedForm.test.ts + src/core/__tests__/dynamicComboAlign.test.ts | 锚 src/core/resource/helpers.ts#solveComboAlignTakeFullCapacity | 信 高
     // ⟳复核: 若有人再改吸收上限的**口径**（改「上限按封顶后终态算」这条前提，如候选 B/C），则 (★) 的推导地基消失 ⇒ 重新推导并重取 `cut`/`dyn` 读数；另复核 `legacyComboAlignTake` 兜底是否真在生产 97 队上零触发 | 到期 2027-04-30
     const teammateNet = netNecessary.map((n, i) => (i === operator ? 0 : Math.max(0, n)))
     const teammateTotal = teammateNet.reduce((a, b) => a + b, 0)

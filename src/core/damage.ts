@@ -229,7 +229,7 @@ export interface DirectDamageInput {
   basisLabelOverride?: string
 }
 
-// @fact engine:damage/乘区顺序 口径: 乘区顺序=代码顺序（基底→技能倍率→固定附加→增伤→锐化→贯穿→防御→抗性→易伤→失衡→侵染→暴击/锐暴→最终伤害→次数），调换 breakdown.push 顺序即改口径；两处**非可交换**落点必须保持不变——① 固定附加在**各乘区之前**进基础区（放到最后加 = 少乘增伤…暴击全链）② 抗性在易伤**之前** | 据 实测@2026-09-01复核·复核@2026-09-08·复核@2026-09-09（锐暴 200% 封顶+乘算改动后顺序未变）·复核@2026-09-18（R32 假绿扫描：旧 `驗` 只断言 `result.damage`，纯换序 0 红 ⇒ 已补行为面+形状面成对判据）·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30·复核@2026-10-07·复核@2026-11-01（新增「最终伤害」独立乘区：暴击后 ×(1+finalDmgBonus%)，用户口径） | 验 src/core/__tests__/damage.test.ts | 锚 src/core/damage.ts#calcDirectDamage | 信 确认
+// @fact engine:damage/乘区顺序 口径: 乘区顺序=代码顺序（基底→技能倍率→固定附加→增伤→锐化→贯穿→防御→抗性→易伤→失衡→侵染→暴击/锐暴→最终伤害→次数），调换 breakdown.push 顺序即改口径；两处**非可交换**落点必须保持不变——① 固定附加在**各乘区之前**进基础区（放到最后加 = 少乘增伤…暴击全链）② 抗性在易伤**之前** | 据 实测@2026-09-01复核·复核@2026-09-08·复核@2026-09-09（锐暴 200% 封顶+乘算改动后顺序未变）·复核@2026-09-18（R32 假绿扫描：旧 `驗` 只断言 `result.damage`，纯换序 0 红 ⇒ 已补行为面+形状面成对判据）·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30·复核@2026-10-07·复核@2026-11-01（新增「最终伤害」独立乘区：暴击后 ×(1+finalDmgBonus%)，用户口径）·复核@2026-12-02 | 验 src/core/__tests__/damage.test.ts | 锚 src/core/damage.ts#calcDirectDamage | 信 确认
 // ⚠ 上面这条口径的 `breakdown` **在本文件内零消费者**——`calcDirectDamage` 只被活管线
 //   （`resourceCalc/damagePool.ts`）调用，而它**只读 `result.damage`**、把 `breakdown` 丢弃
 //   ⇒ 顺序错误在当前版本**只由下面那条行为面 + 形状面成对判据守护**，不由任何页面暴露。
@@ -409,7 +409,7 @@ export function calcDirectDamage(input: DirectDamageInput): { damage: number; br
    * 定向 = `getTargetedStat(p, 'finalDmgBonus', skillDamageTarget)` ⇒ 可写 `finalDmgBonus__chain` 等。
    * **直伤专属**：本函数只结算直接伤害；异常/异放走 calcAnomalyDamage，不经此乘区。
    */
-  // @fact engine:最终伤害乘区 口径: 「最终伤害提升」是**独立乘区**，落点 = 暴击之后 ×(1 + finalDmgBonus%/100)，与增伤/暴伤/锐化等全部既有区**相乘**（不进任何加算区）；可按招式类型定向（finalDmgBonus__chain / __ultimate）；**直伤专属**——用户 2026-11-02 确认「最终伤害肯定直伤专属啊」，异常/异放走 calcAnomalyDamage 不经此区 | 据 用户口径@2026-11-01（独立乘区）+@2026-11-02（直伤专属）·1391 潜能觉醒·侠肝义胆（v2 3.4.2+20052336）首用 | 验 src/core/__tests__/damage.test.ts（增伤 30 与最终伤害 30 = ×1.3×1.3 ≠ ×1.6；可定向）+ src/mechanics/__tests__/potentialSwitch.test.ts | 锚 src/core/damage.ts#calcDirectDamage | 信 确认
+  // @fact engine:最终伤害乘区 口径: 「最终伤害提升」是**独立乘区**，落点 = 暴击之后 ×(1 + finalDmgBonus%/100)，与增伤/暴伤/锐化等全部既有区**相乘**（不进任何加算区）；可按招式类型定向（finalDmgBonus__chain / __ultimate）；**直伤专属**——用户 2026-11-02 确认「最终伤害肯定直伤专属啊」，异常/异放走 calcAnomalyDamage 不经此区 | 据 用户口径@2026-11-01（独立乘区）+@2026-11-02（直伤专属）·1391 潜能觉醒·侠肝义胆（v2 3.4.2+20052336）首用·复核@2026-12-02 | 验 src/core/__tests__/damage.test.ts（增伤 30 与最终伤害 30 = ×1.3×1.3 ≠ ×1.6；可定向）+ src/mechanics/__tests__/potentialSwitch.test.ts | 锚 src/core/damage.ts#calcDirectDamage | 信 确认
   // ⟳复核: 若游戏出现「最终伤害提升」作用于异常/异放（或与侵染/锐化等区顺序不同的证据），复核本落点与是否新增异常侧同名字段 | 到期 2027-03-31
   const finalDmgBonus = getTargetedStat(p, 'finalDmgBonus', input.skillDamageTarget)
   const afterFinalDmg = finalDmgBonus !== 0 ? afterCrit * (1 + finalDmgBonus / 100) : afterCrit
@@ -614,7 +614,7 @@ export function calcAnomalyDamage(
    * `enemyCritDmgTakenBonus` 只服务直伤族（`calcCritMultiplier` / `calcSharpCritMultiplier`），
    * 修前本行把它加进异常暴击伤害 ⇒ 霜寒队里标准异常与异放的暴伤被直伤 buff 虚抬（最多 +10 点）。
    */
-  // @fact engine:damage/受暴伤区归属 口径: enemyCritDmgTakenBonus（霜寒「敌人受到的暴击伤害提升」）是**直伤族专属**，只进 calcCritMultiplier / calcSharpCritMultiplier；异常暴击区（anomalyCritRate/anomalyCritDmg）不读它，侵染区 infectionZoneBonus 同样只作用于风/染色直伤——直伤暴击与异常暴击是两个不同乘区 | 据 用户@2026-10-29 | 验 src/core/__tests__/damage.test.ts | 锚 src/core/damage.ts#calcAnomalyDamage | 信 确认
+  // @fact engine:damage/受暴伤区归属 口径: enemyCritDmgTakenBonus（霜寒「敌人受到的暴击伤害提升」）是**直伤族专属**，只进 calcCritMultiplier / calcSharpCritMultiplier；异常暴击区（anomalyCritRate/anomalyCritDmg）不读它，侵染区 infectionZoneBonus 同样只作用于风/染色直伤——直伤暴击与异常暴击是两个不同乘区 | 据 用户@2026-10-29·复核@2026-12-02 | 验 src/core/__tests__/damage.test.ts | 锚 src/core/damage.ts#calcAnomalyDamage | 信 确认
   // ⟳复核: 若出现「敌人受到任意伤害的暴击伤害提升」这类**跨族**新字段（与霜寒不同名≠不同义），或渊下某个异常真吃暴伤，重核本分区 | 到期 2027-04-30
   const anomalyCritRate = anomalyCritStats.rate
   const anomalyCritDmg = anomalyCritStats.dmg

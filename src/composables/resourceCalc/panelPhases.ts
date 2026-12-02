@@ -548,7 +548,7 @@ export function resolveSlotPanelBuffInputs(
      * `catalog.teammateBuffGroups` 的队友 Buff）⇒ 跳过后不产生新的死控件。
      */
     /**
-     * @fact wengine:teamBuff覆盖率/归属 口径: 音擎团队段效果（含 `wengine-team-*`）的覆盖率取音擎效果覆盖率表（手调 ⊕ 自动折算），不被「队友 Buff 勾选」的默认 100% 覆盖；驱动盘同口径（判据见 mergeTeamDiscEffectCoverages） | 据 用户裁决@2026-10-26（萎靡自动折算被恒 100% 吃掉）+ 修前死控件实测 | 验 src/composables/__tests__/wEngineStackCoverage.test.ts | 锚 src/composables/resourceCalc/panelPhases.ts#resolveSlotPanelBuffInputs | 信 高
+     * @fact wengine:teamBuff覆盖率/归属 口径: 音擎团队段效果（含 `wengine-team-*`）的覆盖率取音擎效果覆盖率表（手调 ⊕ 自动折算），不被「队友 Buff 勾选」的默认 100% 覆盖；驱动盘同口径（判据见 mergeTeamDiscEffectCoverages） | 据 用户裁决@2026-10-26（萎靡自动折算被恒 100% 吃掉）+ 修前死控件实测·复核@2026-12-02 | 验 src/composables/__tests__/wEngineStackCoverage.test.ts | 锚 src/composables/resourceCalc/panelPhases.ts#resolveSlotPanelBuffInputs | 信 高
      * ⟳复核: 队伍页若开始列 `wengine-team-*` 队友 Buff 滑块，确认这条路不与它双计 | 到期 2027-01-31
      */
     if (buff.sourceCategory === 'wEngine') continue
@@ -755,7 +755,7 @@ export function computePanelPhases(
   // ⚠ 每个元素的**唯一**通用来源仍是 `getTeamAnomalyDurationBonus`（规则 11 单一事实源）——
   // 它只负责 1171/1211/1261 三臂；1501 的以太臂**已删除**（曾写作陈旧别名 `'aria'`，
   // 全库无任何 `agentId`/`teammateBuffId` 命中 ⇒ 死臂；其语义由 spec teamBuff 单源承载）。
-  // @fact panelPhases:元素异常时长字段 口径: `physical/fire/electric/etherAnomalyDurationBonusSeconds` 由「通用规则 `getTeamAnomalyDurationBonus`」与「buff 通道（spec teamBuffs / applyStat）」**两路相加**写入面板，通用规则侧必须用 `+=`；任一元素的两路若描述同一效果即为双计 | 据 R63 实测 `calcPanel` 前 3 → `computePanelPhases` 后 0（`aire_extra_erosion_duration` 被覆写清零）@2026-09-20·复核@2026-09-25·复核@2026-09-27·复核@2026-09-30·复核@2026-10-07 | 验 src/mechanics/__tests__/cinemaAxisBatchR63.test.ts | 锚 src/composables/resourceCalc/panelPhases.ts#computePanelPhases | 信 确认
+  // @fact panelPhases:元素异常时长字段 口径: `physical/fire/electric/etherAnomalyDurationBonusSeconds` 由「通用规则 `getTeamAnomalyDurationBonus`」与「buff 通道（spec teamBuffs / applyStat）」**两路相加**写入面板，通用规则侧必须用 `+=`；任一元素的两路若描述同一效果即为双计 | 据 R63 实测 `calcPanel` 前 3 → `computePanelPhases` 后 0（`aire_extra_erosion_duration` 被覆写清零）@2026-09-20·复核@2026-09-25·复核@2026-09-27·复核@2026-09-30·复核@2026-10-07·复核@2026-12-02 | 验 src/mechanics/__tests__/cinemaAxisBatchR63.test.ts | 锚 src/composables/resourceCalc/panelPhases.ts#computePanelPhases | 信 确认
   // ⟳复核: 跑 `npx vitest run cinemaAxisBatchR63` —— 若 `etherAnomalyDurationBonusSeconds` 在 1501 在场时又变回 0（或通用规则侧被改回 `=`），说明覆写回来了 | 到期 2027-03-31
   for (const element of ['physical', 'fire', 'electric', 'ether', 'wind'] as const) {
     const bonus = getTeamAnomalyDurationBonus(configStore, catalogStore, element)
@@ -777,7 +777,7 @@ export function computePanelPhases(
   }
 
   // 风化侵染区：**基础** 10% 独立乘区（+ 角色额外，见下），仅风属性与染色属性直伤生效
-  // @fact panelPhases:侵染区归属 口径: `infectionZoneBonus` 的**基础 10%** 是风队通用机制（判据 = 队伍里有 `damageElement === 'wind'` 的角色，任何风角色都触发，**与是不是维琳娜无关**），来源 = `WIND_INFECTION_BASE_BONUS`；**角色额外加成由该角色的 spec `teamBuffs` 经采集通道写进本槽面板**（现唯一：洛克茜额外能力 +8% ⇒ 该队 18%，用户裁决 2026-10-26），故本行**必须是加法不能是赋值**（赋值会把采集写入静默清零 = 少算 8%，R64 的死控件形态）；由此 spec 声明**可以**用，但每一条都必须真的进面板（判据 `specTeamBuffSingleSource` 的行为面不变量） | 据 R64 实测：队内换成 1621/1631 同样给 10，故非维琳娜拐力；docs/mechanism-reference.md §8.6 按风属性定义@2026-09-20·复核@2026-09-25·复核@2026-09-27·复核@2026-09-30·复核@2026-10-07·用户裁决「洛克茜额外 8% ⇒ 侵染区 18%」@2026-10-26 | 验 src/mechanics/__tests__/specTeamBuffSingleSource.test.ts + src/mechanics/__tests__/roxy.test.ts | 锚 src/composables/resourceCalc/panelPhases.ts#computePanelPhases | 信 确认
+  // @fact panelPhases:侵染区归属 口径: `infectionZoneBonus` 的**基础 10%** 是风队通用机制（判据 = 队伍里有 `damageElement === 'wind'` 的角色，任何风角色都触发，**与是不是维琳娜无关**），来源 = `WIND_INFECTION_BASE_BONUS`；**角色额外加成由该角色的 spec `teamBuffs` 经采集通道写进本槽面板**（现唯一：洛克茜额外能力 +8% ⇒ 该队 18%，用户裁决 2026-10-26），故本行**必须是加法不能是赋值**（赋值会把采集写入静默清零 = 少算 8%，R64 的死控件形态）；由此 spec 声明**可以**用，但每一条都必须真的进面板（判据 `specTeamBuffSingleSource` 的行为面不变量） | 据 R64 实测：队内换成 1621/1631 同样给 10，故非维琳娜拐力；docs/mechanism-reference.md §8.6 按风属性定义@2026-09-20·复核@2026-09-25·复核@2026-09-27·复核@2026-09-30·复核@2026-10-07·用户裁决「洛克茜额外 8% ⇒ 侵染区 18%」@2026-10-26·复核@2026-12-02 | 验 src/mechanics/__tests__/specTeamBuffSingleSource.test.ts + src/mechanics/__tests__/roxy.test.ts | 锚 src/composables/resourceCalc/panelPhases.ts#computePanelPhases | 信 确认
   // ⟳复核: 跑 `npx vitest run specTeamBuffSingleSource` —— 若「每条声明都真的进面板」那条红（读到 10 而非 10+声明值），说明基础写回赋值了；同时确认维琳娜/赛维里安在队仍只有基础 10（归属判据：+8 是洛克茜的） | 到期 2027-03-31
   // ⚠ 必须是 `+=`：模块（洛克茜额外能力 +8%）在此行**之前**的 applyPanel 里已经写过这里
   panel.infectionZoneBonus = panel.infectionZoneBonus
@@ -866,7 +866,7 @@ function teamDiscs(configStore: ConfigModel): DriveDiscConfig[] {
  * 两处调用：buildCharConfig（资源/伤害管线）+ computePanelPhases（面板页）。
  * 无覆盖率记录的效果也写入（100%）→ 统一走 applyEffect 的 coverage 覆盖。
  *
- * @fact disc:覆盖率并入范围 口径: 必须并**全队三人**盘上的效果 id，不能只并本槽位的——4pc 全队段（teamBuff）由装备者供给、全队受益，覆盖率属于「效果」而非属于「受益者」；只并本槽位时装备者自己的山大王/月光骑士颂全队段滑块对队友面板是死控件（实测差值 +0） | 据 用户 2026-09-08「4件套没给属性滑块，是不是属性都没做」引发的可见性修复·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30·复核@2026-10-07·复核@2026-10-08 | 验 src/core/__tests__/discSetEffects.test.ts | 锚 src/composables/resourceCalc/panelPhases.ts#mergeTeamDiscEffectCoverages | 信 确认
+ * @fact disc:覆盖率并入范围 口径: 必须并**全队三人**盘上的效果 id，不能只并本槽位的——4pc 全队段（teamBuff）由装备者供给、全队受益，覆盖率属于「效果」而非属于「受益者」；只并本槽位时装备者自己的山大王/月光骑士颂全队段滑块对队友面板是死控件（实测差值 +0） | 据 用户 2026-09-08「4件套没给属性滑块，是不是属性都没做」引发的可见性修复·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30·复核@2026-10-07·复核@2026-10-08·复核@2026-12-02 | 验 src/core/__tests__/discSetEffects.test.ts | 锚 src/composables/resourceCalc/panelPhases.ts#mergeTeamDiscEffectCoverages | 信 确认
  * @param slotDiscs 全队各槽位的驱动盘配置（含空槽：driveDisc 必填，空槽也有；r728 前签名写 `| undefined` 并跳过，实际从未跳过）
  */
 function mergeTeamDiscEffectCoverages(

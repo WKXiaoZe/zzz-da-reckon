@@ -211,13 +211,13 @@ export const useMemoryStore = defineStore('memory', () => {
     return file.value.global.mechanicSettings[id]
   }
 
-  // @fact ui:用户记忆/角色局内滑块分层 决: 手调的局内滑块仅记全局层（跨队通用）；只有显式手调入口会写入，分析试值不记 | 据 用户@2026-10-31（Q4：维持全局层） | 验 src/stores/__tests__/configMemory.test.ts | 锚 src/stores/memory.ts#recordMechanicSetting | 信 确认
+  // @fact ui:用户记忆/角色局内滑块分层 决: 手调的局内滑块仅记全局层（跨队通用）；只有显式手调入口会写入，分析试值不记 | 据 用户@2026-10-31（Q4：维持全局层）·复核@2026-12-02 | 验 src/stores/__tests__/configMemory.test.ts | 锚 src/stores/memory.ts#recordMechanicSetting | 信 确认
   function recordMechanicSetting(id: string, value: number) {
     if (!recording.value || !Number.isFinite(value)) return
     file.value.global.mechanicSettings[id] = value
   }
 
-  // @fact ui:用户记忆/招式利用率与配装覆盖率 决: 显式手调只入全局层；利用率按角色加招式分字段合并，配装覆盖率按效果 id 显式保存；关闭记忆或试算均不写 | 据 用户@2026-10-31（Q4：维持全局层） | 验 src/stores/__tests__/configMemory.test.ts | 锚 src/stores/memory.ts#recordResourceUtilization | 信 确认
+  // @fact ui:用户记忆/招式利用率与配装覆盖率 决: 显式手调只入全局层；利用率按角色加招式分字段合并，配装覆盖率按效果 id 显式保存；关闭记忆或试算均不写 | 据 用户@2026-10-31（Q4：维持全局层）·复核@2026-12-02 | 验 src/stores/__tests__/configMemory.test.ts | 锚 src/stores/memory.ts#recordResourceUtilization | 信 确认
   function recordResourceUtilization(key: string, patch: ResourceUtilizationMemory) {
     if (!recording.value || Object.keys(patch).length === 0) return
     const table = file.value.global.resourceUtilization
