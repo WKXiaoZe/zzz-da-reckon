@@ -4,10 +4,10 @@
  * 每次运行独占一个 Worker；runId 同时出现在请求与每一种响应里，主线程据此拒绝旧运行的迟到消息。
  * 此模块只声明可结构化克隆的数据，不放 Vue ref、Pinia store、函数或 DOM 对象。
  */
-import type { BatchProgress } from '@/composables/batchTask'
 import type { PlannerRunOptions, PlannerRunResult } from '@/composables/pullPlannerEngine'
 import type { RowFusionRule } from '@/logicEditor/types'
 import type { BossPreset } from '@/types/bossPreset'
+import type { WorkerErrorMessage, WorkerProgressMessage } from '@/workers/protocol'
 
 /** Worker 内的场景、取消与进度由入口另行接线，其余选项原样复用同一规划入口。 */
 export type PullPlannerWorkerOptions = Omit<
@@ -33,9 +33,7 @@ export type PullPlannerWorkerRequest = {
   request: PullPlannerWorkerPayload
 }
 
-type PullPlannerWorkerErrorMessage = { type: 'error'; runId: number; error: string }
-
 export type PullPlannerWorkerMessage =
-  | { type: 'progress'; runId: number; progress: BatchProgress }
+  | WorkerProgressMessage
   | { type: 'result'; runId: number; result: PlannerRunResult }
-  | PullPlannerWorkerErrorMessage
+  | WorkerErrorMessage

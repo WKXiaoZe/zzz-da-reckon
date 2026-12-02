@@ -1050,7 +1050,7 @@ export function createOuterLoopSolver(ctx: OuterLoopContext) {
       key: probeKey(), forceNoAxis, scale: interactionScale ?? null, trim: axisAutoTrim ?? null,
       interrupt: interruptTopUp === true, lock: overrideLock ?? null,
       rounds: outerRounds, exit: outerExit, converged: outerConverged,
-      net: resourceResultSafeNet(out), truncated: out.resourceResult?.convergence.timeTruncatedSeconds ?? 0,
+      net: resourceResultSafeNet(out), truncated: out.resourceResult.convergence.timeTruncatedSeconds ?? 0,
       resolvedAxes: out.resolvedAxes.length,
     }))
     return { out, outPrev, outerRounds, outerConverged, outerExit, outerCyclePickedEarlier, capacityResolved }

@@ -1229,8 +1229,8 @@ async function runCompare() {
       lastRunInput.value = inputSnapshot
       result.value = res
     })
-  } catch (e) {
-    if ((e as { name?: string })?.name === 'AbortError') return
+  } catch (e: unknown) {
+    if (typeof e === 'object' && e !== null && 'name' in e && e.name === 'AbortError') return
     run.commit(() => { error.value = e instanceof Error ? e.message : String(e) })
   } finally {
     run.commit(() => { computing.value = false; progress.value = null })
