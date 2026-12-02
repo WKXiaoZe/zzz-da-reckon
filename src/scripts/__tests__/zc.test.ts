@@ -704,10 +704,10 @@ describe('漂移判定：锚路径搬家', () => {
   const writeFact = (root: string, anchor: string) => writeFileSync(join(root, 'docs/x.md'),
     '- @fact engine:x/搬家 口径: f 的返回值 | 据 用户@2026-01-15 | 锚 ' + anchor + '\n')
 
-  it('新路径在据日不存在，但旧树唯一定义与当前逐字相同 ⇒ 出队', () => {
+  it('纯搬家需要新增 export，但函数体相同 ⇒ 出队', () => {
     const { root, git } = makeRepo()
     try {
-      writeFileSync(join(root, 'scripts/old.mjs'), 'export function f() { return 1 }\n')
+      writeFileSync(join(root, 'scripts/old.mjs'), 'function f() { return 1 }\n')
       writeFact(root, 'scripts/old.mjs#f')
       commitAll(git, 'v1', '2026-01-01T00:00:00Z')
       rmSync(join(root, 'scripts/old.mjs'))
@@ -769,7 +769,7 @@ describe('漂移判定：锚路径搬家', () => {
   })
 })
 
-describe('漂移判定：按锚符号去注释比较（r715）', () => {
+describe('漂移判定：按锚符号去注释、去 export 比较（r715）', () => {
   const v1 = 'export const K = 2\n/** 说明 */\nexport function f(a: number) {\n  return a\n    * K // 续行以 * 开头\n}\nexport function g() { return 1 }\n'
   it('改注释 / 改同文件别的符号 ⇒ 锚代码不变；改锚内代码（含以 * 开头的续行）⇒ 变', () => {
     const base = anchorCode(v1, 'x.ts', 'f')
@@ -777,6 +777,19 @@ describe('漂移判定：按锚符号去注释比较（r715）', () => {
     expect(anchorCode(v1.replace('说明', '改过的说明').replace(' // 续行以 * 开头', ''), 'x.ts', 'f')).toBe(base)
     expect(anchorCode(v1.replace('return 1', 'return 2'), 'x.ts', 'f')).toBe(base)
     expect(anchorCode(v1.replace('* K', '* K * 2'), 'x.ts', 'f')).not.toBe(base)
+  })
+  it('只忽略 export/default 可见性；async、generator、参数与返回类型仍参与比较', () => {
+    const local = 'async function* f(a: number): AsyncGenerator<number> { yield a }'
+    const base = anchorCode(local, 'x.ts', 'f')
+    expect(anchorCode('export ' + local, 'x.ts', 'f')).toBe(base)
+    expect(anchorCode('export default ' + local, 'x.ts', 'f')).toBe(base)
+    expect(base).toContain('async function*')
+    expect(base).toContain('a: number')
+    expect(base).toContain('AsyncGenerator<number>')
+    expect(anchorCode(local.replace('async function*', 'function*'), 'x.ts', 'f')).not.toBe(base)
+    expect(anchorCode(local.replace('async function*', 'async function'), 'x.ts', 'f')).not.toBe(base)
+    expect(anchorCode(local.replace('a: number', 'a: string'), 'x.ts', 'f')).not.toBe(base)
+    expect(anchorCode(local.replace('AsyncGenerator<number>', 'AsyncGenerator<string>'), 'x.ts', 'f')).not.toBe(base)
   })
   it('方法 / 字符串对象键也认；定位不到符号或非 TS·JS 文件 ⇒ null（调用方退回文件级）', () => {
     expect(anchorCode('export const m = { run(x: number) { return x } }', 'm.ts', 'run')).toContain('return x')

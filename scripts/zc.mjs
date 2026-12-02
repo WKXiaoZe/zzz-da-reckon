@@ -69,7 +69,7 @@ export const CONFIDENCE = ['确认', '高', '中', '低']
  * 四个槽位里「主体 + 种类 + 内容」必填，「据（谁定的·哪天）」「验（哪条测试证明它活着）」
  * 强烈建议填 —— 缺「验」的口径就是防死数据铁律要抓的死数据。
  */
-// @fact engine:zc/语法单一定义 决: 事实语法只在解析器里定义一次，不写第二份 markdown；zc lang 打印的就是它自己 | 据 用户@2026-08-31·复核@2026-09-04·复核@2026-09-08·复核@2026-09-25·锚未变@2026-09-27·复核@2026-10-07 | 验 src/scripts/__tests__/zc.test.ts | 锚 scripts/zc.mjs#grammar | 信 确认
+// @fact engine:zc/语法单一定义 决: 事实语法只在解析器里定义一次，不写第二份 markdown；zc lang 打印的就是它自己 | 据 用户@2026-08-31·复核@2026-09-04·复核@2026-09-08·复核@2026-09-25·锚未变@2026-09-27·复核@2026-10-07·复核@2026-12-02 | 验 src/scripts/__tests__/zc.test.ts | 锚 scripts/zc.mjs#grammar | 信 确认
 export function parseFactLine(line) {
   if (typeof line !== 'string') return null
   const m = line.trim().match(/^@fact\s+(\S+)\s+(\S+?)\s*:\s*([\s\S]+)$/)
@@ -119,7 +119,7 @@ export function grammar() {
     '锚     这条口径实现在哪：<路径>[#<符号>]，如 src/core/damage.ts#calcDirectDamage；依赖多处时用 + 连接',
     '       如 src/x.ts#LIMIT + src/x.ts#applyLimit：口径同时讲「值」和「怎么用」就两处都锚——只锚常量，使用处改了不进复核队列',
     '       —— 符号 = 声明（函数/变量/类/接口/类型/枚举/方法/对象键，含带引号的键）或测试标题；只出现在调用处 / re-export 的名字不算',
-    '       —— 任一锚断了（文件/符号没了）= check-guards 判据 6 直接红；任一锚符号的代码（去注释）在「据」之后变过 = 进 zc drift 复核队列（定位不到符号时按锚文件算）',
+    '       —— 任一锚断了（文件/符号没了）= check-guards 判据 6 直接红；任一锚符号的代码（去注释与 export/default）在「据」之后变过 = 进 zc drift 复核队列（定位不到符号时按锚文件算）',
     '信     ' + CONFIDENCE.join(' / ') + '（对应既有标注 [已确认] / [猜测·高中低]）',
     '',
     '例：@fact agent:1411/c6 未建模: 蓄能炮弹整条不实现，甜度预算全给硬糖射击 | 据 用户@2026-08-30 | 信 确认',
@@ -347,7 +347,7 @@ export function testsForSubject(subject, root = ROOT) {
 // 形态不是缺失，是**悄悄过期**——实现改了、口径没改，两边都看起来很自信。锚把一条口径
 // 钉在具体符号上，于是有两种可机检的坏味道：
 //   ① 断锚：文件/符号没了 → 口径必然已过期（check-guards 判据 6 直接红）
-//   ② 漂移：锚符号的代码（去注释）在「据」的日期之后变过 → 口径**可能**过期（进复核队列，不红——
+//   ② 漂移：锚符号的代码（去注释与 export/default）在「据」的日期之后变过 → 口径**可能**过期（进复核队列，不红——
 //      红了会逼人乱改日期，反而毁掉出处的可信度）；定位不到符号时退回「锚文件被改过」
 
 /** 注释前缀剥离后以 @fact 开头的行 = 作者手写的事实（与抽取的事实分开算） */
@@ -565,7 +565,8 @@ export function anchorTouchedAt(path, root = ROOT, cache) {
 
 let tsModule
 /**
- * 锚符号去注释后的代码（TS 编译器解析 + 去注释打印）；同名声明有多处时全部拼接（任一处变都算变）。
+ * 锚符号去注释、去 export/default 后的代码（TS 编译器解析 + 打印）；同名声明有多处时全部拼接（任一处变都算变）。
+ * export/default 只改模块可见性，不改声明语义；async / generator / 参数 / 返回类型等其余部分全部参与比较。
  * 认函数 / 变量 / 类 / 接口 / 类型 / 枚举 / 方法 / 对象键 / 类成员 / 签名成员的声明。
  * 非 TS/JS 文件或定位不到符号（如测试标题锚）⇒ null，调用方退回文件级判断（保守：宁可多报）。
  *
@@ -578,7 +579,13 @@ export function anchorCode(src, file, symbol) {
   const decls = anchorDecls(src, file, symbol)
   if (!decls?.nodes.length) return null
   const printer = decls.ts.createPrinter({ removeComments: true })
-  return decls.nodes.map(n => printer.printNode(decls.ts.EmitHint.Unspecified, n, decls.sf)).join('\n')
+  const withoutExportVisibility = n => {
+    const modifiers = n.modifiers
+    if (!modifiers?.some(m => m.kind === decls.ts.SyntaxKind.ExportKeyword || m.kind === decls.ts.SyntaxKind.DefaultKeyword)) return n
+    return decls.ts.factory.replaceModifiers(n, modifiers.filter(m =>
+      m.kind !== decls.ts.SyntaxKind.ExportKeyword && m.kind !== decls.ts.SyntaxKind.DefaultKeyword))
+  }
+  return decls.nodes.map(n => printer.printNode(decls.ts.EmitHint.Unspecified, withoutExportVisibility(n), decls.sf)).join('\n')
 }
 
 /** 锚符号的声明节点（「锚 = 声明」的唯一定义，resolveAnchor 与 anchorCode 共用）；非 TS/JS 文件 ⇒ null */
