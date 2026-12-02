@@ -58,14 +58,6 @@ export const DEAD_CHANNEL_ALLOWLIST = {
   // （`{ …, zeroEnergyRow }` / 调用点的 `minGain,`）——而原写判定 `reWrite` 要求冒号。
   // 修 scanReadOnlyOptionalProps（补 reShorthand，逐行排除 const/let/var 绑定）后自然不再命中。
   // `zeroEnergyRow` 证据链：`:146` 计算 → `:149` 用它打标 → `:164` 简写写入 → `:299` 消费。
-  'B|src/composables/pullPlannerEngine.ts freePoolPerSpecialty': {
-    since: '2026-09-13',
-    action: '有意保留的性能剪枝调参旋钮（CC-94 2026-09-27 裁决保留）：生产走 `?? 1`；需要全量免费池时传 0',
-    // 到期日与 RATCHET_BURNDOWN「死通道豁免清单」的 due 同源（2026-09-14 补：原先 due 是散文、
-    // 全仓零日期解析 ⇒ 15 条冻结豁免零到期压力，正是「冻结 = 永久豁免」要防的形态，T15 审计 #6）
-    due: '2026-12-31',
-    why: '只读不写（走 `?? 1`）。CC-94 核实：并非旧模拟残留——pullPlannerEngine.ts 以默认 1 调 freePoolRepresentatives 做免费池剪枝（字段注释：池越大 beam 求值越贵，实测 2 已分钟级），0 = 全量；属调参入口',
-  },
   // ⚠ 2026-09-15 销号 2 条（**假阳性**）：`stunAxisPresets` 的 chapter / guarantee 被判「只读不写、
   // 预设数据里没人填」，但实测**数据就在 JSON 里**：`src/data/stunAxisPresets/{0章-琉,0章其他,
   // 1章-琉,1章其他}.json` 各有 `"chapter": 0/1`（`stunAxisPresets.test.ts:153-156` 逐条断言），

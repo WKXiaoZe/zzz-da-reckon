@@ -443,8 +443,6 @@ export interface PlannerRunOptions extends BatchTaskOptions {
    */
   withLns?: boolean
   /** DC-LNS 轮数上限与节点预算不做成入口旋钮：页面上没人会按队伍调它（死选项 = 契约谎报），要调就改 `pullPlannerLns` 模块常量并重跑判据 */
-  /** 免费池每职业代表数（性能剪枝；0 = 全量免费池。默认 1——池越大 beam 每个持有集的 C(池,3) 求值越贵，实测 2 已分钟级） */
-  freePoolPerSpecialty?: number
 }
 
 export interface PlannerRunResult {
@@ -484,7 +482,7 @@ export async function runPullPlanner(opts: PlannerRunOptions, rankings = createR
   // 窗口过滤**不**为凑数据放宽：首 UP 窗口唯一可购是 planner 的口径（复刻不建模）。
   const only = opts.onlyAgents && opts.onlyAgents.length > 0 ? new Set(opts.onlyAgents) : null
   const cards = (only ? allCards.filter(c => only.has(c.agentId)) : allCards).filter(inWindow)
-  const free = freePoolRepresentatives(opts.allAgentIds, catalog, opts.freePoolPerSpecialty ?? 1)
+  const free = freePoolRepresentatives(opts.allAgentIds, catalog, 1)
   const pool = [...new Set([...free, ...cards.map(c => c.agentId)])]
   const engine = oracleForScene({
     scenario: opts.scenario,

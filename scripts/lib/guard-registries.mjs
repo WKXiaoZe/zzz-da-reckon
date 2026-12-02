@@ -78,10 +78,10 @@ export const RATCHET_BURNDOWN = [
   {
     id: '死通道豁免清单',
     file: 'scripts/lib/dead-channel-scan.mjs DEAD_CHANNEL_ALLOWLIST',
-    frozen: 1,
+    frozen: 0,
     target: 0,
     due: '2026-12-31',
-    current: '剩 1 条（pullPlannerEngine.freePoolPerSpecialty，CC-94 裁决保留的调参旋钮）。接上或删字段后销号。',
+    current: '实测 0 条；freePoolPerSpecialty 全仓零传值，已删可选入口并内联每职业 1 名代表。',
     history: '历次销号（含假阳性修检测器）见 git log --grep="死通道"',
   },
   {

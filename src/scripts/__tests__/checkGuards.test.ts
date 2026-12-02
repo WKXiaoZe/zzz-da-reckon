@@ -466,8 +466,12 @@ describe('computeBurndown（棘轮 burn-down：防「冻结 = 永久豁免」）
     // 语义判据：豁免清单非空 ⇒ 剩余量必须含清单长度（否则「冻结 = 装作已还清」）
     expect(CALIBER_TRIGGER_ALLOWLIST.length).toBeGreaterThan(0)   // 存量确实非空
     expect(triggers.missing.length + CALIBER_TRIGGER_ALLOWLIST.length).toBe(triggers.game.length)
-    // 死通道同款：三段 allowlisted 之和（fresh 恒为 0 是「守得住」，不是「还完了」）
-    expect(Object.keys(DEAD_CHANNEL_ALLOWLIST).length).toBeGreaterThan(0)
+    // 死通道同款：真实清单可清零，故用独立夹具保留「存量非空 ⇒ 读数不归零」的正控。
+    const deadKey = 'B|src/fixture.ts knob'
+    const deadList = { [deadKey]: { since: '2026-01-01', due: '2026-12-31', action: 'x', why: 'x' } }
+    const deadFixture = applyDeadChannelAllowlist([{ key: deadKey, file: 'src/fixture.ts', line: 1, name: 'knob' }], 'B', deadList)
+    expect(deadFixture.allowlisted).toHaveLength(1)
+    expect(countDeadChannelWorkload(deadList)).toBe(1)
     expect(deadA.allowlisted.length + deadB.allowlisted.length).toBe(Object.keys(DEAD_CHANNEL_ALLOWLIST).length)
     // 名词表同款：deferred 是存量挂账，不是「已还清」
     const deferred = Object.values(noun.triage.entries ?? {}).filter(e => e.state === 'deferred').length
@@ -1641,8 +1645,9 @@ describe('applyDeadChannelAllowlist（判据 14 的豁免与 burn-down）', () =
   })
 
   it('已登记条目进 allowlisted、不进 fresh', () => {
-    const key = Object.keys(DEAD_CHANNEL_ALLOWLIST)[0]
-    const r = applyDeadChannelAllowlist([{ key, file: 'x', line: 1, name: 'n' }])
+    const key = 'A|src/fixture.ts knob'
+    const list = { [key]: { since: '2026-01-01', due: '2026-12-31', action: 'x', why: 'x' } }
+    const r = applyDeadChannelAllowlist([{ key, file: 'src/fixture.ts', line: 1, name: 'knob' }], 'A', list)
     expect(r.fresh).toEqual([])
     expect(r.allowlisted).toHaveLength(1)
   })
@@ -1667,12 +1672,13 @@ describe('applyDeadChannelAllowlist（判据 14 的豁免与 burn-down）', () =
   })
 
   it('★ 段与段各查各的（B 段调用不会把 A 段清单误报过期）', () => {
-    const bKey = Object.keys(DEAD_CHANNEL_ALLOWLIST).find(k => k.startsWith('B|'))!
-    const [file, name] = [bKey.slice(2).split(' ')[0], bKey.slice(2).split(' ')[1]]
-    const r = applyDeadChannelAllowlist([{ key: bKey, file, line: 1, name }], 'B')
+    const e = { since: '2026-01-01', due: '2026-12-31', action: 'x', why: 'x' }
+    const bKey = 'B|src/b.ts hit'
+    const list = { 'A|src/a.ts skip': e, [bKey]: e, 'B|src/b.ts stale': e, 'C|src/c.ts skip': e }
+    const r = applyDeadChannelAllowlist([{ key: bKey, file: 'src/b.ts', line: 1, name: 'hit' }], 'B', list)
     expect(r.stale).not.toContain(bKey)              // 本段命中 ⇒ 不过期
     expect(r.stale.every(k => k.startsWith('B|'))).toBe(true)   // 只查 B 段 ⇒ A/C 段不参与
-    expect(r.stale.length).toBe(Object.keys(DEAD_CHANNEL_ALLOWLIST).filter(k => k.startsWith('B|')).length - 1)
+    expect(r.stale.length).toBe(Object.keys(list).filter(k => k.startsWith('B|')).length - 1)
   })
 
   it('不传 segment 时退回旧行为（从候选推断；空候选 = 不查 stale）——只给旧调用方兜底', () => {
@@ -1700,9 +1706,11 @@ describe('applyDeadChannelAllowlist（判据 14 的豁免与 burn-down）', () =
 
   it('★ 豁免的 due 与 RATCHET_BURNDOWN「死通道豁免清单」同源（两处日期不许各写各的）', () => {
     const bd = RATCHET_BURNDOWN.find(x => x.id === '死通道豁免清单')!
-    const dues = new Set(Object.values(DEAD_CHANNEL_ALLOWLIST).map(v => v.due))
-    // 清单条目的到期日必须都落在该棘轮的 due 上（否则「到期了也没人管」）
-    expect([...dues]).toEqual([bd.due])
+    const entries = Object.values(DEAD_CHANNEL_ALLOWLIST)
+    const dues = new Set(entries.map(v => v.due))
+    // 清单条目的到期日必须都落在该棘轮的 due 上；清单清零后无日期可漂移，非空时仍须唯一同源。
+    expect(entries.every(v => v.due === bd.due)).toBe(true)
+    expect([...dues]).toEqual(entries.length === 0 ? [] : [bd.due])
   })
 
   // T15 审计 #13 发现（本轮修复）：namesake 记录（`resistances`）的候选永远存在（reads 恒 > 0），

@@ -46,10 +46,6 @@ export const REPO_ROOT = join(fileURLToPath(new URL('.', import.meta.url)), '..'
  * 首轮实测 2026-09-14（与 T10 报告 /home/kaua/.dsh/session-manager/reports/T10-a1.md 对账见报告）。
  */
 export const DEAD_CHANNEL_LS_BASELINE = {
-  'src/composables/pullPlannerEngine.ts:375 freePoolPerSpecialty': {
-    since: '2026-09-14',
-    why: 'dead-input（**有意保留的调参旋钮**，CC-94 2026-09-27 裁决）：生产调用方都不传，走 `?? 1`（每职业 1 个免费池代表 = 现行性能剪枝口径）；`0` = 全量免费池，是实测「2 已分钟级」时留的调参入口，删了会丢失该入口。回收条件：抽卡规划器重写或确认永不调参时删字段并内联 1',
-  },
 }
 
 /**
