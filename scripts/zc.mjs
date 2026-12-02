@@ -1356,7 +1356,7 @@ async function executeVerifier(command, root, timeoutSeconds) {
   })
 }
 
-// @fact engine:zc/收工落盘 决: 规则 9 的 verifier+coverage 必须经 zc done 进 .zc/journal.jsonl，只写在聊天里等于没写（全仓 'verifier' 曾只出现 2 次） | 据 实测@2026-08-31·复核@2026-09-04·复核@2026-09-08·复核@2026-09-25·锚未变@2026-09-27 | 验 src/scripts/__tests__/zc.test.ts | 锚 scripts/zc.mjs#verbDone | 信 确认
+// @fact engine:zc/收工落盘 决: 规则 9 的 verifier+coverage 必须经 zc done 进 .zc/journal.jsonl，只写在聊天里等于没写（全仓 'verifier' 曾只出现 2 次） | 据 实测@2026-08-31·复核@2026-09-04·复核@2026-09-08·复核@2026-09-25·锚未变@2026-09-27·复核@2026-12-02 | 验 src/scripts/__tests__/zc.test.ts | 锚 scripts/zc.mjs#verbDone | 信 确认
 async function verbDone(args, root = ROOT) {
   if (!args.verifier || !args.coverage) {
     return envelope('done', false, {}, 'zc done --verifier "<证明它生效的命令/测试>" --coverage "<影响到哪些角色/页面/文件>" [--no-files] [--timeout 秒]（规则 9）')

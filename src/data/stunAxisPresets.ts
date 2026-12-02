@@ -95,7 +95,7 @@ interface AxisPlanState {
   windowDuration?: number
 }
 
-// @fact engine:失衡轴/窗长门 口径: 轴方案按**单窗时长**筛选（`StunAxisCondition.windowMin/windowMax`），预设 `team` 只锚定主C、队友 `*` 通配；窗长单一事实源 = `useResourceCalc#computeWindowDuration`（boss stunTime + 连携 4s + 全队 stunDurationBonusSeconds）经 createConvergenceRoundInputs 注入；未传窗长 ⇒ 声明该门的方案不命中（不猜）。现唯一使用者 = 挽昼通用轴 `preset-1601-any-window`（≤16s / ≥17s 两分支，18s 分支多一发 1601106） | 据 用户@2026-10-30「不要限定这队伍，仅仅通过失衡长度来筛选」「辅助也不需要固定知更鸟」 | 验 src/mechanics/__tests__/sunbringerAxisWindow.test.ts | 锚 src/data/stunAxisPresets.ts#conditionMatches | 信 确认
+// @fact engine:失衡轴/窗长门 口径: 轴方案按**单窗时长**筛选（`StunAxisCondition.windowMin/windowMax`），预设 `team` 只锚定主C、队友 `*` 通配；窗长单一事实源 = `useResourceCalc#computeWindowDuration`（boss stunTime + 连携 4s + 全队 stunDurationBonusSeconds）经 createConvergenceRoundInputs 注入；未传窗长 ⇒ 声明该门的方案不命中（不猜）。现唯一使用者 = 挽昼通用轴 `preset-1601-any-window`（≤16s / ≥17s 两分支，18s 分支多一发 1601106） | 据 用户@2026-10-30「不要限定这队伍，仅仅通过失衡长度来筛选」「辅助也不需要固定知更鸟」·复核@2026-12-02 | 验 src/mechanics/__tests__/sunbringerAxisWindow.test.ts | 锚 src/data/stunAxisPresets.ts#conditionMatches | 信 确认
 // ⟳复核: 若轴方案条件改用别的窗长来源（非 computeWindowDuration）、或预设 team 允许通配槽0（主C 不再锚定），本口径失效 ⇒ 重核并同步 sunbringerAxisWindow 判据 | 到期 2027-06-30
 /** 条件是否命中（when 全部满足才命中） */
 function conditionMatches(

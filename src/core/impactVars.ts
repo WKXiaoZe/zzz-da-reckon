@@ -124,7 +124,7 @@ function timeWeightVar(slot: 0 | 1 | 2, label: string): ImpactVariable {
 }
 
 /**
- * @fact engine:影响分析/变量收录 口径: 采样轴的收录判据 = 该字段在求值链上有消费者（不是「面板有这一栏」）——每条变量由 impactVariableEffects.test.ts 两端采样证明会改结果，`*失衡抗性` 的观测通道是失衡池总失衡值而非总伤（次数取整后总伤可不变）；hp / level / bodySize 不收录（hp 只被消费端做伤害÷血量派生、等级系数是常量 LEVEL_COEFF_60、体型是分类值）；采样区间必须覆盖 boss-presets 相位的真实取值域 | 据 用户@2026-10-25「可选变量太少，比如 boss 防御就没让选」 | 验 src/composables/__tests__/impactVariableEffects.test.ts | 锚 src/core/impactVars.ts#IMPACT_VARIABLES | 信 确认
+ * @fact engine:影响分析/变量收录 口径: 采样轴的收录判据 = 该字段在求值链上有消费者（不是「面板有这一栏」）——每条变量由 impactVariableEffects.test.ts 两端采样证明会改结果，`*失衡抗性` 的观测通道是失衡池总失衡值而非总伤（次数取整后总伤可不变）；hp / level / bodySize 不收录（hp 只被消费端做伤害÷血量派生、等级系数是常量 LEVEL_COEFF_60、体型是分类值）；采样区间必须覆盖 boss-presets 相位的真实取值域 | 据 用户@2026-10-25「可选变量太少，比如 boss 防御就没让选」·复核@2026-12-02 | 验 src/composables/__tests__/impactVariableEffects.test.ts | 锚 src/core/impactVars.ts#IMPACT_VARIABLES | 信 确认
  * ⟳复核: 引擎新增读 enemy.hp / enemy.level / enemy.bodySize 的伤害侧消费者时（判据 ② 会同时变红）→ 把该字段加进表并把 ② 的反向断言改成正向 | 到期 2027-04-25
  */
 /** 所有可用的影响变量（顺序 = 下拉分组顺序，组内按此处顺序） */

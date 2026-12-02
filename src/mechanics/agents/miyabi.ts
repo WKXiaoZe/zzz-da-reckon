@@ -123,7 +123,7 @@ function hasWindTeammate(team: ReadonlyTeam, slot: number): boolean {
  * 上一轮为 0（首轮/预热）时**不兜底成别的量**：0 是合法读数，兜底会把「用强特次数冒充」重新引回来。
  */
 /**
- * @fact agent:1091/霜灼·破次数 口径: min(烈霜异常触发次数, max(1, ⌊战斗时间/10⌋)) × 利用率，再吃次数上限滑块（只压不抬）；与 1500% 直伤行同源 | 据 nanoka full/1091.json passive.level.1091507.desc[0]「对带[冰焰]的敌人施加[霜寒]时触发…10秒内最多触发一次」+ 用户@2026-10-23 | 验 src/mechanics/__tests__/miyabiFrostFallSources.test.ts | 锚 src/mechanics/agents/miyabi.ts#miyabiFrostburnBreakCountOf | 信 高
+ * @fact agent:1091/霜灼·破次数 口径: min(烈霜异常触发次数, max(1, ⌊战斗时间/10⌋)) × 利用率，再吃次数上限滑块（只压不抬）；与 1500% 直伤行同源 | 据 nanoka full/1091.json passive.level.1091507.desc[0]「对带[冰焰]的敌人施加[霜寒]时触发…10秒内最多触发一次」+ 用户@2026-10-23·复核@2026-12-02 | 验 src/mechanics/__tests__/miyabiFrostFallSources.test.ts | 锚 src/mechanics/agents/miyabi.ts#miyabiFrostburnBreakCountOf | 信 高
  * ⟳复核: 若官方改版调整落霜来源/霜灼·破 CD/影画二条目，改本组取值并同步 spec 1091.json | 到期 2027-04-30
  */
 export function miyabiFrostburnBreakCountOf(cfg: CharacterOperationConfig, battleTime: number): number {
@@ -197,11 +197,11 @@ export function miyabiFrostMoonCountOf(input: {
  *    决定是否把平A时间折算成风花#5命中数（C0/C1 恒 0）。修复前这条规则没有门控，0 命也在拿这份落霜
  *    （实测 C0「雅白」队白拿 17 点 ≈ 2.8 次霜月）。
  *
- * @fact agent:1091/落霜·C2风花 口径: 影画二「风花#5 命中 +1 落霜」按 cinemaLevel ≥ 2 门控（C0/C1 恒 0），命中数 = ⌊平A时间/2⌋ | 据 nanoka full/1091.json talent.2.desc + 用户@2026-10-23 | 验 src/mechanics/__tests__/miyabiFrostFallSources.test.ts | 锚 src/mechanics/agents/miyabi.ts#miyabiFrostFallContext | 信 高
+ * @fact agent:1091/落霜·C2风花 口径: 影画二「风花#5 命中 +1 落霜」按 cinemaLevel ≥ 2 门控（C0/C1 恒 0），命中数 = ⌊平A时间/2⌋ | 据 nanoka full/1091.json talent.2.desc + 用户@2026-10-23·复核@2026-12-02 | 验 src/mechanics/__tests__/miyabiFrostFallSources.test.ts | 锚 src/mechanics/agents/miyabi.ts#miyabiFrostFallContext | 信 高
  * ⟳复核: 若官方改版调整落霜来源/霜灼·破 CD/影画二条目，改本组取值并同步 spec 1091.json | 到期 2027-04-30
  */
 /**
- * @fact agent:1091/落霜·紊乱来源 口径: 全队紊乱次数 × 2（异常池 disorderCount 经 applyTeamConfig converge 跨轮注入 cfg.miyabiDisorderCount），不再用强特次数近似 | 据 nanoka full/1091.json passive.level.1091507.desc[1]「队伍中任意角色触发[紊乱]效果时，星见雅获得2点[落霜]」+ 用户@2026-10-23 | 验 src/mechanics/__tests__/miyabiFrostFallSources.test.ts | 锚 src/mechanics/agents/miyabi.ts#miyabiFrostFallContext | 信 高
+ * @fact agent:1091/落霜·紊乱来源 口径: 全队紊乱次数 × 2（异常池 disorderCount 经 applyTeamConfig converge 跨轮注入 cfg.miyabiDisorderCount），不再用强特次数近似 | 据 nanoka full/1091.json passive.level.1091507.desc[1]「队伍中任意角色触发[紊乱]效果时，星见雅获得2点[落霜]」+ 用户@2026-10-23·复核@2026-12-02 | 验 src/mechanics/__tests__/miyabiFrostFallSources.test.ts | 锚 src/mechanics/agents/miyabi.ts#miyabiFrostFallContext | 信 高
  * ⟳复核: 若官方改版调整落霜来源/霜灼·破 CD/影画二条目，改本组取值并同步 spec 1091.json | 到期 2027-04-30
  */
 function miyabiFrostFallContext(cfg: CharacterOperationConfig, state: Readonly<IterationState>) {
@@ -306,7 +306,7 @@ function buildMiyabiCharConfig({ cfg, panel, cinemaLevel }: AgentCharConfigInput
    * 入场落霜（spec resources[miyabi_frost_fall].initialValueSource = cfgField）：
    * 基础 3 点 / 影画二 6 点（talent.2 是**替换**不是叠加）。
    *
-   * @fact agent:1091/落霜·入场 口径: 进入战场立刻获得 3 点，影画二替换为 6 点（不是叠加）；走 spec initialValueField=miyabiEntryFrostFall | 据 nanoka full/1091.json skill.basic.description「立刻获得3点」+ talent.2.desc「立刻获得6点」+ 用户@2026-10-23 | 验 src/mechanics/__tests__/miyabiFrostFallSources.test.ts | 锚 src/mechanics/agents/miyabi.ts#buildMiyabiCharConfig | 信 高
+   * @fact agent:1091/落霜·入场 口径: 进入战场立刻获得 3 点，影画二替换为 6 点（不是叠加）；走 spec initialValueField=miyabiEntryFrostFall | 据 nanoka full/1091.json skill.basic.description「立刻获得3点」+ talent.2.desc「立刻获得6点」+ 用户@2026-10-23·复核@2026-12-02 | 验 src/mechanics/__tests__/miyabiFrostFallSources.test.ts | 锚 src/mechanics/agents/miyabi.ts#buildMiyabiCharConfig | 信 高
    * ⟳复核: 若官方改版调整入场落霜点数或影画二条目，改本组常量并同步 spec 1091.json | 到期 2027-04-30
    *
    * 修复前：spec 只有 `initialValue: 0` + 零读者的 `properties.cinema2EntryGift` ⇒ 这一份收入整块缺失

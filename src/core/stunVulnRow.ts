@@ -14,7 +14,7 @@
  *   alwaysMult  = calcStunMultiplier(…, 覆盖率 0) = 1 + always/100（引擎在 cov ≤ 0 时直接返回它）
  * 比值 − 1 = 「失衡窗把这一行放大了多少」，比值 1 = 该行与 Boss 失衡系统无关。
  */
-// @fact engine:damage/属性区有失衡与无失衡 口径: 「属性区（无失衡）」把每行的失衡窗倍率还原成 1 —— 反事实行伤害 = 行伤害 × `stunAlwaysMult` / `stunAppliedMult`，**只抹 Boss 失衡窗、不抹 Always 常驻易伤**（扳机 1361 的 35%/55% 在非失衡期也生效，抹掉即篡改拐力；用户 2026-10-28 逐字：「像扳机这种非失衡也给了易伤区的你不能抹除其易伤贡献」）。「失衡期贡献率」= 1 − 无失衡属性区 ÷ 有失衡属性区（该族伤害被 Boss 失衡系统放大的比例，**不是**角色强弱）；「失衡爆发效率」= Σ(行伤害 × 行窗内占比) ÷ Σ行伤害（含异常/异放行）。行级三字段由建池末尾盖章（`damagePool.ts`），**纯展示、零求值影响**；「加权有效易伤」仍按旧口径（异常行按 1），两者刻意不同 | 据 用户@2026-10-28（「属性区需要区分两个……这俩相比差了一个失衡期贡献率」） | 验 src/core/__tests__/stunVulnRow.test.ts + src/composables/__tests__/damageStunSplit.test.ts + src/composables/__tests__/damageSourceBreakdown.test.ts | 锚 src/core/stunVulnRow.ts#stunRowWindowAppliedMultOf | 信 确认
+// @fact engine:damage/属性区有失衡与无失衡 口径: 「属性区（无失衡）」把每行的失衡窗倍率还原成 1 —— 反事实行伤害 = 行伤害 × `stunAlwaysMult` / `stunAppliedMult`，**只抹 Boss 失衡窗、不抹 Always 常驻易伤**（扳机 1361 的 35%/55% 在非失衡期也生效，抹掉即篡改拐力；用户 2026-10-28 逐字：「像扳机这种非失衡也给了易伤区的你不能抹除其易伤贡献」）。「失衡期贡献率」= 1 − 无失衡属性区 ÷ 有失衡属性区（该族伤害被 Boss 失衡系统放大的比例，**不是**角色强弱）；「失衡爆发效率」= Σ(行伤害 × 行窗内占比) ÷ Σ行伤害（含异常/异放行）。行级三字段由建池末尾盖章（`damagePool.ts`），**纯展示、零求值影响**；「加权有效易伤」仍按旧口径（异常行按 1），两者刻意不同 | 据 用户@2026-10-28（「属性区需要区分两个……这俩相比差了一个失衡期贡献率」）·复核@2026-12-02 | 验 src/core/__tests__/stunVulnRow.test.ts + src/composables/__tests__/damageStunSplit.test.ts + src/composables/__tests__/damageSourceBreakdown.test.ts | 锚 src/core/stunVulnRow.ts#stunRowWindowAppliedMultOf | 信 确认
 // ⟳复核: 若 Always 通道语义变化（现为「全时段生效」）、异常行开始暴露行级易伤、或「失衡爆发效率」被用于难度/评分等折算，重核本口径与页面措辞 | 到期 2027-04-30
 import { calcPanelStunMultiplier, type StunVulnPanelFields } from '@/core/anomalyPool/helpers'
 import { clampRatio } from '@/utils/finiteClamp'

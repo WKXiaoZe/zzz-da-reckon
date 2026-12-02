@@ -282,7 +282,7 @@ function twoPieceCandidates(sets: readonly DriveDiscSet[], current: string, four
   return out
 }
 
-// @fact optimizer:双爆配平 口径: 暴击溢出的「整条换爆伤」折算必须由翻动 4 号位主词条（24% 暴击 / 48% 爆伤 ≡ 10 条词条）与 2 件套（8% / 16% ≡ 3.33 条）给付；配平器候选有效性 = 面板暴击 ≤ 封顶 + 1 条（越线不采纳，微溢出合法）；配平结果 = 4 号位 / 2 件套 / 副词条 三者一起写回 | 据 用户@2026-10-29（「暴击率120%的时候把暴击变成爆伤，这一定赚」+「考虑4号位主词条的等效10个副词条，和2件套等效3.33词条」） | 验 src/composables/__tests__/substatCritOverflow.test.ts | 锚 src/composables/substatOptimizer.ts#computeLoadoutPlanForSlot | 信 确认
+// @fact optimizer:双爆配平 口径: 暴击溢出的「整条换爆伤」折算必须由翻动 4 号位主词条（24% 暴击 / 48% 爆伤 ≡ 10 条词条）与 2 件套（8% / 16% ≡ 3.33 条）给付；配平器候选有效性 = 面板暴击 ≤ 封顶 + 1 条（越线不采纳，微溢出合法）；配平结果 = 4 号位 / 2 件套 / 副词条 三者一起写回 | 据 用户@2026-10-29（「暴击率120%的时候把暴击变成爆伤，这一定赚」+「考虑4号位主词条的等效10个副词条，和2件套等效3.33词条」）·复核@2026-12-02 | 验 src/composables/__tests__/substatCritOverflow.test.ts | 锚 src/composables/substatOptimizer.ts#computeLoadoutPlanForSlot | 信 确认
 // ⟳复核: 若词条步长（2.4/4.8）、暴击封顶口径、1/2/3 号位主词条池或 2 件套双爆集合变化，重核配平宽度算式与候选空间 | 到期 2027-04-30
 /**
  * 「配平」：联合求 (4 号位主词条, 2 件套, 副词条) 的近似最优（文件头「双爆配平」段的实现）。

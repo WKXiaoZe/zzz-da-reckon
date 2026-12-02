@@ -296,7 +296,7 @@ function buildVelinaCharConfig({
 /**
  * 风华 / 风蚀两种来源共用的广域气旋直接执行行；倍率、daze 与赋彩仍由 catalog + 既有转换器结算。
  *
- * @fact agent:1561/风蚀替换广域执行行 口径: 风蚀替换广域与风华广域分别物化 #1×10、#2×2；后补行只补伤害与失衡，不回灌本轮异常池，#2 的 catalog daze=0 不得改写成有失衡 | 据 用户@2026-11-29 + B43 正伤簇对齐 | 验 src/mechanics/__tests__/velina.test.ts | 锚 src/mechanics/agents/velina.ts#pushVelinaCycloneExecutions | 信 确认
+ * @fact agent:1561/风蚀替换广域执行行 口径: 风蚀替换广域与风华广域分别物化 #1×10、#2×2；后补行只补伤害与失衡，不回灌本轮异常池，#2 的 catalog daze=0 不得改写成有失衡 | 据 用户@2026-11-29 + B43 正伤簇对齐·复核@2026-12-02 | 验 src/mechanics/__tests__/velina.test.ts | 锚 src/mechanics/agents/velina.ts#pushVelinaCycloneExecutions | 信 确认
  * ⟳复核: 若取得染色概率或广域重叠的通用机制，复核后补行与异常预构建的分工 | 到期 2027-06-30
  */
 function pushVelinaCycloneExecutions(

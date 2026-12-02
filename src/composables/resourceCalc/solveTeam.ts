@@ -223,7 +223,7 @@ export function solveTeam(input: SolveTeamInput): SolveTeamResult {
     /**
      * 净占用（**计划本身**的占用；补齐量不再计入——T140a）。口径见下方 `@fact`。
      */
-    // @fact engine:轴可行性/净占用 口径: 轴退化的净占用判据 `netOf` **只算计划本身**（`frontlineTotalOf`），不含 `pendingTopUpSeconds`（待装补齐秒数）——补齐是「在 off 基线上做增量」，算进去会让**补得越多越容易判轴装不下**（方向反了，实测 r=0.8：ON 45.477M/弃轴 vs OFF 57.074M/保轴）；超预算的补齐由「中断臂」（同函数 `stageResolveFeasibility`：轴态超预算时先试「补齐整条通道不生效」，保住轴）在**收敛级**中断，而不是弃轴。⚠ `timeInconsistencyOf`（环内选点）里那份 `pendingTopUpSeconds` **保留**（它算「还欠多少补齐没装」，语义正确，不是同一把尺） | 据 用户@2026-10-12「补齐应该是在 off 的基础上去补招式，如果中途超预算，那就只能中断，而不是去选一个更烂的结果……一定大于非补齐」 | 验 src/composables/__tests__/topUpMonotonic.test.ts | 锚 src/composables/resourceCalc/solveTeam.ts#stageResolveFeasibility | 信 确认
+    // @fact engine:轴可行性/净占用 口径: 轴退化的净占用判据 `netOf` **只算计划本身**（`frontlineTotalOf`），不含 `pendingTopUpSeconds`（待装补齐秒数）——补齐是「在 off 基线上做增量」，算进去会让**补得越多越容易判轴装不下**（方向反了，实测 r=0.8：ON 45.477M/弃轴 vs OFF 57.074M/保轴）；超预算的补齐由「中断臂」（同函数 `stageResolveFeasibility`：轴态超预算时先试「补齐整条通道不生效」，保住轴）在**收敛级**中断，而不是弃轴。⚠ `timeInconsistencyOf`（环内选点）里那份 `pendingTopUpSeconds` **保留**（它算「还欠多少补齐没装」，语义正确，不是同一把尺） | 据 用户@2026-10-12「补齐应该是在 off 的基础上去补招式，如果中途超预算，那就只能中断，而不是去选一个更烂的结果……一定大于非补齐」·复核@2026-12-02 | 验 src/composables/__tests__/topUpMonotonic.test.ts | 锚 src/composables/resourceCalc/solveTeam.ts#stageResolveFeasibility | 信 确认
     // ⟳复核: 若「补齐的秒数是否参与轴退化判定」再被改动（如重新引入预算封顶、或改 `AXIS_FALLBACK_TOLERANCE_SEC` 容差口径），重跑 `.zc/perf/T140cross.perf.ts` 的 9 档 ON/OFF 单调性扫描确认无 VIOLATION | 到期 2027-04-30
     const netOf = (x: RoundOut) => frontlineTotalOf(x.out)
     const overBudgetNet = (x: RoundOut) =>
@@ -435,7 +435,7 @@ export function solveTeam(input: SolveTeamInput): SolveTeamResult {
        * ⚠ 只闸**非轴降配**（本块）：上方轴退化换的是「用不用轴」，不缩交互次数（其 `runOuterLoop`
        * 不带 scale），故不在本闸门语义内。
        */
-      // @fact engine:降配搜索/手动锁定交互 口径: `ResourceCalcConfig.interactionsLocked === true`（配装页「手动锁定交互」勾选）= 用户在交互栏填的次数是**用户明确意图** ⇒ 非轴降配整块不执行（`downscaleAllowed` 闸门），`interactionScale` 保持 `undefined`，装不下时由 `overflowSeconds`/`truncationCuts` 如实上报截断；缺省 false ⇒ 本条路径逐位不变（全库预设 ×6 场景 zd DIFF 0）。同款先例 = 锁失衡次数（`lockedStunCount < 0`）。**不新增「先提高合轴率」的调用**——合轴吸收（G5）本就在 `core/resource/helpers.ts#iterate` 内、降配之前生效，锁定后自然先跑（实测 ratio 0→缺省→1 截断 93.69→93.61→31.23s）| 据 用户@2026-10-06·复核@2026-10-08 | 验 src/composables/__tests__/interactionsLocked.test.ts | 锚 src/composables/resourceCalc/solveTeam.ts#stageResolveFeasibility | 信 确认
+      // @fact engine:降配搜索/手动锁定交互 口径: `ResourceCalcConfig.interactionsLocked === true`（配装页「手动锁定交互」勾选）= 用户在交互栏填的次数是**用户明确意图** ⇒ 非轴降配整块不执行（`downscaleAllowed` 闸门），**非轴路径的** `interactionScale` 保持 `undefined`，装不下时由 `overflowSeconds`/`truncationCuts` 如实上报截断；**2026-10-21 起弃轴前的轴态降配不经过 `downscaleAllowed`，轴态超预算时锁定交互仍会试 scale 并写入 `interactionScale`**；缺省 false ⇒ 本条路径逐位不变（全库预设 ×6 场景 zd DIFF 0）。同款先例 = 锁失衡次数（`lockedStunCount < 0`）。**不新增「先提高合轴率」的调用**——合轴吸收（G5）本就在 `core/resource/helpers.ts#iterate` 内、降配之前生效，锁定后自然先跑（实测 ratio 0→缺省→1 截断 93.69→93.61→31.23s）| 据 用户@2026-10-06·复核@2026-10-08·复核@2026-12-02 | 验 src/composables/__tests__/interactionsLocked.test.ts | 锚 src/composables/resourceCalc/solveTeam.ts#stageResolveFeasibility | 信 确认
       // ⟳复核: 若降配触发臂（`overBudget`/`truncatedToo`）或合轴吸收在 `iterate` 内的**先后顺序**再动，须重对「锁定态下合轴先跑」与「缺省路径逐位不变」（interactionsLocked.test.ts ①②③ + zd.sh）| 到期 2027-01-31
       const downscaleAllowed = resourceConfig.interactionsLocked !== true
       /**

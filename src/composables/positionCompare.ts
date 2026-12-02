@@ -185,7 +185,7 @@ export async function computePositionCompare(
     const posSlot = findPositionSlot(rawPreset.team.map(agentId => ({ agentId })), position)
     const { preset, locked } = applySlotOverrides(rawPreset, undefined, catalogStore)
     applyTeamToStore(configStore, preset)
-    // @fact 位置对比·队伍配置 口径: 预设队用固定基础配置，自定义队使用逐槽配置码 | 据 用户@2026-11-24 | 验 src/composables/__tests__/positionCompare.test.ts | 锚 src/composables/positionCompare.ts#computePositionCompare | 信 确认 | ⟳复核: 预设队引入逐槽自定义配置，或自定义队不再携带完整逐槽配置码时，重核两条配置来源及命座/音擎锁定逻辑 | 到期 2027-05-31
+    // @fact 位置对比·队伍配置 口径: 预设队用固定基础配置，自定义队使用逐槽配置码 | 据 用户@2026-11-24·复核@2026-12-02 | 验 src/composables/__tests__/positionCompare.test.ts | 锚 src/composables/positionCompare.ts#computePositionCompare | 信 确认 | ⟳复核: 预设队引入逐槽自定义配置，或自定义队不再携带完整逐槽配置码时，重核两条配置来源及命座/音擎锁定逻辑 | 到期 2027-05-31
     const allocation = applyGoldSteps([], 0, 0, preset.standardSteps ?? [], preset.wEngines ?? [])
     applyGoldAllocationToStore(configStore, {
       ...allocation,

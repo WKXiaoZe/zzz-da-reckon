@@ -122,7 +122,7 @@ function assertSameStructure(base: readonly DamagePoolRow[], other: readonly Dam
 }
 
 /**
- * @fact ui:轴对比/分时段Buff 口径: 轴前/轴内/轴后分别勾选伤害类队友 Buff；相同选择只跑一次，不同选择在独立场景串行整队求值，轴内行取轴内场景，轴外行按动作几何拆前后；普通失衡易伤与 Always 易伤仍走原乘区。会改变资源/动作轨迹的 Buff 不进候选，合并前校验行 id/次数/倍率同构 | 据 用户@2026-11-29「给前面轴，轴内，轴后面加三个可选buff……扳机让轴外也有失衡易伤」 | 验 src/composables/__tests__/axisPhaseBuffs.test.ts | 锚 src/composables/axisPhaseBuffs.ts#mergeAxisPhaseDamageRows | 信 确认
+ * @fact ui:轴对比/分时段Buff 口径: 轴前/轴内/轴后分别勾选伤害类队友 Buff；相同选择只跑一次，不同选择在独立场景串行整队求值，轴内行取轴内场景，轴外行按动作几何拆前后；普通失衡易伤与 Always 易伤仍走原乘区。会改变资源/动作轨迹的 Buff 不进候选，合并前校验行 id/次数/倍率同构 | 据 用户@2026-11-29「给前面轴，轴内，轴后面加三个可选buff……扳机让轴外也有失衡易伤」·复核@2026-12-02 | 验 src/composables/__tests__/axisPhaseBuffs.test.ts | 锚 src/composables/axisPhaseBuffs.ts#mergeAxisPhaseDamageRows | 信 确认
  * ⟳复核: 若分时段开放到资源/结构 Buff，或引擎直接支持三段面板，重核同构合并限制与轨迹一致性判据 | 到期 2027-06-30
  * 三个场景必须是同一动作轨迹；逐行取对应时段的完整引擎伤害，不做伤害乘区近似。
  */

@@ -245,7 +245,7 @@ export interface StunTimeline {
   hasTrace: boolean
 }
 
-// @fact engine:stun/时间轴 口径: 逐窗口时间轴 = 「N 个窗口按有效时长连续排在战斗时钟上」，恒等式 Σ effectiveSeconds + outsideSeconds === effectiveTime（零容差）；窗口数取 floor(计划值) 与轴栈 `for (i < wins)` 同口径，末窗允许被时钟截短（`clippedByClock`，用户口径 2026-10-20「最后一窗口时间残疾如实上报」），决算块按块延长/提前结束走轴栈 `windowTrace` 不另算第二套账；期 1 零 delta（唯一生产出口 = `useResourceCalc#stunTimeline` 的惰性 computed）——**注意 `realizeStunWindows` 已经是生产通道**（`solveTeam` 的兑现窗数 → 覆盖率），末窗按**时钟截短份额**折算窗数（用户口径 2026-10-27「最后一窗的连续失衡做成时间截断」，与图表那根短窗条同口径） | 据 用户@2026-10-20（「失衡是需要计入 180s 的……4 次就是 180s」「最后一窗口要么失衡不够导致时间慢了，最后失衡窗口时间残疾」）·复核@2026-10-20 | 验 src/core/__tests__/stunTimeline.test.ts | 锚 src/core/stunTimeline.ts#buildStunTimeline | 信 确认
+// @fact engine:stun/时间轴 口径: 逐窗口时间轴 = 「N 个窗口按有效时长连续排在战斗时钟上」，恒等式 Σ effectiveSeconds + outsideSeconds === effectiveTime（零容差）；窗口数取 floor(计划值) 与轴栈 `for (i < wins)` 同口径，末窗允许被时钟截短（`clippedByClock`，用户口径 2026-10-20「最后一窗口时间残疾如实上报」），决算块按块延长/提前结束走轴栈 `windowTrace` 不另算第二套账；期 1 零 delta（唯一生产出口 = `useResourceCalc#stunTimeline` 的惰性 computed）——**注意 `realizeStunWindows` 已经是生产通道**（`solveTeam` 的兑现窗数 → 覆盖率），末窗按**时钟截短份额**折算窗数（用户口径 2026-10-27「最后一窗的连续失衡做成时间截断」，与图表那根短窗条同口径） | 据 用户@2026-10-20（「失衡是需要计入 180s 的……4 次就是 180s」「最后一窗口要么失衡不够导致时间慢了，最后失衡窗口时间残疾」）·复核@2026-10-20·复核@2026-12-02 | 验 src/core/__tests__/stunTimeline.test.ts | 锚 src/core/stunTimeline.ts#buildStunTimeline | 信 确认
 // ⟳复核: 期 2 把 `stunWindowFraction` 换成 `Σ slots[].effectiveSeconds / effTime` 时，确认本恒等式与「末窗残疾」口径未被聚合钳位（clamp 1）抹平，且 `plannedWindows` 的小数残差（期 3）有明确归属 | 到期 2027-04-30
 /**
  * 把 N 个失衡窗口摊到战斗时钟上（纯函数，无副作用、无 store、无 I/O）。
@@ -258,7 +258,7 @@ export interface StunTimeline {
  *   （`start + effective ≤ effectiveTime`，截短时 `clippedByClock = true`）；
  * - `outsideSeconds` 由排布得出，**不另算**。
  */
-// @fact engine:stun/末窗成因 口径: 末窗短一截有**两种**成因，各自扣各自的秒数、不许互相代扣——① 时钟不够 `clippedByClock`（时间账：战斗 180s 到点）② 决算截断 `truncated`（机制设计：佩洛伊斯/雨果做完即清空剩余失衡时间）。**「失衡值不够」不在此列**：失衡值不足只会让**下一窗开不出来**（走 `plannedWindows` 的小数进度 / `continuousWindowSplit#nextWindowProgress`），不会让已开的窗变短（用户 2026-10-28：「打完了 3 失衡，还积累了 56%」vs「进入第四失衡了，但是只打了 6s 就结束了」是两件事）。⚠ 曾把两者混成 `lastWindowFraction`/`partialByBuildUp`，已删除 | 据 用户@2026-10-28·复核@2026-10-28 | 验 src/core/__tests__/stunTimeline.test.ts | 锚 src/core/stunTimeline.ts#buildStunTimeline + src/core/stunTimeline.ts#StunWindowSlot | 信 确认
+// @fact engine:stun/末窗成因 口径: 末窗短一截有**两种**成因，各自扣各自的秒数、不许互相代扣——① 时钟不够 `clippedByClock`（时间账：战斗 180s 到点）② 决算截断 `truncated`（机制设计：佩洛伊斯/雨果做完即清空剩余失衡时间）。**「失衡值不够」不在此列**：失衡值不足只会让**下一窗开不出来**（走 `plannedWindows` 的小数进度 / `continuousWindowSplit#nextWindowProgress`），不会让已开的窗变短（用户 2026-10-28：「打完了 3 失衡，还积累了 56%」vs「进入第四失衡了，但是只打了 6s 就结束了」是两件事）。⚠ 曾把两者混成 `lastWindowFraction`/`partialByBuildUp`，已删除 | 据 用户@2026-10-28·复核@2026-10-28·复核@2026-12-02 | 验 src/core/__tests__/stunTimeline.test.ts | 锚 src/core/stunTimeline.ts#buildStunTimeline + src/core/stunTimeline.ts#StunWindowSlot | 信 确认
 // ⟳复核: 若引擎支持「窗内也攒条」或把 `continuousWindowSplit` 的 `nextWindowProgress` 换口径，重核「失衡值不足 = 下一窗没开」这条前提 | 到期 2027-06-30
 export function buildStunTimeline(input: StunTimelineInput): StunTimeline {
   const effectiveTime = Math.max(0, finiteOr0(input.effectiveTime))

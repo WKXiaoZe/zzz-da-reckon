@@ -33,7 +33,7 @@
  *
  * 判据测试：`__tests__/difficultyAxis.test.ts`。
  *
- * @fact engine:难度曲线/轴态 口径: 轴态四态**唯一事实源** = `axisStateOf`——`infeasible` = `convergence.axisFallback`（时间路：轴计划净占用超预算 ⇒ 弃轴）、`partial` = 轴已注入但 `stackTraversalResult.skipped` 非空（资源路：跳过 N 招）、`complete` = 轴已注入且零跳过、`none` = 两者皆无（非轴队）；判据顺序**先 fallback 后 stack**（弃轴时 `axisStack` 也被清空，只看它会误判成非轴队） | 据 用户@2026-10-12「达不到资源要求而弃轴或者跳过部分招式了，标注没正常打完就行」+ T140c 正式卡 §3.2 | 验 src/composables/__tests__/difficultyAxis.test.ts | 锚 src/composables/difficultyAxis.ts#axisStateOf | 信 确认
+ * @fact engine:难度曲线/轴态 口径: 轴态四态**唯一事实源** = `axisStateOf`——`infeasible` = `convergence.axisFallback`（时间路：轴计划净占用超预算 ⇒ 弃轴）、`partial` = 轴已注入但 `stackTraversalResult.skipped` 非空（资源路：跳过 N 招）、`complete` = 轴已注入且零跳过、`none` = 两者皆无（非轴队）；判据顺序**先 fallback 后 stack**（弃轴时 `axisStack` 也被清空，只看它会误判成非轴队） | 据 用户@2026-10-12「达不到资源要求而弃轴或者跳过部分招式了，标注没正常打完就行」+ T140c 正式卡 §3.2·复核@2026-12-02 | 验 src/composables/__tests__/difficultyAxis.test.ts | 锚 src/composables/difficultyAxis.ts#axisStateOf | 信 确认
  * ⟳复核: 若 `StackTraversalResult.skipped` 增删 `reason` 取值、或轴退化新增第三条通道（现为「时间路 axisFallback + 资源路 skipped」两条），重核四态判据表与 `AxisSkipCounts` 的字段是否仍覆盖全部形态 | 到期 2027-04-30
  * ⚠ **本触发器已于 2026-10-27 再次触发并复核（R68）**：`skipped.reason` 新增第五值 `'family'`
  *   （同族每窗上限，现唯一族 = 赠品连携：一次失衡 0~1 个，前面放过了后面就不放）。`AxisSkipCounts` 加
