@@ -94,7 +94,7 @@ const inputStep = computed(() => (props.field.step ?? 0.01) * props.field.percen
 const hasMissingOption = computed(() => props.field.value !== null && props.field.value !== undefined && props.field.value !== ''
   && !props.field.options.some(option => option.value === props.field.value))
 const itemTemplate = computed(() => {
-  const described = (props.field.control as typeof props.field.control & { itemTemplate?: unknown }).itemTemplate
+  const described = props.field.control.itemTemplate
   if (described !== undefined) return described
   if (props.field.control.path === 'globalBuffs') {
     return { id: 'point-buff', name: '新 Buff', stat: 'atkPct', value: 0, enabled: true, targetSkillType: 'all' }

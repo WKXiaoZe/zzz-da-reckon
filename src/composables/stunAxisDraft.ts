@@ -33,7 +33,7 @@ function normalizeAxis(value: unknown): StunAxis | null {
   if (typeof source.name !== 'string' || !Array.isArray(source.actions)) return null
   const actions = source.actions.map(raw => {
     if (!raw || typeof raw !== 'object') return null
-    const action = raw as StunAxis['actions'][number]
+    const action = raw
     if (!Number.isInteger(action.slot) || action.slot < 0 || action.slot > 2) return null
     if (typeof action.moveId !== 'string' || !action.moveId) return null
     if (!(finiteNumber(action.count) > 0)) return null

@@ -12,6 +12,9 @@
  * 改默认值：只改这里；名字对照用 `node scripts/resolve.mjs <id>`（规则 15，不要凭名字联想）。
  */
 
+/** 点覆盖编辑器自定义角色参数的示例 id（仅占位样本，不是角色特判） */
+export const POINT_OVERRIDE_SAMPLE_AGENT_ID = '1021'
+
 /** 时间线页（TimeChartsPage）默认主 C：仪玄 1371（用户指定先做仪玄验证） */
 export const TIMELINE_DEFAULT_MAIN_AGENT_ID = '1371'
 /** 时间线页候选池种子：仪玄演变路径的队友（青衣 1251 / 潘引壶 1421 / 橘福福 1391 / 卢西娅 1451 / 琉音 1481），用户口径 */

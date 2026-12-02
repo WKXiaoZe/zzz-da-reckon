@@ -33,6 +33,7 @@ import {
 import type { PointKnobParamOption, PointKnobValueOption, PointOverride, PointOverrideControl, PointOverrideScope } from '@/types/pointOverride'
 import type { PointScene } from '@/types/configDelta'
 import { getRegisteredMechanicSettings } from '@/mechanics'
+import { POINT_OVERRIDE_SAMPLE_AGENT_ID } from '@/data/viewAgentDefaults'
 import { STANDARD_ENEMY_DEBUFF_ELEMENTS } from '@/utils/damageElements'
 
 /**
@@ -467,7 +468,7 @@ export const POINT_KNOBS: ReadonlyArray<PointKnob> = [
     clamp: (_p, v) => (Number.isFinite(v) ? Math.max(0, Math.min(100, v)) : null),
   },
   {
-    id: 'anomalyRate', label: '异常利用率', scope: 'anomaly', kind: 'percent', unit: '%', paramLabel: '角色 id', group: '异常与资源利用率', paramsOf: teamAgentParams, sampleParam: '1021', allowCustomParam: true,
+    id: 'anomalyRate', label: '异常利用率', scope: 'anomaly', kind: 'percent', unit: '%', paramLabel: '角色 id', group: '异常与资源利用率', paramsOf: teamAgentParams, sampleParam: POINT_OVERRIDE_SAMPLE_AGENT_ID, allowCustomParam: true,
     pathOf: p => { const id = pathSegment(p); return id ? `anomalyUtilizationRates.${id}` : null },
     clamp: (_p, v) => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : null),
   },

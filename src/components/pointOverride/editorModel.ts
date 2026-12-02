@@ -258,7 +258,7 @@ export function setEditorValue(
     overrides,
     field.knob,
     field.control.param,
-    value as never,
+    value,
     { label: label.includes('·') ? label : (field.control.param ? `${label}·${field.control.param}` : label) },
   )
 }
@@ -283,7 +283,7 @@ export function filterEditorFields(fields: readonly EditorField[], filter: Edito
       && !field.control.path.startsWith(`team.${filter.activeSlot}.`)) return false
     if (!needle) return true
     return [field.label, field.control.param, field.control.path, EDITOR_GROUP_LABELS[field.group]]
-      .some(text => String(text ?? '').toLowerCase().includes(needle))
+      .some(text => String(text).toLowerCase().includes(needle))
   })
 }
 
