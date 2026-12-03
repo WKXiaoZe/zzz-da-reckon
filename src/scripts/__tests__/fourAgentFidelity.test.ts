@@ -91,7 +91,7 @@ describe('four-agent fidelity move与机制残差', () => {
     }
     const result = analyzeFourAgentFidelity(log)
     const distribution = result.agents['1361'].moveDistribution
-    const normalMove = distribution.moves.find((row: any) => row.skillId === '1361008')
+    const normalMove = distribution.moves?.find((row: any) => row.skillId === '1361008')
     expect(normalMove).toMatchObject({
       castCount: 1, fusedCastInvolvementCount: 1, castInvolvementCount: 2,
       hitCount: 1, observedDamage: 10.5, damageObservationCount: 1,
@@ -125,7 +125,7 @@ describe('four-agent fidelity move与机制残差', () => {
     const m = mechanisms(result, '1311')
     expect(m['1311.c6CapriccioHits']).toMatchObject({ kind: 'exact', observed: 0, predicted: 0, residual: 0, paidEventCount: 1 })
     expect(m['1311.raw1311004Hits']).toMatchObject({ kind: 'unresolved', observed: 1, predicted: null, residual: null })
-    expect(result.agents['1311'].moveDistribution.moves[0]).toMatchObject({ skillId: '1311004', hitCount: 1, observedDamage: 100 })
+    expect(result.agents['1311'].moveDistribution.moves?.[0]).toMatchObject({ skillId: '1311004', hitCount: 1, observedDamage: 100 })
   })
 
   it('Astra C6首次立即、10秒边界可选，初始等待不是10秒', () => {
