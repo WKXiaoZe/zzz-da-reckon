@@ -11,7 +11,8 @@
  * 它与导入器共用同一份派生口径（`scripts/lib/nanoka-move-rows.mjs`，单一事实源），
  * 因此不存在「两套算法算同一个数」的问题。
  *
- * 用法：node scripts/sync-nanoka-agent-rows.mjs <agentId>... [--write]
+ * 用法：node scripts/sync-nanoka-agent-rows.mjs <agentId>... [--write] [--energy-only]
+ *   --energy-only：只补 energyCost / Energy Cost Per Second，不碰 6 类数值行与 actionTime。
  * 前置：`data/raw/nanoka_missing/full/<id>.json` 已是新包（抓取走 fetch-nanoka-full-missing.mjs）。
  *
  * 明确不做（每条都是破坏性动作，交给人或走导入路径）：
@@ -30,6 +31,8 @@ import { actionTime, collectMoveRows } from './lib/nanoka-move-rows.mjs'
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
 const write = args.includes('--write')
+/** 只同步 energyCost，供原文耗能补录；避免把同包其它数值漂移混入定点修复。 */
+const energyOnly = args.includes('--energy-only')
 const ids = args.filter(a => !a.startsWith('--'))
 if (ids.length === 0) {
   console.error('用法: node scripts/sync-nanoka-agent-rows.mjs <agentId>... [--write]')
@@ -94,7 +97,7 @@ for (const id of ids) {
     const d = derived.get(moveId)
     if (!d) { missingInCatalog.push(moveId); continue }
     const held = heldRows(moveId)
-    for (const spec of ROW_SPECS) {
+    for (const spec of energyOnly ? [] : ROW_SPECS) {
       if (held.includes(spec.rowId)) { heldHit.push(`${moveId} ${spec.rowId}`); continue }
       const next = spec.scale(d[spec.key], m)
       const row = m.rows.find(r => r.id === spec.rowId)
@@ -113,17 +116,23 @@ for (const id of ids) {
         diffs.push(`${moveId} ${spec.rowId}: ${prev} → 删除（新包归零）`)
       }
     }
-    // 反制支援系先扣定点基数 300；传 moveId 供专属追击段（1611030 琢形）定点识别
-    const nextTime = held.includes('actionTime') ? m.actionTime : actionTime(d.ether, m.name?.zhCN ?? '', m.id)
-    if (m.actionTime !== nextTime) {
-      diffs.push(`${moveId} actionTime: ${m.actionTime} → ${nextTime}`)
-      m.actionTime = nextTime
+    if (!energyOnly) {
+      // 反制支援系先扣定点基数 300；传 moveId 供专属追击段（1611030 琢形）定点识别
+      const nextTime = held.includes('actionTime') ? m.actionTime : actionTime(d.ether, m.name?.zhCN ?? '', m.id)
+      if (m.actionTime !== nextTime) {
+        diffs.push(`${moveId} actionTime: ${m.actionTime} → ${nextTime}`)
+        m.actionTime = nextTime
+      }
     }
-    if (d.energyCost) {
+    if (d.energyCost || d.energyCostPerSecond) {
       const prevCost = Number(m.energyCost?.['Energy Cost'] ?? NaN)
-      if (prevCost !== d.energyCost) {
-        diffs.push(`${moveId} energyCost: ${Number.isFinite(prevCost) ? prevCost : '（无）'} → ${d.energyCost}`)
-        m.energyCost = { 'Energy Cost': String(d.energyCost) }
+      const prevPerSecond = Number(m.energyCost?.['Energy Cost Per Second'] ?? NaN)
+      const nextCost = { ...(m.energyCost ?? {}) }
+      if (d.energyCost) nextCost['Energy Cost'] = String(d.energyCost)
+      if (d.energyCostPerSecond) nextCost['Energy Cost Per Second'] = String(d.energyCostPerSecond)
+      if ((d.energyCost && prevCost !== d.energyCost) || (d.energyCostPerSecond && prevPerSecond !== d.energyCostPerSecond)) {
+        diffs.push(`${moveId} energyCost: ${JSON.stringify(m.energyCost ?? null)} → ${JSON.stringify(nextCost)}`)
+        m.energyCost = nextCost
       }
     }
   }

@@ -12,8 +12,8 @@
  *   energy = sp_recovery / 10000；decibel = fever_recovery / 10000；
  *   anomaly = attribute_infliction / 100；ether = ether_purify（原始刻度，动作时间口径用）。
  * - **同一 moveId 会在多个展示 param 行各带一份完整参数**（伤害行 / 失衡行）⇒ **取首次出现，勿累加**。
- * - 能量消耗**不在 param 数值字典里**：同 entry 下独立展示行（name 含「能量消耗」，desc 是「N点」文本），
- *   归属 = 该行之前最近的带 id param 行的 moveId（历史坑：每 moveId 只取首次会把耗能行整个漏掉）。
+ * - 能量消耗**不在 param 数值字典里**：普通「能量消耗」归最近 moveId；「发动所需能量」归 entry 首个主动作，
+ *   「每秒能量消耗」归费用边界后的首个主动作。后续互斥弹头不重复标费；整链评估由 FIXED_RECORD_UNITS 表达。
  */
 import { remapTemplateMoveId } from './move-elements.mjs'
 import { counterAssistEtherBase } from './type-bonus-time.mjs'
@@ -64,7 +64,7 @@ export function actionTime(etherRaw, zhName, moveId = '') {
  * @returns {Map<string, {
  *   moveId: string, cat: string, entryName: string, paramName: string,
  *   damage: number, daze: number, energy: number, decibel: number, anomaly: number,
- *   ether: number, attackData: number[], energyCost?: number, raw: object,
+ *   ether: number, attackData: number[], energyCost?: number, energyCostPerSecond?: number, raw: object,
  * }>}
  */
 export function collectMoveRows(full, selfId) {
@@ -75,21 +75,53 @@ export function collectMoveRows(full, selfId) {
       const params = Array.isArray(entry?.param) ? entry.param : []
       const idsOfParam = []
       let lastMoveId = ''
+      let activationEnergy = null
+      let directEnergy = null
+      let sustainedEnergy = null
+      let sustainedTargetId = ''
+      let costBoundarySeen = false
       for (const p of params) {
         const ids = Object.keys(p?.param ?? {})
         if (ids.length > 0) lastMoveId = remapMoveId(ids[ids.length - 1], selfId)
         for (const [rawId, pv] of Object.entries(p?.param ?? {})) {
           const moveId = remapMoveId(rawId, selfId)
+          if (costBoundarySeen && !sustainedTargetId) sustainedTargetId = moveId
           idsOfParam.push([moveId, stripPrefix(p?.name)])
           if (!moves.has(moveId)) {
             moves.set(moveId, { moveId, cat, entryName, paramName: stripPrefix(p?.name), raw: pv, ...derivedOf(pv) })
           }
         }
-        // 能量消耗行：无 {Skill:id} 引用，归属前一个带 id 的 param 行
-        if (/能量消耗/.test(String(p?.name ?? ''))) {
+        // 普通耗能行仍归最近招式；明确的「每秒」招族费用在下方归并全 entry。
+        const rowName = String(p?.name ?? '')
+        if (/能量消耗|发动所需能量/.test(rowName)) {
           const amount = Number(String(p?.desc ?? '').replace(/<[^>]*>|\(Test\d+\)|点/g, '').trim())
-          const target = moves.get(lastMoveId)
-          if (target && Number.isFinite(amount) && amount > 0) target.energyCost = amount
+          if (Number.isFinite(amount) && amount > 0) {
+            if (/每秒/.test(rowName)) {
+              sustainedEnergy = amount
+            } else if (/能量消耗/.test(rowName)) {
+              costBoundarySeen = true
+              directEnergy = amount
+              const target = moves.get(lastMoveId)
+              if (target) target.energyCost = amount
+            } else {
+              costBoundarySeen = true
+              activationEnergy = amount
+            }
+          }
+        }
+      }
+      // 激活费属于首个主动作，延长费属于激活/直接费用之后的首个主动作；
+      // 后续互斥弹头只是该动作的条件倍率，不能各自再标一次费用。
+      if (directEnergy === null && activationEnergy !== null) {
+        const primary = moves.get(idsOfParam[0]?.[0] ?? '')
+        if (primary) primary.energyCost = activationEnergy
+      }
+      if (sustainedEnergy !== null) {
+        const sustained = moves.get(sustainedTargetId || lastMoveId)
+        if (sustained) {
+          // 有独立直接费用时保留旧归行行为；仅给激活价时，持续段只标每秒费用。
+          if (directEnergy !== null) sustained.energyCost = sustainedEnergy
+          sustained.energyCostPerSecond = sustainedEnergy
         }
       }
       // 兜底：同 entry 多段时用「招式名·参数名」区分只出现一次的 id

@@ -177,8 +177,13 @@ for (const id of ids) {
       actionTime: actionTime(ether, m.entryName),
     }
     // 能量消耗：从「能量消耗」展示 param 行的 desc 文本提取（lib/nanoka-move-rows，2026-09-12 补）；
-    // 无耗能行的招式不写 energyCost（此前「强特 60 兜底」猜测作废）
-    if (m.energyCost) move.energyCost = { 'Energy Cost': String(m.energyCost) }
+    // 无耗能行的招式不写 energyCost（此前「强特 60 兜底」猜测作废）；持续费用与激活费并列保留。
+    if (m.energyCost || m.energyCostPerSecond) {
+      move.energyCost = {
+        ...(m.energyCost ? { 'Energy Cost': String(m.energyCost) } : {}),
+        ...(m.energyCostPerSecond ? { 'Energy Cost Per Second': String(m.energyCostPerSecond) } : {}),
+      }
+    }
     if (!byCat.has(m.cat)) byCat.set(m.cat, [])
     byCat.get(m.cat).push(move)
   }
