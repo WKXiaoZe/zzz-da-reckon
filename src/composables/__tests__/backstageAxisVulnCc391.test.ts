@@ -21,6 +21,7 @@ const tick = () => new Promise(r => setTimeout(r, 40))
 const UNCLASSIFIED_OK: Record<string, string> = {
   '1331:1331010': '(c) 薇薇安强化特殊技全部合轴：玩家主动打，按放置',
   '1301:1301009': '(c) 奥菲丝席德队前台小心脚下：前台主动施放，与必做行同 moveId，按放置',
+  '1671:1671_spend_bonus': '事件行（无倍率表行），按载体招式所在窗口吃易伤，不单独归类（当前载体未接线，另报）',
 }
 
 async function runAxis(team: string[], actions: StunAxisAction[], cinemaLevel = 0) {

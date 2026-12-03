@@ -366,6 +366,7 @@ function patchSeciliaExecutions({ cfg, state, executions }: AgentResourceInput):
       count: Math.floor(cycle.followChances),
       ...RECOVERY_OFF,
       timeBucket: 'backstage',
+      autoSplitByStun: true, // CC-391：主控全局命中触发，无单一父动作 ⇒ 按失衡时间占比吃易伤
       damageMultiplier: Number(cfg.seciliaFollowDamage ?? 0),
       damageMultiplierOverride: true,
       skillTableNote: '原文：前奏状态期间响应主控极限闪避/支援突击/命中，每次触发消耗 1 次追加攻击机会',
@@ -385,6 +386,7 @@ function patchSeciliaExecutions({ cfg, state, executions }: AgentResourceInput):
       count,
       ...RECOVERY_OFF,
       timeBucket: 'backstage',
+      autoSplitByStun: true, // CC-391：协同触发按全局均匀近似 ⇒ 按失衡时间占比吃易伤
       skillTableNote: '后台每段命中消耗 1 次追加机会并 +1 个人资源；五段真实 moveId 各自回填伤害/异常',
     }))
   })
