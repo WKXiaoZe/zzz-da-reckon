@@ -1,0 +1,68 @@
+[
+  {
+    "id": "vitest4-completeness-boundary",
+    "file": "scripts/gen-test-ring.mjs",
+    "kind": "boundary-flip",
+    "oldString": "if (!Number.isInteger(report.numTotalTests) || report.numTotalTests !== assertionCount) {",
+    "newString": "if (!Number.isInteger(report.numTotalTests) || report.numTotalTests < assertionCount) {",
+    "tests": [
+      "src/scripts/__tests__/testRing.test.ts"
+    ],
+    "faultSemantics": "Vitest4 截断报告在声明断言数大于实收数时不再被拒绝，完整性比较方向错误。"
+  },
+  {
+    "id": "duration-direct-predicate-negation",
+    "file": "scripts/lib/test-duration-keys.mjs",
+    "kind": "predicate-negation",
+    "oldString": "if (Number.isFinite(direct) && direct >= 0) return direct",
+    "newString": "if (!(Number.isFinite(direct) && direct >= 0)) return direct",
+    "tests": [
+      "src/scripts/__tests__/testRing.test.ts"
+    ],
+    "faultSemantics": "有效 path 直查计时不再返回，谓词取反导致四环计时 lookup 失效。"
+  },
+  {
+    "id": "json-scan-floor-zero",
+    "file": "scripts/lib/json-dup-keys.mjs",
+    "kind": "constant-change",
+    "oldString": "export const JSON_DUP_SCAN_MIN_FILES = 600",
+    "newString": "export const JSON_DUP_SCAN_MIN_FILES = 0",
+    "tests": [
+      "src/scripts/__tests__/jsonDupKeys.test.ts"
+    ],
+    "faultSemantics": "反空洞扫描面下限被改为零，空仓库也会绕过 belowFloor。"
+  },
+  {
+    "id": "json-detector-early-return",
+    "file": "scripts/lib/json-dup-keys.mjs",
+    "kind": "early-return",
+    "oldString": "export function findDuplicateKeys(text) {\n  const dups = []",
+    "newString": "export function findDuplicateKeys(text) {\n  return []\n  const dups = []",
+    "tests": [
+      "src/scripts/__tests__/jsonDupKeys.test.ts"
+    ],
+    "faultSemantics": "重复键 detector 提前返回空数组，所有重复键都静默漏报。"
+  },
+  {
+    "id": "json-key-registration-delete",
+    "file": "scripts/lib/json-dup-keys.mjs",
+    "kind": "side-effect-deletion",
+    "oldString": "frame.keys.set(key, startLine)",
+    "newString": "void key // mutation: delete first-key registration side effect",
+    "tests": [
+      "src/scripts/__tests__/jsonDupKeys.test.ts"
+    ],
+    "faultSemantics": "删除首次键登记副作用后，后续同名键永远无法判重。"
+  },
+  {
+    "id": "drift-threshold-inversion",
+    "file": "scripts/check-test-drift.mjs",
+    "kind": "predicate-negation",
+    "oldString": "if (multiplier >= ratio) drift.push({ file, oldSeconds, newSeconds, multiplier })",
+    "newString": "if (multiplier < ratio) drift.push({ file, oldSeconds, newSeconds, multiplier })",
+    "tests": [
+      "src/scripts/__tests__/checkTestDrift.test.ts"
+    ],
+    "faultSemantics": "漂移阈值谓词反向，低倍率误报而真实高倍率漂移漏报。"
+  }
+]
