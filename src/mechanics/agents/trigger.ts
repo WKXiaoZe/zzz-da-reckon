@@ -7,8 +7,8 @@
  * - 协奏狙杀·冥狱：队友强化特殊技/支援突击/终结技重击命中触发，同一类型招式
  *   20 秒内最多 2 次——次数 = 队友可用次数（强特/终结收敛值 + 支援突击≈招架数）
  *   并受每类限速钳制。队友次数经 applyTeamConfig postRound 注入（下一轮生效）。
- * - 绝意：回复端按需——「需要多少就回复多少」，消耗全额支付，狙击命中数由消耗
- *   反推（滑块>0 时改为手动命中数，供给按存量上限封顶）。
+ * - 绝意：自动回复端按需——「需要多少就回复多少」，消耗全额支付，狙击命中数由消耗
+ *   反推；滑块>0 时供给按存量上限封顶，不足部分同步扣减付费协奏/冥狱与执行行。
  * - 协战免费协奏：强特进入协战送 4 次、终结技送 6 次（免绝意免CD，整局总量近似）。
  * - 协奏狙杀/冥狱为后台追击（actionTime=null 不占前台）：真实 moveId 行进执行计划，
  *   伤害/失衡/积蓄由倍率表回填；额外能力灵目银灯的失衡加成落到这三条载体行上。
@@ -94,9 +94,9 @@ export interface TriggerCycle {
   mateExCount: number
   mateUltimateCount: number
   mateAssistCount: number
-  /** 绝意需求 = 协奏×3 + 冥狱×5 */
+  /** 实际绝意需求 = 供给封顶后实际协奏×3 + 实际冥狱×5 */
   resolveRequested: number
-  /** 绝意供给：自动=按需全额；手动命中时受存量上限封顶 */
+  /** 绝意供给：自动=按需全额；手动=狙击命中产出受存量上限封顶，不含额外的初始绝意 */
   resolveSupply: number
   resolveSpent: number
   resolveGainPerSniperHit: number
@@ -135,7 +135,7 @@ export function computeTriggerCycle(input: {
   const normalAutoCount = cooldownTriggerCap(battleTime, normalCdSeconds)
   const normalCap = whole(input.normalCountOverride)
   const normalAuto = !(normalCap > 0)
-  const normalPaidCount = capOfAuto(normalAutoCount, normalCap)
+  const normalPaidCandidate = capOfAuto(normalAutoCount, normalCap)
 
   // 冥狱：队友强特/支援突击/终结技重击触发，每类 20 秒内最多 2 次
   const hellRateCapPerType = TRIGGER_HELL_RATE_PER_WINDOW
@@ -149,29 +149,42 @@ export function computeTriggerCycle(input: {
   // 滑块 = 上限（同上）：0 = 不设上限，交给自动反推
   const hellCap = whole(input.hellCountOverride)
   const hellAuto = !(hellCap > 0)
-  const hellCount = capOfAuto(hellAutoCount, hellCap)
+  const hellCandidate = capOfAuto(hellAutoCount, hellCap)
 
   // 协战免费协奏：强特进入协战送4次、终结技送6次（整局总量近似，不建逐秒窗口）
   const ownEx = whole(input.ownExSpecialCount)
   const ownUlt = whole(input.ownUltimateCount)
   const freeCoordinatedCount = ownEx * TRIGGER_COOP_FREE_PER_EX_SPECIAL
     + ownUlt * TRIGGER_COOP_FREE_PER_ULTIMATE
-  const coordinatedCount = normalPaidCount + freeCoordinatedCount
-
-  // 绝意：回复端按需——自动模式下消耗全额支付；手动命中数时供给受存量上限封顶
-  const resolveRequested = normalPaidCount * TRIGGER_RESOLVE_PER_NORMAL
-    + hellCount * TRIGGER_RESOLVE_PER_HELL
+  const requestedBeforeSupply = normalPaidCandidate * TRIGGER_RESOLVE_PER_NORMAL
+    + hellCandidate * TRIGGER_RESOLVE_PER_HELL
   // 狙击命中：自动 = 由绝意需求反推（回复端按需）；滑块 = 上限（0 = 不设上限）
-  const sniperAutoCount = Math.ceil(resolveRequested / resolveGainPerSniperHit)
+  const sniperAutoCount = Math.ceil(requestedBeforeSupply / resolveGainPerSniperHit)
   const sniperCap = whole(input.sniperHitCountOverride)
   const sniperAuto = !(sniperCap > 0)
   const sniperHitCount = capOfAuto(sniperAutoCount, sniperCap)
-  // 供给口径与旧实现**逐位一致**（别顺手「修」成统一封顶）：
+  // 供给不含额外的初始绝意，沿用现行两条口径：
   //  · 自动 = 回复端按需，直接支付全部需求（**不**再过 resolveCap——那是单发存量，不是整局总量）；
   //  · 手动/上限生效 = 命中数 × 单发收益，再受存量上限封顶。
   const resolveSupply = sniperAuto
-    ? resolveRequested
+    ? requestedBeforeSupply
     : Math.min(resolveCap, sniperHitCount * resolveGainPerSniperHit)
+
+  // approximate：总量模型没有逐秒事件顺序，原文也未规定供给不足时的支付优先级。
+  // 这里确定性地先支付普通协奏、再用余量支付冥狱，只用于保证资源与执行行守恒；
+  // 若实战逐次扣账显示冥狱先于本可支付的普通协奏扣费，此分配即被证伪，应换成事件序模型。
+  // @fact agent:1361/手动绝意供给不足 近似: 无逐秒支付顺序时按普通协奏→冥狱分配，最终3×普通+5×冥狱≤resolveSupply；逐扣账若冥狱先于可支付普通即证伪 | 据 原文未给支付优先级+守恒推导@2026-12-03 | 验 src/mechanics/__tests__/trigger.test.ts#180s/C0无冥狱且狙击上限2 | 锚 src/mechanics/agents/trigger.ts#computeTriggerCycle | 信 中
+  // ⟳复核: 完整逐次扣账可判定普通/冥狱支付顺序时重对 | 到期 2027-06-30
+  let normalPaidCount = normalPaidCandidate
+  let hellCount = hellCandidate
+  if (resolveSupply < requestedBeforeSupply) {
+    normalPaidCount = Math.min(normalPaidCandidate, Math.floor(resolveSupply / TRIGGER_RESOLVE_PER_NORMAL))
+    const remainingResolve = resolveSupply - normalPaidCount * TRIGGER_RESOLVE_PER_NORMAL
+    hellCount = Math.min(hellCandidate, Math.floor(remainingResolve / TRIGGER_RESOLVE_PER_HELL))
+  }
+  const coordinatedCount = normalPaidCount + freeCoordinatedCount
+  const resolveRequested = normalPaidCount * TRIGGER_RESOLVE_PER_NORMAL
+    + hellCount * TRIGGER_RESOLVE_PER_HELL
   const resolveSpent = Math.min(resolveSupply, resolveRequested)
 
   // C4 断离：每次进入/延长协战标记下一次协奏（狙杀或冥狱）
@@ -209,7 +222,7 @@ export function computeTriggerCycle(input: {
     c4DuanliCount,
     c6BulletCount,
     c6BulletGainFromSpend,
-    note: '整局总量：协奏按全队CD吃满（影画1缩短）、冥狱按队友来源受每类限速；绝意回复端按需，狙击命中数由消耗反推。',
+    note: '整局总量：协奏按全队CD上限（影画1缩短）、冥狱按队友来源受每类限速；自动绝意按需，手动供给不足按普通→冥狱近似分配并同步扣减执行次数。',
   }
 }
 
@@ -404,7 +417,7 @@ function buildTriggerResourceSections({ result }: AgentResourceSectionsInput) {
       {
         label: '协奏狙杀',
         value: `${cycle.coordinatedCount} 次`,
-        detail: `付费 ${cycle.normalPaidCount}${cycle.normalAuto ? `（${cycle.battleTime}s÷${cycle.normalCdSeconds}s CD吃满）` : '（手动）'} + 免费 ${cycle.freeCoordinatedCount}；每发×2（96.3%×2）`,
+        detail: `付费 ${cycle.normalPaidCount}${cycle.normalAuto ? `（${cycle.battleTime}s÷${cycle.normalCdSeconds}s CD上限）` : '（手动）'} + 免费 ${cycle.freeCoordinatedCount}；每发×2（96.3%×2）`,
       },
       {
         label: '冥狱',

@@ -16,6 +16,7 @@ import { outOfCombatStat } from '@/mechanics/initialStat'
 import { panelOfSlot } from '@/core/sourcePanels'
 import { applyStat } from '@/core/buff'
 import { additionalAbilityActiveOf } from '@/core/additionalAbilityActive'
+import { cooldownTriggerCap } from '@/mechanics/cooldown'
 import { cinemaLevelOf } from '@/data/cinemaLevel'
 import { effectiveCombatTime } from '@/core/effectiveTime'
 import { mechanicSettingReader } from '@/utils/mechanicSettingCfg'
@@ -53,11 +54,13 @@ import { mechanicSettingReader } from '@/utils/mechanicSettingCfg'
  *    副歌期间队友攻击 ⇒ 入场 [协同普通攻击]（5 段），后台命中消耗 1 次机会并 +1 资源。
  *
  * ## 有意近似（每条都带前提 + 可观察失败；对应契约 assumptions）
- * 1. **个人资源上限 = 5**：原文未给上限（`rp_max`/`rp_recover` 皆 0，页面无该字段）。
- *    前提 = 「基础 5 秒 + 2.5 秒/点」以 5 点封顶（17.5 秒）符合设计节奏。
- *    可观察失败 = 实机副歌时长/协同段数明显高于模型（把协同段数对着实战日志数一遍即证伪）。
- * 2. **不建前奏/副歌状态机**：按「强特 02 进入副歌 ⇒ 覆盖率 ≈ 1」近似；轴模式下协同行次数应随窗口变化，
- *    但当前模型不区分窗口位置（整局总量口径）。
+ * 1. **个人资源持有上限 = 6（derived，不是 MaxNote 字段实测）**：原文未给上限。
+ *    2026-11-30 Battle9/Battle10 的 resourceEvents 均出现 Note balance_after=6、下一增益转 BackUp_Note；
+ *    首个 6 点 EX2 窗口分别约 20.139s/20.011s，与 5+6×2.5=20s 相符。MaxNote/BackUp_Note_Max 未观测。
+ *    可观察失败 = 持有 6 点且未处副歌时仍继续增加 Note，或可信 MaxNote 字段给出其他值。
+ * 2. **聚合计数的顺序状态机（approximate）**：按「强特/连携与前奏追加 → 各 EX2 窗口 → 终结簇」结算，
+ *    每窗都清空未耗持有点并把暂存点转回持有池；没有逐事件时点，不把该顺序冒充实战时间轴。
+ *    追加生产档保守采用命中 8s CD，另报闪避/突击 5s 单来源容量；混合来源间隔与trigger分解仍 unresolved。
  * 3. **[协同弹刀支援]（1671024）未建模**：nanoka 3.5.0 的 assist 分组**没有这招的 param 行**
  *    （gachabase 有倍率 921%/失衡 390% 但无积蓄与原文次数口径）。原文「满足剩余协同次数、冷却和动作条件后」
  *    不给出次数来源 ⇒ 属 SOP §0.5「引擎缺通道」。收益评估：一行直伤按 ≤3 次/局计 < 2% 全队伤害。
@@ -98,6 +101,10 @@ export const SECILIA_ADDITIONAL_STUN_VULN = 25
 export const SECILIA_FIELD_ENTRY_ENERGY = 60
 /** 前奏状态：每次强特 01 获得 2 次追加攻击机会 */
 export const SECILIA_FOLLOW_CHANCES_PER_EX = 2
+/** 追加攻击：攻击命中触发后的间隔（exact，强特01原文） */
+export const SECILIA_FOLLOW_HIT_CD = 8
+/** 追加攻击：极限闪避/支援突击触发后的间隔（exact，强特01原文） */
+export const SECILIA_FOLLOW_DODGE_ASSIST_CD = 5
 /** 个人资源：强特01 +2 / 追加+协同 +1 / 连携 +1 / 终结 +2 */
 export const SECILIA_RESOURCE_EX_GAIN = 2
 export const SECILIA_RESOURCE_FOLLOW_GAIN = 1
@@ -106,8 +113,10 @@ export const SECILIA_RESOURCE_ULT_GAIN = 2
 /** 副歌状态：基础 5 秒 + 每点个人资源 2.5 秒 */
 export const SECILIA_CHORUS_BASE_SECONDS = 5
 export const SECILIA_CHORUS_PER_RESOURCE_SECONDS = 2.5
-/** **个人资源上限 = 5**（原文未给，见文件头近似 1） */
-export const SECILIA_RESOURCE_MAX = 5
+/** 个人资源持有上限 = 6（derived；不是 MaxNote 直接观测，见文件头证据 1） */
+export const SECILIA_RESOURCE_MAX = 6
+// @fact 1671/个人资源持有上限 证据: derived=6；Battle9/Battle10 的 Note balance_after 到6后下一增益转 BackUp_Note，首个6点EX2窗口约20s；MaxNote/BackUp_Note_Max未观测，>6硬上限未关闭 | 据 2026-11-30 Battle9/Battle10 resourceEvents@2026-12-03 | 验 src/mechanics/__tests__/secilia.test.ts#derived持有上限 | 锚 src/mechanics/agents/secilia.ts#computeSeciliaCycle | 信 高
+// ⟳复核: 可信MaxNote字段或持有6仍继续增加的日志出现时重判 | 到期 2027-06-03
 /** 协同普通攻击段数 */
 export const SECILIA_COOP_SEGMENTS = 5
 /** 个人资源消耗附伤：200% 攻击力额外风属性伤害 */
@@ -128,6 +137,8 @@ export function seciliaTeamAtkBonus(critRate: number): number {
 export interface SeciliaCycleInput {
   exCount: number
   ex2Count: number
+  /** 资源满与失衡入口未去重时的上界；缺省表示输入本身就是上界 */
+  ex2CountUpperBound?: number
   chainCount: number
   ultimateCount: number
   battleTime: number
@@ -139,88 +150,157 @@ export interface SeciliaCycleInput {
 export interface SeciliaCycleResult {
   exCount: number
   ex2Count: number
+  ex2CountUpperBound: number
   chainCount: number
   ultimateCount: number
-  /** 追加机会总获得；followChances 为与协同分配后实际给前奏的次数 */
+  /** 机会获得 = 追加 + 协同 + 未用；生产追加档使用命中8s CD的保守容量 */
   chancePool: number
   followChances: number
+  /** 闪避/突击单来源触发时的机会容量；不是混合来源上界 */
+  followDodgeAssistChanceCap: number
+  followHitOnlyCap: number
+  followDodgeAssistOnlyCap: number
+  coopSegments: number
+  chanceUnused: number
   resourceGain: number
   resourceSpend: number
+  resourceCleared: number
+  resourceHeldEnd: number
+  resourceStagedEnd: number
   secretChorusEntries: number
   secretChorusSeconds: number
   spendBonusCount: number
-  coopSegments: number
 }
 
 /**
- * 个人资源循环（纯函数）。口径：**总量账**——攒够就花（不建持有状态机），
- * 消耗上限受两条物理约束：① 资源总量；② 副歌窗口内 1 秒最多一次的 CD。
+ * 个人资源循环（approximate 顺序状态机，不伪造逐事件时点）。
+ * 顺序 = 强特/连携与前奏追加 → 各EX2窗口 → 首个终结开窗、其余终结在该窗内暂存。
+ * 每窗只耗进入时持有点；窗内获得进暂存，结束时清空未耗持有并回补暂存。
+ * 守恒：获取 = 附伤消耗 + 窗口清空 + 期末持有 + 期末暂存。
  */
+// @fact 1671/聚合计数顺序状态机 口径: 强特连携与前奏追加→EX2序列→终结簇是approximate顺序；逐窗清持有回补暂存且获取=消耗+清空+期末双池 | 据 核心被动双池原文+输入无逐事件时点@2026-12-03 | 验 src/mechanics/__tests__/secilia.test.ts#顺序账 | 锚 src/mechanics/agents/secilia.ts#computeSeciliaCycle | 信 中
+// ⟳复核: 引擎提供EX2/终结/获取事件时点后改同源事件序 | 到期 2027-06-03
+// @fact 1671/追加冷却生产档 口径: 原文命中8s、闪避或突击5s；无trigger分解时执行采用8s保守档，5s只报单来源容量，不声称混合来源上界 | 据 强特01原文+聚合输入缺来源分解@2026-12-03 | 验 src/mechanics/__tests__/secilia.test.ts#短时多次EX1 | 锚 src/mechanics/agents/secilia.ts#computeSeciliaCycle | 信 高
+// ⟳复核: trigger来源分解或共享间隔语义落地后重判生产档 | 到期 2027-06-03
 export function computeSeciliaCycle(input: SeciliaCycleInput): SeciliaCycleResult {
   const exCount = floor0(input.exCount)
   const ex2Count = floor0(input.ex2Count)
+  const ex2CountUpperBound = Math.max(ex2Count, floor0(input.ex2CountUpperBound ?? ex2Count))
   const chainCount = floor0(input.chainCount)
   const ultimateCount = floor0(input.ultimateCount)
   const battleTime = Math.max(0, Number(input.battleTime) || 0)
   const frontCov = rate01(input.frontGlanceCoverage)
   const coopCov = rate01(input.coopCoverage)
 
-  // ① 追加攻击机会池：每次强特 01 得 2 次（原文 `/skill/special/description/1/desc:2`）
   const chancePool = exCount * SECILIA_FOLLOW_CHANCES_PER_EX
+  const followHitOnlyCap = cooldownTriggerCap(battleTime, SECILIA_FOLLOW_HIT_CD)
+  const followDodgeAssistOnlyCap = cooldownTriggerCap(battleTime, SECILIA_FOLLOW_DODGE_ASSIST_CD)
+  const rawFollowDemand = floor0(chancePool * frontCov)
+  // unresolved：输入没有trigger来源分解，也不知两类CD是否共享；5s容量不得解释成混合来源上界。
+  const followDemand = Math.min(rawFollowDemand, followHitOnlyCap)
+  const followDodgeAssistChanceCap = Math.min(rawFollowDemand, followDodgeAssistOnlyCap, chancePool)
 
-  // ② 两个消费者（都是原文写死的，共用同一个机会池）：
-  //    · 前奏状态 ⇒ 主控行动触发 [追加强化特殊技]，1 次机会/触发；
-  //    · 副歌状态 ⇒ 队友攻击触发 [协同普通攻击]，**每段**消耗 1 次机会。
-  //    原文没有给「两个窗口重叠时谁先吃」⇒ 用**按需求比例分配**近似（见文件头近似 7）。
-  const chorusEntries = ex2Count > 0 ? ex2Count : Math.min(1, ultimateCount)
-  const held0 = exCount * SECILIA_RESOURCE_EX_GAIN
+  // 两个窗口谁先吃机会没有原文判据：保留比例分配近似；未分配/未兑现部分显式留在池中。
+  const estimatedEntries = ex2Count + Math.min(1, ultimateCount)
+  const estimatedHeld = Math.min(SECILIA_RESOURCE_MAX,
+    exCount * SECILIA_RESOURCE_EX_GAIN + chainCount * SECILIA_RESOURCE_CHAIN_GAIN
+    + ultimateCount * SECILIA_RESOURCE_ULT_GAIN)
+  const estimatedChorusSeconds = Math.min(battleTime, estimatedEntries
+    * (SECILIA_CHORUS_BASE_SECONDS + SECILIA_CHORUS_PER_RESOURCE_SECONDS * estimatedHeld))
+  const coopDemandSegments = floor0(estimatedChorusSeconds * coopCov)
+  const demandTotal = followDemand + coopDemandSegments
+  let followGranted = Math.min(followDemand, chancePool)
+  let coopBudget = Math.min(coopDemandSegments, chancePool - followGranted)
+  if (demandTotal > chancePool && demandTotal > 0) {
+    followGranted = Math.min(followDemand, floor0(chancePool * followDemand / demandTotal))
+    coopBudget = Math.min(coopDemandSegments, chancePool - followGranted,
+      floor0(chancePool * coopDemandSegments / demandTotal))
+  }
+
+  let held = 0
+  let staged = 0
+  let resourceCleared = 0
+  let spendBonusCount = 0
+  let coopSegments = 0
+  let secretChorusEntries = 0
+  let secretChorusSeconds = 0
+  let remainingBattleTime = battleTime
+  let remainingChances = chancePool - followGranted
+
+  const gainOutsideChorus = (amount: number) => {
+    const toHeld = Math.min(amount, Math.max(0, SECILIA_RESOURCE_MAX - held))
+    held += toHeld
+    staged += amount - toHeld
+  }
+  const runChorusWindow = () => {
+    if (remainingBattleTime <= 0) return
+    const heldOnEntry = held
+    const duration = SECILIA_CHORUS_BASE_SECONDS + SECILIA_CHORUS_PER_RESOURCE_SECONDS * heldOnEntry
+    const windowSeconds = Math.min(duration, remainingBattleTime)
+    remainingBattleTime -= windowSeconds
+    secretChorusEntries += 1
+    secretChorusSeconds += windowSeconds
+
+    const windowCoopDemand = floor0(windowSeconds * coopCov)
+    const coop = Math.min(windowCoopDemand, coopBudget, remainingChances)
+    coopBudget -= coop
+    remainingChances -= coop
+    coopSegments += coop
+    staged += coop * SECILIA_RESOURCE_FOLLOW_GAIN
+
+    const spend = Math.min(heldOnEntry, floor0(windowSeconds / SECILIA_SPEND_BONUS_CD))
+    held -= spend
+    spendBonusCount += spend
+    resourceCleared += held
+    held = 0
+    // exact（原文）：副歌结束清空持有，再获得暂存；超过持有上限的部分仍留暂存池。
+    const restored = Math.min(SECILIA_RESOURCE_MAX, staged)
+    held = restored
+    staged -= restored
+  }
+
+  gainOutsideChorus(exCount * SECILIA_RESOURCE_EX_GAIN
+    + chainCount * SECILIA_RESOURCE_CHAIN_GAIN
+    + followGranted * SECILIA_RESOURCE_FOLLOW_GAIN)
+  for (let k = 0; k < ex2Count; k++) runChorusWindow()
+
+  // approximate 顺序：EX2不得提前吃掉终结资源。首个终结在EX2序列后开窗，其余终结在该窗内暂存。
+  if (ultimateCount > 0) {
+    gainOutsideChorus(SECILIA_RESOURCE_ULT_GAIN)
+    if (remainingBattleTime > 0) {
+      staged += (ultimateCount - 1) * SECILIA_RESOURCE_ULT_GAIN
+      runChorusWindow()
+    } else {
+      gainOutsideChorus((ultimateCount - 1) * SECILIA_RESOURCE_ULT_GAIN)
+    }
+  }
+
+  const resourceGain = exCount * SECILIA_RESOURCE_EX_GAIN
     + chainCount * SECILIA_RESOURCE_CHAIN_GAIN
     + ultimateCount * SECILIA_RESOURCE_ULT_GAIN
-  // 副歌窗口按**进入时持有资源**（≤ 上限）计；内容见 ③
-  const chorusWindowSeconds = chorusEntries * (SECILIA_CHORUS_BASE_SECONDS
-    + SECILIA_CHORUS_PER_RESOURCE_SECONDS * Math.min(SECILIA_RESOURCE_MAX, held0))
-  const chorusWindow = Math.min(battleTime, chorusWindowSeconds)
-
-  // 需求（件）：前奏按次数、协同按段数（1 段 = 1 次机会）
-  const followDemand = Math.floor(chancePool * frontCov)
-  const coopDemandSegments = Math.floor((chorusWindow / SECILIA_CHORUS_BASE_SECONDS)
-    * coopCov * SECILIA_COOP_SEGMENTS)
-  const demandTotal = followDemand + coopDemandSegments
-  let followGranted = followDemand
-  let coopSegments = coopDemandSegments
-  if (demandTotal > chancePool) {
-    // 机会不够 ⇒ 按需求比例分配（floor 后不会超池）
-    followGranted = Math.floor(chancePool * (followDemand / demandTotal))
-    coopSegments = Math.min(chancePool - followGranted, Math.floor(chancePool * (coopDemandSegments / demandTotal)))
-  }
-
-  // ③ 个人资源（持有池 / 暂存池，原文核心被动 desc/0:5~6）：
-  //    获取 = 强特01 +2、前奏追加 +1、协同每段 +1、连携 +1、终结 +2。
-  //    副歌期间新资源进暂存池 ⇒ 每窗可消耗的只有进入时持有的 ≤5 点（否则 1 秒/次 CD 会放大消耗）。
-  let held = held0 + followGranted * SECILIA_RESOURCE_FOLLOW_GAIN
-  const resourceGain = held + coopSegments * SECILIA_RESOURCE_FOLLOW_GAIN
-  let spendBonusCount = 0
-  let chorusSecondsTotal = chorusWindowSeconds
-  for (let k = 0; k < chorusEntries; k++) {
-    const heldOnEntry = Math.min(SECILIA_RESOURCE_MAX, held)
-    const duration = SECILIA_CHORUS_BASE_SECONDS + SECILIA_CHORUS_PER_RESOURCE_SECONDS * heldOnEntry
-    spendBonusCount += Math.min(Math.floor(duration / SECILIA_SPEND_BONUS_CD), heldOnEntry)
-    held = Math.max(0, held - heldOnEntry)
-  }
-
+    + followGranted * SECILIA_RESOURCE_FOLLOW_GAIN
+    + coopSegments * SECILIA_RESOURCE_FOLLOW_GAIN
   return {
     exCount,
     ex2Count,
+    ex2CountUpperBound,
     chainCount,
     ultimateCount,
     chancePool,
     followChances: followGranted,
+    followDodgeAssistChanceCap,
+    followHitOnlyCap,
+    followDodgeAssistOnlyCap,
+    coopSegments,
+    chanceUnused: remainingChances,
     resourceGain,
     resourceSpend: spendBonusCount,
-    secretChorusEntries: chorusEntries,
-    secretChorusSeconds: Math.min(battleTime, chorusSecondsTotal),
+    resourceCleared,
+    resourceHeldEnd: held,
+    resourceStagedEnd: staged,
+    secretChorusEntries,
+    secretChorusSeconds,
     spendBonusCount,
-    coopSegments,
   }
 }
 
@@ -307,7 +387,7 @@ function applySeciliaTeamConfig({ phase, cfg, countStun, characters, threads }: 
   // ⑤ 强特 02 的次数（原文两个入口，本函数把它们都落成次数）：
   //    ① 「[个人资源]达到上限时」⇒ 循环里资源攒满即可再放一次；
   //    ② 「队友打进失衡后下一次换入时」⇒ 每次失衡至多 1 次。
-  //    两者共用同一个 5 点资源的池 ⇒ 先算资源总量能撑几次，再用失衡次数封顶。
+  //    静态来源只给资源满入口下界；追加/协同与事件时点未进本接口，不能冒充精确次数。
   //    ⚠ 用 countStun（计数投影版）而不是 stunCount（实数计划值）：G4「取整」打开时后者会把
   //    「半次失衡」写进次数通道（与莱卡恩 lycaonC2Energy 同一纪律，见 types.ts#countStun 注释）。
   // 次数来源 = `threads.postRoundInput`（上一轮收敛的全队强特/终结次数，与 characters **同序**）
@@ -323,9 +403,26 @@ function applySeciliaTeamConfig({ phase, cfg, countStun, characters, threads }: 
     + ultimateCount * SECILIA_RESOURCE_ULT_GAIN
   const byResource = Math.floor(resourceTotal / SECILIA_RESOURCE_MAX)
   const byStun = Math.floor(Math.max(0, countStun))
-  // ② 每次失衡给一次换入机会；① 每满 5 点资源给一次 —— 取较宽的那条，再按「一局最多几次」封顶为两者之和
-  //    （原文两条入口互不排斥：失衡那次是「下一次换入」，资源满那次是「资源满时点按」）。
-  cfg.seciliaEx2Count = byResource + byStun
+  // @fact 1671/EX2入口去重 口径: 同次资源满+失衡只发动一次；无事件时点生产取max保守档，sum仅为完全不重叠上界，实际重叠unresolved | 据 EX2两个入口原文+聚合输入无事件时点@2026-12-03 | 验 src/mechanics/__tests__/secilia.test.ts#同次资源满 | 锚 src/mechanics/agents/secilia.ts#applySeciliaTeamConfig | 信 中
+  // ⟳复核: EX2入口事件时点或重叠判据接入后重算 | 到期 2027-06-03
+  // approximate 去重：同一次换入同时满足资源满与失衡只能发动一次EX2，生产取max作保守档；
+  // sum保留为完全不重叠时的上界。没有事件时点，重叠次数保持unresolved，不能把sum当实测。
+  cfg.seciliaEx2Count = Math.max(byResource, byStun)
+  cfg.seciliaEx2CountUpperBound = byResource + byStun
+}
+
+/** patchExecutions 与 buildResourceResult 的唯一输入装配点，防止资源卡和执行行读不同入口上界。 */
+function seciliaCycleInputOf({ cfg, state }: Pick<AgentResourceInput, 'cfg' | 'state'>): SeciliaCycleInput {
+  return {
+    exCount: state.exSpecialCount,
+    ex2Count: Number(cfg.seciliaEx2Count ?? 0),
+    ex2CountUpperBound: Number(cfg.seciliaEx2CountUpperBound ?? cfg.seciliaEx2Count ?? 0),
+    chainCount: state.chainCountTotal,
+    ultimateCount: state.ultimateCount,
+    battleTime: effectiveCombatTime(state, cfg),
+    frontGlanceCoverage: settingOf(cfg, 'secilia.frontGlanceCoverage'),
+    coopCoverage: settingOf(cfg, 'secilia.coopCoverage'),
+  }
 }
 
 /**
@@ -335,15 +432,7 @@ function applySeciliaTeamConfig({ phase, cfg, countStun, characters, threads }: 
  * 且此时通用行（连携/终结/强特）都已物化，追加行不会反过来影响时间预算。
  */
 function patchSeciliaExecutions({ cfg, state, executions }: AgentResourceInput): void {
-  const cycle = computeSeciliaCycle({
-    exCount: state.exSpecialCount,
-    ex2Count: Number(cfg.seciliaEx2Count ?? 0),
-    chainCount: state.chainCountTotal,
-    ultimateCount: state.ultimateCount,
-    battleTime: effectiveCombatTime(state, cfg),
-    frontGlanceCoverage: settingOf(cfg, 'secilia.frontGlanceCoverage'),
-    coopCoverage: settingOf(cfg, 'secilia.coopCoverage'),
-  })
+  const cycle = computeSeciliaCycle(seciliaCycleInputOf({ cfg, state }))
   // 强特02是真实前台招式：伤害/失衡/异常/喧响由 moveId 回填；动作时间在这里留账。
   const ex2Count = Math.max(0, Math.floor(cycle.ex2Count))
   const ex2ActionTime = Math.max(0, Number(cfg.seciliaEx2ActionTime ?? 0))
@@ -413,15 +502,7 @@ function patchSeciliaExecutions({ cfg, state, executions }: AgentResourceInput):
 
 /** 资源结果（展示层读；与执行行同源调同一纯函数） */
 function buildSeciliaResourceResult({ cfg, state }: Pick<AgentResourceInput, 'cfg' | 'state'>): Partial<CharacterResourceResult> {
-  const cycle = computeSeciliaCycle({
-    exCount: state.exSpecialCount,
-    ex2Count: Number(cfg.seciliaEx2Count ?? 0),
-    chainCount: state.chainCountTotal,
-    ultimateCount: state.ultimateCount,
-    battleTime: effectiveCombatTime(state, cfg),
-    frontGlanceCoverage: settingOf(cfg, 'secilia.frontGlanceCoverage'),
-    coopCoverage: settingOf(cfg, 'secilia.coopCoverage'),
-  })
+  const cycle = computeSeciliaCycle(seciliaCycleInputOf({ cfg, state }))
   return { seciliaCycle: cycle }
 }
 
@@ -432,11 +513,11 @@ function buildSeciliaResourceSections({ result }: AgentResourceSectionsInput): S
   return [{
     id: 'secilia_resource',
     title: '个人资源循环',
-    summary: `资源获取 ${cycle.resourceGain} / 消耗 ${cycle.resourceSpend} / 副歌 ${cycle.secretChorusSeconds}s`,
+    summary: `资源获取 ${cycle.resourceGain} / 消耗 ${cycle.resourceSpend} / 期末持有+暂存 ${cycle.resourceHeldEnd}+${cycle.resourceStagedEnd}`,
     rows: [
-      { label: '追加机会（前奏/总获得）', value: `${cycle.followChances}/${cycle.chancePool}` },
+      { label: '机会（追加/协同/未用/获得）', value: `${cycle.followChances}/${cycle.coopSegments}/${cycle.chanceUnused}/${cycle.chancePool}` },
       { label: '个人资源获取', value: String(cycle.resourceGain) },
-      { label: '个人资源消耗（附伤次数）', value: String(cycle.spendBonusCount) },
+      { label: '消耗/清空（近似顺序账）', value: `${cycle.resourceSpend}/${cycle.resourceCleared}` },
       { label: '副歌状态总时长', value: `${cycle.secretChorusSeconds}s` },
       { label: '协同普攻段数', value: String(cycle.coopSegments) },
     ],
@@ -504,8 +585,10 @@ declare module '@/types/resource/config' {
     seciliaFollowDamage?: number
     /** 强特02单次前台动作时间（秒，buildCharConfig 从倍率表预存） */
     seciliaEx2ActionTime?: number
-    /** 强特 02 次数（引擎通用通道不计免费强特，由模块按副歌入口给） */
+    /** 强特02生产次数：资源满/失衡入口去重后的保守档 */
     seciliaEx2Count?: number
+    /** 强特02次数上界：两个入口完全不重叠时；不是实际发动实测 */
+    seciliaEx2CountUpperBound?: number
     /** 进场能量兜底是否已计（防重入） */
     seciliaEntryEnergyApplied?: number
   }

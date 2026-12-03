@@ -21,6 +21,9 @@ describe('[1671] 塞西莉亚 真管线', () => {
     expect(secilia, '塞西莉亚必须在结果里').toBeTruthy()
     const cycle = secilia.seciliaCycle as ReturnType<typeof computeSeciliaCycle>
     expect(cycle).toBeTruthy()
+    expect(cycle.followChances + cycle.coopSegments + cycle.chanceUnused).toBe(cycle.chancePool)
+    expect(cycle.resourceSpend + cycle.resourceCleared + cycle.resourceHeldEnd + cycle.resourceStagedEnd)
+      .toBe(cycle.resourceGain)
 
     const rows = ((calc.resourceResult.value?.characters as any[]).find((c: any) => c.agentId === '1671')?.executions ?? []) as any[]
     const coop = rows.find(row => String(row.moveId) === '1671006')
@@ -29,7 +32,7 @@ describe('[1671] 塞西莉亚 真管线', () => {
     // ⚠ 引擎会按 ρ 把 5 段行拆成多次 count（count 语义 = 入场次数），段数不保证整除；
     //    这里锁「行存在 + 总段量非零」，逐位相等由纯函数判据（secilia.test.ts）负责。
     if (coop) expect(coop.count).toBeGreaterThan(0)
-    if (follow) expect(follow.count).toBeGreaterThan(0)
+    if (follow) expect(follow.count).toBe(cycle.followChances)
     if (bonus) expect(bonus.count).toBe(cycle.spendBonusCount)
     expect([coop, follow, bonus].filter(Boolean).length, '模块行至少出现一条').toBeGreaterThan(0)
 
@@ -49,6 +52,7 @@ describe('[1671] 塞西莉亚 真管线', () => {
       expect(Number(ex2!.dazeMultiplier)).toBeCloseTo(1029, 1)
       expect(Number(ex2!.anomalyBuildUp)).toBeCloseTo(663.37, 2)
       expect(Number(ex2!.decibelRecovery)).toBeCloseTo(215.435, 3)
+      expect(ex2!.count).toBe(cycle.ex2Count)
       expect(Number(ex2!.totalTime)).toBeCloseTo(Number(ex2!.count) * 3.834, 3)
     }
   }, 120000)

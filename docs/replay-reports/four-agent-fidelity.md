@@ -39,4 +39,174 @@
 
 - B9：19.778→21.8，Note `balance_after` 5→6；23.808 BackUp_Note +1。B10：10.783 到 6；12.832 转入 BackUp。两场 Note max=6，BackUp max=1/4；632+518 条 1671 hits 的 `attacker_stats` 全 null，MaxNote 无观测。
 - 因而上一节“Note≤5”是**被开发场证伪的生产近似**，保留作否决记录，不得用于留出。自本段起、且在任何 B39/Attempt 结果读取前，冻结新模型：**主动 Note 到 6 后可暂存 BackUp_Note**；主动 Note 上限 6 仅为 derived（由“到6后暂存”推得），真实硬上限是否 >6 仍 unknown。BackUp_Note 不套 6，残差仍只检查 `max(Note.balance_after)-6`，>0 证伪该派生模型或字段映射。
-- B9/B10 的 1671 hits 分别为 632/518，但 1671 相关 casts 均为 0。只要 hits 证明出场而相关 casts 为 0，就判 **cast 观测缺失**：机会池 observed/predicted/residual 全为 null + observation；hits 只列 hit/rowCall 分布，绝不折算或补成 cast。B39/Attempt 使用同一判据，不得据此证伪机制。
+- B9/B10 的原始转述为 632/518；随后开发场实读校正为 **B9=518、B10=632**，两场均 1671 相关 casts=0。只要 hits 证明出场而相关 casts 为 0，就判 **cast 观测缺失**：机会池 observed/predicted/residual 全为 null + observation；hits 只列 hit/rowCall 分布，绝不折算或补成 cast。B39/Attempt 使用同一判据，不得据此证伪机制。
+
+## 实现口径校正与可复用工作流
+
+新脚本 scripts/replay-four-agent-fidelity.mjs 导出 discover、collectMoveDistribution、predictAstraC6PaidTimes、analyzeFourAgentFidelity，复用 scripts/lib/support-replay-evidence.mjs 的 decodeSupportTable / deriveSupportReplayEvidence。长期口径已用 @fact + ⟳复核 钉在 discover 与 analyzeFourAgentFidelity 旁。
+
+1. discover 取 build / casts / resourceEvents / hits / buffSpans 并集。buildListed 独立识别 String(buildRow.agent_id)，member 本地化不妨碍 ID 命中。
+2. casts 不用 member 定身份，只接受边界完整的七位 skill_id/other_skills。Secilia 的未知 hit 招式必须由已知招式、Secilia attack_tags 或同一 attacker 实体的已知 1671 记录互证；孤立数字/前缀拒绝。
+3. **raw hit rows 始终只是原始命中行，不是段数，也不是 cast。** 预审后删除了“raw hit rows 可直接当协同段数”的实现：没有显式段账时机会 observed/residual=null；若 hits 证明出场而相关 casts=0，连 prediction 也为 null。这是观测口径收紧，不是读取留出后重调参数。
+4. residual=observed−predicted；缺观测为 null。伤害按 skill_id 分列 damage_unrounded（再退化 damage_final/damage），unknown skill_id 单独列，不用总伤比代替机制。
+
+### 盘点修正：build-only 0 场 → 五源 7 场
+
+本次运行时目录实扫 286 份 combat-log.json（旧上下文名为 285；这里只报告当前实扫数）。七场 Secilia 的 buildListed 全为 false，因此旧“build roster 无 1671”结论正式撤回。
+
+| 场次 | buildListed | related cast rows | raw hit rows |
+| --- | --- | --- | --- |
+| 2026-11-30 Battle 9 | false | 0 | 518 |
+| 2026-11-30 Battle 10 | false | 0 | 632 |
+| 2026-12-01 Battle 11 | false | 0 | 167 |
+| 2026-12-02 Battle 32 | false | 0 | 570 |
+| 2026-12-03 Attempt 1 | false | 0 | 201 |
+| 2026-12-03 Attempt 2 | false | 0 | 53 |
+| 2026-12-03 Battle 39 | false | 0 | 154 |
+
+青衣五源发现仅 2026-12-02 Battle 35 一场（67 cast rows / 595 raw hit rows），没有独立留出。B32 的 Secilia 是原 Trigger 留出中的伴随发现，不冒充预注册 Secilia 留出；严格 Secilia 留出是 B39，Attempt 1/2 只作追加稳健性。
+
+## 校准锚（不用于留出调参）
+
+| 场次 | 实测锚 | 结论边界 |
+| --- | --- | --- |
+| B35 / Qingyi C6 | 电压消耗 10、闪络 span 15、护盾事件 18；C4 Energy +5 共 9 次/45，9 次同刻护盾全匹配 | C4 有效刷新覆盖是该局操作向量，不设全局 0.5，更不得反推总伤；无 1251 留出 |
+| B40 / Trigger C6 | 绝意消耗 117；normal 46/48=−2，hell 8/9=−1，free 59/76=−17 | 缺 cast 与机制误差不能唯一分开；不作倍数修正 |
+| B40 / Astra C6 | 27 次 -25 付费，首次+10s 状态机选 12，C6 hit 12，匹配 12，残差 0 | 仅该校准场闭合次数/时序，不是伤害验收 |
+| B9 / Secilia | raw hit rows 518、related casts 0；Note max=6、BackUp max=1 | 原上限 5 被证伪；casts 是 observation missing |
+| B10 / Secilia | raw hit rows 632、related casts 0；Note max=6、BackUp max=4 | 到 6 后暂存支持 derived 6；真实硬 MaxNote 无直接观测 |
+
+## 严格留出残差
+
+分类使用 observation / clock / environment / mechanic / implementation；多候选时 CLI 保留 candidateClassifications，不伪造唯一根因。
+
+| 场次 / 机制 | kind | observed | predicted | residual | 分类与适用边界 |
+| --- | --- | --- | --- | --- | --- |
+| B32 Trigger normal | derived | 50 | 26×2=52 | -2 | observation/mechanic 候选；无父子 ID |
+| B32 Trigger hell | derived | 12 | 13×1=13 | -1 | observation/clock/mechanic 候选；延迟未闭合 |
+| B32 Trigger free | derived | 56 | 5×4×2+2×6×2=64 | -8 | observation/mechanic 候选；不由 hits 补 cast |
+| B32 Trigger C6 子弹 | unresolved | null | 5+floor(143/25)=10 | null | 合成生产行无日志 bullet 事件，observed 不填 0 |
+| B36 Astra C3 → C6 随想曲 | exact（资格） | 0 | 0 | 0 | 25 次付费不制造 C6；raw 1311004 hits=0 另列 |
+| B36 Astra raw 1311004 | unresolved | 0 | null | null | skill_id 本身不作 C6 归属证据 |
+| B39 Secilia 追加机会 | unresolved | null | null | null | 154 raw hit rows 证明出场、related casts=0 ⇒ observation missing |
+| B39 Secilia 主动 Note 上界 | derived | max=3 | 6（上界） | -3 | 满足≤6，不证明到6暂存；BackUp_Note=null，真实硬上限 unknown |
+| B39 Secilia Note 逐源 | unresolved | positive total=6 | null | null | 无 source/父子 ID，不按总量反推 |
+
+追加稳健性：Attempt 1/2 均为 bracketed-identical，Note max=5、对上界6残差−1，related casts=0 ⇒ 机会账 null。Attempt 1 有 BackUp max=4，Attempt 2 无 BackUp_Note；样本未触及6的场不能验证溢出。即便 build bracketed，仍无同夹具引擎逐击预测，所以 predictedDamage=null、禁止逐击伤验。
+
+### B32 move 级分布
+
+伤害只是观测值；所有 predictedDamage=null。B32 build=unproven。Trigger 总观测伤害 10,341,596.61；下表 cast 三列依次是 primary / fused / 总参与。
+
+| skill_id | casts primary/fused/total | raw hit rows | observed damage |
+| --- | --- | --- | --- |
+| 1361001 | 2 / 0 / 2 | 2 | 17,800.15 |
+| 1361003 | 5 / 0 / 5 | 13 | 157,339.69 |
+| 1361005 | 3 / 0 / 3 | 23 | 121,323.04 |
+| 1361007 | 3 / 0 / 3 | 9 | 143,559.22 |
+| 1361008 | 46 / 4 / 50 | 147 | 1,296,543.27 |
+| 1361009 | 2 / 0 / 2 | 8 | 96,697.92 |
+| 1361010 | 5 / 0 / 5 | 35 | 1,593,157.05 |
+| 1361014 | 2 / 0 / 2 | 10 | 1,376,422.51 |
+| 1361015 | 7 / 0 / 7 | 20 | 360,888.11 |
+| 1361019 | 3 / 0 / 3 | 27 | 542,966.13 |
+| 1361020 | 11 / 1 / 12 | 109 | 468,205.26 |
+| 1361021 | 50 / 6 / 56 | 167 | 1,413,264.61 |
+| 1361022 | 0 / 11 / 11 | 36 | 296,587.25 |
+| unknown | 0 / 0 / 0 | 21 | 2,456,842.40 |
+
+B32 Secilia 是伴随证据，build 未列；总观测伤害 7,587,876.96。cast=0 表示采集缺失，不表示真实零施放。
+
+| skill_id | casts primary/fused/total | raw hit rows | observed damage |
+| --- | --- | --- | --- |
+| 1671001 | 0 / 0 / 0 | 3 | 19,222.92 |
+| 1671002 | 0 / 0 / 0 | 2 | 16,498.21 |
+| 1671006 | 0 / 0 / 0 | 19 | 52,857.18 |
+| 1671007 | 0 / 0 / 0 | 11 | 32,738.02 |
+| 1671008 | 0 / 0 / 0 | 27 | 74,874.46 |
+| 1671009 | 0 / 0 / 0 | 77 | 140,087.75 |
+| 1671010 | 0 / 0 / 0 | 2 | 30,163.40 |
+| 1671011 | 0 / 0 / 0 | 20 | 620,514.14 |
+| 1671012 | 0 / 0 / 0 | 51 | 606,511.98 |
+| 1671013 | 0 / 0 / 0 | 23 | 1,280,388.93 |
+| 1671014 | 0 / 0 / 0 | 242 | 3,603,590.62 |
+| 1671018 | 0 / 0 / 0 | 15 | 365,131.89 |
+| 1671023 | 0 / 0 / 0 | 12 | 366,128.85 |
+| 1671025 | 0 / 0 / 0 | 66 | 379,168.62 |
+
+### B36 move 级分布
+
+B36 build=after_only，禁止逐击伤验。Astra 总观测伤害 2,858,432.16；all predictedDamage=null。
+
+| skill_id | casts primary/fused/total | raw hit rows | observed damage |
+| --- | --- | --- | --- |
+| 1311005 | 1 / 1 / 2 | 2 | 25,684.88 |
+| 1311006 | 1 / 5 / 6 | 6 | 63,003.68 |
+| 1311008 | 16 / 3 / 19 | 76 | 730,062.30 |
+| 1311013 | 2 / 0 / 2 | 8 | 655,955.34 |
+| unknown | 0 / 0 / 0 | 257 | 1,383,725.96 |
+
+### B39 move 级分布
+
+B39 build=before_only，同样不能逐击伤验。Secilia 总观测伤害 2,949,497.75；related casts=0 是 observation missing，raw hit rows 不是段数。
+
+| skill_id | casts primary/fused/total | raw hit rows | observed damage |
+| --- | --- | --- | --- |
+| 1671006 | 0 / 0 / 0 | 6 | 31,311.58 |
+| 1671007 | 0 / 0 / 0 | 5 | 24,557.02 |
+| 1671008 | 0 / 0 / 0 | 10 | 41,182.31 |
+| 1671009 | 0 / 0 / 0 | 35 | 94,083.26 |
+| 1671011 | 0 / 0 / 0 | 5 | 169,223.48 |
+| 1671012 | 0 / 0 / 0 | 45 | 1,147,938.50 |
+| 1671013 | 0 / 0 / 0 | 6 | 936,497.37 |
+| 1671014 | 0 / 0 / 0 | 12 | 167,122.20 |
+| 1671023 | 0 / 0 / 0 | 6 | 164,870.11 |
+| 1671025 | 0 / 0 / 0 | 24 | 172,711.92 |
+
+## 四人逐项近似清单与代码锚
+
+| 角色 | 生产模块 / decoder 锚 | exact / derived | approximate / unresolved、误差源与证伪条件 |
+| --- | --- | --- | --- |
+| 青衣 1251 | src/mechanics/agents/qingyi.ts#qingyiMechanic（C4 bonusEnergy）；#computeLoopRates；scripts/lib/support-replay-evidence.mjs#deriveQingyiReplayEvidence | C4 每次 +5、10s CD 是原文派生输入；B35 同刻匹配为观测 | 机会上限×有效刷新覆盖、每失衡2轮醉花和一煞循环是 approximate；误差来自旧护盾存续、操作覆盖与全局失衡账。显式护盾/闪络状态矛盾即证伪。无留出，不能宣称实战拟合通过 |
+| 耀嘉音 1311 | src/mechanics/agents/yaojiayin.ts#computeYaojiayinTremolos；support-replay-evidence.mjs#deriveYaojiayinReplayEvidence | C3 无 C6 为 exact；C6 首次立即+10s 为 derived，B40=12/12 | 付费震音≈精准支援、整局机会/CD 上限为 approximate；动画与逐次入场时点为 clock，逐击伤 unresolved。C6 独立归属、首事件/10s 边界或同夹具状态序列可证伪 |
+| 扳机 1361 | src/mechanics/agents/trigger.ts#computeTriggerCycle、#buildTriggerExecutions；support-replay-evidence.mjs#deriveTriggerReplayEvidence | normal=-3×2、hell=-5×1、free=自身EX×4×2+Ult×6×2 为冻结 derived | CD吃满、冥狱队友来源限速、绝意按需、C6库存交错为 approximate；日志缺cast/变延迟/合成子弹为 observation/unresolved。显式trigger→cast父子与真实bullet流才能区分 observation 与 mechanic |
+| 塞西莉亚 1671 | src/mechanics/agents/secilia.ts#computeSeciliaCycle、#patchSeciliaExecutions、#seciliaNextRoundFeedback；replay-four-agent-fidelity.mjs#discover、#seciliaMechanisms | EX01给2机会是 derived；主动Note=6仅由B9/B10溢出行为 derived | 30s增益满覆盖、前奏/副歌覆盖、机会分配、全局失衡占比附伤为 approximate；真实硬上限、raw hits对应段数、BackUp语义、逐源Note与伤害均 unresolved。Note>6可证伪主动上界；缺casts不能证伪机制 |
+
+共用 decoder 锚：scripts/lib/support-replay-evidence.mjs#decodeSupportTable 只翻译字典列；#deriveBuildEvidence 区分 bracketed-identical / after_only / before_only / unproven；新脚本 #collectMoveDistribution 将 primary cast、fused cast、raw hit rows 与观测伤害分列。
+
+## B13 与覆盖边界
+
+“B13 无 casts”必须带日期，不能全局概括：2026-11-19、2026-11-24、2026-11-29 的 Battle 13 都没有 casts 表（castRows=null）；2026-12-01 Battle 13 有 casts 表且162行。2026-12-02 没有 Battle 13 文件。CLI 对缺表输出 null，不把缺失写成0。
+
+本报告不是全队真实度验收：1671 build 七场全漏列；1251 无留出；Secilia 严格留出只有 B39，Attempts样本未都触及溢出；没有引擎同夹具逐击预测。未做 full / curve / check，未改全局系数，未用总伤反推机制。
+
+## 真正缺口的短采集协议
+
+| 缺口 | 设置与次数 | 必须采集 | 预期判据 / 证伪 |
+| --- | --- | --- | --- |
+| **一次合并局：Trigger cast/20s限次 + Secilia全状态缺口** | C6 Trigger+C0 Secilia+可重击队友，训练场/长局1局（目标180s）；进场能量≤40，先做EX01连发及攻击命中/闪避/突击各自的<5s、<8s与≥CD对；Note=4、6各开EX2，窗内终结一次、窗外再一次，20s内做3次耗点重击，协同持续>5s，并触发一次可控局内暴击率变化 | 前后同SHA存档、初始Energy、局外/局内暴击面板、EX01/EX02命中与30s/40s窗口、Note/BackUp_Note、前奏source/段事件、Coop起止、Trigger_Spirit、双方后台casts、trigger→cast父子ID/时戳；缺字段就逆向entity↔agent、MaxNote、sourceHitWindows | 能量40→60而非100；Note到6后转BackUp且4/6点窗口15s/20s，同次满资源+失衡只1次EX2；<各自CD不追加、≥CD追加，协同<5s不重启；零EX无30/45暴伤与25易伤，EX1后按30s/40s退出，攻击加成跟随局外或局内暴击只能二选一；耗点重击能触发冥狱且同类20s≤2，Trigger normal=−3×2、hell=−5×1、free=EX×8+Ult×12；完整父子下仍不符才归mechanic |
+| Astra C6归属与CD | 同队C3、C6各3局；C3每局≥10次付费，C6每局≥35s并安排<10s与≥10s付费对 | Energy −25、精准支援事件、1311004 mechanism_id/branch/owner | C3的C6归属=0；C6首事件即选、<10s不重复、≥10s首个可选；普通1311004不得替代归属 |
+| Qingyi C4有效刷新 | C4+，旧护盾存续/已消失各3对，另做2次<10s刷新；后续间隔>10s | 护盾create/destroy/refresh、闪络enter/exit、Energy写与CD状态 | 旧盾存续且>10s每次+5；旧盾消失或<10s不触发C4；反例直接证伪状态机/覆盖解释 |
+| Secilia补充可重复性（仅合并局未触及对应状态时） | 与原合并局同设置追加1局，只重复未触发的Note=6/BackUp、两类前奏CD或15s/20s窗口，不整局重打 | 同上，只采缺失段 | 未闭合项必须出现互斥结果；已闭合项不重复采集，Note>6仍可随时证伪derived主动上界 |
+| 同夹具逐击伤验 | 四人各至少1局，战前/战后同SHA存档夹证；固定敌人与配装 | exact fixture输入、引擎逐击predictedDamage、日志skill_id/owner映射 | bracketed-identical且预测存在后才比较逐skill残差；否则保持null/unresolved，不用总伤比放行 |
+
+## 验证记录
+
+三次严格留出 CLI 均 exit 0：
+
+~~~text
+node scripts/replay-four-agent-fidelity.mjs '/mnt/f/3.2/Combat Logs/2026-12-02/Battle 32/combat-log.json'
+node scripts/replay-four-agent-fidelity.mjs '/mnt/f/3.2/Combat Logs/2026-12-02/Battle 36/combat-log.json'
+node scripts/replay-four-agent-fidelity.mjs '/mnt/f/3.2/Combat Logs/2026-12-03/Battle 39/combat-log.json'
+~~~
+
+总工最终集成 scope（ decoder 零 cast 伪闭合修正后）：
+
+~~~text
+npm run test:scope -- src/scripts/__tests__/supportReplayEvidence.test.ts src/scripts/__tests__/fourAgentFidelity.test.ts src/mechanics/__tests__/secilia.test.ts src/mechanics/__tests__/seciliaPipeline.test.ts src/composables/__tests__/backstageAxisVulnCc391.test.ts src/mechanics/__tests__/trigger.test.ts src/mechanics/__tests__/cooldown.test.ts
+Test Files  7 passed (7)
+Tests       92 passed (92)
+Duration    11.96s
+~~~
+
+同轮重跑 B32/B36/B39 CLI 均 exit 0，以上残差未变；move/机制中的 predictedDamage 条目分别为 3/2/2 个，全部 null。随后 npx vue-tsc -b：本方路径 0 错误；工作区其余并行 WIP 错误不在本报告改动范围，干净提交与父提交的错误数对拍记录在总工报告。

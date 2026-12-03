@@ -7,6 +7,7 @@ import { useResourceCalc } from '@/composables/useResourceCalc'
 import { setupHarness } from '@/test/harness'
 import {
   TRIGGER_RESOLVE_PER_HELL,
+  TRIGGER_RESOLVE_PER_NORMAL,
   TRIGGER_ADDITIONAL_MOVE_IDS,
   TRIGGER_C4_DAMAGE_MULTIPLIER,
   TRIGGER_C4_DAZE_MULTIPLIER,
@@ -126,9 +127,13 @@ describe('「扳机」协奏按CD吃满、冥狱按队友来源（2026-08-25 用
     const c0 = computeTriggerCycle(cycleInput())
     expect(c0.normalCdSeconds).toBe(3)
     expect(c0.normalPaidCount).toBe(60)
+    expect(c0.resolveSupply).toBe(180)
+    expect(c0.resolveSpent).toBe(180)
     const c1 = computeTriggerCycle(cycleInput({ cinemaLevel: 1 }))
     expect(c1.normalCdSeconds).toBe(2)
     expect(c1.normalPaidCount).toBe(90)
+    expect(c1.resolveSupply).toBe(270)
+    expect(c1.resolveSpent).toBe(270)
   })
 
   it('冥狱次数=队友强特/终结/支援突击可用次数，并受每类20秒2次限速钳制', () => {
@@ -139,6 +144,8 @@ describe('「扳机」协奏按CD吃满、冥狱按队友来源（2026-08-25 用
     }))
     expect(cycle.hellRateCapPerType).toBe(18)
     expect(cycle.hellCount).toBe(18 + 8 + 12)
+    expect(cycle.resolveSupply).toBe(60 * 3 + 38 * 5)
+    expect(cycle.resolveSpent).toBe(370)
   })
 
   it('绝意回复端按需：消耗全额支付，狙击命中数由消耗反推；C6补弹随消耗增长且受命中数限制', () => {
@@ -194,7 +201,10 @@ describe('「扳机」协奏按CD吃满、冥狱按队友来源（2026-08-25 用
     }))
     expect(manual.sniperHitCount).toBe(2)
     expect(manual.resolveSupply).toBe(50)
-    expect(manual.resolveSpent).toBe(50)
+    expect(manual.normalPaidCount).toBe(16)
+    expect(manual.hellCount).toBe(0)
+    expect(manual.resolveRequested).toBe(48)
+    expect(manual.resolveSpent).toBe(48)
     expect(manual.sniperAuto).toBe(false)
 
     // 上限 99 高于自动 ⇒ 不生效，自动值原样（且供给仍受存量上限 125 封顶）
@@ -202,6 +212,49 @@ describe('「扳机」协奏按CD吃满、冥狱按队友来源（2026-08-25 用
     expect(cappedSupply.sniperAuto).toBe(false)
     expect(cappedSupply.sniperHitCount).toBe(cycleInput({ cinemaLevel: 1 }).battleTime > 0 ? cappedSupply.sniperHitCount : 0)
     expect(cappedSupply.resolveSupply).toBeLessThanOrEqual(125)
+  })
+
+  it('180s/C0无冥狱且狙击上限2：50供给只支付16次普通协奏，执行行同步为32发', () => {
+    const cycle = computeTriggerCycle(cycleInput({ sniperHitCountOverride: 2 }))
+    expect(cycle.resolveSupply).toBe(50)
+    expect(cycle.normalPaidCount).toBe(16)
+    expect(cycle.hellCount).toBe(0)
+    expect(cycle.resolveRequested).toBe(48)
+    expect(cycle.resolveSpent).toBe(48)
+    expect(cycle.normalPaidCount * TRIGGER_RESOLVE_PER_NORMAL
+      + cycle.hellCount * TRIGGER_RESOLVE_PER_HELL).toBeLessThanOrEqual(cycle.resolveSupply)
+
+    const cfg: any = {
+      triggerCinemaLevel: 0,
+      battleTime: 180,
+      invincibleTime: 0,
+      'setting:trigger.sniperHitCount': 2,
+    }
+    const state = { exSpecialCount: 0, ultimateCount: 0 }
+    const resource = triggerMechanic.buildResourceResult!({ cfg, state } as any).triggerResolve!
+    const executions: any[] = []
+    triggerMechanic.buildExecutions!({ cfg, state, executions } as any)
+    expect(resource.normalPaidCount).toBe(cycle.normalPaidCount)
+    expect(resource.resolveSpent).toBe(cycle.resolveSpent)
+    expect(executions.find(e => e.moveId === TRIGGER_COORDINATED_MOVE_ID).count).toBe(16 * 2)
+    expect(executions.some(e => e.moveId === '1361020' || e.moveId === '1361022')).toBe(false)
+  })
+
+  it('普通协奏受滑块限量后，余量才支付冥狱；两类付费需求均不超过实际供给', () => {
+    const cycle = computeTriggerCycle(cycleInput({
+      normalCountOverride: 1,
+      sniperHitCountOverride: 2,
+      mateExCount: 25,
+      mateUltimateCount: 8,
+      mateAssistCount: 12,
+    }))
+    expect(cycle.resolveSupply).toBe(50)
+    expect(cycle.normalPaidCount).toBe(1)
+    expect(cycle.hellCount).toBe(9)
+    expect(cycle.resolveRequested).toBe(1 * 3 + 9 * 5)
+    expect(cycle.resolveSpent).toBe(48)
+    expect(cycle.normalPaidCount * TRIGGER_RESOLVE_PER_NORMAL
+      + cycle.hellCount * TRIGGER_RESOLVE_PER_HELL).toBeLessThanOrEqual(cycle.resolveSupply)
   })
 
   it('协战免费协奏与断离计数：强特送4次、终结送6次，断离≤协战入口数', () => {

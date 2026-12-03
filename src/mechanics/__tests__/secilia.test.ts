@@ -7,6 +7,7 @@ import {
   SECILIA_ADDITIONAL_STUN_VULN,
   SECILIA_COOP_MOVE_IDS,
   SECILIA_FIELD_ENTRY_ENERGY,
+  SECILIA_RESOURCE_MAX,
   seciliaMechanic,
   SECILIA_CORE_ATK_PER_CRIT_PCT,
   SECILIA_CORE_CRIT_THRESHOLD,
@@ -71,22 +72,92 @@ describe('塞西莉亚 个人资源 / 副歌循环（纯函数）', () => {
     expect(cyc.coopSegments).toBe(0)
   })
 
-  it('正例：8 次强特01 + 2 次强特02 ⇒ 机会 16 被前奏吃光，副歌 2 窗 × (5s + 2.5s×持有5) = 35s，附伤受持有池约束', () => {
+  it('顺序账：2次EX2后终结簇独立开窗；机会与双池都守恒', () => {
     const cyc = computeSeciliaCycle({
       exCount: 8, ex2Count: 2, chainCount: 4, ultimateCount: 3,
       battleTime: 180, frontGlanceCoverage: 1, coopCoverage: 1,
     })
-    // 机会池 = 8 × 2 = 16；两个消费者按需求比例分配（原文未给优先级，见模块文件头近似 7）：
-    // 前奏需求 16、协同需求 35 ⇒ 前奏 floor(16×16/51)=5、协同 floor(16×35/51)=10
+    // 估计需求：追加16、协同60 ⇒ 追加3、协同12、未用1；终结不再被EX2序列吞掉。
     expect(cyc.chancePool).toBe(16)
-    expect(cyc.followChances).toBe(5) // 执行行也只能用分配后的 5 次，不能再按机会池全量打 16 次
-    // 获取 = 8×2(强特) + 5×1(前奏追加) + 4×1(连携) + 3×2(终结) + 10×1(协同) = 41
+    expect(cyc.followChances).toBe(3)
+    expect(cyc.coopSegments).toBe(12)
+    expect(cyc.chanceUnused).toBe(1)
+    expect(cyc.followChances + cyc.coopSegments + cyc.chanceUnused).toBe(cyc.chancePool)
+    // 获取 = 16(强特) + 3(追加) + 4(连携) + 6(终结) + 12(协同) = 41
     expect(cyc.resourceGain).toBe(41)
-    expect(cyc.coopSegments).toBe(10)
+    expect(cyc.secretChorusEntries).toBe(3)
+    expect(cyc.secretChorusSeconds).toBeCloseTo(3 * (5 + 2.5 * 6), 6)
+    expect(cyc.spendBonusCount).toBe(18)
+    expect(cyc.resourceHeldEnd).toBe(6)
+    expect(cyc.resourceStagedEnd).toBe(17)
+    expect(cyc.resourceSpend + cyc.resourceCleared + cyc.resourceHeldEnd + cyc.resourceStagedEnd)
+      .toBe(cyc.resourceGain)
+  })
+
+  it('derived持有上限：Note可到5→6，第6点后的新增资源转BackUp_Note（暂存）', () => {
+    const withChain = (chainCount: number) => computeSeciliaCycle({
+      exCount: 2, ex2Count: 0, chainCount, ultimateCount: 0,
+      battleTime: 180, frontGlanceCoverage: 0, coopCoverage: 0,
+    })
+    // Battle9/Battle10 resourceEvents：balance_after到6后，下一增益写BackUp_Note；MaxNote本身未观测。
+    expect(SECILIA_RESOURCE_MAX).toBe(6)
+    expect(withChain(1).resourceHeldEnd).toBe(5)
+    expect(withChain(2).resourceHeldEnd).toBe(6)
+    expect(withChain(2).resourceStagedEnd).toBe(0)
+    expect(withChain(3).resourceHeldEnd).toBe(6)
+    expect(withChain(3).resourceStagedEnd).toBe(1)
+  })
+
+  it('持有4点进入EX2必须给15秒；多窗结束时清持有并回补暂存', () => {
+    const four = computeSeciliaCycle({
+      exCount: 2, ex2Count: 1, chainCount: 0, ultimateCount: 0,
+      battleTime: 180, frontGlanceCoverage: 0, coopCoverage: 0,
+    })
+    expect(four.secretChorusSeconds).toBe(15)
+    expect(four.spendBonusCount).toBe(4)
+    const twoWindows = computeSeciliaCycle({
+      exCount: 0, ex2Count: 2, chainCount: 10, ultimateCount: 0,
+      battleTime: 180, frontGlanceCoverage: 0, coopCoverage: 0,
+    })
+    expect(twoWindows.secretChorusSeconds).toBe(20 + 15)
+    expect(twoWindows.spendBonusCount).toBe(10)
+    expect(twoWindows.resourceHeldEnd + twoWindows.resourceStagedEnd + twoWindows.resourceCleared)
+      .toBe(twoWindows.resourceGain - twoWindows.resourceSpend)
+  })
+
+  it('EX2不得吞终结资源：3次终结只给首终结一个顺序窗，其余4点暂存后回补', () => {
+    const cyc = computeSeciliaCycle({
+      exCount: 0, ex2Count: 1, chainCount: 0, ultimateCount: 3,
+      battleTime: 180, frontGlanceCoverage: 0, coopCoverage: 0,
+    })
     expect(cyc.secretChorusEntries).toBe(2)
-    expect(cyc.secretChorusSeconds).toBeCloseTo(2 * (5 + 2.5 * 5), 6)
-    // 副歌期间新资源进暂存池 ⇒ 每窗可消耗的只有进入时持有的 ≤5 点
-    expect(cyc.spendBonusCount).toBe(10)
+    expect(cyc.secretChorusSeconds).toBe(5 + 10)
+    expect(cyc.resourceGain).toBe(6)
+    expect(cyc.spendBonusCount).toBe(2)
+    expect(cyc.resourceHeldEnd).toBe(4)
+    expect(cyc.resourceStagedEnd).toBe(0)
+    expect(cyc.resourceSpend + cyc.resourceCleared + cyc.resourceHeldEnd + cyc.resourceStagedEnd)
+      .toBe(cyc.resourceGain)
+  })
+
+  it('反例：短时多次EX1不能突破8s命中CD；5s只报闪避/突击单来源容量', () => {
+    const at4 = computeSeciliaCycle({
+      exCount: 10, ex2Count: 0, chainCount: 0, ultimateCount: 0,
+      battleTime: 4, frontGlanceCoverage: 1, coopCoverage: 1,
+    })
+    expect(at4.chancePool).toBe(20)
+    expect(at4.followChances).toBe(1)
+    expect(at4.coopSegments).toBe(0)
+    expect(at4.chanceUnused).toBe(19)
+    const at6 = computeSeciliaCycle({
+      exCount: 10, ex2Count: 0, chainCount: 0, ultimateCount: 0,
+      battleTime: 6, frontGlanceCoverage: 1, coopCoverage: 1,
+    })
+    expect(at6.followHitOnlyCap).toBe(1)
+    expect(at6.followDodgeAssistOnlyCap).toBe(2)
+    expect(at6.followChances).toBe(1)
+    expect(at6.followDodgeAssistChanceCap).toBe(2)
+    expect(at6.followChances + at6.coopSegments + at6.chanceUnused).toBe(20)
   })
 
   it('负控：前奏覆盖率 0 ⇒ 追加行消失，副歌与附伤仍按强特/连携/终结获得的资源成立', () => {
@@ -98,7 +169,10 @@ describe('塞西莉亚 个人资源 / 副歌循环（纯函数）', () => {
     expect(cyc.followChances).toBe(0)
     expect(cyc.resourceGain).toBe(10) // 只有强特01 的 2×5
     expect(cyc.coopSegments).toBe(0)
-    expect(cyc.spendBonusCount).toBe(5) // 进入时持有 5 点，窗口 17.5s 但可消耗只有 5
+    expect(cyc.spendBonusCount).toBe(6) // 进入时持有6点，窗口20s；余4点在副歌末由暂存回补
+    expect(cyc.secretChorusSeconds).toBe(20)
+    expect(cyc.resourceHeldEnd).toBe(4)
+    expect(cyc.chanceUnused).toBe(10)
   })
 })
 describe('塞西莉亚 执行行与机会池同源', () => {
@@ -120,24 +194,25 @@ describe('塞西莉亚 执行行与机会池同源', () => {
     return executions
   }
 
-  it('16 机会只执行 5 追加 + 10 协同段；强特02本体与前台时间同时进账', () => {
+  it('16机会只执行3追加+12协同段；强特02本体与前台时间同时进账', () => {
     const rows = patch()
-    expect(rows.find(r => r.moveId === '1671014')?.count).toBe(5)
+    expect(rows.find(r => r.moveId === '1671014')?.count).toBe(3)
     const coop = rows.filter(r => SECILIA_COOP_MOVE_IDS.includes(r.moveId))
-    expect(coop.map(r => r.count)).toEqual([2, 2, 2, 2, 2])
+    expect(coop.map(r => r.count)).toEqual([3, 3, 2, 2, 2])
     const ex2 = rows.find(r => r.moveId === '1671012')
     expect(ex2?.count).toBe(2)
     expect(ex2?.actionTime).toBeCloseTo(3.834, 6)
     expect(ex2?.totalTime).toBeCloseTo(2 * 3.834, 6)
-    expect(5 + coop.reduce((sum, r) => sum + r.count, 0)).toBeLessThanOrEqual(16)
+    expect(3 + coop.reduce((sum, r) => sum + r.count, 0)).toBe(15)
+    expect(rows.find(r => r.moveId === '1671_spend_bonus')?.count).toBe(18)
   })
 
-  it('13 协同段保留余段：五段真实行按 3/3/3/2/2 分配，不再 floor 丢 3 段', () => {
+  it('14协同段保留余段：五段真实行按3/3/3/3/2分配，不丢余段', () => {
     const rows = patch(0.5)
     const coop = rows.filter(r => SECILIA_COOP_MOVE_IDS.includes(r.moveId))
     expect(coop.map(r => r.moveId)).toEqual([...SECILIA_COOP_MOVE_IDS])
-    expect(coop.map(r => r.count)).toEqual([3, 3, 3, 2, 2])
-    expect(coop.reduce((sum, r) => sum + r.count, 0)).toBe(13)
+    expect(coop.map(r => r.count)).toEqual([3, 3, 3, 3, 2])
+    expect(coop.reduce((sum, r) => sum + r.count, 0)).toBe(14)
   })
 })
 
@@ -205,8 +280,8 @@ describe('塞西莉亚 覆盖率滑块（改滑块 ⇒ 结果确实变）', () =
   it('secilia.frontGlanceCoverage：100% → 50% 时机会池分配从追加强特转向协同普攻（段数确实变）', () => {
     const full = cycleWith(1, 1)
     const half = cycleWith(0.5, 1)
-    expect(full.coopSegments).toBe(10)
-    expect(half.coopSegments).toBe(13)
+    expect(full.coopSegments).toBe(12)
+    expect(half.coopSegments).toBe(14)
     expect(half.coopSegments).not.toBe(full.coopSegments)
   })
 
@@ -226,11 +301,12 @@ describe('塞西莉亚 强特02 次数来源（applyTeamConfig converge 相位�
     } as any)
   }
 
-  it('正例：资源每满 5 点 ⇒ 1 次强特02；每次失衡再给 1 次换入机会（两者相加）', () => {
+  it('同次资源满+失衡不重复：生产取max保守档，sum仅保留为不重叠上界', () => {
     const cfg: any = { slot: 0, exSpecialCount: 0, chainCountPerStun: 1 }
     converge(cfg, { countStun: 2, threads: { postRoundInput: { exCounts: [6], ultimateCounts: [1] } } })
-    // 资源 = 6×2(强特) + (2×1)(连携按失衡×每失衡1次 = 2) + 1×2(终结) = 16 ⇒ 资源满 3 次；失衡 2 次
-    expect(cfg.seciliaEx2Count).toBe(3 + 2)
+    // 资源=16 ⇒ 6点持有上限下资源入口2次；失衡入口2次。实际重叠时点unknown，执行2而不是4。
+    expect(cfg.seciliaEx2Count).toBe(2)
+    expect(cfg.seciliaEx2CountUpperBound).toBe(4)
   })
 
   it('负控：build 相位不写次数（只写能量兜底）；converge 缺 countStun ⇒ 不写（契约没接上 ≠ 0 次）', () => {
