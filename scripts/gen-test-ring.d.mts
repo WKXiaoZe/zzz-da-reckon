@@ -21,6 +21,15 @@ export declare function measureTestReport(
   options?: { logText?: string },
 ): TestReportMeasurement
 
+/**
+ * 被测源码版本的取法：GEN_TEST_RING_HEAD 优先（worktree 里跑的读数不等于主仓库 HEAD），
+ * 未指定才回落 git rev-parse HEAD。envHead 会 trim，空白串等同未指定。
+ */
+export declare function resolveMeasuredHead(input: {
+  envHead?: string
+  gitHead?: string
+}): string | undefined
+
 /** 兼容视图：只要 entries。传 options 才有 reporter 交叉校验。 */
 export declare function entriesFromReport(
   report: unknown,
