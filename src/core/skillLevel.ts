@@ -1,4 +1,4 @@
-﻿/**
+/**
  * 技能等级系数计算
  *
  * ZZZ 中 3命/5命会提升技能等级 +2/+4（共+4），影响伤害倍率和失衡倍率。
@@ -29,6 +29,11 @@ export interface SkillLevelCoef {
   dazeCoef: number
 }
 
+/** C3/C5 影画到技能等级提升量的唯一映射；面板与实战日志翻译共用。 */
+export function getCinemaSkillLevelBonus(cinemaLevel: number): number {
+  return cinemaLevel >= 5 ? 4 : cinemaLevel >= 3 ? 2 : 0
+}
+
 /**
  * 根据技能等级提升量计算伤害/失衡系数
  *
@@ -36,7 +41,12 @@ export interface SkillLevelCoef {
  * @returns { skillLevel, damageCoef, dazeCoef }
  */
 export function getSkillLevelCoef(skillLevelBonus: number): SkillLevelCoef {
-  const skillLevel = 12 + Math.max(0, skillLevelBonus)
+  return getSkillLevelCoefAtLevel(12 + Math.max(0, skillLevelBonus))
+}
+
+// @fact engine:skillLevel/catalog-base 口径: catalog damage/daze values[0] 是 Lv12 基准；显式实际总等级 L 按 damage=(L+10)/22、daze=(L+21)/33 选倍率，L 已含 C3/C5 时不得再叠 panel.skillLevelBonus | 据 既有线性公式与 Battle3/1651010、Battle38/1541017 的 Lv12×26/22 实测，及 Battle16 raw loadout 丽娜 rank6/skills12@2026-12-04 | 验 src/composables/__tests__/runReplayAdapter.test.ts + src/core/__tests__/skillLevel.test.ts | 锚 src/core/skillLevel.ts#getSkillLevelCoefAtLevel | 信 高
+/** 按实际总技能等级取 catalog Lv12 表值的系数；供 replay 显式等级逐行覆盖命座推导。 */
+export function getSkillLevelCoefAtLevel(skillLevel: number): SkillLevelCoef {
   return {
     skillLevel,
     damageCoef: (skillLevel + 10) / 22,

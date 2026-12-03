@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getSkillLevelCoef } from '@/core/skillLevel'
+import { getSkillLevelCoef, getSkillLevelCoefAtLevel } from '@/core/skillLevel'
 
 describe('getSkillLevelCoef', () => {
   it('uses level 12 coefficients without cinema bonus', () => {
@@ -7,6 +7,14 @@ describe('getSkillLevelCoef', () => {
     expect(coef.skillLevel).toBe(12)
     expect(coef.damageCoef).toBeCloseTo(1)
     expect(coef.dazeCoef).toBeCloseTo(1)
+  })
+
+  it('uses actual total levels below and at the catalog Lv12 baseline', () => {
+    const lv1 = getSkillLevelCoefAtLevel(1)
+    expect(lv1.damageCoef).toBeCloseTo(11 / 22)
+    expect(lv1.dazeCoef).toBeCloseTo(22 / 33)
+    expect(getSkillLevelCoefAtLevel(12).damageCoef).toBe(1)
+    expect(getSkillLevelCoefAtLevel(12).dazeCoef).toBe(1)
   })
 
   it('scales damage and daze for cinema 3/5 bonuses', () => {

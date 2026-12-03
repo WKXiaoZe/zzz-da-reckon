@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setupHarness, TRAINING_DUMMY_ENEMY } from '@/test/harness'
 import { useResourceCalc } from '@/composables/useResourceCalc'
+import { extractSkillExecutions } from '@/composables/resourceCalc/helpers'
 import {
   adaptRunReplay,
   applyRunReplayToConfigStore,
@@ -9,6 +10,7 @@ import {
   RunReplayModeledRejectionError,
   summarizeAnomalySegmentCoverage,
   type CalculatorConfigPackage,
+  type CalculatorReplayPackage,
   type ReplayCharacterInput,
 } from '@/composables/runReplayAdapter'
 
@@ -119,6 +121,12 @@ describe('runReplayAdapter 三态与 null 契约', () => {
 
     pkg.EnemyConfig.bodySize = { value: 'large', source: 'observed' }
     expect(adaptRunReplay(pkg).enemy.bodySize).toBe('large')
+
+    // B43 新包把 bodySize 从 modeled 提升为 derived；不能继续要求诊断白名单。
+    pkg.EnemyConfig.bodySize = { value: 'large', source: 'derived', affectedRows: 1915 }
+    const derived = adaptRunReplay(pkg)
+    expect(derived.enemy.bodySize).toBe('large')
+    expect(derived.provenance).toContainEqual(expect.objectContaining({ path: 'bodySize', source: 'derived', affectedRows: 1915 }))
   })
 
   it('②b config-only 的 rejectOnModeled 同样拒绝真实包形态', () => {
@@ -151,7 +159,7 @@ describe('runReplayAdapter 三态与 null 契约', () => {
     expect(result.team[0].potentialEnabled).toBe(false)
     expect(result.team[0].driveDisc.thirdTwoPieceSetId).toBeNull()
     expect(result.team[0].skillLevels).toEqual([12, 12, 12, 12, 12, 7, 12])
-    expect(result.inputGaps.join('\n')).toContain('无逐技能等级配置通道')
+    expect(result.inputGaps.join('\n')).toContain('skillLevels 数组未消费')
     expect(() => assertRunReplayCalculatorReady(result)).toThrow(/enemy.defense.*damageResistances.ice|damageResistances.ice.*enemy.defense/)
   })
 
@@ -168,6 +176,85 @@ describe('runReplayAdapter 三态与 null 契约', () => {
     expect(result.defReductionPerRow).not.toBe(rows)
     expect(result.enemy.defReduction).toMatchObject({ deliverAs: 'perRow', candidates: [0, 54.01, 74.5] })
     expect(result.enemy).not.toHaveProperty('defReduction.value')
+  })
+
+  it('⑤ P0 actionInstances 只汇总关联覆盖，兼容字符串/数值 castMoveId 并保留空态', () => {
+    const result = adaptRunReplay(config(), {
+      format: 'calculator-replay/1',
+      axis: {
+        actionInstances: [
+          { instanceId: 'a', agentId: '1371', slot: 0, identityStatus: 'resolved', countUnit: 'resourceSpend', castMoveId: null, fullActionBounds: false, startBasis: 'resource_spend', endBasis: 'last_linked_hit' },
+          { instanceId: 'b', agentId: null, slot: null, identityStatus: 'unresolved', countUnit: 'resourceSpend', castMoveId: null, fullActionBounds: false, startBasis: 'resource_spend', endBasis: 'last_linked_hit' },
+          { instanceId: 'c', agentId: '1371', slot: 0, identityStatus: 'resolved', countUnit: 'resourceSpend', castMoveId: '1371013', fullActionBounds: true, startBasis: 'animator', endBasis: 'animator' },
+          { instanceId: 'd', agentId: '1541', slot: 1, identityStatus: 'resolved', countUnit: 'castInstance', castMoveId: 1541017, fullActionBounds: true, startBasis: 'reader-cast-start', endBasis: 'reader-cast-end' },
+        ],
+      },
+    })
+    expect(result.actionAssociations).toEqual({
+      total: 4,
+      resolved: 3,
+      unresolved: 1,
+      countUnitExplicit: 4,
+      castMoveIdPresent: 2,
+      fullActionBounds: 2,
+      timeBasisExplicit: 4,
+    })
+    expect(result.inputGaps.join('\n')).toContain('未接入逐实例执行轴')
+  })
+
+  it('⑤b 旧包无 summary.byOwner 时明确 unavailable，不伪造空零摘要', () => {
+    const withoutReplay = adaptRunReplay(config())
+    const oldPackage = adaptRunReplay(config(), { format: 'calculator-replay/1' })
+    for (const result of [withoutReplay, oldPackage]) {
+      expect(result.observedOwnerRows).toEqual([])
+      expect(result.observedOwnerSummary).toEqual({
+        status: 'unavailable', totalDamage: null, hits: null, damage: null,
+      })
+    }
+  })
+
+  it('⑤c observed owner 只取 byOwner，不混 raw attacker，unknown 与小数原样保留', () => {
+    const replay: CalculatorReplayPackage = {
+      format: 'calculator-replay/1',
+      summary: {
+        totalDamage: 48182.125,
+        byOwner: {
+          ObservedOwner: { hits: 2, damage: 100.125 },
+          unknown: { hits: 100, damage: 48082 },
+        },
+      },
+      axis: { actionInstances: [{ attacker: 'RawAttackerMustNotBecomeOwner' }] },
+    }
+    const result = adaptRunReplay(config(), replay)
+    expect(result.observedOwnerRows).toEqual([
+      { owner: 'ObservedOwner', hits: 2, damage: 100.125 },
+      { owner: 'unknown', hits: 100, damage: 48082 },
+    ])
+    expect(result.observedOwnerRows.some(row => row.owner.includes('RawAttacker'))).toBe(false)
+    expect(result.observedOwnerSummary).toEqual({
+      status: 'observed', totalDamage: 48182.125, hits: 102, damage: 48182.125,
+    })
+    expect(replay.summary?.byOwner?.ObservedOwner).toEqual({ hits: 2, damage: 100.125 })
+  })
+
+  it('⑤d null owner 指标保留为 null，合计不把未知当 0', () => {
+    const result = adaptRunReplay(config(), {
+      format: 'calculator-replay/1',
+      summary: {
+        totalDamage: null,
+        byOwner: {
+          unknown: { hits: null, damage: null },
+          UnresolvedRow: null,
+        },
+      },
+    })
+    expect(result.observedOwnerRows).toEqual([
+      { owner: 'unknown', hits: null, damage: null },
+      { owner: 'UnresolvedRow', hits: null, damage: null },
+    ])
+    expect(result.observedOwnerSummary).toEqual({
+      status: 'observed', totalDamage: null, hits: null, damage: null,
+    })
   })
 })
 
@@ -207,6 +294,42 @@ describe('runReplayAdapter 2026-11-27 enemy 三块与覆盖率', () => {
     applyRunReplayToConfigStore(result, store)
     // 未知值不写表：不是把 33 变成 0，也不是把 0 当实测。
     expect(store.enemy.anomalyResistances.fire).toBe(33)
+  })
+
+  it('实测交互按 agentId 写槽，逐招覆盖在 setAgent 后生效', async () => {
+    const { config: store } = await setupHarness([])
+    const pkg = config()
+    pkg.interactionInputs = [{
+      agentId: '1611', slot: 0, member: 'Agent', source: 'observed',
+      parryCount: 2, parryNoFollowUpCount: 3, dodgeCounterCount: 4,
+    }]
+    pkg.comboAlignOverrides = [{
+      agentId: '1611', slot: 0, moveId: '1611019', ratio: 0.65,
+      source: 'derived', basis: 'synthetic offField/cast',
+    }]
+    const adapted = adaptRunReplay(pkg)
+    applyRunReplayToConfigStore(adapted, store)
+    expect(store.team[0].parryCount).toBe(2)
+    expect(store.team[0].dodgeCounterCount).toBe(4)
+    expect(adapted.interactionOverrides).toEqual([
+      { slot: 0, field: 'parryCount', value: 2 },
+      { slot: 0, field: 'parryNoFollowUpCount', value: 3 },
+      { slot: 0, field: 'dodgeCounterCount', value: 4 },
+    ])
+    expect(store.getComboAlignOverride(0, '1611019', 0)).toBe(0.65)
+    expect(adapted.provenance.find(row => row.path === 'team[0].comboAlign.1611019')?.source).toBe('derived')
+  })
+
+  it('交互身份冲突、非法次数和越界合轴率必须拒绝', () => {
+    const wrongSlot = config()
+    wrongSlot.interactionInputs = [{ agentId: '1611', slot: 1, source: 'observed', parryCount: 1 }]
+    expect(() => adaptRunReplay(wrongSlot)).toThrow(/teamOrder slot=1.*CharacterConfig slot=0/)
+    const badCount = config()
+    badCount.interactionInputs = [{ agentId: '1611', source: 'observed', parryCount: 0.5 }]
+    expect(() => adaptRunReplay(badCount)).toThrow(/parryCount 必须是非负整数/)
+    const badRatio = config()
+    badRatio.comboAlignOverrides = [{ agentId: '1611', moveId: '1611019', ratio: 1.01, source: 'derived' }]
+    expect(() => adaptRunReplay(badRatio)).toThrow(/ratio ∈ \[0,1\]/)
   })
 
   it('⑧ discEffectCoverages 覆盖 31300 4pc 覆盖率，单位 0..100', async () => {
@@ -302,4 +425,85 @@ describe('runReplayAdapter catalog 与引擎集成', () => {
     expect(total).toBeGreaterThan(0)
     expect(Math.abs(Math.log10(total / replayTotal))).toBeLessThan(1)
   }, 30_000)
+
+  it('skillLevelsByType 按 moveId 选实际等级，C3/C5 不重复且旧路径与重放幂等', async () => {
+    const { config: store, catalog } = await setupHarness([])
+    const levels = { basic: 12, dodge: 12, special: 12, chain: 12, ultimate: 12, core: 7, assist: 12 }
+    const withLevels = () => {
+      const pkg = config()
+      pkg.CharacterConfig = structuredClone(battle16Team)
+      for (const row of pkg.CharacterConfig) row.skillLevelsByType = { ...levels }
+      return pkg
+    }
+    const apply = (pkg: CalculatorConfigPackage) => {
+      const adapted = adaptRunReplay(pkg)
+      applyRunReplayToConfigStore(adapted, store)
+      store.syncTeammateBuffsFromTeam()
+      return adapted
+    }
+    const calc = useResourceCalc()
+    const read = (slot: number, agentId: string, moveId: string) => {
+      const character = calc.resourceResult.value?.characters.find(row => row.slot === slot && row.agentId === agentId)
+      const exec = character?.executions.find(row => row.moveId === moveId)
+      const row = calc.damagePoolRows.value.find(row => row.slot === slot && row.moveId === moveId)
+      if (!exec || !row || row.multiplier === undefined) throw new Error(`缺执行/伤害行 ${slot}/${moveId}`)
+      return { skillLevel: exec.skillLevel, multiplier: row.multiplier, count: exec.count }
+    }
+    const dazePerCount = (slot: number, agentId: string, moveId: string) => {
+      const resourceResult = calc.resourceResult.value
+      const exec = resourceResult?.characters.find(row => row.slot === slot)?.executions.find(row => row.moveId === moveId)
+      const extracted = extractSkillExecutions(slot, agentId, catalog.agentSkillsByAgentMap.get(agentId), resourceResult, catalog, calc.panels.value[slot], store)
+      const row = extracted.stunExecs.find(row => row.moveId === moveId)
+      if (!exec || !row || exec.count <= 0) throw new Error(`缺失衡行 ${slot}/${moveId}`)
+      return row.baseDaze
+    }
+
+    const adapted12 = apply(withLevels())
+    expect(adapted12.inputGaps.join('\n')).not.toContain('无逐技能等级配置通道')
+    expect(store.team[2].skillLevelsByType).toMatchObject({ ultimate: 12, core: 7 })
+    const claret12 = read(0, '1611', '1611021')
+    const rina12 = read(2, '1211', '1211017')
+    const claretDaze12 = dazePerCount(0, '1611', '1611021')
+    const claretChain12 = read(0, '1611', '1611020')
+    expect(claret12).toMatchObject({ skillLevel: 12 })
+    expect(rina12).toMatchObject({ skillLevel: 12 })
+    expect(claret12.multiplier).toBeCloseTo(4504.8, 8)
+
+    // 旧 replay 没有显式等级：C0 仍读 Lv12 表，C6 仍走旧 panel.skillLevelBonus=4。
+    const legacyPkg = config()
+    legacyPkg.CharacterConfig = structuredClone(battle16Team)
+    apply(legacyPkg)
+    const legacyClaret = read(0, '1611', '1611021')
+    const legacyRina = read(2, '1211', '1211017')
+    expect(legacyClaret.skillLevel).toBeUndefined()
+    expect(legacyClaret.multiplier).toBeCloseTo(claret12.multiplier, 8)
+    expect(legacyRina.multiplier / rina12.multiplier).toBeCloseTo(26 / 22, 8)
+
+    const lv1Pkg = withLevels()
+    lv1Pkg.CharacterConfig[0].skillLevelsByType!.ultimate = 1
+    apply(lv1Pkg)
+    const claret1 = read(0, '1611', '1611021')
+    const claretDaze1 = dazePerCount(0, '1611', '1611021')
+    expect(claret1).toMatchObject({ skillLevel: 1 })
+    expect(claret1.multiplier).toBeCloseTo(2252.4, 8)
+    expect(claret12.multiplier / claret1.multiplier).toBeCloseTo(2, 8)
+    expect(claretDaze12).toBeCloseTo(530.9, 8)
+    expect(claretDaze1).toBeCloseTo(530.9 * 22 / 33, 8)
+    expect(claretDaze12 / claretDaze1).toBeCloseTo(1.5, 8)
+    expect(read(0, '1611', '1611020')).toEqual(claretChain12)
+    // 丽娜 raw rank6 + 实际总等级 12 时，倍率仍是 Lv12，不叠加 C5 +4。
+    expect(read(2, '1211', '1211017').multiplier).toBeCloseTo(rina12.multiplier, 8)
+
+    const first = {
+      total: calc.teamTotalDamage.value,
+      rows: calc.damagePoolRows.value.map(row => ({ id: row.id, multiplier: row.multiplier, totalDamage: row.totalDamage })),
+    }
+    apply(lv1Pkg)
+    expect({
+      total: calc.teamTotalDamage.value,
+      rows: calc.damagePoolRows.value.map(row => ({ id: row.id, multiplier: row.multiplier, totalDamage: row.totalDamage })),
+    }).toEqual(first)
+    store.setAgent(0, '1611')
+    expect(store.team[0].skillLevelsByType).toBeUndefined()
+  }, 90_000)
 })
