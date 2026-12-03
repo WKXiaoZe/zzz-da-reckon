@@ -503,6 +503,32 @@ describe('pullPlanner · beam 全局词典序与安全 Pareto', () => {
     expect(kept[0]).toBe(cheap)
   })
 
+  it('生产购买动作集允许同卡同期 1→2→3，且与精确 DP 同解', () => {
+    const fullCost = tierCost(1) + tierCost(2) + tierCost(3)
+    const scores = [0, 100, 200, 1000]
+    const o = opts({
+      cards: [card(1, 0)],
+      periods: [period(0, [80000], 'P0')],
+      initialBank: fullCost,
+      filmPerVersion: 0,
+      beamWidth: 10000,
+      oracle: {
+        candidates: (_b, h) => [{ team: ['A1', 'f1', 'f2'] as [string, string, string], score: scores[h.A1 ?? 0] }],
+      },
+    })
+    const beam = planPullStrategy(o)
+    const exact = planPullStrategyDp({ ...o, maxStates: 10000, maxNodes: 100000 })
+    expect(beam.steps).toHaveLength(1)
+    expect(beam.steps[0].purchases.map(p => p.tier)).toEqual([1, 2, 3])
+    expect(beam.steps[0].purchases.map(p => p.agentId)).toEqual(['A1', 'A1', 'A1'])
+    expect(beam.totalSpent).toBe(fullCost)
+    expect(beam.finalBank).toBe(0)
+    expect(exact.status).toBe('optimal')
+    expect({ score: beam.totalScore, spent: beam.totalSpent })
+      .toEqual({ score: exact.totalScore, spent: exact.totalSpent })
+    expect(beam.totalScore).toBe(1000)
+  })
+
   it('宽 beam 小实例与已独立穷举验证的精确 DP 同分同花费', () => {
     const o = tieOptions()
     const exact = planPullStrategyDp({ ...o, maxStates: 10000, maxNodes: 100000 })

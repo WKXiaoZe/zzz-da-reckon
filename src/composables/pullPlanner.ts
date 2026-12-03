@@ -383,13 +383,13 @@ export function planPullStrategy(opts: PlannerOptions): PlannerResult {
     const next: BeamState[] = []
     for (const st of beam) {
       // 发薪 → 购买分支（含不买）→ 期结算。
-      // 购买分支用受控展开：单张购买 + 同节点连买（递归受限：每张卡至多一档/节点）
+      // 购买分支用受控展开：单张购买 + 同节点连买（允许同卡同期 1→2→3，递归只限制总动作数）
       const purchasesRoot: PlannedPurchase[] = []
       type Branch = { holdings: Record<string, number>; bank: number; spent: number; purchases: typeof purchasesRoot }
       const branches: Branch[] = []
       const expand = (state: Branch, depth: number) => {
         branches.push(state)
-        if (depth >= 3) return // 同节点连买上限（防组合爆炸；3 张/节点已覆盖现实预算）
+        if (depth >= 3) return // 每期最多 3 次升档动作；同卡 1→2→3 恰好 3 次，更多动作仍属启发式上限
         for (const card of cards) {
           const tier = state.holdings[card.agentId] ?? 0
           const np = nextPurchase(card, tier, period.date)
