@@ -15,6 +15,7 @@ import {
   tierCost,
   pickPeriodAssignment,
   planPullStrategy,
+  pruneBeamLabels,
   versionFilmGrants,
   type PlannerBossRoom,
   type PlannerCard,
@@ -22,6 +23,7 @@ import {
   type PlannerPeriod,
   type TeamOracle,
 } from '@/composables/pullPlanner'
+import { planPullStrategyDp } from '@/composables/pullPlannerDp'
 import { CINEMA_GOLD_FILM, WEAPON_GOLD_FILM } from '@/data/filmEconomy'
 
 // ========== 假 oracle：伤害比由「队伍主C星级」决定，检验规划逻辑本身 ==========
@@ -453,5 +455,60 @@ describe('pullPlanner · 不重叠组队精确解（arena-D 第 365 轮：去掉
     // 候选：{ABC, ADE} × {AFG} × {BFH}：ADE+BFH=700 > ABC 单房 500 > AFG+? (AFG 与 ABC/ADE 都冲突，AFG 与 BFH 冲突) ⇒ AFG 单房 450
     expect(res.totalScore).toBe(700)
     expect(res.picks[1].team).toEqual(['', '', ''])
+  })
+})
+
+describe('pullPlanner · beam 全局词典序与安全 Pareto', () => {
+  function tieOptions(): PlannerOptions {
+    return opts({
+      cards: [card(1, 0), card(2, 0)],
+      periods: [period(0, [80000], 'P0'), period(14, [80000], 'P1')],
+      initialBank: 40000,
+      filmPerVersion: 0,
+      beamWidth: 32,
+      oracle: {
+        candidates: (_b, h) => {
+          const out = [{ team: ['f0', 'f1', 'f2'] as [string, string, string], score: 0 }]
+          if (h.A2) out.push({ team: ['A2', 'f1', 'f2'] as [string, string, string], score: 50000 })
+          return out.sort((a, b) => b.score - a.score)
+        },
+      },
+    })
+  }
+
+  it('同分时生产结果选只买 A2，不让先展开的 A1+A2 浪费一张卡', () => {
+    const res = planPullStrategy(tieOptions())
+    expect(res.totalScore).toBe(100000)
+    expect(res.totalSpent).toBe(tierCost(1))
+    expect(res.steps.flatMap(s => s.purchases).map(p => p.agentId)).toEqual(['A2'])
+  })
+
+  it('同量化桶多 999 菲林的低分标签不被误删；真正被支配的标签才删除', () => {
+    const highScore = { holdings: { A1: 1 }, bank: 500, spent: 1500, score: 100.4 }
+    const richer = { holdings: { A1: 1 }, bank: 1499, spent: 501, score: 100.1 }
+    const dominated = { holdings: { A1: 1 }, bank: 499, spent: 1501, score: 100.3 }
+    const kept = pruneBeamLabels([highScore, richer, dominated])
+    expect(kept).toHaveLength(2)
+    expect(new Set(kept)).toEqual(new Set([highScore, richer]))
+  })
+
+  it('同分省 1 菲林获胜；不同 holdings 不做跨组支配', () => {
+    const cheap = { holdings: { A1: 1 }, bank: 1500, spent: 500, score: 100 }
+    const costly = { holdings: { A1: 1 }, bank: 1499, spent: 501, score: 100 }
+    expect(pruneBeamLabels([costly, cheap])).toEqual([cheap])
+
+    const other = { holdings: { A2: 1 }, bank: 1499, spent: 501, score: 100 }
+    const kept = pruneBeamLabels([other, cheap])
+    expect(kept).toHaveLength(2)
+    expect(kept[0]).toBe(cheap)
+  })
+
+  it('宽 beam 小实例与已独立穷举验证的精确 DP 同分同花费', () => {
+    const o = tieOptions()
+    const exact = planPullStrategyDp({ ...o, maxStates: 10000, maxNodes: 100000 })
+    const beam = planPullStrategy({ ...o, beamWidth: 10000 })
+    expect(exact.status).toBe('optimal')
+    expect({ score: beam.totalScore, spent: beam.totalSpent, bank: beam.finalBank })
+      .toEqual({ score: exact.totalScore, spent: exact.totalSpent, bank: exact.finalBank })
   })
 })

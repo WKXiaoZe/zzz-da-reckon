@@ -301,11 +301,14 @@ export interface PlannerResult {
   bounds?: PlannerBounds
 }
 
-interface BeamState {
+export interface BeamLabel {
   holdings: Record<string, number>
   bank: number
   score: number
   spent: number
+}
+
+interface BeamState extends BeamLabel {
   /** 购买轨迹（浅拷贝追加） */
   history: PlannerStep[]
 }
@@ -315,7 +318,34 @@ function holdingsKey(h: Record<string, number>): string {
 }
 
 /**
- * 规划主入口。beam 状态去重（持有集+银行量化到 1000 菲林）；节点价值 = oracle 每期结算。
+ * 同 holdings 的安全 Pareto 前沿，随后按全局 `(score DESC, spent ASC, bank DESC)` 排序。
+ * A 仅当 bank≥B.bank、score≥B.score（同分再要求 spent≤B.spent）时删除 B；不做银行/分数量化。
+ * 组内先按 score DESC、spent ASC、bank DESC 排，前缀若 maxBank≥当前 bank 即满足支配。
+ * 因而每个标签只比较一次，复杂度 O(n log n)，不是逐对 O(n²)。beam 宽度在此之后截断，仍是启发式。
+ */
+export function pruneBeamLabels<T extends BeamLabel>(states: readonly T[]): T[] {
+  const groups = new Map<string, T[]>()
+  for (const state of states) {
+    const key = holdingsKey(state.holdings)
+    const group = groups.get(key)
+    if (group) group.push(state)
+    else groups.set(key, [state])
+  }
+  const frontier: T[] = []
+  for (const group of groups.values()) {
+    group.sort((a, b) => b.score - a.score || a.spent - b.spent || b.bank - a.bank)
+    let maxBank = Number.NEGATIVE_INFINITY
+    for (const state of group) {
+      if (state.bank <= maxBank) continue
+      frontier.push(state)
+      maxBank = state.bank
+    }
+  }
+  return frontier.sort((a, b) => b.score - a.score || a.spent - b.spent || b.bank - a.bank)
+}
+
+/**
+ * 规划主入口。beam 先保留安全 Pareto 标签，再按全局词典序截断；节点价值 = oracle 每期结算。
  * 购买分支 = 窗口内可购卡的下一档（含「攒着」隐式分支 = 不买）。
  */
 export function planPullStrategy(opts: PlannerOptions): PlannerResult {
@@ -397,16 +427,8 @@ export function planPullStrategy(opts: PlannerOptions): PlannerResult {
         })
       }
     }
-    // 去重 + 截断 beam
-    const dedup = new Map<string, BeamState>()
-    for (const st of next) {
-      // 键 = 持有集 + 银行量化（1000 菲林）+ 累计分：同状态只留最高分轨迹
-      //（score 必须进键——历史期分数不同代表不同质量的前缀决策，只按持有集合并会丢信息）
-      const key = `${holdingsKey(st.holdings)}#${Math.round(st.bank / 1000)}#${Math.round(st.score)}`
-      const prev = dedup.get(key)
-      if (!prev || st.score > prev.score) dedup.set(key, st)
-    }
-    beam = [...dedup.values()].sort((a, b) => b.score - a.score).slice(0, opts.beamWidth)
+    // 安全 Pareto 后再截断：宽度只丢启发式优先级，不用量化键误删资源更多的可行前缀。
+    beam = pruneBeamLabels(next).slice(0, opts.beamWidth)
     beamStates += beam.length
     opts.onProgress?.({ pct: (i + 1) / activePeriods.length, text: `规划 ${period.label}：${Math.round(beam[0]?.score ?? 0)} 分` })
   }
