@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { createHash } from 'node:crypto'
 import { setupHarness } from '@/test/harness'
 import { useResourceCalc } from '@/composables/useResourceCalc'
 import { buildDamagePoolRows, type DamagePoolContext } from '@/composables/resourceCalc/damagePool'
@@ -10,7 +13,7 @@ import { setInteractionOverrides } from '@/composables/resourceCalc/convergence'
 import { resolveStatElement } from '@/data/anomalyElement'
 import { enemyResistanceOf } from '@/utils/elementStatKeys'
 import { extractFixture } from '../../../scripts/extract-battle-fixture.mjs'
-import { applySegmentComparability, buildSkillLevelPlan, checkOpenEvidence, checkRegression, collectRealityGroups, mergeEngineGroups, noAuditableGroupsMessage, parseArgs } from '../../../scripts/lib/single-hit-reconcile.mjs'
+import { applySegmentComparability, buildSkillLevelPlan, checkOpenEvidence, checkRegression, collectRealityGroups, loadSource, mergeEngineGroups, noAuditableGroupsMessage, parseArgs } from '../../../scripts/lib/single-hit-reconcile.mjs'
 
 const ENGINE = process.env.SINGLE_HIT_RECONCILE_ENGINE === 'run'
 const REQUEST = process.env.SINGLE_HIT_RECONCILE_REQUEST ?? ''
@@ -25,6 +28,35 @@ function hit(patch: Record<string, unknown> = {}) {
 }
 
 describe('singleHitReconcile 便携实侧', () => {
+  it.runIf(!ENGINE)('pack sourceFiles 核 SHA 后读外部 raw，精确拒绝 SHA错/缺文件/多义/坏格式', () => {
+    const root = mkdtempSync(join(tmpdir(), 'single-hit-source-files-'))
+    try {
+      const packDir = join(root, 'pack'), external = join(root, 'external')
+      mkdirSync(packDir, { recursive: true }); mkdirSync(external, { recursive: true })
+      const rawPath = join(external, 'combat-log.json')
+      const rawBuffer = Buffer.from(JSON.stringify({ hits: [hit()] }))
+      writeFileSync(rawPath, rawBuffer)
+      writeFileSync(join(packDir, 'calculator-config.json'), '{}')
+      const sha256 = createHash('sha256').update(rawBuffer).digest('hex')
+      const writeReplay = (sourceFiles: unknown) => writeFileSync(join(packDir, 'calculator-replay.json'), JSON.stringify({ meta: { sourceFiles } }))
+      writeReplay([{ path: rawPath, sha256 }])
+      const source = loadSource({ pack: packDir })
+      expect(source.rawPath).toBe(rawPath)
+      expect(source.raw.hits).toHaveLength(1)
+      expect(source.rawSource).toMatchObject({ kind: 'replay.meta.sourceFiles', expectedSha256: sha256, actualSha256: sha256, verified: true })
+
+      writeReplay([{ path: rawPath, sha256: '0'.repeat(64) }])
+      expect(() => loadSource({ pack: packDir })).toThrow('sourceFiles-sha256-mismatch')
+      writeReplay([{ path: join(root, 'absent', 'combat-log.json'), sha256 }])
+      expect(() => loadSource({ pack: packDir })).toThrow('sourceFiles-missing-file')
+      writeReplay([{ path: rawPath, sha256 }, { path: join(root, 'other', 'combat-log.json'), sha256 }])
+      expect(() => loadSource({ pack: packDir })).toThrow('sourceFiles-ambiguous')
+      writeReplay([{ path: join(external, 'battle.txt'), sha256 }])
+      expect(() => loadSource({ pack: packDir })).toThrow('sourceFiles-missing-path')
+      writeReplay({ path: rawPath, sha256 })
+      expect(() => loadSource({ pack: packDir })).toThrow('sourceFiles-format-unsupported')
+    } finally { rmSync(root, { recursive: true, force: true }) }
+  })
   it.runIf(!ENGINE)('rowCalls=Σhit_split，不把 hit 行当 cast', () => {
     const out = collectRealityGroups({ hits: [hit(), hit({ time_s: 1.1, damage: 750, hit_split: 0.75 })] }, { agents: ['1001'], moves: ['1001001'] })
     expect(out.groups).toHaveLength(1)

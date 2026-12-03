@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /** 通用逐 moveId / 同状态单发对账。实侧只读日志；虚侧由 Vitest 桥复用公开引擎管线。 */
 import { existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { basename, dirname, join, resolve } from 'node:path'
 import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
 export const FORMAT = 'single-hit-reconcile/1'
@@ -287,6 +288,34 @@ function findRawLogForPack(packDir, config, replay) {
   throw new Error(`--pack 找不到实侧 combat-log.json；已查 ${candidates.join(', ')}。请使用含原始日志的 pack/战斗目录，不改用总伤猜单发。`)
 }
 
+function sourceFilesRawForPack(packDir, sourceFiles) {
+  if (!Array.isArray(sourceFiles)) throw new Error('--pack sourceFiles-format-unsupported: replay.meta.sourceFiles 必须是 [{path,sha256,...}] 数组')
+  const entries = sourceFiles.map((entry, index) => {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) throw new Error(`--pack sourceFiles-format-unsupported: sourceFiles[${index}] 不是对象`)
+    if (typeof entry.path !== 'string' || !entry.path.trim()) throw new Error(`--pack sourceFiles-missing-path: sourceFiles[${index}].path 为空`)
+    return { ...entry, resolvedPath: resolve(packDir, entry.path), index }
+  })
+  const matches = entries.filter(entry => basename(entry.resolvedPath) === 'combat-log.json')
+  if (!matches.length) throw new Error('--pack sourceFiles-missing-path: replay.meta.sourceFiles 未提供 combat-log.json')
+  if (matches.length !== 1) throw new Error(`--pack sourceFiles-ambiguous: combat-log.json 有 ${matches.length} 个候选：${matches.map(entry => entry.resolvedPath).join(', ')}`)
+  const selected = matches[0]
+  if (typeof selected.sha256 !== 'string' || !/^[0-9a-f]{64}$/i.test(selected.sha256)) throw new Error(`--pack sourceFiles-format-unsupported: ${selected.resolvedPath} 缺有效 SHA-256`)
+  if (!existsSync(selected.resolvedPath)) throw new Error(`--pack sourceFiles-missing-file: ${selected.resolvedPath}`)
+  const rawBuffer = readFileSync(selected.resolvedPath)
+  const actualSha256 = createHash('sha256').update(rawBuffer).digest('hex')
+  const expectedSha256 = selected.sha256.toLowerCase()
+  if (actualSha256 !== expectedSha256) throw new Error(`--pack sourceFiles-sha256-mismatch: ${selected.resolvedPath} expected=${expectedSha256} actual=${actualSha256}`)
+  return {
+    rawPath: selected.resolvedPath,
+    rawBuffer,
+    rawSource: {
+      kind: 'replay.meta.sourceFiles', sourceFilesIndex: selected.index,
+      path: selected.resolvedPath, bytes: rawBuffer.length,
+      expectedSha256, actualSha256, verified: true,
+    },
+  }
+}
+
 export function loadSource(options) {
   if (Boolean(options.battle) === Boolean(options.pack)) throw new Error('--battle 与 --pack 必须且只能给一个')
   if (options.battle) {
@@ -303,8 +332,17 @@ export function loadSource(options) {
   if (!existsSync(configPath) || !existsSync(replayPath)) throw new Error(`--pack 需要 calculator-config.json + calculator-replay.json: ${packDir}`)
   const config = JSON.parse(readFileSync(configPath, 'utf8'))
   const replay = JSON.parse(readFileSync(replayPath, 'utf8'))
-  const rawPath = findRawLogForPack(packDir, config, replay)
-  return { mode: 'pack', battle: config.battle ?? options.pack, dir: dirname(rawPath), packDir, configPath, replayPath, config, replay, rawPath, raw: JSON.parse(readFileSync(rawPath, 'utf8')) }
+  const hasSourceFiles = Object.prototype.hasOwnProperty.call(replay.meta ?? {}, 'sourceFiles')
+  const selected = hasSourceFiles
+    ? sourceFilesRawForPack(packDir, replay.meta.sourceFiles)
+    : { rawPath: findRawLogForPack(packDir, config, replay), rawBuffer: null, rawSource: null }
+  const rawBuffer = selected.rawBuffer ?? readFileSync(selected.rawPath)
+  let raw
+  try { raw = JSON.parse(rawBuffer.toString('utf8')) } catch (error) {
+    if (hasSourceFiles) throw new Error(`--pack sourceFiles-format-unsupported: ${selected.rawPath} 不是有效 combat-log JSON：${error instanceof Error ? error.message : String(error)}`)
+    throw error
+  }
+  return { mode: 'pack', battle: config.battle ?? options.pack, dir: dirname(selected.rawPath), packDir, configPath, replayPath, config, replay, rawPath: selected.rawPath, rawSource: selected.rawSource, raw }
 }
 
 function provenanceFor(source, skillPlans) {
@@ -312,6 +350,7 @@ function provenanceFor(source, skillPlans) {
   if (source.mode === 'battle') labels.push('derived:extractFixture/teamOrder+build', 'unproven:automatic-resource-loop-is-not-real-cast-axis')
   else {
     labels.push('pack:nullPolicy-preserved')
+    if (source.rawSource?.kind === 'replay.meta.sourceFiles') labels.push(`observed:pack.sourceFiles.sha256=${source.rawSource.actualSha256}`)
     for (const value of source.config?.nullPolicy?.rejectOnModeled ?? []) labels.push(`modeled:pack.${value}`)
     for (const warning of source.replay?.missing?.warnings ?? []) labels.push(`unproven:${warning}`)
   }
@@ -667,6 +706,7 @@ function writeAtomic(path, content) {
 
 export function reconcile(options) {
   const source = loadSource(options)
+  if (source.rawSource?.kind === 'replay.meta.sourceFiles') console.log(`SOURCE_FILES_SHA256 ${JSON.stringify(source.rawSource)}`)
   const agents = options.agents.map(String)
   const moves = options.moves?.map(String) ?? []
   const reality = collectRealityGroups(source.raw, { agents, moves, top: options.top, fusionIds: loadFusionCandidateIds(ROOT) })
@@ -679,6 +719,7 @@ export function reconcile(options) {
     generatedAt: new Date().toISOString(),
     source: options.battle ?? options.pack,
     mode: source.mode,
+    ...(source.rawSource ? { rawSource: source.rawSource } : {}),
     selectedMoves: reality.selectedMoves,
     identityGate: reality.identityGate,
     provenance: provenanceFor(source, skillPlans),
