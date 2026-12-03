@@ -31,7 +31,7 @@ import { localized } from '@/utils/format'
 import { buildTeammateBuffSourceContext } from '@/core/teammateBuffSource'
 import { buildSourcePanelsBySlot } from '@/core/sourcePanels'
 import type { CalcRoundThreads } from './roundThreads'
-import type { ModuleFeedback } from '@/mechanics/types'
+import type { ModuleFeedback, SourceHitWindow } from '@/mechanics/types'
 import {
   getAgentMechanic,
   resolveMechanicSettingMap,
@@ -603,6 +603,8 @@ export function computePanelPhases(
   discCoverages?: Record<string, number>,
   /** 队友 buff 触发型效果的自动折算表（effectId -> 0-100，手调优先）；缺省 = 不折算 */
   teammateCoverages?: Record<string, number>,
+  /** 全队真实命中快照；只接受实际 hit 时点，不得用 cast 时点填充。undefined = unavailable，[] = 已确认零命中。 */
+  sourceHitWindows?: readonly SourceHitWindow[],
 ): {
   outOfCombat: PanelValues
   inCombat: PanelValues
@@ -709,6 +711,8 @@ export function computePanelPhases(
       panel,
       settings: mechanismSettings,
       sourcePanels,
+      // 已知快照按来源槽拆分；某槽无记录时仍传 []（确认零命中），不可改成 undefined（资料不可用）。
+      sourceHitWindows: sourceHitWindows?.filter(hit => hit.sourceSlot === src.slot),
       // 结构化记账（2026-10-20）：钩子上报自己写了什么 ⇒ 属性贡献账能把它单独列成一行，
       // 而不是从面板差值反推（差值会把「钩子写入」与「主副词条」等混成一个不明差额）。
       report: (entry) => {

@@ -7,6 +7,7 @@ import type {
   AgentResourceSectionsInput,
   AgentTeamConfigInput,
   AgentTeamPanelEffectInput,
+  SourceHitWindow,
 } from '../types'
 import type { CharacterResourceResult } from '@/types/resource/agentResources'
 import type { SpecialResourceSection } from '@/types/resource'
@@ -39,9 +40,11 @@ import { mechanicSettingReader } from '@/utils/mechanicSettingCfg'
  * ② **强化特殊技01 的「全队增益」**（`/skill/special/description/1/desc:7~8`）
  *    「全队角色获得[全队增益]：暴击伤害提升 `{CAL:0.18+AvatarSkillLevel(1)*0.01,100,2}`%，塞西莉亚额外 +15%。
  *    持续 30 秒，重复触发刷新。」Lv.12 ⇒ 全队 **30%**、她本人再 +**15%**。
- *    满覆盖近似：强特 01 是她唯一的付费强特（60 能量/次），30 秒窗口被持续刷新。
+ *    命中资料 unavailable 时保留满覆盖近似：强特 01 是她唯一的付费强特（60 能量/次），30 秒窗口被持续刷新；
+ *    有真实命中快照时按 EX1 最近命中时刻门控。
  *
- * ③ **额外能力·失衡易伤 25%**（`/passive/level/1671507/desc/1:3`，40 秒刷新 ⇒ 满覆盖）
+ * ③ **额外能力·失衡易伤 25%**（`/passive/level/1671507/desc/1:3`，EX1/EX2 命中后 40 秒；
+ *    命中资料 unavailable 时才按满覆盖近似）
  *    与 **④ 能量兜底到 60**（`desc/1:1~2`，180 秒一次 ⇒ 整局 1 次，走 `initialEnergyGift`）。
  *
  * ⑤ **个人资源 / 前奏 / 副歌**（核心被动 `desc/0:2~6` + 强特 01/02 原文）
@@ -95,6 +98,10 @@ export const SECILIA_CORE_CRIT_THRESHOLD = 50
 export const SECILIA_TEAM_CRIT_DMG = 30
 /** 强特 01 自身额外暴伤（Lv.12 = 0.09 + 12 × 0.005） */
 export const SECILIA_SELF_CRIT_DMG = 15
+/** EX1 真实命中刷新的全队暴伤窗口（秒） */
+export const SECILIA_EX1_CRIT_WINDOW_SECONDS = 30
+/** EX1/EX2 真实命中刷新的失衡易伤窗口（秒） */
+export const SECILIA_EX_STUN_WINDOW_SECONDS = 40
 /** 额外能力：失衡易伤 +25% */
 export const SECILIA_ADDITIONAL_STUN_VULN = 25
 /** 额外能力：进场能量兜底到 60（180 秒一次 ⇒ 整局 1 次） */
@@ -402,8 +409,25 @@ function applySeciliaPanel(_input: AgentPanelInput): void {
  * 队伍级面板效果（规则 6：跨槽加成只能走本钩子，禁止往编排层加 agentId 分支）。
  * 目标 = **全队每个槽**（含塞西莉亚自己）。
  */
+function seciliaExWindowActive(
+  windows: readonly SourceHitWindow[] | undefined,
+  sourceSlot: number,
+  moveIds: readonly string[],
+  durationSeconds: number,
+): boolean {
+  // unavailable 才保留旧满覆盖 approximate；已知 [] 在这里自然得到 false，不制造 EX 命中。
+  if (windows === undefined) return true
+  return windows.some(hit => {
+    if (hit.sourceSlot !== sourceSlot || !moveIds.includes(hit.moveId)) return false
+    if (!Number.isFinite(hit.lastHitAt) || !Number.isFinite(hit.currentCombatTime)) return false
+    const elapsed = hit.currentCombatTime - hit.lastHitAt
+    return elapsed >= 0 && elapsed <= durationSeconds
+  })
+}
+
+// @fact 1671/EX命中窗口面板门控 口径: sourceHitWindows=undefined 为 unavailable，保留EX1暴伤30s与EX1/EX2失衡易伤40s满覆盖approximate；[]为确认零EX命中并关闭两类增益；真实记录只认sourceSlot+moveId+lastHitAt/currentCombatTime，cast时点不得冒充 | 据 四人拟真阶段3兼容口径@2026-12-04 | 验 src/composables/__tests__/seciliaSourceHitWindows.test.ts | 锚 src/mechanics/agents/secilia.ts#applySeciliaTeamPanelEffects | 信 高
 function applySeciliaTeamPanelEffects({
-  agent, panel, sourcePanels, slot, targetSlot, report,
+  agent, panel, sourcePanels, slot, targetSlot, report, sourceHitWindows,
 }: AgentTeamPanelEffectInput): void {
   if (agent.id !== SECILIA_AGENT_ID) return
   // ① 核心被动：读**她自己**的源面板局外暴击率（不是目标槽的）
@@ -411,18 +435,27 @@ function applySeciliaTeamPanelEffects({
   const atk = seciliaTeamAtkBonus(critRate)
   applyStat(panel, 'atkFlat', atk, 'flat')
   report?.({ stat: 'atkFlat', value: atk, mode: 'flat' })
-  // ② 强特 01 全队暴伤（满覆盖；她本人再 +15%）
-  const critDmg = SECILIA_TEAM_CRIT_DMG
-  applyStat(panel, 'critDmg', critDmg, 'flat')
-  report?.({ stat: 'critDmg', value: critDmg, mode: 'flat' })
-  // ③ 额外能力失衡易伤（40 秒刷新 ⇒ 满覆盖）；门控读目标槽面板上的额外能力标记
-  if (additionalAbilityActiveOf(panel)) {
+  const ex1Active = seciliaExWindowActive(sourceHitWindows, slot, [SECILIA_EX_MOVE_ID], SECILIA_EX1_CRIT_WINDOW_SECONDS)
+  const exStunActive = seciliaExWindowActive(
+    sourceHitWindows,
+    slot,
+    [SECILIA_EX_MOVE_ID, SECILIA_EX2_MOVE_ID],
+    SECILIA_EX_STUN_WINDOW_SECONDS,
+  )
+  // ② 强特 01 命中后 30 秒全队暴伤（她本人再 +15%）；EX2 不开启这条暴伤。
+  if (ex1Active) {
+    const critDmg = SECILIA_TEAM_CRIT_DMG
+    applyStat(panel, 'critDmg', critDmg, 'flat')
+    report?.({ stat: 'critDmg', value: critDmg, mode: 'flat' })
+  }
+  // ③ EX1/EX2 命中后 40 秒失衡易伤；额外能力门控仍读目标槽面板，供给充分口径不改。
+  if (additionalAbilityActiveOf(panel) && exStunActive) {
     applyStat(panel, 'stunDmgMultiplierBonus', SECILIA_ADDITIONAL_STUN_VULN, 'flat')
     report?.({ stat: 'stunDmgMultiplierBonus', value: SECILIA_ADDITIONAL_STUN_VULN, mode: 'flat' })
   }
   // ⚠ 自身额外暴伤只落在**她自己的槽**：`agent` 是来源角色（这里恒为塞西莉亚），
   //    目标槽靠 `targetSlot === slot`（槽位号 ≠ 下标，别用下标比较）。
-  if (targetSlot === slot) {
+  if (ex1Active && targetSlot === slot) {
     applyStat(panel, 'critDmg', SECILIA_SELF_CRIT_DMG, 'flat')
     report?.({ stat: 'critDmg', value: SECILIA_SELF_CRIT_DMG, mode: 'flat' })
   }

@@ -133,6 +133,18 @@ export interface AgentPanelInput {
  *   `input.team.find(m => m.slot === input.targetSlot)` 取目标成员，**禁** `team[targetSlot]`。
  * - 目标槽为空槽时**不会被派发**（编排层跳过空槽）；`targetAgent` 为 `null` 的成员不会出现。
  */
+/** 面板阶段的一次真实命中窗口快照；lastHitAt 是命中时刻，不得以 cast/起手时刻代替。 */
+export interface SourceHitWindow {
+  /** 命中来源角色槽位号（不是压缩数组下标） */
+  readonly sourceSlot: number
+  /** 实际造成命中的招式 */
+  readonly moveId: string
+  /** 该来源、该招式最近一次真实命中的战斗时刻（秒） */
+  readonly lastHitAt: number
+  /** 与 lastHitAt 同一战斗时钟的当前时刻（秒） */
+  readonly currentCombatTime: number
+}
+
 export interface AgentTeamPanelEffectInput {
   /** **来源**角色所在槽位（= 本模块自己那份 cfg 的槽位） */
   slot: number
@@ -167,6 +179,11 @@ export interface AgentTeamPanelEffectInput {
   report?(entry: { stat: string; value: number; mode: 'flat' | 'pct' }): void
   /** 已解析的机制滑块值（同 `AgentPanelInput.settings`） */
   settings: Readonly<Record<string, number>>
+  /**
+   * 本来源槽的真实命中窗口快照。`undefined` = unavailable（没有可核实的命中资料，模块可保留明确标注的旧近似）；
+   * `[]` = 已取得完整快照且确认没有命中，必须按零命中门控，不能回落成满覆盖。
+   */
+  sourceHitWindows?: readonly SourceHitWindow[]
 }
 
 export interface AgentCharConfigInput {
