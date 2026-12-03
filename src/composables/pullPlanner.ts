@@ -11,7 +11,8 @@
  *   满配金数 = 1+6+1+4 = 12，菲林不按 12×15000 折算。阶梯是数据（`PURCHASE_LADDER`），
  *   成本 / 引擎配装 / 页面文案都从它派生。
  * - 每期结算 = 3 个危局 Boss × 不重叠 3 人队（角色跨房间不可复用，共 9 人约束）；
- *   分数 = 60000 × min(1, 伤害/HP)（只算伤害分；操作分是附加分、已剔除）。
+ *   分数 = scoreForDamageRatio(伤害/HP) 的分段曲线（只算伤害分；操作分是附加分、已剔除），
+ *   不是 60000×伤害比的线性近似。
  * - 贬值内生：不设折现参数——老卡分数下降由每期 Boss 血量/抗性与 layer buff 数据自然涌现。
  *
  * 算法：beam search（无一般近似保证，Ow & Morton 1988；niche 协同破坏次模性，贪心的
@@ -21,13 +22,17 @@
  * 节点价值 = 该期 3-Boss 不重叠组队的 oracle 最优解（内层，见 engineOracles 的
  * pickPeriodAssignment——3 房不重叠匹配的分支定界精确解）。
  *
- * 价值归因：VCG 反事实差分（Vickrey 1961 / Clarke 1971 / Groves 1973 的边际外部性口径）——
+ * 价值归因：VCG-style 禁购留一（leave-one-out）反事实差分，不是机制设计里的 VCG payment——
  * 卡 c 的价值 = V(规划器 | c 可购) − V(规划器 | c 永不可购)，重规划非禁用。
  * 命座/专武档同理：禁用该卡的所有后续档。同一引擎同一算法，成型号与新号起点
  * 会给同一张卡不同估值（持有集条件化，即用户「比利 vs 维琳娜」例子的形式化）。
  */
 import { CINEMA_GOLD_FILM, WEAPON_GOLD_FILM } from '@/data/filmEconomy'
 import { isBatchAborted, type BatchTaskOptions } from '@/composables/batchTask'
+import {
+  computeLooValueInterval, computePlannerBounds,
+  type LooValueInterval, type PlannerBounds,
+} from '@/composables/pullPlannerBounds'
 
 // ========== 类型 ==========
 
@@ -292,6 +297,8 @@ export interface PlannerResult {
   /** 累计花费菲林 */
   totalSpent: number
   stats: { beamStates: number; oracleCalls: number }
+  /** 可行总分 LB 与不依赖候选单调性的可证 UB；LNS 重建结果可稍后补挂。 */
+  bounds?: PlannerBounds
 }
 
 interface BeamState {
@@ -412,6 +419,7 @@ export function planPullStrategy(opts: PlannerOptions): PlannerResult {
     finalBank: best.bank,
     totalSpent: best.spent,
     stats: { beamStates, oracleCalls },
+    bounds: computePlannerBounds(opts, best.score),
   }
 }
 
@@ -419,7 +427,7 @@ export function planPullStrategy(opts: PlannerOptions): PlannerResult {
 
 export interface CardValueVcg {
   agentId: string
-  /** 禁用重规划的总分差（= 卡在最优策略里的抽取价值；≥0） */
+  /** 两次可行搜索的点读数（下界截断为 0）；是否确证必须看 interval。 */
   value: number
   /**
    * **未截断**的原始差 `base.totalScore − counter.totalScore`（可为负）。
@@ -430,6 +438,8 @@ export interface CardValueVcg {
   rawGap: number
   /** `rawGap < 0` = 本次搜索不自洽（结果不可信，别读成"这张卡价值 0"） */
   searchInconsistent: boolean
+  /** 禁购留一价值的覆盖区间；跨零时不得把点读数 0 解读成确证零价值。 */
+  interval: LooValueInterval
   /**
    * 最优策略里**实际为该卡花掉的菲林**（= base 轨迹中该卡各次购买成本之和）。
    * 这是"每万菲林"的正确分母：从本体升专武只算 10000，不是满配累计 155000，
@@ -438,7 +448,7 @@ export interface CardValueVcg {
   spentInPlan: number
   /** 禁用重规划后该卡槽位的实际替代差（诊断用） */
   baselineTotal: number
-  /** 最优策略里该卡的最终档位（0 = 最优策略本来就没抽它 → 价值 0） */
+  /** 最优策略里该卡的最终档位；0 在近似搜索下不等于确证零价值。 */
   tierInPlan: PurchaseTier
 }
 
@@ -448,7 +458,7 @@ export interface CardValueVcg {
  * 两种返回 null 的情形——都表示"这个比值此刻无意义"，而不是"值为 0"：
  * - 没为该卡花钱（分母 0，比值无定义；含未持有未抽、起点已持有且未升档）；
  * - 搜索不自洽（`rawGap < 0`：value 是被截断的 0，不是真 0）。
- * 花了钱但 value 恰为 0（rawGap = 0）⇒ 返回 0：这是有意义的读数（投入了、但没换来分数）。
+ * 花了钱但 value 恰为 0（rawGap = 0）⇒ 返回点读数 0；只有 interval 闭合成点才证明没换分。
  * 分母来自 `spentInPlan`（实际增量支出），不是档位均价——升级路径上后者会算错。
  */
 export function cardValuePer10kFilm(v: CardValueVcg): number | null {
@@ -485,18 +495,20 @@ export function computeCardValuesVcg(
       spentByCard.set(p.agentId, (spentByCard.get(p.agentId) ?? 0) + p.cost)
     }
   }
+  const baseBounds = base.bounds ?? computePlannerBounds(opts, base)
   const out: CardValueVcg[] = []
   const total = opts.cards.length
   let done = 0
   for (const card of opts.cards) {
     const wasHeld = (card.initialTier ?? 0) > 0
-    // 最优策略没抽它且起点也没持有 → 价值 0（禁用不改变任何决策）
+    // 只有 LB=UB 才能把“没抽到”当成精确零价值；beam 漏解时仍跑禁购反事实。
     const tierInPlan: PurchaseTier = base.holdings[card.agentId] ?? 0
     const spentInPlan = spentByCard.get(card.agentId) ?? 0
-    if (!wasHeld && tierInPlan === 0) {
+    if (!wasHeld && tierInPlan === 0 && baseBounds.exact) {
       out.push({
         agentId: card.agentId, value: 0, rawGap: 0, searchInconsistent: false,
         spentInPlan, baselineTotal: base.totalScore, tierInPlan: 0,
+        interval: computeLooValueInterval(baseBounds, baseBounds),
       })
       continue
     }
@@ -509,12 +521,15 @@ export function computeCardValuesVcg(
       ),
     }
     const counter = refine ? refine(restricted) : planPullStrategy(restricted)
-    const rawGap = base.totalScore - counter.totalScore
+    const counterBounds = counter.bounds ?? computePlannerBounds(restricted, counter)
+    const interval = computeLooValueInterval(baseBounds, counterBounds)
+    const rawGap = interval.rawGap
     out.push({
       agentId: card.agentId,
       value: Math.max(0, rawGap),
       rawGap,
-      searchInconsistent: rawGap < 0,
+      searchInconsistent: interval.searchInconsistent,
+      interval,
       spentInPlan,
       baselineTotal: counter.totalScore,
       tierInPlan,

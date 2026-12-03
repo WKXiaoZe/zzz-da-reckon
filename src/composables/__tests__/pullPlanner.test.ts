@@ -282,12 +282,16 @@ describe('pullPlanner · 零价值三态与每万菲林分母', () => {
     expect(a.value).toBe(0)                    // 展示口径：下界 0
     expect(a.rawGap).toBe(-40000)              // 证据：未截断，禁购 A1 反而 50000
     expect(a.searchInconsistent).toBe(true)
+    expect(a.interval).toMatchObject({
+      lowerBound: 0, upperBound: 70000, rawLowerBound: -110000, rawUpperBound: 70000,
+      rawGap: -40000, exact: false, resolutionInsufficient: true,
+    })
     expect(cardValuePer10kFilm(a)).toBeNull()  // 不自洽 ⇒ 比值无意义（不是"0 分/万"）
     // 放宽 beam 后同一问题自洽 → 证明负差是搜索近似，不是这张卡的属性
     expect(planPullStrategy(trapOptions(8)).totalScore).toBe(50000)
   })
 
-  it('★ 完全下位 = 真 0（且不标不自洽）：已持有但加入后最优收益不变', () => {
+  it('★ 完全下位的可行点读数为 0，但 cap 区间未闭合时不冒充确证 0', () => {
     const o = opts({
       cards: [card(1, 0, 1)], // 起点已持有本体；A1 永不入队
       periods: [period(0, [80000], 'P0'), period(14, [80000], 'P1')],
@@ -299,8 +303,9 @@ describe('pullPlanner · 零价值三态与每万菲林分母', () => {
     const v = computeCardValuesVcg(o, base)[0]
     expect(base.totalScore).toBe(200)          // 两期 × 100
     expect(v.value).toBe(0)
-    expect(v.rawGap).toBe(0)                   // 精确 0：禁购不改变任何决策
+    expect(v.rawGap).toBe(0)                   // 两次可行搜索同分
     expect(v.searchInconsistent).toBe(false)   // ← 与上一条的本质区别
+    expect(v.interval).toMatchObject({ lowerBound: 0, upperBound: 119800, exact: false })
     expect(v.spentInPlan).toBe(0)              // 没为它花钱
     expect(cardValuePer10kFilm(v)).toBeNull()  // 分母 0 ⇒ 比值无定义
   })
@@ -328,7 +333,7 @@ describe('pullPlanner · 零价值三态与每万菲林分母', () => {
     expect(cardValuePer10kFilm(v)).toBeCloseTo(6000, 6)
   })
 
-  it('未持有且未抽的卡：价值 0、未花钱、比值无定义（与"完全下位"同样显示 0 但成因不同）', () => {
+  it('未持有且未抽的卡：近似搜索仍跑反事实，点读数 0 但区间保留正价值可能', () => {
     const o = trapOptions(8)
     const base = planPullStrategy(o)
     const values = computeCardValuesVcg(o, base)
@@ -338,6 +343,9 @@ describe('pullPlanner · 零价值三态与每万菲林分母', () => {
     expect(notBought.value).toBe(0)
     expect(notBought.rawGap).toBe(0)
     expect(notBought.searchInconsistent).toBe(false)
+    // 禁购 A1 后仍可买 A2 得 50000，故 UB_A−LB_B=120000−50000。
+    expect(notBought.interval).toMatchObject({ lowerBound: 0, upperBound: 70000, exact: false })
+    expect(notBought.interval.resolutionInsufficient).toBe(true)
     expect(notBought.spentInPlan).toBe(0)
     expect(cardValuePer10kFilm(notBought)).toBeNull()
   })
