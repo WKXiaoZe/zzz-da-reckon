@@ -1,0 +1,499 @@
+#!/usr/bin/env node
+/**
+ * @zc-candidate replay-pack-readiness
+ * 批量只读 replay pack readiness；不写包、不导入 store、不补未知值。
+ */
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { basename, dirname, join, relative, resolve } from 'node:path'
+
+export const FORMAT = 'replay-pack-readiness/1'
+export const UNAVAILABLE = 'unavailable'
+export const USAGE = [
+  '用法: node scripts/replay-pack-readiness.mjs [--root <扫描目录>] [--check] [--json]',
+  '默认递归发现 .zc/replay-*/**/pack/calculator-config.json，逐个读取同目录 calculator-replay.json。',
+  '--check 只验证已知停止门，不要求所有包可导入；门全部符合时 exit 0。',
+].join('\n')
+
+const SOURCES = ['derived', 'modeled', 'observed']
+const OLD_ROOTS = ['replay-pack-probe', 'replay-p0-association/after', 'replay-p0-followup/after']
+const OLD_BATTLES = ['B27', 'B42', 'B35', 'B32']
+const B41_SUFFIX = 'replay-pvy-b41/pack/calculator-config.json'
+const B43_SUFFIX = 'replay-p0-followup/after/B43/pack/calculator-config.json'
+
+function isRecord(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+function posix(value) {
+  return String(value).replaceAll('\\', '/')
+}
+
+function canonicalPath(value) {
+  return posix(value).replace(/^EnemyConfig\./, 'enemy.')
+}
+
+function isBodySizePath(value) {
+  const path = canonicalPath(value)
+  return path === 'enemy.bodySize' || path === 'bodySize'
+}
+
+function bodySizeGap(row) {
+  if (!isRecord(row)) return false
+  return isBodySizePath(row.field ?? row.path ?? '') || String(row.message ?? '').includes('enemy.bodySize')
+}
+
+function errorMessage(error) {
+  return error instanceof Error ? error.message : String(error)
+}
+
+function readJson(path, optional = false) {
+  if (!existsSync(path)) return { value: undefined, error: optional ? null : 'missing: ' + path }
+  try {
+    return { value: JSON.parse(readFileSync(path, 'utf8')), error: null }
+  } catch (error) {
+    return { value: undefined, error: errorMessage(error) }
+  }
+}
+
+/** 只进入扫描根下名字为 replay-* 的目录，随后递归找 pack/calculator-config.json。 */
+export function discoverReplayPacks(root) {
+  const found = []
+  const walkReplay = dir => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      if (!entry.isDirectory()) continue
+      const path = join(dir, entry.name)
+      if (entry.name === 'pack') {
+        const config = join(path, 'calculator-config.json')
+        if (existsSync(config)) found.push(config)
+      } else {
+        walkReplay(path)
+      }
+    }
+  }
+  if (!existsSync(root)) return []
+  for (const entry of readdirSync(root, { withFileTypes: true })) {
+    if (entry.isDirectory() && entry.name.startsWith('replay-')) walkReplay(join(root, entry.name))
+  }
+  return found.sort()
+}
+
+function normalizeProvenancePath(path) {
+  const text = posix(path)
+  if (text.startsWith('EnemyConfig.')) return 'enemy.' + text.slice('EnemyConfig.'.length)
+  return text
+}
+
+/** 原始包装值和公开 meta.provenance 只做清单；adapter 结果也只从公开字段合并。 */
+function collectProvenance(config, replay, adapterResult) {
+  const entries = { derived: [], modeled: [], observed: [] }
+  const present = { derived: false, modeled: false, observed: isRecord(config) }
+  const byKey = new Map()
+  const add = (source, path, details = {}) => {
+    if (!SOURCES.includes(source)) return
+    present[source] = true
+    const normalized = normalizeProvenancePath(path)
+    const key = source + '|' + normalized
+    const affectedRows = typeof details.affectedRows === 'number' ? details.affectedRows : null
+    const assumption = typeof details.assumption === 'string' ? details.assumption : null
+    if (byKey.has(key)) {
+      const existing = byKey.get(key)
+      if (existing.affectedRows === null) existing.affectedRows = affectedRows
+      if (existing.assumption === null) existing.assumption = assumption
+      return
+    }
+    const entry = { path: normalized, affectedRows, assumption }
+    byKey.set(key, entry)
+    entries[source].push(entry)
+  }
+  const walk = (value, path) => {
+    if (Array.isArray(value)) {
+      value.forEach((row, index) => walk(row, path + '[' + index + ']'))
+      return
+    }
+    if (!isRecord(value)) return
+    if ('value' in value && SOURCES.includes(value.source)) {
+      add(value.source, path, value)
+      return
+    }
+    for (const [key, child] of Object.entries(value)) walk(child, path ? path + '.' + key : key)
+  }
+  if (isRecord(config)) {
+    walk(config.EnemyConfig, 'enemy')
+    walk(config.GlobalBuffRow, 'globalBuffs')
+    walk(config.CharacterConfig, 'CharacterConfig')
+  }
+  for (const source of ['derived', 'modeled']) {
+    const paths = replay?.meta?.provenance?.[source]
+    if (!Array.isArray(paths)) continue
+    present[source] = true
+    for (const path of paths) add(source, path)
+  }
+  if (Array.isArray(adapterResult?.provenance)) {
+    for (const row of adapterResult.provenance) {
+      const path = String(row.path)
+      const qualified = path.startsWith('team[') || path.startsWith('globalBuffs') || path.startsWith('enemy.') ? path : 'enemy.' + path
+      add(row.source, qualified, row)
+    }
+  }
+  return Object.fromEntries(SOURCES.map(source => [
+    source,
+    present[source] ? entries[source].sort((a, b) => a.path.localeCompare(b.path)) : null,
+  ]))
+}
+
+function bodySizeEvidence(config, replay, rejectPaths) {
+  const raw = config?.EnemyConfig?.bodySize
+  const wrapped = isRecord(raw) && 'value' in raw && typeof raw.source === 'string'
+  const openGaps = Array.isArray(replay?.openGaps) ? replay.openGaps.filter(bodySizeGap) : []
+  const sources = new Set()
+  if (wrapped && SOURCES.includes(raw.source)) sources.add(raw.source)
+  for (const source of ['derived', 'modeled']) {
+    const paths = replay?.meta?.provenance?.[source]
+    if (Array.isArray(paths) && paths.some(isBodySizePath)) sources.add(source)
+  }
+  if (rejectPaths.some(isBodySizePath)) sources.add('modeled')
+  const reject = Array.isArray(config?.nullPolicy?.rejectOnModeled) ? config.nullPolicy.rejectOnModeled : []
+  if (!wrapped && raw !== null && raw !== undefined && reject.some(isBodySizePath)) sources.add('modeled')
+  if (openGaps.some(gap => String(gap.kind ?? '').includes('modeled') || String(gap.message ?? '').startsWith('modeled '))) {
+    sources.add('modeled')
+  }
+  const source = sources.size === 0 ? UNAVAILABLE : sources.size === 1 ? [...sources][0] : 'conflict'
+  const modeledGap = openGaps.find(gap => String(gap.kind ?? '').includes('modeled'))
+  return {
+    value: wrapped ? raw.value ?? null : raw ?? null,
+    source,
+    affectedRows: typeof raw?.affectedRows === 'number'
+      ? raw.affectedRows
+      : typeof modeledGap?.affectedRows === 'number' ? modeledGap.affectedRows : null,
+    openGaps,
+  }
+}
+
+function rawOwnerEvidence(replay) {
+  const summary = replay?.summary
+  if (!isRecord(summary) || !isRecord(summary.byOwner)) {
+    return {
+      status: UNAVAILABLE,
+      totalDamage: typeof summary?.totalDamage === 'number' ? summary.totalDamage : null,
+      hits: null,
+      damage: null,
+      owners: null,
+    }
+  }
+  return {
+    status: 'observed',
+    totalDamage: typeof summary.totalDamage === 'number' ? summary.totalDamage : null,
+    hits: null,
+    damage: null,
+    owners: Object.entries(summary.byOwner).map(([owner, row]) => ({
+      owner,
+      hits: isRecord(row) && typeof row.hits === 'number' ? row.hits : null,
+      damage: isRecord(row) && typeof row.damage === 'number' ? row.damage : null,
+    })),
+  }
+}
+
+function ownerEvidence(replay, adapterResult) {
+  const fallback = rawOwnerEvidence(replay)
+  const summary = adapterResult?.observedOwnerSummary
+  if (!isRecord(summary)) return fallback
+  return {
+    status: summary.status === 'observed' ? 'observed' : UNAVAILABLE,
+    totalDamage: typeof summary.totalDamage === 'number' ? summary.totalDamage : null,
+    hits: typeof summary.hits === 'number' ? summary.hits : null,
+    damage: typeof summary.damage === 'number' ? summary.damage : null,
+    owners: summary.status === 'observed' && Array.isArray(adapterResult.observedOwnerRows)
+      ? adapterResult.observedOwnerRows.map(row => ({
+        owner: String(row.owner),
+        hits: typeof row.hits === 'number' ? row.hits : null,
+        damage: typeof row.damage === 'number' ? row.damage : null,
+      }))
+      : fallback.owners,
+  }
+}
+
+function modeledRejectionPaths(error) {
+  if (!Array.isArray(error?.issues)) return []
+  return error.issues.filter(issue => issue?.source === 'modeled').map(issue => canonicalPath(issue.path))
+}
+
+function withoutBodySizeRejection(config) {
+  const policy = isRecord(config.nullPolicy) ? config.nullPolicy : {}
+  const reject = Array.isArray(policy.rejectOnModeled) ? policy.rejectOnModeled : []
+  return {
+    ...config,
+    nullPolicy: { ...policy, rejectOnModeled: reject.filter(path => !isBodySizePath(path)) },
+  }
+}
+
+function runStrict(config, replay, adapterApi) {
+  let result = null
+  let stage = 'adapt'
+  try {
+    result = adapterApi.adaptRunReplay(config, replay)
+    stage = 'assert'
+    adapterApi.assertRunReplayCalculatorReady(result)
+    return { result, error: null, stage: 'complete', rejectionPaths: [] }
+  } catch (error) {
+    return { result, error: errorMessage(error), stage, rejectionPaths: modeledRejectionPaths(error) }
+  }
+}
+
+/** 单个包的严格结果与“仅移除 bodySize 具名拒绝”的诊断结果分列。 */
+export function inspectReplayPack(configPath, options) {
+  const packDir = dirname(configPath)
+  const configRead = readJson(configPath)
+  const replayRead = readJson(join(packDir, 'calculator-replay.json'))
+  const saveRead = readJson(join(packDir, 'loadout-snapshot.json'), true)
+  const readErrors = [configRead.error, replayRead.error, saveRead.error].filter(Boolean)
+  const config = configRead.value
+  const replay = replayRead.value
+  const team = Array.isArray(config?.CharacterConfig) ? config.CharacterConfig : null
+  let strict = { result: null, error: null, stage: 'not-run', rejectionPaths: [] }
+  let diagnostic = { attempted: false, result: null, error: null, stage: 'not-run' }
+  if (isRecord(config)) {
+    strict = runStrict(config, replay, options.adapterApi)
+    if (strict.rejectionPaths.some(isBodySizePath)) {
+      const relaxed = runStrict(withoutBodySizeRejection(config), replay, options.adapterApi)
+      diagnostic = { attempted: true, ...relaxed }
+    }
+  } else {
+    strict.error = 'calculator-config.json 不是对象，无法调用 adapter'
+  }
+  const adapterResult = strict.result ?? diagnostic.result
+  const actionAssociations = Array.isArray(replay?.axis?.actionInstances)
+    ? options.adapterApi.summarizeReplayActionAssociations(replay)
+    : null
+  return {
+    path: posix(relative(options.baseDir, configPath)),
+    teamIds: team ? team.map(member => typeof member?.agentId === 'string' || typeof member?.agentId === 'number' ? String(member.agentId) : UNAVAILABLE) : null,
+    team: team ? team.map(member => ({ agentId: typeof member?.agentId === 'string' || typeof member?.agentId === 'number' ? String(member.agentId) : null, slot: typeof member?.slot === 'number' ? member.slot : null })) : null,
+    readErrors,
+    strictError: strict.error,
+    strictStage: strict.stage,
+    strictRejectionPaths: strict.rejectionPaths,
+    diagnostic: {
+      attempted: diagnostic.attempted,
+      adjustment: diagnostic.attempted ? 'diagnostic-only: remove nullPolicy.rejectOnModeled=bodySize; no slot edits' : null,
+      error: diagnostic.error,
+      stage: diagnostic.stage,
+    },
+    inputGaps: Array.isArray(adapterResult?.inputGaps) ? [...adapterResult.inputGaps] : null,
+    actionAssociations,
+    saveEvidence: isRecord(saveRead.value?.source?.evidence) ? saveRead.value.source.evidence : null,
+    owner: ownerEvidence(replay, adapterResult),
+    provenance: collectProvenance(config, replay, adapterResult),
+    bodySize: bodySizeEvidence(config, replay, strict.rejectionPaths),
+  }
+}
+
+function oldBattleForPath(path) {
+  const normalized = posix(path).replace(/^\.zc\//, '')
+  for (const root of OLD_ROOTS) {
+    for (const battle of OLD_BATTLES) {
+      if (normalized === root + '/' + battle + '/pack/calculator-config.json') return { root, battle }
+    }
+  }
+  return null
+}
+
+function gate(key, path, state, reason) {
+  return { key, path, state, reason }
+}
+
+/** 已知门是“应当仍存在的阻塞/已升级的断言”，不是 readiness 全绿声明。 */
+export function evaluateKnownStopGates(rows, options = {}) {
+  const gates = []
+  for (const row of rows) {
+    const normalized = posix(row.path).replace(/^\.zc\//, '')
+    if (normalized === B41_SUFFIX) {
+      const bodyPass = row.strictRejectionPaths.some(isBodySizePath) && row.bodySize.source === 'modeled'
+      gates.push(gate('B41.bodySize', row.path, bodyPass ? 'passed' : 'blocked',
+        bodyPass ? 'bodySize 仍按 modeled 被严格拒绝' : 'B41 必须仍有 modeled bodySize 严格拒绝'))
+      const slotError = String(row.diagnostic.error ?? '')
+      const slotPass = row.diagnostic.attempted && /slot=/.test(slotError) && /冲突|mismatch/i.test(slotError)
+      gates.push(gate('B41.slotConflict', row.path, slotPass ? 'passed' : 'blocked',
+        slotPass ? '仅具名放行 bodySize 后仍暴露 slot 冲突：' + slotError : 'B41 必须在诊断中继续暴露 slot 冲突，禁止改槽绕过'))
+    }
+    if (normalized === B43_SUFFIX) {
+      const modeledGap = row.bodySize.openGaps.some(gap => String(gap.kind ?? '').includes('modeled'))
+      const pass = row.bodySize.source === 'derived'
+        && !row.strictRejectionPaths.some(isBodySizePath)
+        && !modeledGap
+      gates.push(gate('B43.derivedBodySize', row.path, pass ? 'passed' : 'blocked',
+        pass ? 'followup B43 bodySize=derived，未再作为 modeled 拒绝' : 'followup B43 必须是 derived，且不得再出现 modeled bodySize 拒绝/openGap'))
+    }
+    const old = oldBattleForPath(row.path)
+    if (old) {
+      const hasGap = row.bodySize.openGaps.length > 0
+      const pass = row.bodySize.source === 'modeled' || hasGap
+      const key = 'oldBodySize:' + old.root + '/' + old.battle
+      gates.push(gate(key, row.path, pass ? 'passed' : 'blocked',
+        pass ? '旧场仍有 modeled bodySize 或对应 openGap' : '旧 ' + old.battle + ' 缺 modeled bodySize 与对应 openGap'))
+    }
+  }
+  if (options.requireAll) {
+    const required = [
+      'B41.bodySize',
+      'B41.slotConflict',
+      'B43.derivedBodySize',
+      ...OLD_ROOTS.flatMap(root => OLD_BATTLES.map(battle => 'oldBodySize:' + root + '/' + battle)),
+    ]
+    for (const key of required) {
+      if (!gates.some(row => row.key === key)) gates.push(gate(key, null, 'blocked', '未发现必须核对的已知包'))
+    }
+  }
+  return gates.sort((a, b) => a.key.localeCompare(b.key))
+}
+
+export function createReplayPackReadinessReport(options) {
+  const root = resolve(options.root)
+  const baseDir = resolve(options.baseDir ?? (basename(root) === '.zc' ? dirname(root) : root))
+  const paths = discoverReplayPacks(root)
+  const rows = paths.map(path => inspectReplayPack(path, { baseDir, adapterApi: options.adapterApi }))
+  const report = { format: FORMAT, root: posix(root), packCount: rows.length, packs: rows, check: null }
+  if (options.check) {
+    const gates = evaluateKnownStopGates(rows, { requireAll: options.requireAllKnownGates !== false })
+    const failed = gates.filter(row => row.state !== 'passed').length
+    report.check = {
+      ok: failed === 0,
+      checked: gates.length,
+      passed: gates.length - failed,
+      failed,
+      gates,
+      scope: 'known stop gates only; importability is not required',
+    }
+  }
+  return report
+}
+
+function text(value) {
+  return String(value).replaceAll('|', '\\|').replaceAll('\n', '<br>')
+}
+
+function unavailable(value) {
+  return value === null || value === undefined ? UNAVAILABLE : String(value)
+}
+
+function list(value, formatter = String) {
+  if (value === null || value === undefined) return UNAVAILABLE
+  if (value.length === 0) return '0'
+  return value.map(formatter).join('<br>')
+}
+
+function strictCell(row) {
+  const strict = row.strictStage === 'not-run' ? UNAVAILABLE : row.strictError ?? 'none'
+  if (!row.diagnostic.attempted) return strict
+  return strict + '<br>diagnostic(bodySize-only): ' + (row.diagnostic.error ?? 'none')
+}
+
+function associationCell(value) {
+  if (!value) return UNAVAILABLE
+  return [
+    'resolved=' + value.resolved + '/' + value.total,
+    'unresolved=' + value.unresolved,
+    'castMoveId=' + value.castMoveIdPresent + '/' + value.total,
+    'fullActionBounds=' + value.fullActionBounds + '/' + value.total,
+    'countUnit=' + value.countUnitExplicit + '/' + value.total,
+    'timeBasis=' + value.timeBasisExplicit + '/' + value.total,
+  ].join('<br>')
+}
+
+function saveCell(value) {
+  if (!value) return UNAVAILABLE
+  return [
+    'status=' + unavailable(value.status),
+    'consistentWithBattle=' + unavailable(value.consistentWithBattle),
+    'reason=' + unavailable(value.reason),
+  ].join('<br>')
+}
+
+function ownerCell(value) {
+  const owners = value.owners === null ? UNAVAILABLE : value.owners.length === 0 ? '0' : value.owners.map(row =>
+    row.owner + '(hits=' + unavailable(row.hits) + ',damage=' + unavailable(row.damage) + ')').join('<br>')
+  return [
+    'status=' + value.status,
+    'hits=' + unavailable(value.hits),
+    'damage=' + unavailable(value.damage),
+    'totalDamage=' + unavailable(value.totalDamage),
+    owners,
+  ].join('<br>')
+}
+
+function provenanceCell(value) {
+  return list(value, row => row.path + '(affectedRows=' + unavailable(row.affectedRows) + ')')
+}
+
+export function formatReplayPackReadinessMarkdown(report) {
+  const lines = [
+    '# Replay pack readiness（只读批量报告）',
+    '',
+    '- format: ' + FORMAT,
+    '- discovered packs: **' + report.packCount + '**',
+    '- unavailable = 字段缺失或 adapter 未返回；不把未知写成 0。',
+    '- diagnostic(bodySize-only) 只移除 bodySize 的具名 modeled 拒绝，用于暴露后续门；不修改 slot、不导入 store。',
+    '',
+    '| path | team IDs | strictError | inputGaps | actionAssociations | save证据 | owner可用性 | derived | modeled | observed | bodySize |',
+    '| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |',
+  ]
+  for (const row of report.packs) {
+    const cells = [
+      row.path,
+      list(row.teamIds),
+      strictCell(row),
+      list(row.inputGaps),
+      associationCell(row.actionAssociations),
+      saveCell(row.saveEvidence),
+      ownerCell(row.owner),
+      provenanceCell(row.provenance.derived),
+      provenanceCell(row.provenance.modeled),
+      provenanceCell(row.provenance.observed),
+      'source=' + row.bodySize.source + '<br>value=' + unavailable(row.bodySize.value) + '<br>affectedRows=' + unavailable(row.bodySize.affectedRows) + '<br>openGaps=' + row.bodySize.openGaps.length,
+    ]
+    lines.push('| ' + cells.map(cell => text(cell)).join(' | ') + ' |')
+    if (row.readErrors.length) {
+      const cells = ['↳ readErrors', row.readErrors.join('<br>'), ...Array(9).fill('')]
+      lines.push('| ' + cells.map(cell => text(cell)).join(' | ') + ' |')
+    }
+  }
+  if (report.check) {
+    lines.push('', '## 已知停止门检查', '')
+    for (const row of report.check.gates) {
+      lines.push('- **' + row.state.toUpperCase() + '** ' + row.key + ' — ' + row.reason + (row.path ? ' (' + row.path + ')' : ''))
+    }
+    lines.push('', '--- check output ---')
+    lines.push('checked=' + report.check.checked + ' passed=' + report.check.passed + ' failed=' + report.check.failed)
+    lines.push('result=' + (report.check.ok ? 'PASS' : 'FAIL') + ' scope=known-stop-gates-only importability=not-required')
+  }
+  return lines.join('\n')
+}
+
+export function parseReplayPackReadinessArgs(argv) {
+  const options = { root: '.zc', check: false, json: false }
+  for (let index = 0; index < argv.length; index++) {
+    const arg = argv[index]
+    if (arg === '--check') options.check = true
+    else if (arg === '--json') options.json = true
+    else if (arg === '--root') {
+      const value = argv[++index]
+      if (!value) throw new Error('--root 需要目录')
+      options.root = value
+    } else throw new Error('未知参数: ' + arg + '\n' + USAGE)
+  }
+  return options
+}
+
+export function mainReplayPackReadiness(argv, options) {
+  const args = parseReplayPackReadinessArgs(argv)
+  const root = resolve(options.cwd ?? process.cwd(), args.root)
+  const report = createReplayPackReadinessReport({
+    root,
+    baseDir: basename(root) === '.zc' ? dirname(root) : root,
+    adapterApi: options.adapterApi,
+    check: args.check,
+    requireAllKnownGates: true,
+  })
+  const output = args.json ? JSON.stringify(report, null, 2) : formatReplayPackReadinessMarkdown(report)
+  ;(options.write ?? (value => console.log(value)))(output)
+  return args.check && !report.check.ok ? 1 : 0
+}
