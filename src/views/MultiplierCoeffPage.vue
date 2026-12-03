@@ -16,6 +16,9 @@
 
     <!-- ③ 角色纵向系数总表 -->
     <n-card size="small" class="block" title="角色纵向系数总表（点击行查看单角色明细）">
+      <div class="sub-title">
+        失衡列：击破仅在「站场普攻中位数 &lt;95%、强特群均值 &gt;105%」时取 &gt;100% 强化招式群中位数；其余沿用干净类型中位数。
+      </div>
       <n-data-table
         size="small"
         :columns="verticalColumns"
