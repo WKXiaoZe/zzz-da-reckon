@@ -31,6 +31,7 @@
  *   不按捏轴认领，轴模式按失衡时间占比拆「占比内吃满易伤 / 其余无易伤」，非轴按全局覆盖率。
  */
 import { whole } from '@/utils/finiteClamp'
+import { cooldownTriggerCap } from '@/mechanics/cooldown'
 import type {
   AgentCharConfigInput,
   AgentMechanicModule,
@@ -131,7 +132,7 @@ export function computeTriggerCycle(input: {
   // ⚠ **滑块 = 上限，不是次数**（用户口径 2026-10-19「是修改上限而不是修改招式次数，次数应该自动计算」）：
   // 自动值恒按 CD 反推，`capOfAuto` 只把它压下来（吞技能），绝不顶上去；0 = 不设上限。
   const normalCdSeconds = cinema >= 1 ? TRIGGER_NORMAL_CD_C1_SECONDS : TRIGGER_NORMAL_CD_SECONDS
-  const normalAutoCount = Math.floor(battleTime / normalCdSeconds)
+  const normalAutoCount = cooldownTriggerCap(battleTime, normalCdSeconds)
   const normalCap = whole(input.normalCountOverride)
   const normalAuto = !(normalCap > 0)
   const normalPaidCount = capOfAuto(normalAutoCount, normalCap)
@@ -226,8 +227,17 @@ function buildTriggerCharConfig({ cinemaLevel, cfg }: AgentCharConfigInput): voi
   cfg.triggerCinemaLevel = cinemaLevel
 }
 
-/** postRound：本轮全队强特/终结已收敛 → 写入冥狱触发源（下一轮 buildExecutions 生效） */
+/** postRound 收普通强特/终结，converge 紧接着补塞西莉亚额外强特事件（下一轮 buildExecutions 生效）。 */
 function applyTriggerTeamConfig(input: AgentTeamConfigInput): void {
+  if (input.phase === 'converge') {
+    const cfg = input.cfg
+    const previous = Math.max(0, Number(cfg.triggerSeciliaExtraExHitCount ?? 0))
+    const ordinary = Math.max(0, Number(cfg.triggerMateExCount ?? 0) - previous)
+    const extra = Math.max(0, Math.floor(Number(input.threads?.moduleFeedback.seciliaExtraExHitCount ?? 0)))
+    cfg.triggerMateExCount = ordinary + extra
+    cfg.triggerSeciliaExtraExHitCount = extra
+    return
+  }
   if (input.phase !== 'postRound') return
   const own = input.characters.find(c => c.slot === input.slot)
   if (!own) return
@@ -244,6 +254,7 @@ function applyTriggerTeamConfig(input: AgentTeamConfigInput): void {
   own.triggerMateExCount = mateExCount
   own.triggerMateUltimateCount = mateUltimateCount
   own.triggerMateAssistCount = mateAssistCount
+  own.triggerSeciliaExtraExHitCount = 0
 }
 
 function cycleFromInput({ cfg, state }: Pick<AgentResourceInput, 'cfg' | 'state'>): TriggerCycle {
@@ -456,6 +467,8 @@ declare module '@/types/resource/config' {
     triggerCinemaLevel?: number
     /** 队友强化特殊技次数（协同计数用） */
     triggerMateExCount?: number
+    /** converge 已并入的塞西莉亚额外强特事件（postRound 清零；供重入替换） */
+    triggerSeciliaExtraExHitCount?: number
     /** 队友终结技次数（协同计数用） */
     triggerMateUltimateCount?: number
     /** 队友支援次数（协同计数用） */

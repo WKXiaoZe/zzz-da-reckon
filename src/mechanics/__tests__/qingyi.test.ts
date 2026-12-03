@@ -9,7 +9,10 @@
  * 预算 = 战斗时间 − 通用招式必要时间；用户锚点「4 失衡 = 8 轮醉花」在锁 4 失衡时精确成立。
  */
 import { describe, expect, it } from 'vitest'
-import { computeQingyiSource } from '@/mechanics/agents/qingyi'
+import { computeQingyiAdditionalAttack, computeQingyiSource } from '@/mechanics/agents/qingyi'
+import { computePanelPhases } from '@/composables/resourceCalc/panelPhases'
+import { findMoveById, getRowValue } from '@/data/moveTableQueries'
+import { getSkillLevelCoef } from '@/core/skillLevel'
 import { setupHarness } from '@/test/harness'
 import { useResourceCalc } from '@/composables/useResourceCalc'
 
@@ -79,6 +82,116 @@ describe('computeQingyiSource · 时间预算截断自激', () => {
     expect(src.yisha4Hits).toBe(6)
     expect(src.yisha4NecessaryTime).toBeLessThan(2)
     expect(src.necessaryTime).toBeLessThan(45)
+  })
+})
+
+describe('青衣·月上海棠长按追加连打', () => {
+  async function moonlitRow(extraCount?: number) {
+    const { config } = await setupHarness([
+      { agentId: '1251', parryCount: 10, defAssistCount: 20 },
+      { agentId: '1391' },
+      { agentId: '1241', wEngineId: '14124' },
+    ])
+    if (extraCount !== undefined) config.setMechanicSetting('qingyi.extraMoonlitCount', extraCount)
+    const calc = useResourceCalc()
+    const qingyi = calc.resourceResult.value!.characters.find(c => c.agentId === '1251')!
+    return qingyi.executions.find(e => e.moveId === '1251011')!
+  }
+
+  it('N=0 保留点按三段融合：60 能量、1.533s、1206.7%', async () => {
+    const row = await moonlitRow()
+    expect(row.energyConsume).toBeCloseTo(60, 8)
+    expect(row.actionTime).toBeCloseTo(1.533, 8)
+    expect(row.damageMultiplier).toBeCloseTo(1206.7, 8)
+  })
+
+  it('N=0.125 支持整局等效均值（8 次强特共追加 1 段）', async () => {
+    const row = await moonlitRow(0.125)
+    expect(row.energyConsume).toBeCloseTo(62.5, 8)
+    expect(row.actionTime).toBeCloseTo(1.600125, 8)
+    expect(row.damageMultiplier).toBeCloseTo(1259.475, 8)
+    expect(row.dazeMultiplier).toBeCloseTo(696.8, 8)
+    expect(row.anomalyBuildUp).toBeCloseTo(520.41375, 8)
+  })
+
+  it('N=1 在同一行加入 1251021：80 能量、2.07s、全量倍率/失衡/积蓄', async () => {
+    const row = await moonlitRow(1)
+    expect(row.count).toBeGreaterThan(0)
+    expect(row.energyConsume).toBeCloseTo(80, 8)
+    expect(row.actionTime).toBeCloseTo(2.07, 8)
+    expect(row.damageMultiplier).toBeCloseTo(1628.9, 8)
+    expect(row.dazeMultiplier).toBeCloseTo(901.2, 8)
+    expect(row.anomalyBuildUp).toBeCloseTo(673.11, 8)
+    expect(row.totalTime).toBeCloseTo(row.count * 2.07, 8)
+    expect(row.totalEnergyConsume).toBeCloseTo(row.count * 80, 8)
+    expect(row.totalAnomalyBuildUp).toBeCloseTo(row.count * 673.11, 8)
+  })
+})
+
+describe('青衣原文数值闭环', () => {
+  it('额外能力冲击力门槛：120及以下为0，180=360攻，220起封顶600', () => {
+    expect(computeQingyiAdditionalAttack(100)).toBe(0)
+    expect(computeQingyiAdditionalAttack(120)).toBe(0)
+    expect(computeQingyiAdditionalAttack(121)).toBe(6)
+    expect(computeQingyiAdditionalAttack(180)).toBe(360)
+    expect(computeQingyiAdditionalAttack(220)).toBe(600)
+    expect(computeQingyiAdditionalAttack(250)).toBe(600)
+  })
+
+  it('醉花固定+25%伤害/+12.5%失衡，积蓄不放大，C6只给醉花+100暴伤', async () => {
+    const { catalog } = await setupHarness([
+      { agentId: '1251', cinemaLevel: 6, parryCount: 10, defAssistCount: 20 },
+      { agentId: '1391' }, { agentId: '1241', wEngineId: '14124' },
+    ])
+    const calc = useResourceCalc()
+    const qingyi = calc.resourceResult.value!.characters.find(c => c.agentId === '1251')!
+    const skills = catalog.agentSkillsByAgentMap.get('1251')!
+    for (const moveId of ['1251008', '1251009']) {
+      const exec = qingyi.executions.find(e => e.moveId === moveId)!
+      const raw = findMoveById(skills, moveId)!
+      expect(exec.damageMultiplier).toBeCloseTo(getRowValue(raw, 'damage') * 1.25, 8)
+      expect(exec.dazeMultiplier).toBeCloseTo(getRowValue(raw, 'daze') * 1.125, 8)
+      expect(exec.anomalyBuildUp).toBeCloseTo(getRowValue(raw, 'anomaly_buildup'), 8)
+      expect(exec.critDmgBonus).toBe(100)
+      const poolRow = calc.damagePoolRows.value.find(r => r.moveId === moveId)!
+      expect(poolRow.multiplier).toBeCloseTo(getRowValue(raw, 'damage') * 1.25 * getSkillLevelCoef(4).damageCoef, 8)
+    }
+  })
+
+  it('额外能力由同阵营队友激活，普通攻击失衡+20%', async () => {
+    const { config, catalog } = await setupHarness([{ agentId: '1251', cinemaLevel: 0 }, { agentId: '1241' }, ''])
+    config.syncTeammateBuffsFromTeam()
+    const panel = computePanelPhases(0, config, catalog)!.inCombat
+    expect(panel.additionalAbilityActive).toBe(1)
+    expect(panel.stunBuildUpBonus__basic ?? 0).toBe(20)
+  })
+
+  it('失衡易伤倍率差分：C0=1.8，C2=2.08，羁服满层 80%→108%', async () => {
+    const { config, catalog } = await setupHarness([{ agentId: '1251', cinemaLevel: 0 }, '', ''])
+    config.syncTeammateBuffsFromTeam()
+    const c0 = computePanelPhases(0, config, catalog)!.inCombat
+    expect(c0.stunDmgMultiplierBonus ?? 0).toBe(80)
+    config.team[0].cinemaLevel = 2
+    config.syncTeammateBuffsFromTeam()
+    const c2 = computePanelPhases(0, config, catalog)!.inCombat
+    expect(c2.stunDmgMultiplierBonus ?? 0).toBe(108)
+    expect((c2.stunBuildUpBonus ?? 0) - (c0.stunBuildUpBonus ?? 0)).toBeCloseTo(15 * 0.5, 8)
+  })
+
+  it('C1自身暴击+20/目标防御-15，C6目标全抗-20，连携每层羁服合计+60', async () => {
+    const { config, catalog } = await setupHarness([{ agentId: '1251', cinemaLevel: 6 }, '', ''])
+    config.syncTeammateBuffsFromTeam()
+    const c6 = computePanelPhases(0, config, catalog)!.inCombat
+    expect(c6.critRate).toBeGreaterThanOrEqual(20)
+    expect(c6.enemyDefReduction ?? 0).toBe(15)
+    expect(c6.enemyResReduction ?? 0).toBe(20)
+    expect(c6.skillDmgBonus__chain ?? 0).toBe(60)
+    config.team[0].cinemaLevel = 0
+    config.syncTeammateBuffsFromTeam()
+    const c0 = computePanelPhases(0, config, catalog)!.inCombat
+    expect(c6.critRate - c0.critRate).toBe(20)
+    expect(c0.enemyDefReduction ?? 0).toBe(0)
+    expect(c0.enemyResReduction ?? 0).toBe(0)
   })
 })
 

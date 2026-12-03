@@ -108,6 +108,19 @@ describe('「扳机」额外能力·灵目银灯', () => {
   })
 })
 
+describe('「扳机」协奏 CD 边界', () => {
+  it('首次获得绝意即可协奏，C0/C1 都不白等一轮 CD，整数右端不多计', () => {
+    const base = {
+      normalCountOverride: 0, hellCountOverride: 0, sniperHitCountOverride: 0,
+      mateExCount: 0, mateUltimateCount: 0, mateAssistCount: 0,
+      ownExSpecialCount: 0, ownUltimateCount: 0,
+    }
+    expect(computeTriggerCycle({ ...base, cinemaLevel: 0, battleTime: 2 }).normalPaidCount).toBe(1)
+    expect(computeTriggerCycle({ ...base, cinemaLevel: 1, battleTime: 1 }).normalPaidCount).toBe(1)
+    expect(computeTriggerCycle({ ...base, cinemaLevel: 1, battleTime: 180 }).normalPaidCount).toBe(90)
+  })
+})
+
 describe('「扳机」协奏按CD吃满、冥狱按队友来源（2026-08-25 用户口供）', () => {
   it('180秒下协奏狙杀付费次数由CD反推：C0每3秒一次=60次，影画1后每2秒一次=90次', () => {
     const c0 = computeTriggerCycle(cycleInput())
@@ -342,5 +355,15 @@ describe('扳机滑块生效差分（防守卫冻结，SOP §3.5：改滑块→�
     // 手动 3 发 × 25 绝意 < 自动请求 → 绝意消耗被压低
     expect(manual.resolveSpent).toBeLessThan(auto.resolveSpent)
     expect(manual.resolveSpent).toBe(3 * 25) // 0命每发 +25
+  })
+
+  it('converge：塞西莉亚额外强特事件补入队友来源，重入按最新值替换而非叠加', () => {
+    const cfg: any = { slot: 0, triggerCinemaLevel: 0, triggerMateExCount: 2 }
+    const input = { phase: 'converge', cfg, threads: { moduleFeedback: { seciliaExtraExHitCount: 3 } } } as any
+    triggerMechanic.applyTeamConfig!(input)
+    expect(cfg.triggerMateExCount).toBe(5)
+    input.threads.moduleFeedback.seciliaExtraExHitCount = 4
+    triggerMechanic.applyTeamConfig!(input)
+    expect(cfg.triggerMateExCount).toBe(6)
   })
 })

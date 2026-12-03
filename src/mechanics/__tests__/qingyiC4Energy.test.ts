@@ -44,7 +44,7 @@ async function qingyiResult(cinemaLevel: number) {
 }
 
 describe('青衣（1251）影画4·稳态电弧屏障回能（护盾刷新 5/10s）', () => {
-  it('C3 该项为 0；C4 = floor(totalTime / 10) × 5', async () => {
+  it('C3 该项为 0；C4 = 首次可触发的10秒CD上限 × 5', async () => {
     const c3 = await qingyiResult(3)
     const c4 = await qingyiResult(4)
 
@@ -55,5 +55,22 @@ describe('青衣（1251）影画4·稳态电弧屏障回能（护盾刷新 5/10s
     const totalTime = c4.result.totalTime
     const expected = Math.floor(totalTime / 10) * 5
     expect(c4.qingyi.energySource.bonusEntries.find(e => e.key === 'qingyiC4Energy')?.value ?? 0).toBe(expected)
+  })
+
+  it('有效护盾刷新覆盖率：Battle35 的 0.5 对应 9 次/45 能量，0 覆盖则不回复', async () => {
+    const { config } = await setupHarness(team(4))
+    const read = (coverage: number) => {
+      config.setMechanicSetting('qingyi.c4ShieldRefreshCoverage', coverage)
+      const calc = useResourceCalc()
+      const result = calc.resourceResult.value!
+      const qingyi = result.characters.find(c => c.agentId === '1251')!
+      const value = qingyi.energySource.bonusEntries.find(e => e.key === 'qingyiC4Energy')?.value ?? 0
+      return { totalTime: result.totalTime, value }
+    }
+    const half = read(0.5)
+    expect(half.totalTime).toBe(180)
+    expect(half.value).toBe(45)
+    expect(read(0).value).toBe(0)
+    expect(read(1).value).toBe(90)
   })
 })

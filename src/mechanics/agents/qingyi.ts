@@ -8,16 +8,36 @@ import type {
   AgentTeamConfigInput,
 } from '../types'
 import type { AgentSkills, SkillMove } from '@/types/catalog'
-import type { CharacterResourceResult, SkillExecution } from '@/types/resource'
+import type { CharacterResourceResult, MechanicSetting, SkillExecution } from '@/types/resource'
+import { mechanicSettingReader } from '@/utils/mechanicSettingCfg'
 import { fmt } from '@/utils/format'
 import { findMoveById, getRowValue as rowValue } from '@/data/moveTableQueries'
 import { chainMovesOf, isUltimateMoveName, isChainAttackMoveName } from '@/data/chainMoveKind'
-import { finiteOr0 } from '@/utils/finiteClamp'
+import { clampRatio, finiteOr0 } from '@/utils/finiteClamp'
+import { cooldownTriggerCap } from '@/mechanics/cooldown'
 import { moduleExecRow } from '@/mechanics/moduleExecRow'
 import { cinemaLevelOf } from '@/data/cinemaLevel'
 import { additionalAbilityActiveOf } from '@/core/additionalAbilityActive'
 
 const QINGYI_AGENT_ID = '1251'
+const MOONLIT_MOVE_1 = '1251011'
+const MOONLIT_MOVE_2 = '1251021'
+const MOONLIT_MOVE_3 = '1251022'
+/** 长按每追加一次转身连打（1251021）的额外耗能，原文「额外能量消耗 20点」。 */
+const MOONLIT_EXTRA_ENERGY = 20
+
+const settings: MechanicSetting[] = [{
+  id: 'qingyi.extraMoonlitCount',
+  label: '青衣·月上海棠追加连打',
+  description: '每次强化特殊技等效追加 1251021 的段数（整局均值，可小数）；每段额外耗能 20，并同步倍率/失衡/积蓄/喧响/时间与闪络电压。默认 0=点按；8 次强特共追加 1 段则填 0.125。0–10 是输入范围，不是原文机制上限。',
+  default: 0, min: 0, max: 10, step: 0.01, suffix: '段/次',
+}, {
+  id: 'qingyi.c4ShieldRefreshCoverage',
+  label: '青衣·C4护盾有效刷新覆盖',
+  description: '进入/退出闪络且旧护盾仍存在时才回能；按首次可触发、后续10秒CD的机会上限乘覆盖率。默认1=理想上限；Battle35为0.5（9次/45能量），只是该局操作向量。',
+  default: 1, min: 0, max: 1, step: 0.05,
+}]
+const setting = mechanicSettingReader(() => settings)
 
 // 普通攻击：醉花月云转（一轮 = #1 突进 + #2 终结一击）
 const ZUIHUA_MOVE_1 = '1251008'
@@ -123,10 +143,7 @@ function applyQingyiPanel({ panel, cinemaLevel }: AgentPanelInput): void {
     // 普通攻击失衡值 +20%（只作用于 basic，含一煞与醉花月云转，两者 skillType 均为 basic）
     panel.stunBuildUpBonus__basic = (panel.stunBuildUpBonus__basic ?? 0) + 20
     // 冲击力 >120 每超 1 点攻击 +6，最多 +600
-    const impact = panel.impact
-    // CC-135 第 159 轮：「每超过 N」统一 floor 整步，docs/mcp-r6-refactor-list.md §2.18（原连续 over×6）
-    const over = Math.floor(Math.max(0, impact - 120) + 1e-9)
-    const atkGain = Math.min(600, over * 6)
+    const atkGain = computeQingyiAdditionalAttack(panel.impact)
     if (atkGain > 0) panel.atk = panel.atk + atkGain
   }
   // 影画2·四两拨千斤：羁服叠满时自身对目标失衡值 +15%（需叠满才生效，默认覆盖率 50%）
@@ -135,12 +152,48 @@ function applyQingyiPanel({ panel, cinemaLevel }: AgentPanelInput): void {
   }
 }
 
+// @fact agent:1251/额外能力冲击力攻击 口径: 额外能力激活时floor(max(0,冲击力-120))×6、最多600；120及以下不加攻 | 据 原文/passive/level/1251507/desc/1:2 | 验 src/mechanics/__tests__/qingyi.test.ts#冲击力门槛 | 锚 src/mechanics/agents/qingyi.ts#computeQingyiAdditionalAttack | 信 确认
+// ⟳复核: 额外能力门槛或攻击力取整口径变化时重对 | 到期 2027-06-30
+export function computeQingyiAdditionalAttack(impact: number): number {
+  const over = Math.floor(Math.max(0, impact - 120) + 1e-9)
+  return Math.min(600, over * 6)
+}
+
 function buildQingyiCharConfig({ cinemaLevel, skills, cfg }: AgentCharConfigInput): void {
   const z1 = findMoveById(skills, ZUIHUA_MOVE_1)
   const z2 = findMoveById(skills, ZUIHUA_MOVE_2)
   const yisha4 = findMoveById(skills, YISHA4_MOVE_ID)
+  const moonlit1 = findMoveById(skills, MOONLIT_MOVE_1)
+  const moonlit2 = findMoveById(skills, MOONLIT_MOVE_2)
+  const moonlit3 = findMoveById(skills, MOONLIT_MOVE_3)
+  const extraMoonlit = Math.max(0, Number(setting(cfg, 'qingyi.extraMoonlitCount')) || 0)
 
   cfg.qingyiCinemaLevel = cinemaLevel
+  cfg.qingyiExtraMoonlitCount = extraMoonlit
+  cfg.qingyiMoonlitExtra = {
+    id: MOONLIT_MOVE_2,
+    damage: rowValue(moonlit2, 'damage'),
+    daze: rowValue(moonlit2, 'daze'),
+    anomaly: rowValue(moonlit2, 'anomaly_buildup'),
+    actionTime: moonlit2?.actionTime ?? 0,
+    decibel: rowValue(moonlit2, 'decibel_recovery'),
+    energy: rowValue(moonlit2, 'energy_recovery'),
+  }
+  // 点按基础行已由 moveFusions 融合三段；patch 发生在 enrich 前，N>0 时必须显式给全量基础值。
+  const moonlitMoves = [moonlit1, moonlit2, moonlit3]
+  const baseEnergy = rowValue(moonlit1, 'sp_consume') || Number(cfg.exSpecialEnergyConsume) || 0
+  const baseActionTime = moonlitMoves.reduce((sum, move) => sum + (move?.actionTime ?? 0), 0)
+  cfg.qingyiMoonlitBase = {
+    id: MOONLIT_MOVE_1,
+    damage: moonlitMoves.reduce((sum, move) => sum + rowValue(move, 'damage'), 0),
+    daze: moonlitMoves.reduce((sum, move) => sum + rowValue(move, 'daze'), 0),
+    anomaly: moonlitMoves.reduce((sum, move) => sum + rowValue(move, 'anomaly_buildup'), 0),
+    actionTime: baseActionTime,
+    decibel: moonlitMoves.reduce((sum, move) => sum + rowValue(move, 'decibel_recovery'), 0),
+    energy: moonlitMoves.reduce((sum, move) => sum + rowValue(move, 'energy_recovery'), 0),
+  }
+  cfg.exSpecialEnergyConsume = baseEnergy + extraMoonlit * MOONLIT_EXTRA_ENERGY
+  cfg.exSpecialActionTime = baseActionTime + extraMoonlit * (moonlit2?.actionTime ?? 0)
   cfg.qingyiLoopRates = computeLoopRates(skills, cinemaLevel)
   // 影画4·稳态电弧屏障：护盾刷新回能 5/10s（能量影响强特次数等，需接入）
   cfg.qingyiC4EnergyPerTrigger = cinemaLevel >= 4 ? C4_ENERGY_PER_TRIGGER : 0
@@ -176,7 +229,7 @@ function buildQingyiCharConfig({ cinemaLevel, skills, cfg }: AgentCharConfigInpu
   // 通用招式电压回复量（attack_data）
   const special = skills.categories.find(c => c.id === 'special')
   const exMoves = (special?.moves ?? []).filter(m => (m.name.en ?? '').toLowerCase().includes('ex special'))
-  cfg.qingyiExSpecialVoltage = sumVoltage(exMoves)
+  cfg.qingyiExSpecialVoltage = sumVoltage(exMoves) + extraMoonlit * rowValue(moonlit2, 'attack_data_0')
   const chainMoves = chainMovesOf(skills)
   cfg.qingyiUltimateVoltage = sumVoltage(chainMoves.filter(m => isUltimateMoveName(m.name.en)))
   cfg.qingyiChainVoltage = sumVoltage(chainMoves.filter(m => isChainAttackMoveName(m.name.en)))
@@ -364,6 +417,27 @@ function buildQingyiExecutions({ cfg, state, executions }: AgentResourceInput): 
   }
 }
 
+function patchQingyiExecutions({ cfg, executions }: AgentResourceInput): void {
+  const extra = Math.max(0, Number(cfg.qingyiExtraMoonlitCount ?? 0) || 0)
+  const addition = cfg.qingyiMoonlitExtra
+  const base = cfg.qingyiMoonlitBase
+  if (extra <= 0 || !addition || !base) return
+  const exec = executions.find(row => row.moveId === MOONLIT_MOVE_1)
+  if (!exec) return
+  exec.damageMultiplier = base.damage + addition.damage * extra
+  exec.damageMultiplierOverride = true
+  exec.dazeMultiplier = base.daze + addition.daze * extra
+  exec.dazeMultiplierOverride = true
+  exec.anomalyBuildUp = base.anomaly + addition.anomaly * extra
+  exec.anomalyBuildUpOverride = true
+  exec.decibelRecovery = base.decibel + addition.decibel * extra
+  exec.decibelRecoveryOverride = true
+  exec.energyRecovery = base.energy + addition.energy * extra
+  exec.totalAnomalyBuildUp = exec.anomalyBuildUp * exec.count
+  exec.totalDecibelRecovery = exec.decibelRecovery * exec.count
+  exec.totalEnergyRecovery = exec.energyRecovery * exec.count
+}
+
 function buildQingyiResourceResult({ cfg, state, preModuleExecutions }: AgentResourceResultInput): Partial<CharacterResourceResult> {
   return { qingyiMechanicSource: computeQingyiSource(cfg, state, qingyiGenericRowsTimeOf(preModuleExecutions)) }
 }
@@ -402,20 +476,27 @@ export const qingyiMechanic: AgentMechanicModule = {
     cfg.qingyiStunCount = stunCount
   },
   buildExecutions: buildQingyiExecutions,
+  patchExecutions: patchQingyiExecutions,
   buildResourceResult: buildQingyiResourceResult,
+  settings,
   resourceSections: buildQingyiResourceSections,
   /**
-   * 影画4·稳态电弧屏障回能（2026-09-26 CC-14a）：护盾刷新回 5 能量，10 秒冷却；按战斗时间驱动
-   * （默认 180s → floor(180/10)=18 次）。算式逐字来自 `core/resource/resourceIncome.ts#calcEnergySource`。
+   * 影画4·稳态电弧屏障：旧护盾仍存在时的有效刷新才回能；首次机会可触发、后续10秒CD，
+   * 再乘有效刷新覆盖率。默认180秒18次是理想上限；Battle35覆盖0.5=9次，不改写成全局默认。
    */
+  // @fact agent:1251/C4有效护盾刷新 口径: 首次可触发、后续10秒CD的机会上限×有效刷新覆盖×5；Battle35覆盖0.5=9次45能量，默认1仍为理想上限 | 据 原文/talent/4+Battle35@2026-12-03 | 验 src/mechanics/__tests__/qingyiC4Energy.test.ts#有效护盾刷新覆盖率 | 锚 src/mechanics/agents/qingyi.ts#qingyiMechanic | 信 确认
+  // ⟳复核: 逐次闪络切换与旧护盾存续事件可用后，用状态机替代覆盖近似 | 到期 2027-06-30
   bonusEnergy({ cfg, totalTime }) {
     const per = finiteOr0(cfg.qingyiC4EnergyPerTrigger)
     const interval = finiteOr0(cfg.qingyiC4TriggerInterval)
+    const opportunityCap = interval > 0 ? cooldownTriggerCap(totalTime, interval) : 0
+    const coverage = clampRatio(setting(cfg, 'qingyi.c4ShieldRefreshCoverage'))
+    const triggers = Math.floor(opportunityCap * coverage)
     return [{
       key: 'qingyiC4Energy',
       label: '稳态电弧屏障',
-      value: per > 0 && interval > 0 ? Math.max(0, Math.floor(totalTime / interval)) * per : 0,
-      detail: '青衣影画4：5/次 × 10s 冷却（护盾刷新回能）',
+      value: per > 0 ? triggers * per : 0,
+      detail: `有效护盾刷新：${opportunityCap}次机会×覆盖${coverage}→${triggers}次，每次${per}能量`,
     }]
   },
 }
@@ -440,6 +521,12 @@ declare module '@/types/resource/config' {
     qingyiZuiHuaMove2?: QingyiMoveRow
     /** 青衣一煞#4（1251004）倍率行——补电压专用快段（≈25 电压/秒） */
     qingyiYisha4?: QingyiMoveRow
+    /** 月上海棠每次长按追加的 1251021 段数（默认 0=点按） */
+    qingyiExtraMoonlitCount?: number
+    /** 点按三段基础合计；patch 在 enrich 前执行，N>0 时不能读空行反推 */
+    qingyiMoonlitBase?: QingyiMoveRow
+    /** 单个追加连打段的表值，patchExecutions 合入唯一月上海棠行 */
+    qingyiMoonlitExtra?: QingyiMoveRow
     /** 青衣通用招式电压回复量（attack_data） */
     qingyiExSpecialVoltage?: number
     qingyiUltimateVoltage?: number
