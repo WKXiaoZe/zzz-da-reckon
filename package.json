@@ -34,13 +34,14 @@
     "bundle-audit": "node scripts/bundle-audit.mjs",
     "check-guards": "node scripts/check-guards.mjs",
     "check-tokens": "node scripts/check-tokens.mjs",
+    "audit:tokens": "node scripts/check-tokens.mjs --report-only",
     "gen:multiplier-record": "GEN_MULTIPLIER_RECORD=1 vitest run src/composables/__tests__/multiplierRecord.test.ts",
     "probe:panel": "vitest run src/core/__tests__/panelProbe.test.ts",
-    "check": "npm run check-guards && npm run typecheck:inc && npm run check-tokens && npm run validate:data && npm run validate:specs && node scripts/test-ring.mjs core",
-    "check:fast": "npm run check-guards && npm run typecheck:inc && npm run check-tokens && npm run validate:data && npm run validate:specs && node scripts/test-ring.mjs fast",
-    "check:full": "npm run check-guards && npm run typecheck:inc && npm run check-tokens && npm run validate:data && npm run validate:specs && node scripts/test-ring.mjs full && node scripts/check-test-drift.mjs",
-    "check:curve": "npm run check-guards && npm run typecheck:inc && npm run check-tokens && npm run validate:data && npm run validate:specs && node scripts/test-ring.mjs curve-light",
-    "verify": "npm run check-guards && npm run check-tokens && npm run validate:data && npm run validate:specs && npm run verify:recording && node scripts/test-ring.mjs full && node scripts/test-ring.mjs curve && npm run build"
+    "check": "npm run check-guards && npm run typecheck:inc && npm run check-tokens -- --changed && npm run validate:data && npm run validate:specs && node scripts/test-ring.mjs core",
+    "check:fast": "npm run check-guards && npm run typecheck:inc && npm run check-tokens -- --changed && npm run validate:data && npm run validate:specs && node scripts/test-ring.mjs fast",
+    "check:full": "npm run check-guards && npm run typecheck:inc && npm run check-tokens -- --changed && npm run validate:data && npm run validate:specs && node scripts/test-ring.mjs full && node scripts/check-test-drift.mjs",
+    "check:curve": "npm run check-guards && npm run typecheck:inc && npm run check-tokens -- --changed && npm run validate:data && npm run validate:specs && node scripts/test-ring.mjs curve-light",
+    "verify": "npm run check-guards && npm run check-tokens -- --changed && npm run validate:data && npm run validate:specs && npm run verify:recording && node scripts/test-ring.mjs full && node scripts/test-ring.mjs curve && npm run build"
   },
   "dependencies": {
     "@vicons/ionicons5": "^0.13.0",

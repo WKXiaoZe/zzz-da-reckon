@@ -14,10 +14,10 @@
 // 九条判据：
 //   1. tokens-defined    —— var(--x) 引用必须在 global.css 有定义（防拼写/漏定义）
 //   2. theme-parity      —— :root 与 html.light 的令牌键集必须双向相等（防双主题走偏）
-//   3. hardcoded-color   —— 硬编码色值按文件棘轮，只减不增
-//   4. font-size         —— 字号必须落在尺度档位上，离群值按文件棘轮，只减不增
+//   3. hardcoded-color   —— 硬编码色值当前债务计数（非门禁）
+//   4. font-size         —— 字号尺度离群值当前债务计数（非门禁）
 //   5. contrast          —— 关键前景/背景对对比度达标（明亮模式白底白字的机器兜底）
-//   6. alias             —— --wa-* 直接引用数只减不增（推语义别名层），var() 总数只增不减
+//   6. alias             —— --wa-* / var() 当前绝对读数与历史参照（非门禁）
 //      （口径 = src 下全部 .vue **加** src/composables 下的 .ts：把取色/几何抽到 .ts 不再被误报）
 //   7. font-stack-parity —— global.css 与 App.vue 的字体栈同源
 //   8. naive-token-reuse —— App.vue 的 themeOverrides 与 global.css 令牌同值
@@ -53,13 +53,20 @@
 //      （fill 由内联数据色给时判据 14 会跳过，那条通路只有形状面看得见）。
 //
 // 用法：
-//   node scripts/check-tokens.mjs             # 检查（npm run check / verify 已挂载）
-//   node scripts/check-tokens.mjs --report    # 打印当前实测值，用于冻结/下调基线
+//   node scripts/check-tokens.mjs             # 全量语义硬门 + 存量读数
+//   node scripts/check-tokens.mjs --changed   # 四环口径：触达语义；归因不足自动降级告警
+//   node scripts/check-tokens.mjs --paths src/views/Foo.vue  # 显式 ownedPaths，只拦 base 新增语义违例
+//   node scripts/check-tokens.mjs --report-only # 全量审计，始终退出 0（npm run audit:tokens）
+//   node scripts/check-tokens.mjs --report    # 打印当前值；baseline 仅作历史参照
 //
-// 逃生口：基线只许下调（进步），上调没有合法路径——要放宽先想清楚是不是在掩盖问题。
-import { realpathSync } from 'node:fs'
+// 用户裁决 2026-12-03：硬门只保留当前正确性与可归因的新增违例；存量计数/漂移不做开发否决权。
+import { execFileSync, spawnSync } from 'node:child_process'
+import { mkdtempSync, realpathSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join, relative, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { runAllChecks } from './lib/check-tokens/checks.mjs'
+import { ROOT } from './lib/check-tokens/config.mjs'
 import { HARDCODED_WHITELIST } from './lib/check-tokens/baselines.mjs'
 
 export * from './lib/check-tokens/config.mjs'
@@ -71,7 +78,89 @@ export * from './lib/check-tokens/checks.mjs'
 
 // ---------------------------------------------------------------- CLI
 
+export function parseTokenPaths(raw) {
+  if (!raw) return []
+  let values
+  if (String(raw).trim().startsWith('[')) {
+    try {
+      const parsed = JSON.parse(String(raw))
+      values = Array.isArray(parsed) ? parsed : []
+    } catch { values = [] }
+  } else values = String(raw).split(/[\n,]/)
+  return [...new Set(values.map(v => String(v).trim()).filter(Boolean))]
+}
+
+const gitText = (root, args) => {
+  const result = spawnSync('git', args, { cwd: root, encoding: 'utf8' })
+  if (result.error) throw result.error
+  if (result.status !== 0) throw new Error((result.stderr || `git ${args.join(' ')} 退出 ${result.status}`).trim())
+  return result.stdout.trim()
+}
+const normalizeOwnedPath = (root, path) => {
+  const rel = relative(root, resolve(root, path)).split('\\').join('/')
+  return rel.startsWith('src/') && !rel.includes('../') ? rel : null
+}
+
+/**
+ * changed 的默认 git-diff 在多人共享工作区里不能证明归属 ⇒ attribution=degraded。
+ * 只有显式 --paths / ZC_TOKEN_PATHS 才声明 ownedPaths；base 读取失败会再次降级。
+ */
+export function resolveTokenScope(root = ROOT, argv = process.argv.slice(2), env = process.env) {
+  const argAt = argv.indexOf('--paths')
+  const rawOwned = argAt >= 0 ? argv[argAt + 1] : env.ZC_TOKEN_PATHS
+  const hasExplicit = rawOwned !== undefined
+  const changed = argv.includes('--changed') || hasExplicit
+  let baseRef = env.ZC_TOKEN_BASE || 'HEAD'
+  const warnings = []
+  if (!env.ZC_TOKEN_BASE) {
+    try {
+      const upstream = gitText(root, ['rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{upstream}'])
+      if (upstream) baseRef = gitText(root, ['merge-base', 'HEAD', upstream])
+    } catch { /* 无 upstream 时以 HEAD 为本地 base */ }
+  }
+  const paths = new Set()
+  if (changed && hasExplicit) {
+    for (const p of parseTokenPaths(rawOwned)) {
+      const normalized = normalizeOwnedPath(root, p)
+      if (normalized) paths.add(normalized)
+    }
+  } else if (changed) {
+    try {
+      const tracked = gitText(root, ['diff', '--name-only', '--diff-filter=ACMR', baseRef, '--', 'src'])
+      const untracked = gitText(root, ['ls-files', '--others', '--exclude-standard', '--', 'src'])
+      for (const p of [...tracked.split('\n'), ...untracked.split('\n')]) {
+        const normalized = normalizeOwnedPath(root, p)
+        if (normalized) paths.add(normalized)
+      }
+      warnings.push('共享工作区自动 git diff 无法证明会话归属：文件级语义违例仅告警；用 --paths/ZC_TOKEN_PATHS 声明 ownedPaths 后才硬拦新增项')
+    } catch (error) {
+      warnings.push(`触达面归因失败，文件级语义检查降级为告警：${error instanceof Error ? error.message : String(error)}`)
+    }
+  }
+  return {
+    scope: changed ? 'changed' : 'all',
+    changedPaths: [...paths].sort(),
+    attribution: hasExplicit ? 'owned' : 'degraded',
+    baseRef,
+    warnings,
+  }
+}
+
+function readBaseResults(root, baseRef) {
+  const dir = mkdtempSync(join(tmpdir(), 'zzz-token-base-'))
+  try {
+    const archive = execFileSync('git', ['archive', baseRef, 'src'], {
+      cwd: root, maxBuffer: 256 * 1024 * 1024,
+    })
+    execFileSync('tar', ['-x', '-C', dir], { input: archive })
+    return runAllChecks(dir).results
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+}
+
 const isReport = process.argv.includes('--report')
+const reportOnly = process.argv.includes('--report-only')
 const invokedAsCli = process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href
 
 if (invokedAsCli) {
@@ -80,7 +169,7 @@ if (invokedAsCli) {
     const rows = stats.scanned
       .filter(f => f.hardcoded > 0 || f.fontOutliers.length > 0)
       .map(f => ({ path: f.path, hardcoded: f.hardcoded, fontOutliers: f.fontOutliers.length }))
-    console.log('=== 按文件实测（粘贴为基线）===')
+    console.log('=== 按文件实测（历史记录值；不是交付门禁）===')
     console.log('export const HARDCODED_BASELINE = {')
     for (const r of rows.filter(r => r.hardcoded > 0 && !HARDCODED_WHITELIST.includes(r.path))) {
       console.log(`  '${r.path}': ${r.hardcoded},`)
@@ -88,7 +177,7 @@ if (invokedAsCli) {
     console.log('}')
     console.log('')
     console.log('export const FONT_SIZE_BASELINE = {')
-    for (const r of rows.filter(r => r.fontOutliers > 0)) console.log(`  '${r.path}': ${r.fontOutliers},`)
+    for (const r of rows.filter(r => r.fontOutliers.length > 0)) console.log(`  '${r.path}': ${r.fontOutliers.length},`)
     console.log('}')
     console.log('')
     console.log(`export const WA_REF_BASELINE = ${stats.waRefs}`)
@@ -101,12 +190,35 @@ if (invokedAsCli) {
     for (const f of stats.scanned) for (const v of f.fontOutliers) outliers.set(v, (outliers.get(v) ?? 0) + 1)
     console.log('离群字号取值分布：' + [...outliers.entries()].sort((a, b) => b[1] - a[1]).map(([v, n]) => `${v}×${n}`).join('  '))
   } else {
-    const { results, ok } = runAllChecks()
+    const scope = resolveTokenScope()
+    let baseResults = null
+    if (scope.scope === 'changed' && scope.attribution === 'owned') {
+      try { baseResults = readBaseResults(ROOT, scope.baseRef) } catch (error) {
+        scope.attribution = 'degraded'
+        scope.warnings.push(`base=${scope.baseRef} 无法对拍，文件级语义检查降级为告警：${error instanceof Error ? error.message : String(error)}`)
+      }
+    }
+    const { results, ok } = runAllChecks(ROOT, {
+      scope: scope.scope,
+      changedPaths: scope.changedPaths,
+      attribution: scope.attribution,
+      baseResults,
+    })
+    console.log(`token scope=${scope.scope} · files=${scope.changedPaths.length} · attribution=${scope.attribution} · base=${scope.baseRef}`)
+    for (const warning of scope.warnings) console.log(`⚠ ${warning}`)
     for (const r of results) {
-      console.log(`${r.ok ? 'ok' : '✗'} ${r.name}`)
+      const mark = r.kind === 'inventory' ? '·' : r.severity === 'warning' && r.detail.length ? '⚠' : r.ok ? 'ok' : '✗'
+      console.log(`${mark} ${r.name}`)
       for (const d of r.detail) console.log(d)
     }
-    if (!ok) { console.log(`${results.filter(r => !r.ok).length} token check(s) failed`); process.exit(1) }
-    console.log(`${results.length} token checks passed`)
+    const failed = results.filter(r => r.blocking && !r.ok)
+    const warningGroups = results.filter(r => r.severity === 'warning' && r.detail.length > 0)
+    const inventory = results.filter(r => r.kind === 'inventory')
+    if (reportOnly) {
+      console.log(`全量审计完成（仅报告，退出 0）：语义红 ${failed.length} / 告警 ${warningGroups.length} / 存量读数 ${inventory.length}`)
+    } else {
+      if (!ok) { console.log(`${failed.length} token semantic check(s) failed`); process.exit(1) }
+      console.log(`token semantic checks passed · 告警 ${warningGroups.length} · 非门禁存量读数 ${inventory.length}`)
+    }
   }
 }

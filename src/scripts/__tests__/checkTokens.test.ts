@@ -4,19 +4,22 @@
  * 与 checkGuards.test.ts 同构，补三层价值：
  * ① 解析器的正则/边界（防漏抓误抓——漏抓一条 = 护栏形同虚设，误抓一条 = 基线虚高藏真债）
  * ② 颜色计算（对比度判据全靠它，算错就是假绿灯）
- * ③ 仓库级 runAllChecks 全绿（在 vitest 里给出定位到文件的失败信息，不用等 CI）
+ * ③ 全量语义 / ownedPaths 新增违例硬门，以及共享工作区归因失败降级（不再把存量计数当红灯）
  */
 import { describe, expect, it } from 'vitest'
 import { readFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { tmpdir } from 'node:os'
+import type { TokenCheckPolicyOptions } from '../../../scripts/check-tokens.mjs'
 import {
   CONTRAST_EXTRA_PAIRS,
   NAIVE_TOKEN_MAP,
   FONT_SCALE,
   HALO_LITERAL_ALLOW_SET,
   HARDCODED_WHITELIST,
-  WA_REF_BASELINE,
+  applyTokenCheckPolicy,
+  parseTokenPaths,
+  resolveTokenScope,
   contrastRatio,
   countHardcodedColors,
   extractAppFontFamily,
@@ -394,8 +397,8 @@ describe('scanComposableFiles（口径：把 composables 的 .ts 纳入 var() �
 })
 
 describe('仓库级自洽（真实扫描）', () => {
-  it('十五条判据全绿（tokens-defined / theme-parity / 硬编码棘轮 / 字号棘轮 / 对比度 / 别名棘轮 / 字体栈一致 / naive-token-reuse / scene-contrast / scene-ink-closure / tinted-contrast / tinted-ink-closure / input-contrast / halo-contrast / halo-ink-closure）', () => {
-    const { results, ok } = runAllChecks()
+  it('空触达面时全局语义判据绿，十五项扫描保留但存量计数不阻断', () => {
+    const { results, ok } = runAllChecks(ROOT, { scope: 'changed', changedPaths: [], attribution: 'degraded' })
     if (!ok) console.log(results.flatMap(r => r.detail).join('\n'))
     expect(ok).toBe(true)
     // ⚠ 这条计数是**有意**钉死的：加判据必须同步改这里，逼一次「新判据是否真有断言」的复核
@@ -487,9 +490,13 @@ describe('仓库级自洽（真实扫描）', () => {
     expect(now!.ok).toBe(true)
   })
 
-  it('--wa-* 引用数不超过冻结基线（别名层推进方向）', () => {
-    const { stats } = runAllChecks()
-    expect(stats.waRefs).toBeLessThanOrEqual(WA_REF_BASELINE)
+  it('--wa-* / var() 保留绝对读数，但 alias 不再参与交付否决', () => {
+    const { stats, results } = runAllChecks()
+    expect(stats.waRefs).toBeGreaterThan(0)
+    const alias = results.find(r => r.name.includes('alias inventory'))!
+    expect(alias.kind).toBe('inventory')
+    expect(alias.blocking).toBe(false)
+    expect(alias.ok).toBe(true)
   })
 
   it('★ 形状面豁免仍然有效（防「豁免腐烂」：被豁免的选择器一旦消失/改名就必须删条目）', () => {
@@ -529,8 +536,9 @@ describe('仓库级自洽（真实扫描）', () => {
     expect(HALO_LITERAL_ALLOW_SET.size, '豁免表应为空（见 check-tokens.mjs 的说明）').toBe(0)
 
     // 前提①：.strength-label 仍然**没有** fill 声明（⇒ 判据 14 跳过它）
-    const src = readFileSync(join(ROOT, 'src/views/TimeChartsPage.vue'), 'utf8')
-    const cssText = extractStyleBlocks(src, { root: ROOT, filePath: 'src/views/TimeChartsPage.vue' })
+    // TimeCharts 拆分后的宿主：TimelineTab.vue 经 <style src> 引入 timeline-tab.css。
+    const src = readFileSync(join(ROOT, 'src/views/timeCharts/TimelineTab.vue'), 'utf8')
+    const cssText = extractStyleBlocks(src, { root: ROOT, filePath: 'src/views/timeCharts/TimelineTab.vue' })
       .map(b => b.content).join('\n')
     const lastLine = (s: string) => s.trim().split('\n').pop() ?? ''
     const rule = [...cssText.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
@@ -551,6 +559,79 @@ describe('仓库级自洽（真实扫描）', () => {
       if (sameValue(v, lit)) { sameTok = k; break }
     }
     expect(sameTok, `.strength-label 的 stroke ${lit} 与主题令牌 ${sameTok} 同值 ⇒ 判据 15 会报它，请复核豁免`).toBeNull()
+  })
+})
+
+describe('token 检查策略：语义硬门 / 存量审计 / 触达归因', () => {
+  const semantic = (name: string, detail: string[], ok = false) => ({ name: `${name} (fixture)`, detail, ok })
+
+  it('计数型检查即使相对历史记录漂移，也只报告、不阻断', () => {
+    const [row] = applyTokenCheckPolicy([{
+      name: 'hardcoded-color inventory (fixture)', ok: false, detail: ['  ✗ 记录值 1 → 当前 9'],
+    }])
+    expect(row.kind).toBe('inventory')
+    expect(row.observedOk).toBe(false)
+    expect(row.ok).toBe(true)
+    expect(row.blocking).toBe(false)
+    expect(row.detail[0]).toContain('·')
+  })
+
+  it('ownedPaths + base 对拍：只拦触达文件里新增的语义违例', () => {
+    const oldLine = '  ✗ 未定义令牌：src/views/A.vue → --old'
+    const newLine = '  ✗ 未定义令牌：src/views/B.vue → --new'
+    const outside = '  ✗ 未定义令牌：src/views/C.vue → --outside'
+    const current = semantic('tokens-defined', [oldLine, newLine, outside])
+    const base = semantic('tokens-defined', [oldLine])
+    const [row] = applyTokenCheckPolicy([current], {
+      scope: 'changed', changedPaths: ['src/views/A.vue', 'src/views/B.vue'],
+      attribution: 'owned', baseResults: [base],
+    })
+    expect(row.ok).toBe(false)
+    expect(row.blocking).toBe(true)
+    expect(row.detail).toEqual([newLine])
+  })
+
+  it('共享工作区自动 diff / base 不可读：同一条违例只告警，不卡交付', () => {
+    const current = semantic('tokens-defined', ['  ✗ 未定义令牌：src/views/B.vue → --new'])
+    for (const options of [
+      { scope: 'changed', changedPaths: ['src/views/B.vue'], attribution: 'degraded' },
+      { scope: 'changed', changedPaths: ['src/views/B.vue'], attribution: 'owned', baseResults: null },
+    ] satisfies TokenCheckPolicyOptions[]) {
+      const [row] = applyTokenCheckPolicy([current], options)
+      expect(row.ok).toBe(true)
+      expect(row.blocking).toBe(false)
+      expect(row.severity).toBe('warning')
+      expect(row.detail[0]).toContain('⚠')
+    }
+  })
+
+  it('changed 模式不把全局语义错误藏起来', () => {
+    const [row] = applyTokenCheckPolicy([semantic('theme-parity', ['  ✗ 只定义在 :root：--x'])], {
+      scope: 'changed', changedPaths: [], attribution: 'degraded',
+    })
+    expect(row.ok).toBe(false)
+    expect(row.blocking).toBe(true)
+  })
+
+  it('ownedPaths 支持 JSON / 换行 / 逗号并去重', () => {
+    expect(parseTokenPaths('["src/A.vue","src/B.vue"]')).toEqual(['src/A.vue', 'src/B.vue'])
+    expect(parseTokenPaths('src/A.vue,src/B.vue\nsrc/A.vue')).toEqual(['src/A.vue', 'src/B.vue'])
+  })
+
+  it('非 git 目录归因失败可返回 degraded，不抛错、不制造红灯', () => {
+    const room = mkdtempSync(join(tmpdir(), 'tokens-no-git-'))
+    const scope = resolveTokenScope(room, ['--changed'], {})
+    expect(scope.attribution).toBe('degraded')
+    expect(scope.changedPaths).toEqual([])
+    expect(scope.warnings.join('\n')).toContain('归因失败')
+  })
+
+  it('check / fast / full / curve / verify 全部接 changed；audit 保留全量只读报告', () => {
+    const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'))
+    for (const name of ['check', 'check:fast', 'check:full', 'check:curve', 'verify']) {
+      expect(pkg.scripts[name], name).toContain('npm run check-tokens -- --changed')
+    }
+    expect(pkg.scripts['audit:tokens']).toBe('node scripts/check-tokens.mjs --report-only')
   })
 })
 

@@ -199,11 +199,11 @@ export const TINTED_LITERAL_ALLOW_SET = new Map([
     'Z 值色阶图例：色标必须与 getZColor() 数值分段逐位一致（数据色，不跟随主题）'],
 ])
 
-export function runAllChecks(root = ROOT) {
+export function runAllChecks(root = ROOT, options = {}) {
   const results = []
   const cssPath = join(root, GLOBAL_CSS)
   if (!existsSync(cssPath)) {
-    return { results: [{ name: `global.css 存在`, ok: false, detail: [`  ✗ 找不到 ${GLOBAL_CSS}`] }], ok: false }
+    return { results: [{ name: `global.css 存在`, ok: false, kind: 'semantic', blocking: true, severity: 'error', detail: [`  ✗ 找不到 ${GLOBAL_CSS}`] }], ok: false }
   }
   const css = readFileSync(cssPath, 'utf8')
   const { root: darkTokens, light: lightTokens } = parseGlobalTokens(css)
@@ -255,7 +255,7 @@ export function runAllChecks(root = ROOT) {
     ],
   })
 
-  // ---- 3. hardcoded-color 棘轮 ----
+  // ---- 3. hardcoded-color 当前债务计数（非门禁） ----
   const colorDetail = []
   let colorOk = true
   for (const f of scanned) {
@@ -264,27 +264,27 @@ export function runAllChecks(root = ROOT) {
     if (baseline === undefined) {
       if (f.hardcoded > 0) {
         colorOk = false
-        colorDetail.push(`  ✗ 新文件带硬编码色值：${f.path} = ${f.hardcoded} → 改用 --app-*/--wa-* 令牌；确需字面值则冻结一行基线`)
+        colorDetail.push(`  · 新文件硬编码色值：${f.path} = ${f.hardcoded}（当前债务计数，不阻断交付）`)
       }
       continue
     }
     if (f.hardcoded > baseline) {
       colorOk = false
-      colorDetail.push(`  ✗ 硬编码色值 ${baseline}→${f.hardcoded}：${f.path} → 迁到 --app-*/--wa-*（App.vue 外的字面色值都违反 UI_THEME_GUIDE §1）`)
+      colorDetail.push(`  · 硬编码色值记录值 ${baseline} → 当前 ${f.hardcoded}：${f.path}`)
     } else if (f.hardcoded < baseline) {
       colorOk = false
-      colorDetail.push(`  ✗ 硬编码色值 ${baseline}→${f.hardcoded}：${f.path} 是进步，把 check-tokens.mjs 的 HARDCODED_BASELINE 下调到 ${f.hardcoded}（棘轮只减不增）`)
+      colorDetail.push(`  · 硬编码色值记录值 ${baseline} → 当前 ${f.hardcoded}：${f.path}`)
     }
   }
   const colorSum = scanned.filter(f => !HARDCODED_WHITELIST.includes(f.path))
     .reduce((s, f) => s + f.hardcoded, 0)
   results.push({
-    name: `hardcoded-color ratchet (UI_THEME_GUIDE §1: 字面色值仅 3 处合法) 合计 ${colorSum}`,
+    name: `hardcoded-color inventory (当前债务计数，非门禁) 合计 ${colorSum}`,
     ok: colorOk,
     detail: colorDetail,
   })
 
-  // ---- 4. font-size 棘轮 ----
+  // ---- 4. font-size 当前债务计数（非门禁） ----
   const fontDetail = []
   let fontOk = true
   for (const f of scanned) {
@@ -292,15 +292,15 @@ export function runAllChecks(root = ROOT) {
     if (f.fontOutliers.length > baseline) {
       fontOk = false
       const sample = [...new Set(f.fontOutliers)].slice(0, 6).join(' / ')
-      fontDetail.push(`  ✗ 离群字号 ${baseline}→${f.fontOutliers.length}：${f.path}（${sample}）→ 归到档位 ${FONT_SCALE.join('/')}`)
+      fontDetail.push(`  · 离群字号记录值 ${baseline} → 当前 ${f.fontOutliers.length}：${f.path}（${sample}）`)
     } else if (f.fontOutliers.length < baseline) {
       fontOk = false
-      fontDetail.push(`  ✗ 离群字号 ${baseline}→${f.fontOutliers.length}：${f.path} 是进步，把 FONT_SIZE_BASELINE 下调到 ${f.fontOutliers.length}`)
+      fontDetail.push(`  · 离群字号记录值 ${baseline} → 当前 ${f.fontOutliers.length}：${f.path}`)
     }
   }
   const fontSum = scanned.reduce((s, f) => s + f.fontOutliers.length, 0)
   results.push({
-    name: `font-size ratchet (字号必须落在尺度档位) 离群合计 ${fontSum}`,
+    name: `font-size inventory (当前债务计数，非门禁) 离群合计 ${fontSum}`,
     ok: fontOk,
     detail: fontDetail,
   })
@@ -367,20 +367,13 @@ export function runAllChecks(root = ROOT) {
     detail: contrastDetail,
   })
 
-  // ---- 6. alias 棘轮 ----
-  const aliasDetail = []
-  if (waRefs > WA_REF_BASELINE) {
-    aliasDetail.push(`  ✗ --wa-* 直接引用 ${WA_REF_BASELINE}→${waRefs}：新代码请用语义别名（--line/--line-strong/--fill-hover/--fill-active/--fg-2/--fg-3）`)
-  } else if (waRefs < WA_REF_BASELINE) {
-    aliasDetail.push(`  ✗ --wa-* 直接引用 ${WA_REF_BASELINE}→${waRefs}：是进步，把 WA_REF_BASELINE 下调到 ${waRefs}`)
-  }
-  if (varTotal < VAR_TOTAL_BASELINE) {
-    aliasDetail.push(`  ✗ var() 引用总数 ${VAR_TOTAL_BASELINE}→${varTotal}：有变量被改回字面量了，回退`)
-  } else if (varTotal > VAR_TOTAL_BASELINE) {
-    aliasDetail.push(`  ✗ var() 引用总数 ${VAR_TOTAL_BASELINE}→${varTotal}：是进步，把 VAR_TOTAL_BASELINE 上调到 ${varTotal}`)
-  }
+  // ---- 6. alias 当前债务计数（非门禁） ----
+  const aliasDetail = [
+    `  · --wa-* 直接引用：记录值 ${WA_REF_BASELINE} → 当前 ${waRefs}`,
+    `  · var() 引用总数：记录值 ${VAR_TOTAL_BASELINE} → 当前 ${varTotal}`,
+  ]
   results.push({
-    name: `alias ratchet (--wa-* 直接引用 ≤${WA_REF_BASELINE}，var() 总数 ≥${VAR_TOTAL_BASELINE}) 实到 wa=${waRefs} var=${varTotal}`,
+    name: `alias inventory (当前债务计数，非门禁) wa=${waRefs} var=${varTotal}`,
     ok: aliasDetail.length === 0,
     detail: aliasDetail,
   })
@@ -411,7 +404,7 @@ export function runAllChecks(root = ROOT) {
   results.push({
     name: `font-stack-parity (规则 11: 字体栈单一事实源 global.css ↔ App.vue)`,
     ok: fontStackDetail.length === 0,
-    detail: fontDetail,
+    detail: fontStackDetail,
   })
 
   // ---- 8. naive-token-reuse ----
@@ -957,5 +950,65 @@ export function runAllChecks(root = ROOT) {
     detail: haloClosure,
   })
 
-  return { results, ok: results.every(r => r.ok), stats: { scanned, varTotal, waRefs, darkTokens, lightTokens } }
+  const governed = applyTokenCheckPolicy(results, options)
+  return {
+    results: governed,
+    ok: governed.every(r => !r.blocking || r.ok),
+    stats: { scanned, varTotal, waRefs, darkTokens, lightTokens },
+  }
+}
+
+/** 存量计数只报告，不参与交付否决；语义检查才按作用域决定是否阻断。 */
+export const TOKEN_INVENTORY_CHECKS = new Set(['hardcoded-color', 'font-size', 'alias'])
+/** 这些判据的 detail 带源码文件路径，可安全做 ownedPaths/base diff 归因。 */
+export const TOKEN_FILE_SCOPED_CHECKS = new Set([
+  'tokens-defined', 'scene-ink-closure', 'tinted-contrast', 'tinted-ink-closure',
+  'halo-contrast', 'halo-ink-closure',
+])
+
+const tokenCheckId = name => String(name).split(/[ (]/, 1)[0]
+const asInventoryDetail = line => String(line).replace(/^  ✗/, '  ·')
+const asWarningDetail = line => String(line).replace(/^  ✗/, '  ⚠')
+
+/**
+ * 检查策略（用户 2026-12-03 裁决）：
+ * - hardcoded/font-size/alias 永远只是当前债务计数，frozen 仅作历史参照，不是开发否决权。
+ * - scope=all：语义判据全量阻断；scope=changed：全局语义仍阻断，文件级语义只看触达文件。
+ * - attribution=owned 且有 baseResults：只拦相对 base 新增的违例。
+ * - 共享工作区自动 git diff / base 不可读时归因不充分，一律降级 warning，绝不把归属不清判成违例。
+ */
+export function applyTokenCheckPolicy(results, options = {}) {
+  const scope = options.scope ?? 'all'
+  const changedPaths = new Set(options.changedPaths ?? [])
+  const owned = options.attribution === 'owned'
+  const baseById = new Map((options.baseResults ?? []).map(r => [tokenCheckId(r.name), r]))
+  return results.map(result => {
+    const id = tokenCheckId(result.name)
+    if (TOKEN_INVENTORY_CHECKS.has(id)) {
+      return {
+        ...result,
+        kind: 'inventory', blocking: false, observedOk: result.ok, ok: true,
+        detail: result.detail.map(asInventoryDetail),
+      }
+    }
+    if (scope !== 'changed' || !TOKEN_FILE_SCOPED_CHECKS.has(id)) {
+      return { ...result, kind: 'semantic', blocking: true, severity: 'error' }
+    }
+    const touched = result.detail.filter(line => [...changedPaths].some(path => line.includes(path)))
+    const canAttribute = owned && baseById.has(id)
+    if (!canAttribute) {
+      return {
+        ...result,
+        kind: 'semantic', blocking: false, severity: 'warning', ok: true,
+        detail: touched.map(asWarningDetail),
+      }
+    }
+    const before = new Set((baseById.get(id)?.detail ?? []).map(String))
+    const added = touched.filter(line => !before.has(String(line)))
+    return {
+      ...result,
+      kind: 'semantic', blocking: true, severity: 'error', ok: added.length === 0,
+      detail: added,
+    }
+  })
 }

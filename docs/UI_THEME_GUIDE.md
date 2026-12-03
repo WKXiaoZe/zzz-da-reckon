@@ -2,6 +2,8 @@
 
 > 本文是 UI 改动的**唯一导航**：改颜色/加主题/调样式前先读完本文，不要从零翻目录。
 > 配套代码入口：`src/styles/global.css`（变量定义）+ `src/stores/theme.ts`（切换逻辑）+ `src/App.vue`（Naive UI 桥接）。
+>
+> **检查分两层（2026-12-03 用户裁决）**：四环运行 `npm run check-tokens -- --changed`，只把全局语义错误与显式 ownedPaths 相对 base 的新增语义违例作为硬门；共享工作区自动 git diff 归因不足时只告警。显式归属用 `node scripts/check-tokens.mjs --changed --paths 'src/views/Foo.vue,src/components/Bar.vue'` 或 `ZC_TOKEN_PATHS`；base 可用 `ZC_TOKEN_BASE` 覆盖。`npm run audit:tokens` 跑全量并固定退出 0；hardcoded 色值、离群字号、wa/var 计数只报当前债务读数，不再阻断交付，历史 baseline 也不需追数维护。
 
 ## 1. 心智模型：三层颜色体系
 

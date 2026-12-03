@@ -116,6 +116,31 @@ export interface TokenCheckResult {
   name: string
   ok: boolean
   detail: string[]
+  kind?: 'semantic' | 'inventory'
+  blocking?: boolean
+  severity?: 'error' | 'warning'
+  observedOk?: boolean
+}
+export interface TokenCheckPolicyOptions {
+  scope?: 'all' | 'changed'
+  changedPaths?: string[]
+  attribution?: 'owned' | 'degraded'
+  baseResults?: TokenCheckResult[] | null
+}
+export declare const TOKEN_INVENTORY_CHECKS: Set<string>
+export declare const TOKEN_FILE_SCOPED_CHECKS: Set<string>
+export declare function applyTokenCheckPolicy(
+  results: TokenCheckResult[], options?: TokenCheckPolicyOptions,
+): TokenCheckResult[]
+export declare function parseTokenPaths(raw: unknown): string[]
+export declare function resolveTokenScope(
+  root?: string, argv?: string[], env?: Record<string, string | undefined>,
+): {
+  scope: 'all' | 'changed'
+  changedPaths: string[]
+  attribution: 'owned' | 'degraded'
+  baseRef: string
+  warnings: string[]
 }
 export interface TokenCheckStats {
   scanned: ScannedVue[]
@@ -124,7 +149,7 @@ export interface TokenCheckStats {
   darkTokens: Map<string, string>
   lightTokens: Map<string, string>
 }
-export declare function runAllChecks(root?: string): {
+export declare function runAllChecks(root?: string, options?: TokenCheckPolicyOptions): {
   results: TokenCheckResult[]
   ok: boolean
   stats: TokenCheckStats
