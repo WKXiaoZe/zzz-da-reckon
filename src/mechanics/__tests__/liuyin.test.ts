@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { setupHarness } from '@/test/harness'
 import { useResourceCalc } from '@/composables/useResourceCalc'
 import { computeLiuyinSource, computeLiuyinHugCounts, liuyinMechanic, LIUYIN_EX_MOVE_IDS } from '@/mechanics/agents/liuyin'
+import { exSpecialComboAlignCredit } from '@/core/resource/rowAccounting'
 
 describe('琉音好评/等效规则（用户确认）', () => {
   it('好评 = 60 + 0.6×接战秒 + 7.5×强特数（无命座）', () => {
@@ -31,7 +32,7 @@ describe('琉音好评/等效规则（用户确认）', () => {
     expect(s.goodReviewTotal).toBeCloseTo(60 + (100 * 0.6 + 10 * 7.5) * 1.16, 6)
   })
 
-  it('等效规则：转大次数（阈值结转），抱拳次数=转大+终结技次数', () => {
+  it('好评转大照常计数；自身终结技只提供纯抱拳供给，默认兑现 0', () => {
     const s = computeLiuyinSource({
       exSpecialCount: 10,
       ultimateCount: 4,
@@ -41,8 +42,9 @@ describe('琉音好评/等效规则（用户确认）', () => {
     })
     // 好评 = 60 + 72 + 75 = 207 → 转大 2 次
     expect(s.promoteWindows).toBe(2)
-    // 抱拳 = 2 + 4 = 6
-    expect(s.farewellCount).toBe(6)
+    expect(s.ownUltimateCount).toBe(4)
+    expect(s.pureDamageFarewellCount).toBe(0)
+    expect(s.farewellCount).toBe(2)
   })
 
   it('60/90 分配：60 受开窗次数与连携窗口夹紧，剩余走 90', () => {
@@ -89,10 +91,10 @@ describe('琉音强特计划估时（2026-09-06 补）', () => {
       liuyinPreviousTeammateSlot: 0,
       liuyinFarewellActionTime: 1.6,
     } as any
-    // ex 20 → 轮转 (7,7,6)；好评 = 60 + 180×0.6 + 20×7.5 = 318 → 开窗 3；送客 = 3 + 2 = 5
+    // ex 20 → 轮转 (7,7,6)；好评 = 60 + 180×0.6 + 20×7.5 = 318 → 开窗 3；纯抱拳默认 0
     const est = liuyinMechanic.estimateExSpecialTime!({ cfg, exSpecialCount: 20, ultimateCount: 2 })!
     const exTime = 7 * 0.617 + 7 * 0.867 + 6 * 1.383
-    expect(est.necessaryTime).toBeCloseTo(exTime + 5 * 1.6, 9)
+    expect(est.necessaryTime).toBeCloseTo(exTime + 3 * 1.6, 9)
     // 与物化同口径：buildExecutions 的 石头/剪刀/布/送客 行时间总和 == 估时
     const executions: any[] = []
     liuyinMechanic.buildExecutions!({
@@ -110,6 +112,40 @@ describe('琉音强特计划估时（2026-09-06 补）', () => {
       ultimateCount: 2,
     })!
     expect(axisEst.necessaryTime).toBeCloseTo(20 * 0.617, 9)
+  })
+
+  it('逐招合轴覆盖同时进入估时、执行行与团队预算 credit', () => {
+    const comboAlignRatioByMoveId = {
+      '1481011': 0.25,
+      '1481012': 0.5,
+      '1481013': 0.75,
+      '1481009': 1,
+    }
+    const cfg = {
+      agentId: '1481', exSpecialActionTime: 0.617, battleTime: 180,
+      liuyinCinemaLevel: 0, panel: { additionalAbilityActive: 0 },
+      liuyinPreviousTeammateSlot: 0, liuyinFarewellActionTime: 1.6,
+      comboAlignRatioByMoveId,
+    } as any
+    const est = liuyinMechanic.estimateExSpecialTime!({ cfg, exSpecialCount: 20, ultimateCount: 2 })!
+    const expected = 7 * 0.617 * 0.25 + 7 * 0.867 * 0.5 + 6 * 1.383 * 0.75 + 3 * 1.6
+    expect(est.comboAlignTime).toBeCloseTo(expected, 9)
+    expect(est.comboAlignIncludedInNecessary).not.toBe(false)
+    expect(exSpecialComboAlignCredit(cfg, 20, 2)).toBeCloseTo(expected, 9)
+
+    const executions: any[] = []
+    liuyinMechanic.buildExecutions!({
+      cfg, state: { exSpecialCount: 20, ultimateCount: 2, basicAttackTime: 0 }, executions,
+    } as any)
+    const rows = executions.filter(row => row.moveId in comboAlignRatioByMoveId)
+    expect(rows).toHaveLength(4)
+    for (const row of rows) {
+      const ratio = comboAlignRatioByMoveId[row.moveId as keyof typeof comboAlignRatioByMoveId]
+      expect(row.comboAlignSource).toBe('setting')
+      expect(row.comboAlignRatio).toBe(ratio)
+      expect(row.totalComboAlignTime).toBeCloseTo(row.totalTime * ratio, 9)
+    }
+    expect(rows.reduce((sum, row) => sum + row.totalComboAlignTime, 0)).toBeCloseTo(expected, 9)
   })
 })
 
@@ -462,5 +498,26 @@ describe('琉音 skipsGenericDirectRow（CC-35d-B2）', () => {
   it('无来源 / 非强特行不跳过', () => {
     expect(liuyinMechanic.skipsGenericDirectRow!({ charResult: noSrc, moveId: exId, isAxis: false })).toBe(false)
     expect(liuyinMechanic.skipsGenericDirectRow!({ charResult: withSrc, moveId: 'not-an-ex', isAxis: false })).toBe(false)
+  })
+})
+
+describe('琉音额外能力 × 叶帷幕易伤（实战 B31/B34 暴露）', () => {
+  it('C2 只提供核心30+C2二十点易伤；叶白毛为2.0，额外能力保留40%增伤', async () => {
+    const { config, catalog } = await setupHarness([
+      { agentId: '1431', cinemaLevel: 2 },
+      { agentId: '1481', cinemaLevel: 2 },
+      { agentId: '1341', cinemaLevel: 0 },
+    ])
+    config.setEnemy({ stunVuln: 1.5 })
+    config.setMechanicSetting('yeshuguang.formAxis', 0)
+    const calc = useResourceCalc()
+    const yePanel = calc.panels.value.find(panel => panel.slot === 0)!
+    expect(yePanel.stunDmgMultiplierBonus, '额外能力原文没有第三个30%易伤').toBe(50)
+    expect(yePanel.veilStunVulnBase, '2.0 减去面板50%后的伤害池基数').toBeCloseTo(1.5, 9)
+    const mie = calc.damagePoolRows.value.find(row => row.agentId === '1431' && row.moveId === '1431013' && row.count > 0)
+    expect(mie?.stunAppliedMult, '1.5基础 + 50% = 2.0；不能被无来源30%顶到2.1').toBeCloseTo(2.0, 9)
+    const extra = catalog.teammateBuffGroups.find(group => group.id === '1481')?.buffs.find(buff => buff.id === 'buff_6646686e01')
+    expect(extra?.effects).toEqual(expect.arrayContaining([expect.objectContaining({ stat: 'dmgBonus', value: 40 })]))
+    expect(extra?.effects.some(effect => effect.stat === 'stunDmgMultiplierBonus')).toBe(false)
   })
 })

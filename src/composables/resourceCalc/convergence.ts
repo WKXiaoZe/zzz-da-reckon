@@ -12,6 +12,7 @@ import { probeKey, probePush } from '@/core/probeTrace'
 import type { AnomalyPoolResult, StunAxis, ResourceCalcConfig, TeamResourceResult, InStunAnomalySummary, StunPoolResult } from '@/types/resource'
 import type { PanelValues } from '@/types/catalog'
 import { findInteractionTopUpSlot, getAgentMechanic } from '@/mechanics'
+import type { ModuleFeedback } from '@/mechanics/types'
 import { firstGiftedPolarAssaultSlot, sumGiftedPolarAssault } from './giftedPolarAssault'
 import { findMoveById } from '@/data/moveTableQueries'
 import type { FillResourceBudget } from './roundInputs'
@@ -22,7 +23,7 @@ import { basicHitCountOf, basicHitRateOf, teaStunImpactScale, type BasicHitRow }
  *
  * 普罗米娅(1541) / 零号·安比(1381) / 露西(1151) / 薇薇安(1331) / 艾莲(1191) 的「下一轮反馈」
  * 现由各角色模块的 `nextRoundFeedback` 钩子实现（规则 6：编排层不写角色规则），本文件只调一次
- * 通用派发器 `collectNextRoundFeedback`（`./helpers`），把返回值 merge 进 `threadsNext`。
+ * 下方通用循环按槽派发并把返回值 merge 进 `threadsNext`；当前失衡池作为只读快照一并递入。
  *
  * ⚠ 首轮守卫语义各不相同，已逐位保留在模块里：普罗米娅/薇薇安/艾莲 = 上一轮线程值 ≤0 才写回
  * cfg；**露西 = 每轮无条件写**（消费端读的就是本轮估计值）。
@@ -71,7 +72,7 @@ import { ULTIMATE_COST_DEFAULT } from '@/data/resourceDefaults'
 import { supplyTargetTeamSlot } from '@/core/resource/crossAgentSupply'
 import { chainMoveKind } from '@/data/chainMoveKind'
 import { axisMoveFreeOfDecibelOf } from './helpers'
-import { applyTeamMechanics, collectNextRoundFeedback, resolveMechanicSettings } from './panelPhases'
+import { applyTeamMechanics, resolveMechanicSettings } from './panelPhases'
 import { enrichExecutionPlan, axisMoveEndsStunWindow, axisMoveExtendOnEndOf, axisMoveActionTimeOf, normalizeDisplayTime } from './helpers'
 
 import { computeTeamVeilCountTotal } from '@/mechanics/teamVeil'
@@ -1331,7 +1332,7 @@ export function createRunCalcRound(deps: {
 
     // debt: 轮换动作覆盖实数化——物化执行行少于实战动作序列（仪玄强特 11 vs 实战 15+、平A填充/
     // 闪反取职业基准），竖向字段（伤害/失衡/异常）已行级进账而横向动作覆盖无逐角色锚点。
-    // 升级路径：实数化专项逐角色收口（弹刀反推/合轴自动填充同族手法），以归档对拍定每角色动作锚点。
+    // 升级路径：实数化专项逐角色收口（弹刀反推/合轴自动填充同族手法），以可复现受控实测或用户口径定每角色动作锚点；实战归档只作单条部署对照，不作误差判据。
     // CC-300 / CC-305：锁定失衡（`enemy.stunCountLock ≥ 0`，命座对比「操作够就能打 N 次」）⇒ 两次不动点都按计数通道值
     // countStun（CC-151：锁定时 ≡ 锁定值 / 其投影）单趟求值、池次数钉到它。原 CC-300 只在 sp1 之后钳池，
     // 不动点内部的转大次数仍按自算次数推（命座抬失衡值的假提升从 promote 漏出）⇒ 锁定下沉进 promoteFixpoint。
@@ -1497,16 +1498,25 @@ export function createRunCalcRound(deps: {
     // 2026-09-17 C-α 批：叶瞬光(1431)/格莉丝(1181) 也迁入该派发，编排层只 merge。
     // 2026-09-17 round 20 C-β 批：仪玄(1371) 的 `teamUltimateExtra` 与莱特(1161) 的
     // `consumedTeamEnergy` 同样迁入；橘福福的「全队终结总次数」因与队伍组成无关仍留编排层。
-    const feedbackNext = collectNextRoundFeedback({
-      characters,
-      teamResult: rr,
-      displayResult: rrShown,
-      adjustedResult: adj2,
-      anomalyPool: ap1,
-      prevThreads: threads,
-      catalogStore,
-      combatTime: base.totalTime,
-    })
+    const feedbackNext: ModuleFeedback = {}
+    for (const cfg of [...characters].sort((a, b) => a.slot - b.slot)) {
+      const hook = getAgentMechanic(cfg.agentId)?.nextRoundFeedback
+      if (!hook) continue
+      const result = hook({
+        slot: cfg.slot,
+        cfg,
+        characters,
+        teamResult: rr,
+        displayResult: rrShown,
+        adjustedResult: adj2,
+        anomalyPool: ap1,
+        stunPool: sp1.pool,
+        prevThreads: threads,
+        combatTime: base.totalTime,
+        getAgentSkills: (agentId) => catalogStore.getAgentSkills(agentId),
+      })
+      if (result) Object.assign(feedbackNext, result)
+    }
 
     // 队伍级机制·postRound 阶段：本轮次数已收敛 → 为下一轮注入派生量。
     // `consumedTeamEnergy` 的**计算与写 cfg** 都已回到莱特模块自己的 `applyTeamConfig`（postRound）

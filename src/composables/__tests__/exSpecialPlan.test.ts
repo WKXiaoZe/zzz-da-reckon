@@ -1,31 +1,32 @@
 /**
  * 额外强特计划 + 强特成本类型化（2026-09 用户裁决「引擎别太窄」）护栏：
- * - 千夏(1491)：特别拍照技巧（协同）= 0 耗能的次要强特，每 [天使协律]（强特施加，40s）窗口 1 次
- *   且 ≤ 主强特次数；行值 = moveFusions 融合的 1491008+1491019（1905.0%）；喧响按窗口计入。
+ * - 千夏(1491)：特别拍照技巧（协同）= 0 耗能的次要强特，每次主强特进入 [天使协律] 后 1 次；
+ *   40s 只是状态持续/刷新；行值 = moveFusions 融合的 1491008+1491019（1905.0%）。
  * - 克拉蕾(1611)：锐能强特（catalog "Sharpness Cost":60）不再被 findExSpecial 当能量 60 计费；
  *   次数 = floor(锐能预算 / 60)，由模块资源账本同轮给出（模块自发行行）。
  */
 import { describe, expect, it } from 'vitest'
 import { setupHarness } from '@/test/harness'
 import { useResourceCalc } from '@/composables/useResourceCalc'
+import { useConfigStore } from '@/stores/config'
 import { resolveExtraExCount, EXTRA_EX_PLANS } from '@/data/exSpecialPlans'
 
-describe('额外强特计数 resolveExtraExCount（窗口 × 封顶）', () => {
+describe('额外强特计数 resolveExtraExCount（每次主强特进入天使协律）', () => {
   const qianxia = EXTRA_EX_PLANS['1491'][0]
 
-  it('180s 每 40s 窗口 1 次 → 4 次；capByExCount 生效', () => {
-    expect(resolveExtraExCount(qianxia, { battleSeconds: 180, exCount: 10 })).toBe(4)
+  it('T=180、主强特 6 次 → 特别拍照 6 次；ex0 → 0', () => {
+    expect(resolveExtraExCount(qianxia, { battleSeconds: 180, exCount: 6 })).toBe(6)
     expect(resolveExtraExCount(qianxia, { battleSeconds: 180, exCount: 3 })).toBe(3)
     expect(resolveExtraExCount(qianxia, { battleSeconds: 180, exCount: 0 })).toBe(0)
   })
 
-  it('窗口不整除向下取整（100s → 2 次）', () => {
-    expect(resolveExtraExCount(qianxia, { battleSeconds: 100, exCount: 99 })).toBe(2)
+  it('40s 是持续/刷新而非全局冷却：T=400、主强特 6 次仍为 6 次', () => {
+    expect(resolveExtraExCount(qianxia, { battleSeconds: 400, exCount: 6 })).toBe(6)
   })
 })
 
 describe('千夏特别拍照技巧（免费强特，引擎额外行）', () => {
-  it('执行行存在：0 耗能、≤ 主强特次数、倍率 = 协同融合 1905.0%', async () => {
+  it('执行行存在：0 耗能、次数 = 主强特次数、倍率 = 协同融合 1905.0%', async () => {
     await setupHarness([{ agentId: '1491' }, { agentId: '1091' }, { agentId: '1031' }])
     const { resourceResult } = useResourceCalc()
     const exs = resourceResult.value?.characters.find(c => c.agentId === '1491')?.executions ?? []
@@ -38,15 +39,43 @@ describe('千夏特别拍照技巧（免费强特，引擎额外行）', () => {
     // 免费强特：不扣能量
     expect(photo?.energyConsume).toBe(0)
     expect(photo?.totalEnergyConsume).toBe(0)
-    // 窗口计数：≤ floor(180/40)=4 且 ≤ 主强特次数；千夏能量池至少放 1 次主强特（70 能，初始 40+回复）
+    // 每次主强特进入天使协律后默认快速连放 1 次拍照，不用 40s 全局冷却截断。
+    const expectedCount = resolveExtraExCount(EXTRA_EX_PLANS['1491']![0]!, {
+      battleSeconds: useConfigStore().enemy.battleTime,
+      exCount: Math.max(0, Math.floor(ex1?.count ?? 0)),
+    })
     expect(photo?.count).toBeGreaterThanOrEqual(1)
-    expect(photo?.count).toBeLessThanOrEqual(4)
-    expect(photo?.count).toBeLessThanOrEqual(ex1?.count ?? 0)
+    expect(photo?.count).toBe(expectedCount)
+    expect(photo?.count).toBe(ex1?.count)
+    expect(photo?.totalTime).toBeCloseTo(expectedCount * (photo?.actionTime ?? 0), 6)
     // 行值 = 特别拍照技巧（协同）= #1+#2（1491008+1491019 融合）
     expect(photo?.damageMultiplier).toBeCloseTo(1905.0, 3)
-    // 喧响按窗口计入（每发 100.3475）
-    expect(photo?.totalDecibelRecovery).toBeCloseTo((photo?.count ?? 0) * 100.3475, 3)
+    // 喧响与物化次数同源（每发 100.3475）
+    expect(photo?.totalDecibelRecovery).toBeCloseTo(expectedCount * 100.3475, 3)
   })
+
+  it('逐招合轴覆盖同时进入执行行与团队预算 credit', async () => {
+    await setupHarness([{ agentId: '1491' }, { agentId: '1091' }, { agentId: '1031' }])
+    const config = useConfigStore()
+    config.setComboAlignOverride(0, '1491008', 1)
+    const { resourceResult } = useResourceCalc()
+    const char = resourceResult.value?.characters.find(c => c.agentId === '1491')
+    const main = char?.executions.find(e => e.moveId === '1491007')
+    const photo = char?.executions.find(e => e.moveId === '1491008')
+    expect(photo, '千夏额外强特行必须存在').toBeTruthy()
+    const expectedCount = resolveExtraExCount(EXTRA_EX_PLANS['1491']![0]!, {
+      battleSeconds: config.enemy.battleTime,
+      exCount: Math.max(0, Math.floor(main?.count ?? 0)),
+    })
+    const expectedTime = expectedCount * (photo?.actionTime ?? 0)
+    expect(photo?.count).toBe(expectedCount)
+    expect(photo?.totalTime).toBeCloseTo(expectedTime, 6)
+    expect(photo?.comboAlignSource).toBe('setting')
+    expect(photo?.comboAlignRatio).toBe(1)
+    expect(photo?.totalComboAlignTime).toBeCloseTo(expectedTime, 6)
+    expect((char?.timeAllocation?.comboAlignCredit ?? 0) - (char?.timeAllocation?.dynamicComboAlignSeconds ?? 0),
+      '额外强特合轴不能只改显示，必须按 GROSS 进入团队预算抵扣').toBeCloseTo(expectedTime, 6)
+  }, 120_000)
 })
 
 describe('克拉蕾秘血铸锋（锐能强特：成本类型化 + 模块自发行）', () => {

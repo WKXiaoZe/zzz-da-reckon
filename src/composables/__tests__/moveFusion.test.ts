@@ -16,9 +16,10 @@ import { useConfigStore } from '@/stores/config'
 import { useResourceCalc } from '@/composables/useResourceCalc'
 import { setupHarness } from '@/test/harness'
 import { teamPresets } from '@/data/teamPresets'
-import { fusedRowValue, getRowValue, findMoveById } from '@/data/moveTableQueries'
-import { findChainAttack, findUltimate } from '@/core/resource/moveLookup'
+import { fusedRowReader, fusedRowValue, getRowValue, findMoveById } from '@/data/moveTableQueries'
+import { findChainAttack, findExSpecial, findUltimate, fusedGroupMetrics } from '@/core/resource/moveLookup'
 import { moveFusionByMoveId, MOVE_FUSION_GROUPS } from '@/data/moveFusions'
+import { EXTRA_EX_PLANS } from '@/data/exSpecialPlans'
 import { movePerformanceGroupOf } from '@/data/movePerformanceGroups'
 
 describe('倍率融合：fusedRowValue（单一事实源 moveFusions）', () => {
@@ -134,21 +135,63 @@ describe('倍率融合：fusedRowValue（单一事实源 moveFusions）', () => 
     expect(fusedRowValue(skills, '1441024', 'damage')).toBeCloseTo(333.9 + 807.1, 6)
   })
 
-  it('千夏·泡泡糖轰炸 = #1 + #2 = 1827.4%（完整强特）', async () => {
+  it('千夏主强特：findExSpecial 仍选带能耗 1491007；1491007=1491007+1491018', async () => {
     const { catalog } = await setupHarness([{ agentId: '1491' }])
     const skills = catalog.getAgentSkills('1491')
+    if (!skills) throw new Error('千夏招式表缺失')
+    const main = findExSpecial(skills, fusedRowReader)!
+    expect(main.moveId).toBe('1491007')
+    expect(main.costType).toBe('energy')
+    expect(main.energyConsume).toBe(70)
+    expect(main.actionTime).toBeCloseTo(0.733 + 0.916, 6)
+    expect(main.decibelRecovery).toBeCloseTo(88.0275 + 25.2175, 6)
     expect(fusedRowValue(skills, '1491007', 'damage')).toBeCloseTo(1588.3 + 239.1, 6)
+    expect(fusedRowValue(skills, '1491007', 'decibel_recovery')).toBeCloseTo(main.decibelRecovery, 6)
   })
 
-  it('千夏·特别拍照技巧（协同） = #1 + #2——仅登记口径（引擎不选 0 能耗强特）', async () => {
+  it('千夏额外拍照：1491008=1491008+1491019；不被主强特查找抢走', async () => {
     const { catalog } = await setupHarness([{ agentId: '1491' }])
     const skills = catalog.getAgentSkills('1491')
+    if (!skills) throw new Error('千夏招式表缺失')
+    expect(findExSpecial(skills, fusedRowReader)?.moveId).toBe('1491007')
+    const photoMetrics = fusedGroupMetrics(skills, '1491008', fusedRowReader)!
+    expect(photoMetrics.actionTime).toBeCloseTo(2.317, 6)
+    expect(photoMetrics.decibelRecovery).toBeCloseTo(100.3475, 6)
     expect(fusedRowValue(skills, '1491008', 'damage')).toBeCloseTo(1656.4 + 248.6, 6)
+    expect(fusedRowValue(skills, '1491008', 'decibel_recovery')).toBeCloseTo(photoMetrics.decibelRecovery, 6)
   })
 
 })
 
 describe('倍率融合：真引擎回填（enrichExecutionPlan）', () => {
+  it('千夏主强特/额外拍照物化行：倍率、时间、喧响、能耗与真实查找/融合同源', async () => {
+    await setupHarness([{ agentId: '1491' }, { agentId: '1091' }, { agentId: '1031' }])
+    const { resourceResult } = useResourceCalc()
+    const skills = useCatalogStore().getAgentSkills('1491')
+    if (!skills) throw new Error('千夏招式表缺失')
+    const mainLookup = findExSpecial(skills, fusedRowReader)!
+    const photoMetrics = fusedGroupMetrics(skills, '1491008', fusedRowReader)!
+    const photoPlan = EXTRA_EX_PLANS['1491']!.find(p => p.moveId === '1491008')!
+    const rows = resourceResult.value?.characters.find(c => c.agentId === '1491')?.executions ?? []
+    const main = rows.find(e => e.moveId === '1491007')!
+    const photo = rows.find(e => e.moveId === '1491008')!
+
+    expect(mainLookup.moveId).toBe('1491007')
+    expect(main.damageMultiplier).toBeCloseTo(fusedRowValue(skills, '1491007', 'damage')!, 6)
+    expect(main.actionTime).toBeCloseTo(mainLookup.actionTime, 6)
+    expect(main.decibelRecovery).toBeCloseTo(mainLookup.decibelRecovery, 6)
+    expect(main.energyConsume).toBe(mainLookup.energyConsume)
+    expect(main.totalEnergyConsume).toBeCloseTo(main.count * mainLookup.energyConsume, 6)
+
+    expect(photo.damageMultiplier).toBeCloseTo(fusedRowValue(skills, '1491008', 'damage')!, 6)
+    expect(photo.actionTime).toBeCloseTo(photoMetrics.actionTime, 6)
+    expect(photo.decibelRecovery).toBeCloseTo(photoMetrics.decibelRecovery, 6)
+    expect(photo.energyConsume).toBe(photoPlan.energyCost ?? 0)
+    expect(photo.totalEnergyConsume).toBe(0)
+    expect(photo.totalDecibelRecovery).toBeCloseTo(photo.count * photoMetrics.decibelRecovery, 6)
+    expect(rows.some(e => ['1491018', '1491019'].includes(String(e.moveId)))).toBe(false)
+  })
+
   it('部署星见雅后，飞雪执行行倍率 = 斩击 788.3%、春临 = 1258.3%', async () => {
     await setupHarness([{ agentId: '1091' }, { agentId: '1031' }, { agentId: '1131' }])
     const { resourceResult } = useResourceCalc()

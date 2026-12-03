@@ -2,6 +2,8 @@ import type {
   AgentCharConfigInput,
   AgentExSpecialTimeInput,
   AgentMechanicModule,
+  AgentNextRoundFeedbackInput,
+  ModuleFeedback,
   AgentPanelInput,
   AgentResourceInput,
   AgentResourceResultInput,
@@ -19,6 +21,7 @@ import { mechanicSettingGetterReader, mechanicSettingPanelReader, mechanicSettin
 import { findMoveById } from '@/data/moveTableQueries'
 import { moduleExecRow, RECOVERY_OFF, ENERGY_RECOVERY_OFF, carveBasicPool } from '@/mechanics/moduleExecRow'
 import { chainCountTotalOf } from '@/core/chainCount'
+import { continuousStunCount, stunBuildUpForCount } from '@/core/stunPool'
 import { cinemaLevelOf } from '@/data/cinemaLevel'
 
 const cfgNum = mechanicSettingReader(() => settings)
@@ -52,6 +55,8 @@ export const CINEMA6_ECHO_RATIO = 480
 // —— 三个强特（石头→剪刀→布），耗能均 25，按 1→3 顺序连打，越靠后数值越高 ——
 const EX_SPECIAL_ENERGY = 25
 const FAREWELL_MOVE_ID = '1481009' // 送客长按（客诉抱拳）
+/** 纯伤害抱拳没有好评值时快速切人，用户裁决口径为近乎 100% 合轴；估时与物化共用。 */
+const PURE_DAMAGE_FAREWELL_COMBO_ALIGN_RATIO = 1
 // —— 强化A：普通攻击：猜拳把戏 #1-#4（每次布！之后可打一轮，占用平A时间）——
 const JANKEN_MOVE_IDS = ['1481005', '1481006', '1481007', '1481008']
 const JANKEN_DEFAULT_TIMES = [0.55, 0.7, 0.633, 0.617]
@@ -132,6 +137,8 @@ interface LiuyinSourceInput {
   combatTime: number
   cinemaLevel: number
   previousTeammateSlot: number
+  /** 失衡缺口反馈兑现的纯伤害抱拳；缺省/首轮 = 0 */
+  pureDamageFarewellCount?: number
 }
 
 export function computeLiuyinSource(input: LiuyinSourceInput): LiuyinMechanicSource {
@@ -150,7 +157,11 @@ export function computeLiuyinSource(input: LiuyinSourceInput): LiuyinMechanicSou
   //   （好评满90 → 抱拳转大；琉音终结技送 1 客诉 → 抱拳不转大，纯伤害）
   const promoteWindows = Math.floor(total / 90)
   const ownUltimateCount = Math.max(0, Math.floor(input.ultimateCount))
-  const farewellCount = promoteWindows + ownUltimateCount
+  const pureDamageFarewellCount = Math.min(
+    Math.max(0, Math.floor(input.pureDamageFarewellCount ?? 0)),
+    ownUltimateCount,
+  )
+  const farewellCount = promoteWindows + pureDamageFarewellCount
 
   return {
     goodReviewInitial: GOOD_REVIEW_INITIAL,
@@ -162,12 +173,14 @@ export function computeLiuyinSource(input: LiuyinSourceInput): LiuyinMechanicSou
     exHeavyCount: Math.max(0, Math.floor(input.exSpecialCount)),
     promoteWindows,
     ownUltimateCount,
+    promoteFarewellCount: promoteWindows,
+    pureDamageFarewellCount,
     farewellCount,
     previousTeammateSlot: input.previousTeammateSlot,
     cinemaLevel,
     note:
       '好评：进场60，接战(整场战斗时长)每秒0.6、强特重击7.5（1命×1.16），整局口径不按120上限截断；' +
-      '等效规则：转大次数=阈值结转（每次开窗当刻需满90，扣60/90后余额结转），抱拳次数=转大次数+琉音终结技次数（终结技送客诉→抱拳不转大）。',
+      '好评转大按好评窗口计数；自身终结技只提供纯抱拳客诉供给，默认0，失衡缺口反馈凑满下一窗时才兑现。',
   }
 }
 
@@ -179,6 +192,7 @@ function liuyinSourceOf(cfg: AgentResourceInput['cfg'], exSpecialCount: number, 
     combatTime: cfg.battleTime,
     cinemaLevel: cinemaLevelOf(cfg.liuyinCinemaLevel),
     previousTeammateSlot: cfg.liuyinPreviousTeammateSlot ?? 0,
+    pureDamageFarewellCount: cfg.liuyinPureFarewellCount ?? 0,
   })
 }
 
@@ -227,6 +241,7 @@ function applyLiuyinPanel({ agent, cinemaLevel, panel, outOfCombatPanel, setting
 function buildLiuyinCharConfig({ slot, cinemaLevel, team, skills, cfg, getRowValue }: AgentCharConfigInput): void {
   const prevSetting = cfgNum(cfg, 'liuyin.previousTeammateSlot')
   cfg.liuyinCinemaLevel = cinemaLevel
+  cfg.liuyinPureFarewellCount = 0
   // CC-180：与赠大 / 赠连携同一解析（已上场序列、跳过空槽；无队友 = -1）。`team` 定长 3 槽、空槽 agentId === ''，
   // 旧式按 team.length=3 环绕 ⇒ 琉音在槽 0、槽 2 空时「上一位」落到空槽，额外能力直伤行整行丢失（站位差 3.4%）。
   cfg.liuyinPreviousTeammateSlot = resolveTeammateTargetSlot(slot, team.filter(m => m.agentId && m.agent).map(m => m.slot), prevSetting)
@@ -260,6 +275,15 @@ function buildLiuyinCharConfig({ slot, cinemaLevel, team, skills, cfg, getRowVal
  * 量级，1e-6 判据 8 轮耗尽 → timeBudgetConverged=false 而 allAgentsSweep 硬断言恒 true。
  */
 // @fact agent:1481/强特计划估时 口径: 琉音必要时间 = 三强特（石头0.617/剪刀0.867/布1.383 × 轮转次数）+ 送客（转大次数+终结技次数 × farewellActionTime），由 estimateExSpecialTime 计账——通用公式只按单段计会漏 剪刀/布/送客 ≈15s，折叠积分器把漏差风卷成必要时间虚高（1591/1481 队 pass0 excess 15.1s 的来源）；强化A（猜拳把戏）从平A池 carve 不进必要时间 | 据 实测@2026-09-06 + sigrid 同款修复·复核@2026-09-08·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30·复核@2026-10-07·复核@2026-10-09（r760 只换额外能力读口）·复核@2026-10-09（r761 删 extraAbilityActive 透传，口径不变）·复核@2026-10-09（r762 改经 liuyinSourceOf 装配，口径不变） | 验 src/mechanics/__tests__/liuyin.test.ts#强特计划估时 | 锚 src/mechanics/agents/liuyin.ts#liuyinExSpecialTime | 信 高
+function liuyinComboAlignRatioOf(cfg: AgentExSpecialTimeInput['cfg'], moveId: string): number {
+  // 轴态保留既有栈口径；非轴的逐招覆盖必须同时进入估时与物化行，不能只改显示。
+  if (cfg.chainCountTotalOverride !== undefined) return 0
+  const ratio = cfg.comboAlignRatioByMoveId?.[moveId] ?? 0
+  return Number.isFinite(ratio) ? Math.max(0, Math.min(1, ratio)) : 0
+}
+
+// @fact agent:1481/非轴逐招合轴抵扣 口径: 三强特与好评转大按 comboAlignRatioByMoveId 读取；纯伤害抱拳无好评快切固定100%合轴，不读该覆盖；同一比例同时进入 GROSS necessary 的团队预算 credit 与物化行；轴态保留既有栈口径，不在本钩子重复抵扣 | 据 用户@2026-12-02「队友扣的时间都给主C，主C扣的时间给队友」·纯抱拳分类@2026-12-03·无好评快切近乎100%@2026-12-04 | 验 src/mechanics/__tests__/liuyinStunFeedback.test.ts | 锚 src/mechanics/agents/liuyin.ts#liuyinExSpecialTime | 信 确认
+// ⟳复核: 若琉音估时/物化行或 comboAlignRatioByMoveId 消费口径变化，复核四场纯逐招对照与纯抱拳默认次数 0 的零差 | 到期 2027-03-31
 function liuyinExSpecialTime({ cfg, exSpecialCount, ultimateCount }: AgentExSpecialTimeInput): { necessaryTime: number; comboAlignTime: number } {
   // 轴模式回落：轴模式经 chainCountTotalOverride 注入窗口加权的最终连携次数（engine 口径），
   // 轴内 60/90 转大次数由轴预设 promoteVariant 块决定、不随好评推导——通用公式 + 折叠残差是
@@ -272,11 +296,23 @@ function liuyinExSpecialTime({ cfg, exSpecialCount, ultimateCount }: AgentExSpec
   // 与 buildLiuyinExecutions 同一轮转拆分（1→3 顺序连打，越靠后数值越高）
   const counts = [Math.floor((exTotal + 2) / 3), Math.floor((exTotal + 1) / 3), Math.floor(exTotal / 3)]
   let exTime = 0
-  for (let k = 0; k < EX_MOVES.length; k++) exTime += counts[k] * EX_MOVES[k].actionTime
+  let exComboAlignTime = 0
+  for (let k = 0; k < EX_MOVES.length; k++) {
+    const move = EX_MOVES[k]
+    exTime += counts[k] * move.actionTime
+    exComboAlignTime += counts[k] * move.actionTime * liuyinComboAlignRatioOf(cfg, move.id)
+  }
   // 送客（客诉抱拳）：与 buildLiuyinExecutions 同一求解（liuyinSourceOf）
   const source = liuyinSourceOf(cfg, exTotal, ultimateCount)
   const farewellTime = Math.max(0, Math.floor(source.farewellCount)) * (cfg.liuyinFarewellActionTime ?? 0)
-  return { necessaryTime: exTime + farewellTime, comboAlignTime: 0 }
+  return {
+    necessaryTime: exTime + farewellTime,
+    comboAlignTime: exComboAlignTime
+      + source.promoteFarewellCount * (cfg.liuyinFarewellActionTime ?? 0)
+        * liuyinComboAlignRatioOf(cfg, cfg.liuyinFarewellMoveId ?? FAREWELL_MOVE_ID)
+      + source.pureDamageFarewellCount * (cfg.liuyinFarewellActionTime ?? 0)
+        * PURE_DAMAGE_FAREWELL_COMBO_ALIGN_RATIO,
+  }
 }
 
 function buildLiuyinExecutions({ cfg, state, executions }: AgentResourceInput): void {
@@ -288,6 +324,7 @@ function buildLiuyinExecutions({ cfg, state, executions }: AgentResourceInput): 
   for (let k = 0; k < EX_MOVES.length; k++) {
     if (counts[k] <= 0) continue
     const mv = EX_MOVES[k]
+    const comboAlignRatio = liuyinComboAlignRatioOf(cfg, mv.id)
     executions.push(moduleExecRow({
       moveId: mv.id,
       moveName: mv.name,
@@ -295,6 +332,9 @@ function buildLiuyinExecutions({ cfg, state, executions }: AgentResourceInput): 
       count: counts[k],
       actionTime: mv.actionTime,
       totalTime: counts[k] * mv.actionTime,
+      comboAlignRatio,
+      comboAlignSource: 'setting',
+      totalComboAlignTime: counts[k] * mv.actionTime * comboAlignRatio,
       energyConsume: EX_SPECIAL_ENERGY,
       totalEnergyConsume: counts[k] * EX_SPECIAL_ENERGY,
       ...ENERGY_RECOVERY_OFF,
@@ -302,25 +342,38 @@ function buildLiuyinExecutions({ cfg, state, executions }: AgentResourceInput): 
     }))
   }
 
-  // 客诉抱拳（送客长按 1481009）：次数 = 转大次数 + 琉音终结技次数（等效规则）。
-  // 完整倍率行由 buildCharConfig 从倍率表读取，直接覆盖，不依赖回填。
-  const farewellCount = Math.max(0, Math.floor(source.farewellCount))
-  if (farewellCount > 0) {
+  // 两类抱拳共享 1481009 倍率与动作时间；好评转大读逐招覆盖，纯伤害无好评快切固定 100%。
+  const moveId = cfg.liuyinFarewellMoveId ?? FAREWELL_MOVE_ID
+  const actionTime = cfg.liuyinFarewellActionTime ?? 0
+  const decibelRecovery = cfg.liuyinFarewellDecibel ?? 0
+  const damageMultiplier = cfg.liuyinFarewellDamage ?? 0
+  const pushFarewell = (count: number, goodReviewPromote: boolean) => {
+    if (count <= 0) return
+    const comboAlignRatio = goodReviewPromote
+      ? liuyinComboAlignRatioOf(cfg, moveId)
+      : PURE_DAMAGE_FAREWELL_COMBO_ALIGN_RATIO
     executions.push(moduleExecRow({
-      moveId: cfg.liuyinFarewellMoveId ?? FAREWELL_MOVE_ID,
-      moveName: '强化特殊技：送客！（客诉抱拳）',
+      moveId,
+      moveName: goodReviewPromote ? '强化特殊技：送客！（好评转大抱拳）' : '强化特殊技：送客！（纯伤害抱拳）',
       category: 'special',
-      count: farewellCount,
-      actionTime: cfg.liuyinFarewellActionTime ?? 0,
-      totalTime: farewellCount * (cfg.liuyinFarewellActionTime ?? 0),
-      decibelRecovery: cfg.liuyinFarewellDecibel ?? 0,
-      totalDecibelRecovery: farewellCount * (cfg.liuyinFarewellDecibel ?? 0),
-      damageMultiplier: cfg.liuyinFarewellDamage ?? 0,
-      damageMultiplierOverride: (cfg.liuyinFarewellDamage ?? 0) > 0,
+      count,
+      actionTime,
+      totalTime: count * actionTime,
+      comboAlignRatio,
+      comboAlignSource: goodReviewPromote ? 'setting' : 'fixed',
+      totalComboAlignTime: count * actionTime * comboAlignRatio,
+      decibelRecovery,
+      totalDecibelRecovery: count * decibelRecovery,
+      damageMultiplier,
+      damageMultiplierOverride: damageMultiplier > 0,
       skillDamageTarget: 'exSpecial',
-      skillTableNote: '客诉抱拳：消耗 1 客诉发动送客长按，倍率行 1481009',
+      skillTableNote: goodReviewPromote
+        ? '好评转大抱拳：好评窗口计数与快切合轴；倍率行 1481009'
+        : '纯伤害抱拳：自身终结技客诉供给，按失衡缺口反馈兑现；无好评快切100%合轴，倍率行 1481009',
     }))
   }
+  pushFarewell(source.promoteFarewellCount, true)
+  pushFarewell(source.pureDamageFarewellCount, false)
 
   // 强化A（普通攻击：猜拳把戏 #1-#4）：布（1481013）次数 × 一轮 4 段，占用平A时间。
   // 平A总时长 = basic_attack 行的 totalTime（含合轴扣除前）；优先打强化A，时间不够按整轮截断（不拆半轮）。
@@ -378,7 +431,7 @@ function buildLiuyinResourceSections({ result, liuyinHug }: AgentResourceSection
     {
       id: 'liuyin-farewell',
       title: '琉音·抱拳（送客长按）',
-      summary: `抱拳 ${fmt(source.farewellCount)} 次（转大 ${fmt(source.promoteWindows)} + 终结技 ${fmt(source.ownUltimateCount)}）`,
+      summary: `抱拳 ${fmt(source.farewellCount)} 次（好评转大 ${fmt(source.promoteFarewellCount)} + 纯伤害 ${fmt(source.pureDamageFarewellCount)}）`,
       rows: [
         { label: '转大次数', value: `+${fmt(source.promoteWindows)}`, detail: '阈值结转：每次开窗当刻需满90好评，扣60（有连携窗口）/90（无窗口）后余额结转' },
         // 收敛后的 60/90 拆分（不动点终值，仅结果页注入 liuyinHug 时显示；`N 次` 格式同时进难度曲线关键次数解析器）
@@ -386,10 +439,10 @@ function buildLiuyinResourceSections({ result, liuyinHug }: AgentResourceSection
           { label: '　├ 60转大（吃连携窗口）', value: `${fmt(liuyinHug.hug60)} 次`, detail: '好评满90后经连携窗口：目标队友连携−1、终结技+1；也是影画6余音触发次数来源之一' },
           { label: '　└ 90转大（白送终结技）', value: `${fmt(liuyinHug.hug90)} 次`, detail: '无连携窗口：送客命中未开窗敌人，直接释放目标队友终结技' },
         ] : []),
-        { label: '终结技送客诉', value: `+${fmt(source.ownUltimateCount)}`, detail: '琉音终结技每次送 1 客诉 → 抱拳不转大（纯伤害）' },
-        { label: '抱拳总数', value: `${fmt(source.farewellCount)} 次 × 1481009`, detail: '转大次数 + 终结技次数；每次造成物理伤害并触发上一位角色快速支援' },
+        { label: '终结技送客诉', value: `${fmt(source.pureDamageFarewellCount)}/${fmt(source.ownUltimateCount)}`, detail: '自身终结技只提供客诉供给；纯抱拳默认0，凑满下一整窗才兑现' },
+        { label: '抱拳总数', value: `${fmt(source.farewellCount)} 次 × 1481009`, detail: '好评转大 + 纯伤害分行物化；纯伤害不合轴，两者伤害与失衡倍率同源' },
       ],
-      footer: '等效规则（用户确认）：抱拳次数 = 转大次数 + 终结技次数；客诉单条上限 1 不限制整局，整局按总量结算。',
+      footer: '好评转大不受纯抱拳反馈影响；纯伤害仅取凑满下一窗的最小次数，全供给不足则为0。',
     },
   ]
 }
@@ -446,6 +499,40 @@ const settings: MechanicSetting[] = [
     suffix: '次',
   },
 ]
+
+/** 从池快照移除上一轮纯行后求最小补窗次数；映射只依赖基线，避免 0↔供给上限二循环。 */
+function nextPureFarewellCount(input: AgentNextRoundFeedbackInput): ModuleFeedback {
+  const { slot, cfg, teamResult, stunPool } = input
+  if (!stunPool) return { liuyinPureFarewellCount: 0 }
+  const own = teamResult.characters.find(c => c.slot === slot)
+  const supply = Math.max(0, Math.floor(own?.ultimateCount ?? 0))
+  if (supply <= 0) return { liuyinPureFarewellCount: 0 }
+  const rows = stunPool.contributions.filter(c => c.slot === slot && c.moveId === FAREWELL_MOVE_ID && c.count > 0)
+  const currentPure = Math.max(0, Math.floor(cfg.liuyinPureFarewellCount ?? 0))
+  const promoteCount = Math.max(0, own?.liuyinMechanicSource?.promoteFarewellCount
+    ?? own?.liuyinMechanicSource?.promoteWindows ?? 0)
+  const pureRow = currentPure > 0 && rows.length > (promoteCount > 0 ? 1 : 0) ? rows[rows.length - 1] : undefined
+  const measure = pureRow ?? rows[rows.length - 1]
+  const perEffective = measure && measure.count > 0 ? measure.effectiveStun / measure.count : 0
+  if (!(perEffective > 0)) return { liuyinPureFarewellCount: 0 }
+  const baseline = Math.max(0, stunPool.totalStunBuildUp - (pureRow?.effectiveStun ?? 0))
+  const basePool = { ...stunPool, totalStunBuildUp: baseline }
+  const baseCount = continuousStunCount(basePool)
+  const planned = Math.max(0, Number(teamResult.plannedStunCount))
+  // 计划已满足才叫“失衡足”；否则下一整窗严格大于当前完整窗数，零基线也可补首窗。
+  if (!(baseCount < planned - 1e-9)) return { liuyinPureFarewellCount: 0 }
+  const target = Math.floor(baseCount + 1e-9) + 1
+  const shortfall = stunBuildUpForCount(basePool, target) - baseline
+  if (!(shortfall > 1e-9)) return { liuyinPureFarewellCount: 0 }
+  const reaches = (count: number) => continuousStunCount({
+    ...basePool,
+    totalStunBuildUp: baseline + count * perEffective,
+  }) >= target - 1e-9
+  let needed = Math.max(0, Math.ceil(shortfall / perEffective - 1e-9))
+  while (needed <= supply && !reaches(needed)) needed++
+  while (needed > 0 && reaches(needed - 1)) needed--
+  return { liuyinPureFarewellCount: needed <= supply ? needed : 0 }
+}
 
 export const liuyinMechanic: AgentMechanicModule = {
   // CC-43c：好评 → 60/90 转大次数算法，编排层经 promoteHugCountsOf 取用（不再按值导入本函数）。
@@ -630,11 +717,23 @@ export const liuyinMechanic: AgentMechanicModule = {
     }
     return rows
   },
+  applyTeamConfig({ phase, cfg, threads }) {
+    if (phase !== 'converge') return
+    cfg.liuyinPureFarewellCount = Math.max(0, Math.floor(threads?.moduleFeedback.liuyinPureFarewellCount ?? 0))
+  },
+  nextRoundFeedback: nextPureFarewellCount,
   estimateExSpecialTime: liuyinExSpecialTime,
   buildExecutions: buildLiuyinExecutions,
   buildResourceResult: buildLiuyinResourceResult,
   resourceSections: buildLiuyinResourceSections,
   settings,
+}
+
+declare module '../types' {
+  interface ModuleFeedback {
+    /** 琉音失衡缺口反馈：下一轮兑现的纯伤害抱拳次数（0 = 默认不打/供给不足） */
+    liuyinPureFarewellCount?: number
+  }
 }
 
 /**
@@ -647,6 +746,8 @@ declare module '@/types/resource/config' {
     liuyinCinemaLevel?: number
     /** 琉音专属直伤读取的上一位队友槽位（已解析） */
     liuyinPreviousTeammateSlot?: number
+    /** 本反馈键的 cfg 消费端；由 applyTeamConfig(converge) 自产自读 */
+    liuyinPureFarewellCount?: number
     /** 琉音送客长按（客诉抱拳）move id = 1481009 */
     liuyinFarewellMoveId?: string
     /** 琉音送客长按伤害倍率（1481009 damage 行） */
@@ -695,7 +796,11 @@ export interface LiuyinMechanicSource {
   promoteWindows: number
   /** 琉音自己的终结技次数（每次终结技送 1 客诉，可打一次不转大的抱拳） */
   ownUltimateCount: number
-  /** 抱拳次数（送客长按 1481009 执行次数）= 转大次数 + 终结技次数（等效规则） */
+  /** 好评开窗兑现的大抱拳；与纯伤害分账 */
+  promoteFarewellCount: number
+  /** 失衡缺口反馈兑现的纯伤害抱拳；默认 0，且 ≤ ownUltimateCount 客诉供给 */
+  pureDamageFarewellCount: number
+  /** 兼容总数 = promoteFarewellCount + pureDamageFarewellCount */
   farewellCount: number
   /** 专属直伤读取的上一位队友槽位（已按设置解析） */
   previousTeammateSlot: number

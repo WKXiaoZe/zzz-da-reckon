@@ -8,8 +8,8 @@
  * 资源账本记，引擎不扣能量）。
  *
  * 模式覆盖（用户 2026-09 举例）：
- * - 千夏(1491) 特别拍照技巧：0 耗能，每 [天使协律]（泡泡糖轰炸施加，40s）窗口 1 次，
- *   每次进入限 1 次 → windowSeconds=40 + capByExCount（天使协律每次强特授予）。
+ * - 千夏(1491) 特别拍照技巧：0 耗能，每次主强特进入 [天使协律] 后允许 1 次并默认快速连放；
+ *   40s 只是状态持续/刷新，不是全局冷却 → capByExCount（天使协律每次主强特授予）。
  * - 般岳(1471) 怒相免费连段：怒相内 4 山威免费强特（模式 = 状态入口赠送，按次数近似）；
  *   其模块已 bespoke（skipGenericExSpecial + 怒相循环），此处仅登记模式，不入表。
  * - 克拉蕾(1611) 秘血铸锋：成本走 findExSpecial costType=resource（Sharpness Cost 60 锐能），
@@ -41,10 +41,10 @@ export const EXTRA_EX_PLANS: Record<string, ExtraExPlanEntry[]> = {
   ],
 }
 
-// @fact engine:exSpecialPlan/千夏拍照 口径: 千夏强特2·特别拍照技巧（协同）=0耗能、每[天使协律]40s窗口1次且≤主强特次数（每次进入限1次）| 据 nanoka full/1491.json + 用户@2026-09 | 验 src/composables/__tests__/exSpecialPlan.test.ts | 锚 src/data/exSpecialPlans.ts#EXTRA_EX_PLANS | 信 确认
+// @fact engine:exSpecialPlan/千夏拍照 口径: 千夏强特2·特别拍照技巧（协同）=0耗能、每次主强特进入[天使协律]后1次并默认快速连放；40s仅持续/刷新不作全局冷却 | 据 nanoka full/1491.json + 用户@2026-12-03 | 验 src/composables/__tests__/exSpecialPlan.test.ts | 锚 src/data/exSpecialPlans.ts#EXTRA_EX_PLANS | 信 确认
 // @fact engine:exSpecialPlan/成本类型化 口径: 强特成本按 energyCost 键语义分类（含 energy 键=能量计费；Sharpness Cost 等=替代资源不扣能量；无键=免费），不再把锐能 60 当能量 60 | 据 findExSpecial 2026-09 重写@2026-09 | 验 src/composables/__tests__/exSpecialPlan.test.ts | 锚 src/core/resource/moveLookup.ts#findExSpecial | 信 确认
 
-/** 窗口门控的额外强特次数：每 windowSeconds 秒 1 次（×maxPerWindow），可选不超过主强特次数 */
+/** 额外强特次数：capByExCount=每次主强特授予 1 次；否则每 windowSeconds 秒 ×maxPerWindow。 */
 export function resolveExtraExCount(
   entry: ExtraExPlanEntry | ExtraExPlanRow,
   input: { battleSeconds: number; exCount: number },
@@ -54,7 +54,8 @@ export function resolveExtraExCount(
   const windows = Math.floor(Math.max(0, input.battleSeconds) / window)
   let count = windows * perWindow
   if (entry.count.capByExCount) {
-    count = Math.min(count, Math.max(0, Math.floor(input.exCount)))
+    // 千夏：每次主强特进入[天使协律]授予 1 次；windowSeconds=40 仅持续/刷新，不作全局冷却。
+    count = Math.max(0, Math.floor(input.exCount))
   }
   return count
 }

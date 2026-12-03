@@ -6,7 +6,7 @@
 import type { DeepReadonly } from 'vue'
 import type { ActionCountField } from '@/stores/config'
 import type { AgentSkills, PanelValues } from '@/types/catalog'
-import type { AnomalyContribution, AnomalyPoolResult, CharacterOperationConfig, CharacterResourceResult, IterationState, StunAxis, TeamResourceResult } from '@/types/resource'
+import type { AnomalyContribution, AnomalyPoolResult, CharacterOperationConfig, CharacterResourceResult, IterationState, StunAxis, StunPoolResult, TeamResourceResult } from '@/types/resource'
 import type { CalcRoundThreads } from '@/composables/resourceCalc/roundThreads'
 
 /**
@@ -340,6 +340,8 @@ export interface AgentNextRoundFeedbackInput {
    * 流水线自 CC-422 起恒传 `adj2`（无调整时与 `teamResult` 同形），模块侧不再需要 `?? teamResult` 兜底。
    */
   adjustedResult: DeepReadonly<TeamResourceResult>
+  /** 本轮失衡池（只读）：连续窗阈值、池贡献、抗性与轴内作废均以此为准。 */
+  stunPool?: DeepReadonly<StunPoolResult>
   /** 本轮异常池结果。无异常行队伍 = 合法空池（= `calcAnomalyPool` 跑空输入的结果），**不是 null**（CC-423 流水线层 / CC-434 契约层）。 */
   anomalyPool: DeepReadonly<AnomalyPoolResult>
   /**

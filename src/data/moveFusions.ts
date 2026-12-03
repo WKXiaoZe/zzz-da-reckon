@@ -250,8 +250,8 @@ const QIANXIA_EX_BUBBLEGUM_BARRAGE: MoveFusionGroup = {
   note: 'full/1491.json「泡泡糖轰炸伤害倍率」={{Skill:1491007}+{Skill:1491018}}；引擎只取第一个带能耗的强特(1491007)。',
 }
 
-// @fact engine:moveFusion/月上海棠 口径: 青衣强化特殊技·月上海棠一次点按 = 上挑#1 + 转身连打#2 + 下砸#3 三段求和（1251011+1251021+1251022）；长按额外耗能追加的连打次数未建模 | 据 nanoka full/1251.json param.desc「{{Skill:1251011}+{Skill:1251021}+{Skill:1251022}}」+ 招式说明「点按发动：上挑后腾空跃起，转身连打后发动强力的下砸攻击」 | 验 src/composables/__tests__/axisTableDirectCc393.test.ts#青衣 | 锚 src/data/moveFusions.ts#QINGYI_EX_MOONLIT | 信 确认
-// ⟳复核: 若补建「长按额外耗能追加连打」或 nanoka 1251 param.desc 组成变了（增删 1251021/1251022 段），须重对本组与 cc393 锁 | 到期 2026-12-31
+// @fact engine:moveFusion/月上海棠 口径: 青衣强化特殊技·月上海棠一次点按 = 上挑#1 + 转身连打#2 + 下砸#3 三段求和（1251011+1251021+1251022）；长按追加由 qingyi.extraMoonlitCount 按整局等效均值建模（每段20能量） | 据 nanoka full/1251.json param.desc + Battle35@2026-12-02（8×60+1×20，追加段=1251021） | 验 src/composables/__tests__/axisTableDirectCc393.test.ts#青衣 + src/mechanics/__tests__/qingyi.test.ts | 锚 src/data/moveFusions.ts#QINGYI_EX_MOONLIT | 信 确认
+// ⟳复核: nanoka1251招式组成或长按追加段变化时重对融合与模块 | 到期 2027-06-30
 
 /** 青衣·强化特殊技·月上海棠（一次点按）＝ 上挑 #1 + 转身连打 #2 + 下砸 #3（CC-394；修前引擎只取 #1：倍率 301.4% / 时长 0.383s，全量为 1206.7% / 1.533s） */
 const QINGYI_EX_MOONLIT: MoveFusionGroup = {
@@ -263,7 +263,7 @@ const QINGYI_EX_MOONLIT: MoveFusionGroup = {
     { moveId: '1251021', count: 1 },
     { moveId: '1251022', count: 1 },
   ],
-  note: 'full/1251.json「伤害倍率」={{Skill:1251011}+{Skill:1251021}+{Skill:1251022}}（失衡 Prop 1002 同组）；招式说明「点按：上挑→转身连打→下砸」；「长按额外消耗能量提升连打次数」未建模（额外能量消耗 20）。',
+  note: 'full/1251.json「伤害倍率」={{Skill:1251011}+{Skill:1251021}+{Skill:1251022}}（失衡 Prop 1002 同组）；招式说明「点按：上挑→转身连打→下砸」；长按每次追加 1251021 由 qingyi.extraMoonlitCount 在角色模块内并入同一执行行（每段额外 20 能量，默认 0）。',
 }
 
 // @fact engine:moveFusion/进击大铠甲 口径: 卢西娅终结技·进击，大铠甲！一次发动 = 突进撞击 #1（1451024）×1 + 突进停止时的强力打击 #2（1451017）×1；按住方向键延长突进追加的撞击次数未建模（按最短突进 1 次计） | 据 nanoka full/1451.json 招式说明「骑乘以骸向前突进……在突进停止时对周身大范围区域发动强力打击」+ param「突进单次撞击伤害倍率 {Skill:1451024}」「终结技伤害倍率 {Skill:1451017}」分列两条、无求和编码（CC-402 拍板：#2 无条件发生，是终结技主伤害；修前引擎只取 #1 186.5% / 时长 null⇒0s，#2 3805.7% / 1.767s 整段漏掉） | 验 src/composables/__tests__/axisTableDirectCc393.test.ts#卢西娅 | 锚 src/data/moveFusions.ts#LUCIA_ULTIMATE | 信 推断
@@ -281,8 +281,8 @@ const LUCIA_ULTIMATE: MoveFusionGroup = {
   note: 'full/1451.json chain「突进单次撞击伤害倍率」={Skill:1451024}、「终结技伤害倍率」={Skill:1451017}（Prop 1002 同组）；招式说明「突进（可按住延长至 3s）→ 突进停止时强力打击」；撞击次数按 1 计，延长突进未建模。#1 的 actionTime 为 null（按 0），整段时长 = #2 的 1.767s。',
 }
 
-/** 千夏·强化特殊技·特别拍照技巧（协同）＝ #1 + #2——引擎不选该行（无能耗），仅登记口径；
- *  该动作需模块接入（每 [天使协律] 40s 窗口一次、0 耗能，见 qianxia.ts 未建模项）。 */
+/** 千夏·强化特殊技·特别拍照技巧（协同）＝ #1 + #2。
+ *  findExSpecial 仍选带能耗的主强特 1491007；本行由 EXTRA_EX_PLANS 作为 0 耗能额外强特发行。 */
 const QIANXIA_EX_PHOTOGRAPHY: MoveFusionGroup = {
   moveId: '1491008',
   agentId: '1491',
@@ -291,7 +291,7 @@ const QIANXIA_EX_PHOTOGRAPHY: MoveFusionGroup = {
     { moveId: '1491008', count: 1 },
     { moveId: '1491019', count: 1 },
   ],
-  note: 'full/1491.json「伤害倍率（协同）」={{Skill:1491008}+{Skill:1491019}}；未接线的协同段登记，待模块发射行后自动生效。',
+  note: 'full/1491.json「伤害倍率（协同）」={{Skill:1491008}+{Skill:1491019}}；EXTRA_EX_PLANS 每次主强特进入[天使协律]后默认快速连放 1 次，40s 仅持续/刷新。',
 }
 
 /**
