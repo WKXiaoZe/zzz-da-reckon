@@ -9,9 +9,9 @@ import { useConfigStore } from '@/stores/config'
 import { useResourceCalc } from '@/composables/useResourceCalc'
 import { execMatchesMove } from '@/types/resource'
 import { useCatalogStore } from '@/stores/catalog'
-import { getBasicComboMoves } from '@/composables/resourceCalc/skillRows'
+import { averageBasicRows, getBasicComboMoves } from '@/composables/resourceCalc/skillRows'
 
-type Row = { moveId: string; benchmarkMoveId?: string; dmgBonus?: number; critDmgBonus?: number; damageMultiplier?: number }
+type Row = { moveId: string; benchmarkMoveId?: string; totalTime?: number; dmgBonus?: number; critDmgBonus?: number; damageMultiplier?: number }
 const basicRow = (slot: number): Row | undefined => {
   const ch = (useResourceCalc().resourceResult.value?.characters ?? []).find(c => c.slot === slot) as unknown as { executions?: Row[] } | undefined
   return ch?.executions?.find(e => e.moveId === 'basic_attack')
@@ -84,6 +84,32 @@ describe('CC-193 生产路径：汇总平A行命中模块普攻段', () => {
 })
 
 describe('CC-193 结构守卫：每个角色都能解析普攻基准段', () => {
+  it('1671：支援默认不打；手动计算时无 #N 五段按 actionTime 聚合成整套秒均', async () => {
+    const { catalog, config } = await setupHarness(
+      ['1671', '1181', '1191'].map(agentId => ({ agentId })),
+      { recommendedBuild: false, productionBasicWeights: true },
+    )
+    const skills = catalog.getAgentSkills('1671')
+    const move = getBasicComboMoves(skills, '1671', catalog)
+    expect(move?.actionTime).toBeCloseTo(4.333, 12)
+    // 五段聚合不是某一真实段，不能让单段专属 buff 借 benchmarkMoveId 错配整套。
+    expect(move?.id).toBe('')
+    const average = averageBasicRows(skills, '1671', catalog)
+    expect(average.damageMultiplier).toBeCloseTo(962.8 / 4.333, 12)
+    expect(average.dazeMultiplier).toBeCloseTo(462.8 / 4.333, 12)
+    expect(average.anomalyBuildUp).toBeCloseTo(201.16 / 4.333, 12)
+
+    // 支援职业默认权重 = 0：没有通用平A汇总行，符合「辅助通常不打」。
+    expect(config.team[0]?.basicAttackTimeWeight).toBe(0)
+    expect(basicRow(0)).toBeUndefined()
+    config.setActionCount(0, 'basicAttackTimeWeight', 3)
+    const row = basicRow(0)
+    expect(row?.totalTime).toBeGreaterThan(0)
+    expect(row?.damageMultiplier).toBeCloseTo(962.8 / 4.333, 12)
+    expect(Number.isFinite(row?.damageMultiplier)).toBe(true)
+    expect(row?.benchmarkMoveId).toBeUndefined()
+  }, 60000)
+
   it('catalog 全部角色 getBasicComboMoves 非空（否则汇总平A行无倍率、普攻伤害恒 0）', async () => {
     await setupHarness(['', '', ''], { recommendedBuild: false })
     const catalog = useCatalogStore()

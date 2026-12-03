@@ -10,8 +10,12 @@ import { getTemplate, type SubstatTemplate } from '@/core/substatOptimizer'
 import { getRegisteredAgentMechanics } from '@/mechanics'
 import type { Agent } from '@/types/catalog'
 
+/** 职业默认只是兜底；角色模块的 substatTemplate 优先，且声明者必须在这里登记。 */
 const DECLARED: Record<string, SubstatTemplate> = {
   '1451': { stats: ['hpPct', 'atkPct', 'defPct'] }, // 卢西娅：生命→全队攻击（局外）→ hpPct 优先
+  // 塞西莉亚：暴击率同时给自伤与全队转模（超 50% 每 1% → 全队 +24 攻）；攻击%提升她全部攻击基底伤害。
+  // 暴伤只放大她自己的暴击伤害，且强特01已供全队 30% / 自己额外 15%，边际收益低于攻击% ⇒ atkPct 先于 critDmg。
+  '1671': { stats: ['critRate', 'atkPct', 'critDmg'] },
 }
 /**
  * ⚠ 1621 洛克茜的声明于 2026-10-26 删除（用户抓到「配装默认带防御」）：
@@ -24,7 +28,7 @@ const SPECS = ['attack', 'anomaly', 'support', 'stun', 'defense', 'rupture', 'sh
 const mock = (id: string, specialty?: string) => ({ id, specialty }) as unknown as Agent
 
 describe('CC-81 副词条模板 → 模块 substatTemplate', () => {
-  it('声明者 = 卢西娅（洛克茜的 defPct 声明已随 v12 转模口径删除）', () => {
+  it('声明者 = 模块白名单（职业默认仅兜底；角色模板优先）', () => {
     const ids = getRegisteredAgentMechanics().filter(m => !!m.substatTemplate).flatMap(m => m.agentIds).sort()
     expect(ids).toEqual(Object.keys(DECLARED).sort())
   })

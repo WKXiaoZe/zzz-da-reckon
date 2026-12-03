@@ -67,8 +67,43 @@ export function getSpecialResourceRecovery(move: SkillMove): number {
 }
 
 /**
- * 获取平A基准段（单段，秒均化）。
+ * 无 #N 段时的整套普攻聚合：同名且 actionTime > 0 的段构成一个连段，动作时长为 0 的协同段不参与。
+ * 返回行的 values = 整套合计、actionTime = 整套秒数；调用方再相除得到 Σ各段数值 / Σ动作时长，
+ * 等价于按 actionTime 加权平均各段秒均值。名字不同的多套招式无法推断循环，仍需显式 basicBenchmarkMoveId。
+ */
+function aggregateUnnumberedBasicCombo(moves: readonly SkillMove[]): SkillMove | null {
+  const timed = moves.filter(m => (m.actionTime ?? 0) > 0)
+  if (timed.length === 0) return null
+  if (timed.length === 1) return timed[0]
+  const first = timed[0]
+  if (!timed.every(m => m.name.zhCN === first.name.zhCN && m.name.en === first.name.en)) return null
+
+  const rows = new Map<string, SkillRow>()
+  for (const move of timed) {
+    for (const row of move.rows) {
+      const value = getRowValue(move, row.id)
+      const previous = rows.get(row.id)
+      if (previous) previous.values[0] += value
+      else rows.set(row.id, { ...row, values: [value] })
+    }
+  }
+  return {
+    // 聚合段不是任何单一真实招式：空 id 让汇总行保持无 benchmarkMoveId，避免单段专属 buff 错配整套。
+    id: '',
+    name: { zhCN: `${first.name.zhCN}（整套聚合）`, en: `${first.name.en} (full combo)` },
+    damageElement: first.damageElement,
+    skillType: first.skillType,
+    timeType: 'normal',
+    actionTime: timed.reduce((sum, m) => sum + (m.actionTime ?? 0), 0),
+    rows: [...rows.values()],
+  }
+}
+
+// @fact engine:平A/无#N整套聚合 口径: 显式 basicBenchmarkMoveId 与 #N 基准段都不可解析时，同名且 actionTime>0 的普攻段合成整套；秒均值=Σ段值/ΣactionTime，actionTime=0 的协同段不参与；辅助默认权重0不变，手动要算时可算且不NaN | 据 用户@2026-12-03「平a占比为0，通常不打。一定要算平a的话可以把普攻聚合一个平均值」 | 验 src/composables/__tests__/basicBenchmarkMatchCc193.test.ts | 锚 src/composables/resourceCalc/skillRows.ts#getBasicComboMoves | 信 确认
+/**
+ * 获取平A秒均基准（通常为单段；无 #N 时可返回整套聚合段）。
  * 优先：catalog agent.basicBenchmarkMoveId（数据配置，在全部普攻招式里找，不受 #N 命名约束）→ 默认第 3 段（#3）；不足 3 段取最后一段。
+ * 最终兜底：无 #N 段时聚合同名整套普攻（用户 2026-12-03：辅助默认不打；一定要算时聚合一个平均值）。
  * CC-321：原有第二来源 `BASIC_BENCHMARK_OVERRIDE`（代码内硬编码表，自建立起一直为空）已删——基准段裁决只写 catalog 数据字段。
  */
 export function getBasicComboMoves(
@@ -93,7 +128,7 @@ export function getBasicComboMoves(
   // 1. 收集所有 #N 段（排除 dash/dodge），数组顺序 = 原始顺序（#1,#2,#3...）
   const all: SkillMove[] = []
   for (const move of basic.moves) if (isNumberedBasicSegment(move)) all.push(move) // CC-320
-  if (all.length === 0) return null
+  if (all.length === 0) return aggregateUnnumberedBasicCombo(basic.moves)
 
   // 4. 默认第 3 段（index 2），不足取末尾
   return pickThirdNamedBasicSegment(all)
@@ -116,6 +151,8 @@ export function averageBasicRows(
     specialResourceRecovery: getSpecialResourceRecovery(move) / at,
     healingAmount: getHealingAmount(move) / at,
     skillTableResolved: true,
-    skillTableNote: '平A按基准段（默认#3）秒均 × 平A时间计算（只打该段）。',
+    skillTableNote: move.id
+      ? '平A按基准段（默认#3）秒均 × 平A时间计算（只打该段）。'
+      : '平A按整套连段秒均（各段合计 ÷ 动作时长合计）× 平A时间计算。',
   }
 }
