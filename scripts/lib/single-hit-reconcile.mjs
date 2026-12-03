@@ -152,7 +152,7 @@ export function buildAttackerIdentityResolver(raw) {
   }
 }
 
-const OPEN_RAW_COLUMNS = ['during_stun', 'stun_multiplier', 'effective_def', 'def_multiplier', 'res_multiplier', 'crit_multiplier', 'crit_rate_pct', 'dmg_bonus_multiplier', 'dmg_taken_multiplier', 'final_multiplier', 'skill_id', 'damage_owner_id', 'attacker', 'hit_split', 'damage', 'crit', 'castMoveId', 'fullActionBounds']
+const OPEN_RAW_COLUMNS = ['during_stun', 'stun_multiplier', 'effective_def', 'def_multiplier', 'res_multiplier', 'crit_multiplier', 'crit_rate_pct', 'dmg_bonus_multiplier', 'dmg_taken_multiplier', 'final_multiplier', 'skill_id', 'damage_owner_id', 'attacker', 'hit_split', 'added_damage', 'damage', 'crit', 'castMoveId', 'fullActionBounds']
 
 export function collectRealityGroups(raw, options = {}) {
   const agents = new Set((options.agents ?? []).map(String))
@@ -354,7 +354,7 @@ ${child.stderr ?? ''}`
   }
 }
 
-const OPEN_KINDS = new Set(['missing-seam', 'state-mismatch', 'missing-field', 'engine-gap'])
+const OPEN_KINDS = new Set(['missing-seam', 'state-mismatch', 'missing-field', 'engine-gap', 'state-split-incomparable'])
 
 function rawEvidenceFor(group, columns) {
   const scope = 'hits[agentId=' + group.agentId + ';moveId=' + group.moveId + ';stateKey=' + group.stateKey + ']'
@@ -372,7 +372,12 @@ function openEvidenceFor(group, result) {
   let missing = []
   let reason = ''
   let rawColumns = []
-  if (gap.startsWith('state-mismatch:')) {
+  if (gap.startsWith('state-split-incomparable')) {
+    kind = 'state-split-incomparable'
+    missing = ['comparable.same-cast-strict-subset-normalization']
+    reason = '同 cast 前段、另一状态互补行与 0.30 added 尾段的归一基准不同，原 ratio 仅作诊断，禁止作为普通 finite 闭合'
+    rawColumns = ['skill_id', 'hit_split', 'added_damage']
+  } else if (gap.startsWith('state-mismatch:')) {
     kind = 'state-mismatch'
     const fields = gap.slice('state-mismatch:'.length).split('；')[0].split(',').map(x => x.trim()).filter(Boolean)
     missing = fields.map(field => 'engine.sameState.' + field)
@@ -440,6 +445,97 @@ function openEvidenceFor(group, result) {
   }
 }
 
+function segmentRowEvidence(row, window) {
+  return {
+    rawIndex: Number(row.rawIndex), resultSeq: Number(row.resultSeq), timeS: Number(row.timeS),
+    officialGroupPath: String(row.officialGroupPath ?? ''), crit: row.crit, stunned: row.stunned,
+    damage: row.damage == null ? null : Number(row.damage), hitSplit: Number(row.hitSplit),
+    addedDamage: row.addedDamage == null ? null : Number(row.addedDamage),
+    ...(window === undefined ? {} : { window: Number(window) }),
+  }
+}
+
+/** 只消费 added-damage-segments 已证明的状态拆段证据；insufficient/no-added 一律不晋升。 */
+export function applySegmentComparability(report, source, suppliedEvidence = null) {
+  const evidencePath = join(ROOT, '.zc/reconcile/added-damage-segments.json')
+  const evidence = suppliedEvidence ?? (existsSync(evidencePath) ? JSON.parse(readFileSync(evidencePath, 'utf8')) : null)
+  if (!evidence || !source?.rawPath) return report
+  const matched = evidence.reports?.find(item => item.groups?.some(group => resolve(group.rawPath ?? '') === resolve(source.rawPath)))
+  if (!matched) return report
+  if (evidence.format !== 'added-damage-segments/1' || evidence.check?.ok !== true) throw new Error('added-damage-segments 机检证据无效，禁止按普通 finite 放行')
+  let incomparable = 0
+  const groups = report.groups.map(group => {
+    const candidate = matched.groups.find(item => item.key === group.key)
+    if (!candidate || candidate.classification !== 'state-split-incomparable') return group
+    if (!Number.isFinite(group.ratio) || group.status !== 'ok') throw new Error('state-split 证据对应的普通 finite 已漂移：' + group.key)
+    if (candidate.reasons?.[0] !== 'same-cast-cross-state-added-tail-and-strict-subset-normalization'
+      || !candidate.frontRows?.length || !candidate.crossStateTailEvidence?.length) {
+      throw new Error('state-split 证据缺前段或跨状态尾段：' + group.key)
+    }
+    const windows = new Set(candidate.crossStateTailEvidence.map(item => item.window))
+    const otherStateAddedTailRows = []
+    const seen = new Set()
+    for (const other of matched.groups) for (const window of other.crossStateTailEvidence ?? []) {
+      if (!windows.has(window.window)) continue
+      for (const row of window.addedTailRows ?? []) {
+        if (row.officialGroupPath === candidate.officialJsonPath || Math.abs(Number(row.hitSplit) - 0.3) > 1e-9 || !Number.isFinite(Number(row.addedDamage))) continue
+        const key = [window.window, row.rawIndex, row.resultSeq, row.officialGroupPath].join('|')
+        if (seen.has(key)) continue
+        seen.add(key)
+        otherStateAddedTailRows.push(segmentRowEvidence(row, window.window))
+      }
+    }
+    const crossStateTailEvidence = candidate.crossStateTailEvidence.map(window => ({
+      window: Number(window.window), ownSplit: window.ownSplit, totalSplit: window.totalSplit,
+      complementaryRows: (window.complementaryRows ?? []).map(row => segmentRowEvidence(row)),
+      addedTailRows: (window.addedTailRows ?? []).map(row => segmentRowEvidence(row)),
+    }))
+    const evidenceGroup = { ...group, rawNonempty: { skill_id: group.n, hit_split: group.n, added_damage: candidate.ownAddedRows?.length ?? 0 } }
+    const openEvidence = openEvidenceFor(evidenceGroup, { ...group, gap: 'state-split-incomparable' })
+    openEvidence.segmentEvidence = {
+      classification: candidate.classification,
+      evidencePath: '.zc/reconcile/added-damage-segments.json ' + matched.reportPath + ' ' + candidate.officialJsonPath,
+      officialJsonPath: candidate.officialJsonPath,
+      rawPath: candidate.rawPath,
+      canonicalWindows: [...windows],
+      moveStateCount: candidate.moveStateCount,
+      normalization: {
+        real: 'Σdamage/Σhit_split（当前组前段或同状态段）',
+        engine: 'result.perDamage（同引擎融合整段）',
+        rule: 'strict-subset normalization：同窗口前段/另一状态互补行与0.30 added尾段不得混作同一rowCall基准；原比值仅诊断，不作闭合',
+        tailHitSplit: 0.3,
+      },
+      frontRows: candidate.frontRows.map(row => segmentRowEvidence(row)),
+      crossStateTailEvidence,
+      otherStateAddedTailRows,
+    }
+    incomparable++
+    return {
+      ...group,
+      status: 'systematic-open', comparable: false,
+      diagnosticRatio: group.ratio, ratio: null,
+      gap: 'state-split-incomparable:same-cast-cross-state-added-tail',
+      labels: [...(group.labels ?? []), 'derived:state-split-incomparable-diagnosticRatio-only'],
+      openEvidence,
+    }
+  })
+  if (incomparable === 0) return report
+  return {
+    ...report,
+    groups,
+    segmentGate: {
+      format: 'single-hit-segment-gate/1',
+      evidenceFormat: evidence.format,
+      evidenceMarker: evidence.check.marker,
+      sourceReportPath: matched.reportPath,
+      incomparable,
+      insufficientEvidence: matched.groups.filter(item => item.classification === 'insufficient-evidence').length,
+      promotedInsufficientEvidence: 0,
+      evidenceInsufficientTotal: evidence.classificationCounts?.['insufficient-evidence'] ?? null,
+    },
+  }
+}
+
 export function checkOpenEvidence(report) {
   const failures = []
   const kindCounts = {}
@@ -461,6 +557,20 @@ export function checkOpenEvidence(report) {
       if (typeof entry.scope !== 'string' || !entry.scope) fail(column + ' 缺 scope')
       if (!Number.isInteger(entry.nonempty) || !Number.isInteger(entry.total) || entry.total !== group.n || entry.nonempty < 0 || entry.nonempty > entry.total) {
         fail(column + ' 缺 0/N 计数或计数不等于组 n')
+      }
+    }
+    if (evidence.kind === 'state-split-incomparable') {
+      const segment = evidence.segmentEvidence
+      if (group.comparable !== false || group.ratio !== null || !Number.isFinite(group.diagnosticRatio)) fail('comparable=false / ratio=null / diagnosticRatio 不完整')
+      if (!segment || segment.classification !== 'state-split-incomparable') { fail('缺 segmentEvidence'); continue }
+      if (segment.normalization?.tailHitSplit !== 0.3 || typeof segment.normalization?.rule !== 'string' || !segment.normalization.rule.includes('strict-subset')) fail('缺归一基准说明')
+      if (!Array.isArray(segment.frontRows) || !segment.frontRows.length) fail('缺前段 raw 行')
+      if (!Array.isArray(segment.crossStateTailEvidence) || !segment.crossStateTailEvidence.length) fail('缺跨状态窗口证据')
+      const validLocator = row => Number.isInteger(row.rawIndex) && Number.isInteger(row.resultSeq) && Number.isFinite(row.timeS) && typeof row.officialGroupPath === 'string' && row.officialGroupPath
+      for (const row of segment.frontRows ?? []) if (!validLocator(row)) fail('前段 raw 行定位不完整')
+      for (const window of segment.crossStateTailEvidence ?? []) {
+        if (!window.complementaryRows?.some(row => validLocator(row) && row.officialGroupPath !== segment.officialJsonPath)) fail('窗口缺另一状态组互补行')
+        if (!window.addedTailRows?.some(row => validLocator(row) && Math.abs(row.hitSplit - 0.3) <= 1e-9 && Number.isFinite(row.addedDamage))) fail('窗口缺 0.30 added 尾段')
       }
     }
     if (evidence.kind === 'engine-gap') {
@@ -519,6 +629,7 @@ export function renderMarkdown(report) {
     `- 选择：${report.selectedMoves.join(', ') || '无'}`,
     `- identityGate：候选 ${report.identityGate?.candidates ?? 0}；ownerId ${report.identityGate?.ownerIdPresent ?? 0}；legacy-owner-null ${report.identityGate?.legacyOwnerNull ?? 0}；attacker-member 解析 ${report.identityGate?.attackerMemberResolved ?? 0}`,
     `- 口径：实侧 Σdamage/Σhit_split；hit 不当 cast；n=命中行数；队总伤不参与单发闭合。`,
+    ...(report.segmentGate ? [`- 状态拆段门：comparable=false ${report.segmentGate.incomparable}；insufficient 保持 ${report.segmentGate.insufficientEvidence}（晋升 0）；原 ratio 仅 diagnosticRatio。`] : []),
     `- 检查：${report.check ? (report.check.ok ? 'PASS' : 'FAIL') : '未启用（--check 仅用于指定真实回归）'}`,
     `- OPEN 证据门：${report.checkOpen ? (report.checkOpen.ok ? `PASS(${report.checkOpen.checked})` : 'FAIL') : '未启用'}`, '',
     '## 同态组', '',
@@ -530,7 +641,10 @@ export function renderMarkdown(report) {
     const raw = evidence?.rawEvidence?.map(item => `${item.columns.join('+')}=${item.nonempty}/${item.total}`).join(', ')
     const open = evidence ? `<br>OPEN kind=${evidence.kind}; missing=${evidence.missing.join(', ')}; reason=${evidence.reason}; raw=${raw}` : ''
     const enemy = group.enemyCounterfactual ? `<br>enemyOverride=\`${JSON.stringify(group.enemyCounterfactual)}\`` : ''
-    lines.push(`| ${group.agentId}/${group.moveId} | ${group.identityBasis} | ${group.state.crit} | ${group.state.stunned} | ${group.n} | ${fmt(group.rowCalls)} | ${fmt(group.realPerRowCall, 2)} | ${fmt(group.enginePerRowCall, 2)} | ${fmt(group.ratio, 6)} | \`${group.stateKey}\`${enemy}${open}${group.gap ? `<br>gap: ${group.gap}` : ''} |`)
+    const segment = evidence?.segmentEvidence
+    const segmentText = segment ? `<br>segment front=${segment.frontRows.map(row => `raw${row.rawIndex}/seq${row.resultSeq}@${row.timeS}`).join(',')}; paired0.30added=${segment.crossStateTailEvidence.flatMap(window => window.addedTailRows).map(row => `raw${row.rawIndex}/seq${row.resultSeq}@${row.timeS}(${row.officialGroupPath})`).join(',')}; otherStateFront=${segment.crossStateTailEvidence.flatMap(window => window.complementaryRows).map(row => `raw${row.rawIndex}/seq${row.resultSeq}@${row.timeS}(${row.officialGroupPath})`).join(',')}; normalization=${segment.normalization.rule}` : ''
+    const diagnostic = Number.isFinite(group.diagnosticRatio) ? `<br>comparable=false; diagnosticRatio=${fmt(group.diagnosticRatio)}` : ''
+    lines.push(`| ${group.agentId}/${group.moveId} | ${group.identityBasis} | ${group.state.crit} | ${group.state.stunned} | ${group.n} | ${fmt(group.rowCalls)} | ${fmt(group.realPerRowCall, 2)} | ${fmt(group.enginePerRowCall, 2)} | ${fmt(group.ratio, 6)} | \`${group.stateKey}\`${enemy}${open}${segmentText}${diagnostic}${group.gap ? `<br>gap: ${group.gap}` : ''} |`)
   }
   lines.push('', '## 派生 / 假设标签', '')
   for (const label of report.provenance) lines.push(`- ${label}`)
@@ -573,6 +687,8 @@ export function reconcile(options) {
     groups: mergeEngineGroups(reality.groups, engine),
     rejected: reality.rejected,
   }
+  const gated = applySegmentComparability(report, source)
+  Object.assign(report, gated)
   if (options.check) report.check = checkRegression(report)
   if (options.checkOpen) report.checkOpen = checkOpenEvidence(report)
   return report

@@ -10,7 +10,7 @@ import { setInteractionOverrides } from '@/composables/resourceCalc/convergence'
 import { resolveStatElement } from '@/data/anomalyElement'
 import { enemyResistanceOf } from '@/utils/elementStatKeys'
 import { extractFixture } from '../../../scripts/extract-battle-fixture.mjs'
-import { buildSkillLevelPlan, checkOpenEvidence, checkRegression, collectRealityGroups, mergeEngineGroups, noAuditableGroupsMessage, parseArgs } from '../../../scripts/lib/single-hit-reconcile.mjs'
+import { applySegmentComparability, buildSkillLevelPlan, checkOpenEvidence, checkRegression, collectRealityGroups, mergeEngineGroups, noAuditableGroupsMessage, parseArgs } from '../../../scripts/lib/single-hit-reconcile.mjs'
 
 const ENGINE = process.env.SINGLE_HIT_RECONCILE_ENGINE === 'run'
 const REQUEST = process.env.SINGLE_HIT_RECONCILE_REQUEST ?? ''
@@ -195,6 +195,43 @@ describe('singleHitReconcile 便携实侧', () => {
       expect.objectContaining({ columns: ['def_multiplier'], nonempty: 1, total: 1 }),
       expect.objectContaining({ columns: ['res_multiplier'], nonempty: 1, total: 1 }),
     ]))
+  })
+  it.runIf(!ENGINE)('state-split 只把证据完整组判不可比，insufficient 与其它 raw 不晋升', () => {
+    const reality = collectRealityGroups({ hits: [
+      hit({ time_s: 1, damage: 700, hit_split: 0.7 }),
+      hit({ time_s: 2, damage: 500, hit_split: 0.5, crit: 'Yes', crit_multiplier: 1.5 }),
+    ] }, { agents: ['1001'], moves: ['1001001'] })
+    const ratios = [11.017836292152777, 1.01]
+    const report = { groups: reality.groups.map((group, index) => mergeEngineGroups([group], { results: [{ key: group.key, status: 'ok', enginePerRowCall: group.realPerRowCall * ratios[index], engineRowId: 'row-' + index }] })[0]) }
+    const front = { rawIndex: 10, resultSeq: 11, timeS: 1, officialGroupPath: '$.groups[0]', crit: false, stunned: false, damage: 700, hitSplit: 0.7, addedDamage: null }
+    const tail = { rawIndex: 11, resultSeq: 12, timeS: 1.125, officialGroupPath: '$.groups[1]', crit: true, stunned: false, damage: 300, hitSplit: 0.3, addedDamage: 300 }
+    const evidence = {
+      format: 'added-damage-segments/1', check: { ok: true, marker: 'test-segment-gate' }, classificationCounts: { 'insufficient-evidence': 46 },
+      reports: [{ reportPath: '.zc/reconcile/test.json', groups: [
+        {
+          reportPath: '.zc/reconcile/test.json', rawPath: '/tmp/segment.raw.json', officialJsonPath: '$.groups[0]', key: report.groups[0].key,
+          classification: 'state-split-incomparable', reasons: ['same-cast-cross-state-added-tail-and-strict-subset-normalization'],
+          frontRows: [front], ownAddedRows: [], crossStateTailEvidence: [{ window: 2, complementaryRows: [{ ...front, officialGroupPath: '$.groups[1]', crit: true }], addedTailRows: [{ ...tail, officialGroupPath: '$.groups[0]' }] }], moveStateCount: 2,
+        },
+        {
+          reportPath: '.zc/reconcile/test.json', rawPath: '/tmp/segment.raw.json', officialJsonPath: '$.groups[1]', key: report.groups[1].key,
+          classification: 'insufficient-evidence', reasons: ['insufficient'], frontRows: [], ownAddedRows: [tail], crossStateTailEvidence: [{ window: 2, addedTailRows: [tail] }],
+        },
+      ] }],
+    }
+    const gated = applySegmentComparability(report, { rawPath: '/tmp/segment.raw.json' }, evidence)
+    expect(gated.groups[0].comparable).toBe(false)
+    expect(gated.groups[0].ratio).toBeNull()
+    expect(gated.groups[0].diagnosticRatio).toBe(ratios[0])
+    expect(gated.groups[0].openEvidence.kind).toBe('state-split-incomparable')
+    expect(gated.groups[0].openEvidence.segmentEvidence.frontRows[0]).toMatchObject({ rawIndex: 10, resultSeq: 11 })
+    expect(gated.groups[0].openEvidence.segmentEvidence.otherStateAddedTailRows[0]).toMatchObject({ rawIndex: 11, officialGroupPath: '$.groups[1]', hitSplit: 0.3, addedDamage: 300 })
+    expect(checkOpenEvidence(gated).ok).toBe(true)
+    expect(gated.groups[1]).toBe(report.groups[1])
+    expect(gated.groups[1].ratio).toBe(1.01)
+    expect(gated.groups.filter((group: any) => Number.isFinite(group.ratio))).toHaveLength(1)
+    expect(gated.segmentGate).toMatchObject({ incomparable: 1, insufficientEvidence: 1, promotedInsufficientEvidence: 0, evidenceInsufficientTotal: 46 })
+    expect(applySegmentComparability(report, { rawPath: '/tmp/unmatched.raw.json' }, evidence)).toBe(report)
   })
   it.runIf(!ENGINE)('派生标签与 systematic-open 缺口保留，check 逐 moveId 而非队总', () => {
     const group = collectRealityGroups({ hits: [hit()] }, { agents: ['1001'], moves: ['1001001'] }).groups[0]
