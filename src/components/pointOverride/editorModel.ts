@@ -1,6 +1,5 @@
 import {
   POINT_KNOB_BY_ID,
-  overrideIdOf,
   upsertOverride,
   type PointKnob,
 } from '@/composables/pointOverride'
@@ -307,4 +306,3 @@ export function cloneStructured<T>(value: T): T {
   return value === undefined ? value : JSON.parse(JSON.stringify(value)) as T
 }
 
-export { overrideIdOf }
