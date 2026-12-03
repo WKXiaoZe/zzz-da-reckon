@@ -113,6 +113,8 @@ export const DOCS_READING_TESTS = [
   // 2026-10-12 更新日志：规则 ② 入选（写 scripts/lib/changelog.mjs 路径字面量，读该模块的运行时导出）
   'src/scripts/__tests__/changelog.test.ts',
   'src/scripts/__tests__/checkGuards.test.ts',
+  // 规则 ②：import scripts/check-test-drift.mjs 的纯分析核心（读仓库测试清单与时长 JSON）。
+  'src/scripts/__tests__/checkTestDrift.test.ts',
   'src/scripts/__tests__/checkTokens.test.ts',
   'src/scripts/__tests__/compactedSlotIndex.test.ts',
   'src/scripts/__tests__/deadChannelLs.test.ts',
