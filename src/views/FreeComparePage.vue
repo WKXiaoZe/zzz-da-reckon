@@ -117,9 +117,9 @@
       </n-collapse>
 
       <!-- ===== x / y ===== -->
-      <div class="ctl-block">
+      <div class="ctl-block axis-metrics-block">
         <div class="ctl-block-title">轴与指标</div>
-        <div class="ctl-row">
+        <div class="axis-controls-grid">
           <div class="ctl-field">
             <span class="ctl-label">x 轴维度</span>
             <n-select v-model:value="axisId" :options="axisOptions" size="small" style="width: 150px" />
@@ -154,12 +154,10 @@
               placeholder="01,11,21,20"
             />
           </div>
-          <div class="ctl-field ctl-hint">
-            <span class="ctl-label">{{ axisHint }}</span>
-          </div>
-          <div class="ctl-field ctl-hint">
-            <span class="ctl-label">{{ sliceHint }}</span>
-          </div>
+        </div>
+        <div class="axis-explanations">
+          <p class="ctl-hint axis-explanation">{{ axisHint }}</p>
+          <p class="ctl-hint axis-explanation">{{ sliceHint }}</p>
         </div>
       </div>
 
@@ -1605,6 +1603,36 @@ onMounted(async () => {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+/* 轴区专属网格：不让全局 .ctl-hint 的 280px flex-basis 在纵向控件格中撑出空白。 */
+.axis-controls-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  align-items: end;
+  gap: 10px 12px;
+}
+.axis-controls-grid .ctl-field {
+  min-width: 0;
+}
+.axis-controls-grid .ctl-hint {
+  flex: none;
+  min-width: 0;
+}
+.axis-explanations {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+.axis-explanation {
+  min-width: 0;
+  margin: 0;
+  line-height: 1.5;
+  white-space: normal;
+}
+@media (max-width: 640px) {
+  .axis-controls-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .ctl-label {
   font-size: 12px;
