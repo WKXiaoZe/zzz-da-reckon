@@ -5,6 +5,10 @@ import {
   discover,
   predictAstraC6PaidTimes,
 } from '../../../scripts/replay-four-agent-fidelity.mjs'
+import type {
+  FourAgentHitPrediction,
+  FourAgentHitPredictionGate,
+} from '../../../scripts/replay-four-agent-fidelity.mjs'
 
 function table(columns: string[], rows: unknown[][], values: Record<string, unknown> = {}) {
   return { columns, rows, values }
@@ -136,20 +140,29 @@ describe('four-agent fidelity move与机制残差', () => {
       resourceEvents: table(['member', 'resource'], []),
       hits: table(['attacker', 'skill_id', 'damage_final'], [['Trigger', 1361001, 10.5]]),
     }
-    const prediction = (final: number | null) => ({
+    const prediction = (final: number | null, observedFinal: number | null = 10.5): FourAgentHitPrediction => ({
       eligible: true,
       eligibility: { failedGates: [] },
-      hits: [{ moveId: '1361001', predictedDamage: final, predicted: { final } }],
+      hits: [{ moveId: '1361001', observed: { final: observedFinal }, predictedDamage: final, predicted: { final } }],
     })
-    const closed: any = analyzeFourAgentFidelity(log, { hitPredictions: { '1361': prediction(10) } } as any)
+    const closed = analyzeFourAgentFidelity(log, { hitPredictions: { '1361': prediction(10) } })
     expect(mechanisms(closed, '1361')['1361.observedDamage']).toMatchObject({
       kind: 'derived', observed: 10.5, predicted: 10, residual: 0.5, predictedDamage: 10,
     })
-    expect(closed.agents['1361'].hitPredictionGate).toMatchObject({ accepted: true, observedHitCount: 1, predictedHitCount: 1 })
+    const gate: FourAgentHitPredictionGate = closed.agents['1361'].hitPredictionGate
+    expect(gate).toMatchObject({ accepted: true, observedHitCount: 1, predictedHitCount: 1 })
     expect(closed.damageAcceptance.allowed).toBe(true)
-    const open: any = analyzeFourAgentFidelity(log, { hitPredictions: { '1361': prediction(null) } } as any)
+    const open = analyzeFourAgentFidelity(log, { hitPredictions: { '1361': prediction(null) } })
     expect(mechanisms(open, '1361')['1361.observedDamage']).toMatchObject({ kind: 'unresolved', predicted: null, residual: null, predictedDamage: null })
     expect(open.damageAcceptance.allowed).toBe(false)
+    const missingObserved = analyzeFourAgentFidelity(log, { hitPredictions: { '1361': prediction(10, null) } })
+    expect(missingObserved.agents['1361'].hitPredictionGate).toMatchObject({
+      accepted: false, observedHitCount: 1, observedFinalHitCount: 0, predictedHitCount: 1, predictedDamage: null,
+    })
+    expect(missingObserved.damageAcceptance.allowed).toBe(false)
+    // @ts-expect-error 非数值final不得借字符串绕过同夹具逐击声明
+    const invalidPrediction: FourAgentHitPrediction = { eligible: true, hits: [{ predicted: { final: '10' } }] }
+    void invalidPrediction
   })
 
   it('casts表缺失时Trigger observed/residual为null，不填0', () => {

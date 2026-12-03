@@ -513,14 +513,17 @@ function seciliaMechanisms(log, support, distribution, present) {
 
 function summarizeHitPrediction(prediction) {
   const hits = Array.isArray(prediction?.hits) ? prediction.hits : null
+  const observedFinalHitCount = hits === null ? null
+    : hits.filter(row => finiteNumber(row?.observed?.final) !== null).length
   const predictedHitCount = hits === null ? null
     : hits.filter(row => finiteNumber(row?.predicted?.final) !== null).length
   const accepted = prediction?.eligible === true && hits !== null && hits.length > 0
-    && predictedHitCount === hits.length
+    && observedFinalHitCount === hits.length && predictedHitCount === hits.length
   return {
     eligible: prediction?.eligible === true,
     accepted,
     observedHitCount: hits?.length ?? null,
+    observedFinalHitCount,
     predictedHitCount,
     predictedDamage: accepted
       ? hits.reduce((sum, row) => sum + Number(row.predicted.final), 0)
@@ -528,7 +531,7 @@ function summarizeHitPrediction(prediction) {
     failedGates: (prediction?.eligibility?.failedGates ?? []).map(row => row.id),
     reason: accepted
       ? 'Eligible same-fixture owned hits all have numeric per-hit predictions; their sum is derived, never a global-fit coefficient.'
-      : 'Missing fixture, eligibility, owned hits, or any numeric per-hit prediction keeps predictedDamage null.',
+      : 'Missing fixture, eligibility, owned hits, or any numeric observed/predicted per-hit value keeps predictedDamage null.',
   }
 }
 

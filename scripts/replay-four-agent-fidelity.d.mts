@@ -45,6 +45,40 @@ export interface MoveDistribution {
   damageSemantics?: string
   moves: MoveDistributionRow[] | null
 }
+/** analyze 消费的逐击预测结构；完整预测器类型属于 four-agent-hit-prediction.d.mts。 */
+export interface FourAgentHitPredictionRow {
+  moveId?: string | null
+  predictedDamage?: number | null
+  predicted?: {
+    final?: number | null
+    unrounded?: null
+    basis?: string | null
+  }
+  observed?: {
+    final?: number | null
+    finalBasis?: 'damage_final' | 'damage' | null
+    unrounded?: number | null
+  }
+}
+export interface FourAgentHitPrediction {
+  eligible: boolean
+  hits?: readonly FourAgentHitPredictionRow[]
+  eligibility?: {
+    failedGates?: ReadonlyArray<{ id: string }>
+  }
+  predictedDamage?: number | null
+}
+export interface FourAgentHitPredictionGate {
+  eligible: boolean
+  accepted: boolean
+  observedHitCount: number | null
+  observedFinalHitCount: number | null
+  predictedHitCount: number | null
+  predictedDamage: number | null
+  failedGates: string[]
+  reason: string
+}
+
 export interface FidelityMechanism {
   id: string
   kind: 'exact' | 'derived' | 'approximate' | 'unresolved'
@@ -55,12 +89,14 @@ export interface FidelityMechanism {
   predictionFormula: string
   errorSource: string
   falsificationCondition: string
-  predictedDamage?: null
+  predictedDamage?: number | null
   candidateClassifications?: string[]
   [key: string]: unknown
 }
 export interface AgentFidelity extends AgentPresence {
   moveDistribution: MoveDistribution
+  hitPrediction: FourAgentHitPrediction | null
+  hitPredictionGate: FourAgentHitPredictionGate
   mechanisms: FidelityMechanism[]
 }
 export interface FourAgentFidelityReport {
@@ -70,10 +106,20 @@ export interface FourAgentFidelityReport {
   residualConvention: string
   build: BuildEvidence
   discovery: DiscoveryReport
-  damageAcceptance: { allowed: false; predictedDamage: null; reason: string }
+  damageAcceptance: {
+    allowed: boolean
+    predictedDamage: null
+    perAgent: Partial<Record<FourAgentId, FourAgentHitPredictionGate>>
+    reason: string
+  }
   agents: Record<FourAgentId, AgentFidelity>
 }
 export function discover(log: unknown): DiscoveryReport
 export function collectMoveDistribution(log: unknown, agentId: FourAgentId, presence?: AgentPresence): MoveDistribution
 export function predictAstraC6PaidTimes(times: readonly unknown[], cinemaLevel: unknown): number[]
-export function analyzeFourAgentFidelity(log: unknown, options?: { saveCandidates?: SaveCandidate[]; source?: string }): FourAgentFidelityReport
+export interface AnalyzeFourAgentFidelityOptions {
+  saveCandidates?: SaveCandidate[]
+  source?: string
+  hitPredictions?: Partial<Record<FourAgentId, FourAgentHitPrediction>>
+}
+export function analyzeFourAgentFidelity(log: unknown, options?: AnalyzeFourAgentFidelityOptions): FourAgentFidelityReport
