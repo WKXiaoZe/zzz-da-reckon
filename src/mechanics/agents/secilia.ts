@@ -401,6 +401,8 @@ function patchSeciliaExecutions({ cfg, state, executions }: AgentResourceInput):
       ...RECOVERY_OFF,
       timeBucket: 'backstage',
       // 重击载体不固定，attachedEvents 无法登记单一父动作；按全局失衡窗口占比近似拆分（CC-391）。
+      // @fact 1671/事件附伤易伤拆分 口径: 无倍率表行的事件（spend_bonus）按**全局失衡窗口占比**近似拆分（stunCoverage），不建逐重击载体时间线；用户裁决「占比拆分足够了，辅助本来就伤害低，挖具体重击占比不值得」 | 据 用户@2026-12-03 | 验 src/composables/__tests__/backstageAxisVulnCc391.test.ts | 锚 src/mechanics/agents/secilia.ts#patchSeciliaExecutions | 信 确认
+      // ⟳复核: 若该附伤在队总伤中的占比显著上升（新辅助的附伤成为主要伤害来源），或引擎建立逐事件时间线通道，重核「近似拆分」是否仍够用 | 到期 2027-06-30
       autoSplitByStun: true,
       damageMultiplier: SECILIA_SPEND_BONUS_MULTIPLIER,
       damageMultiplierOverride: true,
