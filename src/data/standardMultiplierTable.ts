@@ -535,7 +535,25 @@ export interface FixedRecordUnit {
   energy: FixedRecordEnergy | null
 }
 
+// @fact ui:倍率系数记录/珂蕾妲沸腾熔炉 口径: 1101104打击+1101105引爆=基础整链(60能量一次)，本在队时1101106替换1101105形成协同整链；两个静态变体均展示但exSpecial不进纵向系数，故不会把两种队伍配置取中位数 | 据 nanoka full/1101.json 原文参数名与整链试算@2026-12-03 | 验 src/composables/__tests__/multiplierCoefficients.test.ts | 锚 src/data/standardMultiplierTable.ts#FIXED_RECORD_UNITS | 信 高
+// ⟳复核: 若1101原文改成同param求和或本协同不再替换引爆，改回普通融合并复核两条整链读数 | 到期 2027-06-30
 export const FIXED_RECORD_UNITS: FixedRecordUnit[] = [
+  {
+    agentId: '1101',
+    moveId: '1101_boiling_furnace',
+    moveName: '强化特殊技：沸腾熔炉（打击+引爆）',
+    moveType: 'exSpecial',
+    members: ['1101104', '1101105'],
+    energy: { value: 60, kind: 'energy' },
+  },
+  {
+    agentId: '1101',
+    moveId: '1101_boiling_furnace_coop',
+    moveName: '强化特殊技：沸腾熔炉（打击+协同引爆·本在队）',
+    moveType: 'exSpecial',
+    members: ['1101104', '1101106'],
+    energy: { value: 60, kind: 'energy' },
+  },
   {
     agentId: '1371',
     moveId: '1371_ink_solo',

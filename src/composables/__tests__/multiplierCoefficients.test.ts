@@ -582,6 +582,28 @@ describe('倍率表系数演算：招式分类', () => {
     const dbCell = lianhun!.cells.find((c) => c.rowId === 'decibel_recovery')
     expect(dbCell).toBeDefined()
     expectNear(dbCell!.ratio ?? NaN, 1.0, 0.005, '连携融合 decibel')
+  })
+
+  it('珂蕾妲沸腾熔炉按基础/协同整链评估，不逐段重复计60耗能', () => {
+    const rows = report.moves.filter((m) => m.agentId === '1101' && m.flags.some((f) => f.includes('定点整链记录')))
+    expect(rows.map((m) => m.moveId)).toEqual(['1101_boiling_furnace', '1101_boiling_furnace_coop'])
+    const base = rows.find((m) => m.moveId === '1101_boiling_furnace')!
+    const coop = rows.find((m) => m.moveId === '1101_boiling_furnace_coop')!
+    expect(base.t).toBeCloseTo(1.45 + 1.366, 6)
+    expect(base.energy).toEqual({ value: 60, kind: 'energy' })
+    // raw full/1101：#1=打击、#2=引爆，整招只标一次60能量；两段逐算恰好在低/高两端互相抵消。
+    expect(base.cells.find((c) => c.rowId === 'damage')!.ratio).toBeCloseTo(1.0, 1)
+    expect(base.cells.find((c) => c.rowId === 'daze')!.ratio).toBeCloseTo(1.0, 1)
+    // #3 是本在队时替换#2的协同引爆，只提高伤害，不是第三次耗能动作。
+    expect(coop.cells.find((c) => c.rowId === 'damage')!.actual).toBeCloseTo(305.2 + 1333.2, 6)
+    expect(coop.cells.find((c) => c.rowId === 'damage')!.ratio!).toBeGreaterThan(base.cells.find((c) => c.rowId === 'damage')!.ratio!)
+    expect(coop.cells.find((c) => c.rowId === 'daze')!.ratio).toBeCloseTo(1.0, 1)
+    for (const id of ['1101104', '1101105', '1101106']) {
+      expect(report.moves.find((m) => m.moveId === id), `${id} 应被整链记录替代`).toBeUndefined()
+    }
+  })
+
+  it('仪玄墨痕化形按交互变体定点整链评估', () => {
     // 仪玄强特（用户口径）按交互变体定点整链记录：单E / 2连 / 3连 × 弹刀与否，替代原
     // 「#1+#2=斩击 / #3+#4=追击」融合（逐段/融合评估得 ~0.46~2.56 假象——追击头行无耗能标注、
     // 拆法与真实强特链不符）。每变体 = 完整一次链：t 与各列数值求和、耗能整链一次计
