@@ -19,6 +19,7 @@ export declare function collectRealityGroups(raw: any, options?: any): {
 export declare function noAuditableGroupsMessage(reality: any): string
 export declare function loadSource(options: any): any
 export declare function runEngineBridge(source: any, groups: any[], skillPlans: Record<string, any>): any
+export declare function checkOpenEvidence(report: any): { ok: boolean; checked: number; kindCounts: Record<string, number>; failures: string[] }
 export declare function mergeEngineGroups(groups: any[], engine: any): any[]
 export declare function checkRegression(report: any, expected?: number, tolerance?: number): { ok: boolean; expected: number; tolerance: number; checked: any[]; failures: string[] }
 export declare function renderMarkdown(report: any): string

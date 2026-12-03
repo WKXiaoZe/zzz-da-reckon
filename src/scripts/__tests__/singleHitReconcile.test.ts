@@ -8,7 +8,7 @@ import { getSkillLevelCoef } from '@/core/skillLevel'
 import { adaptRunReplay, applyRunReplayToConfigStore } from '@/composables/runReplayAdapter'
 import { setInteractionOverrides } from '@/composables/resourceCalc/convergence'
 import { extractFixture } from '../../../scripts/extract-battle-fixture.mjs'
-import { buildSkillLevelPlan, checkRegression, collectRealityGroups, mergeEngineGroups, noAuditableGroupsMessage } from '../../../scripts/lib/single-hit-reconcile.mjs'
+import { buildSkillLevelPlan, checkOpenEvidence, checkRegression, collectRealityGroups, mergeEngineGroups, noAuditableGroupsMessage, parseArgs } from '../../../scripts/lib/single-hit-reconcile.mjs'
 
 const ENGINE = process.env.SINGLE_HIT_RECONCILE_ENGINE === 'run'
 const REQUEST = process.env.SINGLE_HIT_RECONCILE_REQUEST ?? ''
@@ -107,6 +107,37 @@ describe('singleHitReconcile 便携实侧', () => {
     }, ['1003'])
     expect(positional['1003'].actual).toEqual({ basic: 10, dodge: 11, special: 9, chain: 12, ultimate: 13, core: 7, assist: 14 })
     expect(positional['1003'].base.basic).toBe(10)
+  })
+  it.runIf(!ENGINE)('OPEN 证据门认结构而非 gap/ratio，缺列与引擎双证据会拒绝', () => {
+    const raw = (column: string, nonempty: number, total = 2) => ({ scope: 'hits[test-group]', columns: [column], nonempty, total })
+    const evidence = (extra: any = {}) => ({
+      kind: 'missing-seam', missing: ['engine.execution.test'], reason: '缺明确执行通道，不能用总伤或拟合猜测',
+      rawColumns: ['during_stun'], rawEvidence: [raw('during_stun', 2)],
+      real: { n: 2, rowCalls: 0.3 }, engine: { rowCount: 1, resultCount: 1 }, ...extra,
+    })
+    const open = (openEvidence: any) => ({ key: 'g', agentId: '1', moveId: 'm', n: 2, status: 'systematic-open', ratio: 999, openEvidence })
+    const complete = checkOpenEvidence({ groups: [open(evidence()), { key: 'ok', status: 'ok', ratio: 999 }] })
+    expect(complete).toMatchObject({ ok: true, checked: 1 })
+    expect(checkOpenEvidence({ groups: [open(evidence({ rawColumns: ['absent_raw_column'], rawEvidence: [raw('absent_raw_column', 0)] }))] }).ok).toBe(true)
+    expect(checkOpenEvidence({ groups: [{ key: 'vague', n: 2, status: 'systematic-open', gap: 'something-open' }] }).ok).toBe(false)
+    expect(checkOpenEvidence({ groups: [open(evidence({ kind: 'vague-open' }))] }).failures.join()).toContain('坏 kind')
+    const stateEvidence = evidence({
+      kind: 'state-mismatch', missing: ['engine.sameState.effective_def', 'engine.sameState.def_multiplier'],
+      rawColumns: ['effective_def', 'def_multiplier'], rawEvidence: [raw('effective_def', 2), raw('def_multiplier', 1)],
+    })
+    expect(checkOpenEvidence({ groups: [open(stateEvidence)] }).ok).toBe(true)
+    const missingStateColumn = { ...stateEvidence, rawEvidence: [raw('effective_def', 2)] }
+    expect(checkOpenEvidence({ groups: [open(missingStateColumn)] }).failures.join()).toContain('def_multiplier')
+    const engineEvidence = evidence({
+      kind: 'engine-gap', missing: ['engine.damagePoolRows.direct', 'engine.bridge.result'],
+      rawColumns: ['skill_id'], rawEvidence: [raw('skill_id', 2)], engine: { rowCount: 0, resultCount: 0 },
+    })
+    expect(checkOpenEvidence({ groups: [open(engineEvidence)] }).ok).toBe(true)
+    expect(checkOpenEvidence({ groups: [open({ ...engineEvidence, real: {} })] }).failures.join()).toContain('real n')
+    expect(checkOpenEvidence({ groups: [open({ ...engineEvidence, engine: {} })] }).failures.join()).toContain('row/result')
+    const args = parseArgs(['--battle', 'B', '--agents', '1001', '--check-open'])
+    expect(args.checkOpen).toBe(true)
+    expect(args.check).toBe(false)
   })
   it.runIf(!ENGINE)('派生标签与 systematic-open 缺口保留，check 逐 moveId 而非队总', () => {
     const group = collectRealityGroups({ hits: [hit()] }, { agents: ['1001'], moves: ['1001001'] }).groups[0]

@@ -122,22 +122,69 @@ function specialMultiplierReason(hit) {
   return null
 }
 
+const normalizeMember = value => String(value ?? '').trim().toLowerCase()
+
+/** 仅接受 raw attacker 与 build/teamOrder member 的精确唯一映射；skill_id 前缀不参与定主。 */
+export function buildAttackerIdentityResolver(raw) {
+  const aliases = new Map()
+  const addTable = (table, source) => {
+    const byAlias = new Map()
+    for (const row of decodeTable(table)) {
+      const alias = normalizeMember(row.member)
+      const agentId = row.agent_id == null || row.agent_id === '' ? '' : String(row.agent_id)
+      if (!alias || !agentId) continue
+      if (byAlias.has(alias)) byAlias.set(alias, { agentId: null, reason: `duplicate-member:${source}` })
+      else byAlias.set(alias, { agentId, reason: null })
+    }
+    for (const [alias, value] of byAlias) {
+      if (!aliases.has(alias)) { aliases.set(alias, value); continue }
+      const previous = aliases.get(alias)
+      if (previous.agentId !== value.agentId) aliases.set(alias, { agentId: null, reason: 'conflicting-member-alias' })
+    }
+  }
+  addTable(raw.build, 'build')
+  addTable(raw.teamOrder, 'teamOrder')
+  return attacker => {
+    const value = aliases.get(normalizeMember(attacker))
+    if (!value) return { agentId: null, error: 'unmatched-attacker-member' }
+    if (!value.agentId) return { agentId: null, error: `ambiguous-attacker-member:${value.reason}` }
+    return { agentId: value.agentId, identityBasis: 'observed:attacker-member', error: null }
+  }
+}
+
+const OPEN_RAW_COLUMNS = ['during_stun', 'stun_multiplier', 'effective_def', 'def_multiplier', 'res_multiplier', 'crit_multiplier', 'crit_rate_pct', 'dmg_bonus_multiplier', 'dmg_taken_multiplier', 'final_multiplier', 'skill_id', 'damage_owner_id', 'attacker', 'hit_split', 'damage', 'crit', 'castMoveId', 'fullActionBounds']
+
 export function collectRealityGroups(raw, options = {}) {
   const agents = new Set((options.agents ?? []).map(String))
   const explicitMoves = options.moves?.length ? new Set(options.moves.map(String)) : null
   const fusionIds = options.fusionIds ?? new Set()
   const groups = new Map()
   const rejected = new Map()
+  const resolveAttacker = buildAttackerIdentityResolver(raw)
+  const hits = decodeTable(raw.hits)
   let scanned = 0
+  let ownerIdPresent = 0
+  let legacyOwnerNull = 0
+  let attackerMemberResolved = 0
   const reject = (moveId, reason) => {
     const key = `${moveId || 'unknown'}|${reason}`
     rejected.set(key, (rejected.get(key) ?? 0) + 1)
   }
-  for (const hit of decodeTable(raw.hits)) {
-    const owner = String(hit.damage_owner_id ?? (String(hit.attacker ?? '').match(/^\d{4}$/)?.[0] ?? ''))
-    if (!owner || !agents.has(owner)) continue
+  for (const hit of hits) {
     const moveId = hit.skill_id == null || hit.skill_id === '' ? '' : String(hit.skill_id)
+    const hasObservedOwner = hit.damage_owner_id !== null && hit.damage_owner_id !== undefined && hit.damage_owner_id !== ''
+    if (hasObservedOwner) ownerIdPresent++
+    else legacyOwnerNull++
+    const fallback = hasObservedOwner ? null : resolveAttacker(hit.attacker)
+    if (fallback?.agentId) attackerMemberResolved++
+    const owner = hasObservedOwner ? String(hit.damage_owner_id) : (fallback?.agentId ?? '')
+    if (!owner) {
+      if (fallback?.error) reject(moveId, fallback.error)
+      continue
+    }
+    if (!agents.has(owner)) continue
     if (explicitMoves && !explicitMoves.has(moveId)) continue
+    const identityBasis = hasObservedOwner ? 'observed:damage_owner_id' : fallback.identityBasis
     scanned++
     if (!moveId) { reject(moveId, 'null-skill_id'); continue }
     if (!finite(hit.damage) || number(hit.damage) <= 0) { reject(moveId, 'non-positive-damage'); continue }
@@ -153,13 +200,24 @@ export function collectRealityGroups(raw, options = {}) {
     const key = `${owner}|${moveId}|${resolved.stateKey}`
     if (!groups.has(key)) groups.set(key, {
       key, agentId: owner, moveId, state: resolved.state, stateKey: resolved.stateKey,
+      identityBases: [], identityWarnings: [], rawNonempty: {},
       n: 0, damage: 0, rowCalls: 0, fullRowMin: Infinity, fullRowMax: -Infinity, sampleTimes: [],
     })
     const group = groups.get(key)
+    if (!group.identityBases.includes(identityBasis)) group.identityBases.push(identityBasis)
+    const skillOwnerPrefix = /^\d{4}/.exec(moveId)?.[0]
+    if (skillOwnerPrefix && skillOwnerPrefix !== owner) {
+      const warning = `skill-prefix-mismatch:${skillOwnerPrefix}≠${owner}`
+      if (!group.identityWarnings.includes(warning)) group.identityWarnings.push(warning)
+    }
     const damage = number(hit.damage)
     const split = number(hit.hit_split)
     const fullRow = damage / split
     group.n++
+    for (const column of OPEN_RAW_COLUMNS) {
+      const value = hit[column]
+      if (value !== null && value !== undefined && value !== '') group.rawNonempty[column] = (group.rawNonempty[column] ?? 0) + 1
+    }
     group.damage += damage
     group.rowCalls += split
     group.fullRowMin = Math.min(group.fullRowMin, fullRow)
@@ -170,6 +228,7 @@ export function collectRealityGroups(raw, options = {}) {
     ...group,
     realPerRowCall: group.damage / group.rowCalls,
     fullRowSpread: group.fullRowMax - group.fullRowMin,
+    identityBasis: group.identityBases.length === 1 ? group.identityBases[0] : `mixed:${group.identityBases.join('+')}`,
   }))
   const totals = new Map()
   for (const group of all) {
@@ -196,7 +255,24 @@ export function collectRealityGroups(raw, options = {}) {
       return { moveId: key.slice(0, split), reason: key.slice(split + 1), count }
     }),
     scanned,
+    identityGate: {
+      candidates: scanned,
+      hitCount: hits.length,
+      ownerIdPresent,
+      legacyOwnerNull,
+      attackerMemberResolved,
+      rejected: [...rejected]
+        .filter(([key]) => /(?:unmatched|ambiguous)-attacker-member/.test(key))
+        .map(([key, count]) => ({ reason: key.slice(key.indexOf('|') + 1), count })),
+    },
   }
+}
+
+export function noAuditableGroupsMessage(reality) {
+  if (reality.scanned === 0 && reality.identityGate?.legacyOwnerNull > 0) {
+    return `legacy-owner-null: damage_owner_id 缺失，且选定 agent 的 raw attacker 未能经 build.member/teamOrder.member 精确唯一映射；需要唯一 member→agent_id，不得用 skill_id 前缀或名字联想。identityGate=${JSON.stringify(reality.identityGate)}；rejected=${JSON.stringify(reality.rejected)}`
+  }
+  return `没有可审直接伤害组；identityGate=${JSON.stringify(reality.identityGate)}；rejected=${JSON.stringify(reality.rejected)}`
 }
 
 function findRawLogForPack(packDir, config, replay) {
@@ -278,15 +354,120 @@ ${child.stderr ?? ''}`
   }
 }
 
+const OPEN_KINDS = new Set(['missing-seam', 'state-mismatch', 'missing-field', 'engine-gap'])
+
+function rawEvidenceFor(group, columns) {
+  const scope = 'hits[agentId=' + group.agentId + ';moveId=' + group.moveId + ';stateKey=' + group.stateKey + ']'
+  return columns.map(column => ({
+    scope,
+    columns: [column],
+    nonempty: group.rawNonempty?.[column] ?? 0,
+    total: group.n,
+  }))
+}
+
+function openEvidenceFor(group, result) {
+  const gap = String(result.gap ?? '')
+  let kind = 'missing-field'
+  let missing = []
+  let reason = ''
+  let rawColumns = []
+  if (gap.startsWith('state-mismatch:')) {
+    kind = 'state-mismatch'
+    const fields = gap.slice('state-mismatch:'.length).split('；')[0].split(',').map(x => x.trim()).filter(Boolean)
+    missing = fields.map(field => 'engine.sameState.' + field)
+    reason = '实战与引擎在这些字段上不同态，不能用队总或拟合系数猜同态：' + fields.join(', ')
+    const map = {
+      effective_def: ['effective_def'], def_multiplier: ['def_multiplier'], res_multiplier: ['res_multiplier'],
+      crit_multiplier: ['crit_multiplier'], dmg_bonus_multiplier: ['dmg_bonus_multiplier'],
+      'non-stun stunAppliedMult≠stunAlwaysMult': ['during_stun', 'stun_multiplier'],
+      'critRate≠0': ['crit', 'crit_rate_pct'],
+    }
+    rawColumns = [...new Set(fields.flatMap(field => map[field] ?? []))]
+  } else if (gap.startsWith('missing-seam:per-instance-stunned')) {
+    kind = 'missing-seam'
+    missing = ['engine.execution.stunned=true', 'engine.execution.stunMultiplier']
+    reason = '引擎只有聚合 stunCoverage，缺逐实例失衡执行输入，不能把覆盖率当作每 hit 同态'
+    rawColumns = ['during_stun', 'stun_multiplier']
+  } else if (gap.startsWith('missing-seam:axis')) {
+    kind = 'missing-seam'
+    missing = ['engine.execution.axisOutBlock', 'engine.execution.castIdentity']
+    reason = '真轴行需要显式轴外执行块与 cast 身份，noAxisVulnShare 在轴模式无效'
+    rawColumns = ['during_stun', 'stun_multiplier', 'castMoveId', 'fullActionBounds']
+  } else if (gap.startsWith('missing-seam:dmg_taken/final_multiplier')) {
+    kind = 'missing-seam'
+    missing = ['engine.enemyDamageTaken', 'engine.finalMultiplier']
+    reason = '日志存在特殊承伤或最终乘区，但引擎没有逐组同态输入通道'
+    rawColumns = ['dmg_taken_multiplier', 'final_multiplier']
+  } else if (gap.startsWith('missing-seam:引擎 formula')) {
+    kind = 'missing-field'
+    missing = ['engine.formula.defense', 'engine.formula.damageBonus', 'engine.formula.resistance']
+    reason = '引擎行缺少可核对的状态证据，不能证明防御、增伤、抗性与实战同态'
+    rawColumns = ['effective_def', 'def_multiplier', 'dmg_bonus_multiplier', 'res_multiplier']
+  } else if (gap.startsWith('engine-direct-row-count=') || gap === 'engine-no-row-or-no-result' || gap === 'missing-engine-slot' || gap === 'missing-damage-panel' || gap === 'engine-row-lost-after-panel-rebuild') {
+    kind = 'engine-gap'
+    missing = ['engine.damagePoolRows.direct[agentId/moveId]', 'engine.bridge.result']
+    reason = '实侧命中存在，但对应引擎直伤行或结果缺失，不能借用其它 moveId 或队总伤害'
+    rawColumns = ['skill_id', 'damage_owner_id', 'attacker']
+  }
+  const rowMatch = /^engine-direct-row-count=(\d+)$/.exec(gap)
+  let rowCount = rowMatch ? Number(rowMatch[1]) : (result.engineRowId ? 1 : 0)
+  let resultCount = result.engineRowId ? 1 : 0
+  const engine = { rowCount, resultCount }
+  if (gap === 'engine-row-lost-after-panel-rebuild') {
+    rowCount = 0
+    resultCount = 0
+    engine.rowCount = 0
+    engine.resultCount = 0
+    engine.baseRowCount = 1
+  }
+  return {
+    kind, missing, reason, rawColumns,
+    rawEvidence: rawEvidenceFor(group, rawColumns),
+    real: { n: group.n, rowCalls: group.rowCalls },
+    engine,
+  }
+}
+
+export function checkOpenEvidence(report) {
+  const failures = []
+  const kindCounts = {}
+  const openGroups = report.groups.filter(group => group.status !== 'ok')
+  for (const group of openGroups) {
+    const label = group.key || (group.agentId + '/' + group.moveId)
+    const evidence = group.openEvidence
+    const fail = message => failures.push(label + ': ' + message)
+    if (!evidence || typeof evidence !== 'object') { fail('缺 openEvidence'); continue }
+    if (!OPEN_KINDS.has(evidence.kind)) fail('坏 kind=' + String(evidence.kind))
+    else kindCounts[evidence.kind] = (kindCounts[evidence.kind] ?? 0) + 1
+    if (!Array.isArray(evidence.missing) || !evidence.missing.length || evidence.missing.some(x => typeof x !== 'string' || !x.trim())) fail('missing 为空或不完整')
+    if (typeof evidence.reason !== 'string' || evidence.reason.trim().length < 8) fail('reason 缺失或过于模糊')
+    if (!Array.isArray(evidence.rawColumns) || !evidence.rawColumns.length) fail('rawColumns 为空')
+    if (!Array.isArray(evidence.rawEvidence)) fail('rawEvidence 不是数组')
+    for (const column of evidence.rawColumns ?? []) {
+      const entry = evidence.rawEvidence?.find(item => Array.isArray(item.columns) && item.columns.includes(column))
+      if (!entry) { fail('rawEvidence 缺列 ' + column); continue }
+      if (typeof entry.scope !== 'string' || !entry.scope) fail(column + ' 缺 scope')
+      if (!Number.isInteger(entry.nonempty) || !Number.isInteger(entry.total) || entry.total !== group.n || entry.nonempty < 0 || entry.nonempty > entry.total) {
+        fail(column + ' 缺 0/N 计数或计数不等于组 n')
+      }
+    }
+    if (evidence.kind === 'engine-gap') {
+      if (!Number.isInteger(evidence.real?.n) || evidence.real.n !== group.n) fail('engine-gap 缺 real n')
+      if (!Number.isInteger(evidence.engine?.rowCount) || evidence.engine.rowCount < 0 || !Number.isInteger(evidence.engine?.resultCount) || evidence.engine.resultCount < 0) fail('engine-gap 缺 engine row/result 计数')
+    }
+  }
+  return { ok: failures.length === 0, checked: openGroups.length, kindCounts, failures }
+}
 export function mergeEngineGroups(groups, engine) {
   const byKey = new Map((engine.results ?? []).map(result => [result.key, result]))
   return groups.map(group => {
-    const result = byKey.get(group.key)
-    if (!result) return { ...group, status: 'systematic-open', ratio: null, gap: 'engine-no-row-or-no-result' }
+    const result = byKey.get(group.key) ?? { status: 'systematic-open', gap: 'engine-no-row-or-no-result' }
     const ratio = result.status === 'ok' && Number.isFinite(result.enginePerRowCall)
       ? result.enginePerRowCall / group.realPerRowCall : null
-    return {
-      ...group,
+    const { rawNonempty, ...publicGroup } = group
+    const merged = {
+      ...publicGroup,
       status: ratio === null ? 'systematic-open' : 'ok',
       ratio,
       enginePerRowCall: result.enginePerRowCall ?? null,
@@ -295,6 +476,8 @@ export function mergeEngineGroups(groups, engine) {
       gap: ratio === null ? (result.gap ?? 'missing-ratio') : null,
       labels: result.labels ?? [],
     }
+    if (ratio === null) merged.openEvidence = openEvidenceFor(group, result)
+    return merged
   })
 }
 
@@ -322,14 +505,19 @@ export function renderMarkdown(report) {
     '# 逐 moveId 同状态单发对账', '',
     `- 输入：\`${report.source}\`（${report.mode}）`,
     `- 选择：${report.selectedMoves.join(', ') || '无'}`,
+    `- identityGate：候选 ${report.identityGate?.candidates ?? 0}；ownerId ${report.identityGate?.ownerIdPresent ?? 0}；legacy-owner-null ${report.identityGate?.legacyOwnerNull ?? 0}；attacker-member 解析 ${report.identityGate?.attackerMemberResolved ?? 0}`,
     `- 口径：实侧 Σdamage/Σhit_split；hit 不当 cast；n=命中行数；队总伤不参与单发闭合。`,
-    `- 检查：${report.check ? (report.check.ok ? 'PASS' : 'FAIL') : '未启用（--check 仅用于指定真实回归）'}`, '',
+    `- 检查：${report.check ? (report.check.ok ? 'PASS' : 'FAIL') : '未启用（--check 仅用于指定真实回归）'}`,
+    `- OPEN 证据门：${report.checkOpen ? (report.checkOpen.ok ? `PASS(${report.checkOpen.checked})` : 'FAIL') : '未启用'}`, '',
     '## 同态组', '',
-    '| agent/move | crit | stun | n | rowCalls | 实战/rowCall | 引擎/rowCall | ratio | 状态键 / 缺口 |',
-    '|---|---:|---:|---:|---:|---:|---:|---:|---|',
+    '| agent/move | identityBasis | crit | stun | n | rowCalls | 实战/rowCall | 引擎/rowCall | ratio | 状态键 / 缺口 |',
+    '|---|---|---:|---:|---:|---:|---:|---:|---:|---|',
   ]
   for (const group of report.groups) {
-    lines.push(`| ${group.agentId}/${group.moveId} | ${group.state.crit} | ${group.state.stunned} | ${group.n} | ${fmt(group.rowCalls)} | ${fmt(group.realPerRowCall, 2)} | ${fmt(group.enginePerRowCall, 2)} | ${fmt(group.ratio, 6)} | \`${group.stateKey}\`${group.gap ? `<br>OPEN: ${group.gap}` : ''} |`)
+    const evidence = group.openEvidence
+    const raw = evidence?.rawEvidence?.map(item => `${item.columns.join('+')}=${item.nonempty}/${item.total}`).join(', ')
+    const open = evidence ? `<br>OPEN kind=${evidence.kind}; missing=${evidence.missing.join(', ')}; reason=${evidence.reason}; raw=${raw}` : ''
+    lines.push(`| ${group.agentId}/${group.moveId} | ${group.identityBasis} | ${group.state.crit} | ${group.state.stunned} | ${group.n} | ${fmt(group.rowCalls)} | ${fmt(group.realPerRowCall, 2)} | ${fmt(group.enginePerRowCall, 2)} | ${fmt(group.ratio, 6)} | \`${group.stateKey}\`${open}${group.gap ? `<br>gap: ${group.gap}` : ''} |`)
   }
   lines.push('', '## 派生 / 假设标签', '')
   for (const label of report.provenance) lines.push(`- ${label}`)
@@ -338,6 +526,7 @@ export function renderMarkdown(report) {
     for (const row of report.rejected) lines.push(`| ${row.moveId || '—'} | ${row.reason} | ${row.count} |`)
   }
   if (report.check && !report.check.ok) lines.push('', '## 检查失败', ...report.check.failures.map(x => `- ${x}`))
+  if (report.checkOpen && !report.checkOpen.ok) lines.push('', '## OPEN 证据门失败', ...report.checkOpen.failures.map(x => `- ${x}`))
   lines.push('')
   return lines.join('\n')
 }
@@ -354,7 +543,7 @@ export function reconcile(options) {
   const agents = options.agents.map(String)
   const moves = options.moves?.map(String) ?? []
   const reality = collectRealityGroups(source.raw, { agents, moves, top: options.top, fusionIds: loadFusionCandidateIds(ROOT) })
-  if (!reality.groups.length) throw new Error(`没有可审直接伤害组；scanned=${reality.scanned}；rejected=${JSON.stringify(reality.rejected)}`)
+  if (!reality.groups.length) throw new Error(noAuditableGroupsMessage(reality))
   const cinemaByAgent = Object.fromEntries(decodeTable(source.raw.build).map(row => [String(row.agent_id), Number(row.cinema_level ?? 0)]))
   const skillPlans = buildSkillLevelPlan(source.raw, agents, cinemaByAgent)
   const engine = runEngineBridge(source, reality.groups, skillPlans)
@@ -364,6 +553,7 @@ export function reconcile(options) {
     source: options.battle ?? options.pack,
     mode: source.mode,
     selectedMoves: reality.selectedMoves,
+    identityGate: reality.identityGate,
     provenance: provenanceFor(source, skillPlans),
     skillPlans,
     engine: { path: engine.enginePath, buildAlignment: engine.buildAlignment ?? 'unknown', labels: engine.labels ?? [] },
@@ -371,11 +561,12 @@ export function reconcile(options) {
     rejected: reality.rejected,
   }
   if (options.check) report.check = checkRegression(report)
+  if (options.checkOpen) report.checkOpen = checkOpenEvidence(report)
   return report
 }
 
 export function parseArgs(argv) {
-  const out = { agents: [], moves: [], top: 3, check: false }
+  const out = { agents: [], moves: [], top: 3, check: false, checkOpen: false }
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
     const next = () => {
@@ -388,6 +579,7 @@ export function parseArgs(argv) {
     else if (arg === '--moves') out.moves = next().split(',').map(x => x.trim()).filter(Boolean)
     else if (arg === '--top') out.top = Number(next())
     else if (arg === '--check') out.check = true
+    else if (arg === '--check-open') out.checkOpen = true
     else if (arg === '--json') out.json = next()
     else if (arg === '--markdown') out.markdown = next()
     else if (arg === '--help' || arg === '-h') out.help = true
@@ -398,7 +590,7 @@ export function parseArgs(argv) {
   return out
 }
 
-export const USAGE = `node scripts/single-hit-reconcile.mjs --battle <日期/场次> --agents <逗号ID> [--top N | --moves <列表>] [--check] [--json <路径>] [--markdown <路径>]
+export const USAGE = `node scripts/single-hit-reconcile.mjs --battle <日期/场次> --agents <逗号ID> [--top N | --moves <列表>] [--check] [--check-open] [--json <路径>] [--markdown <路径>]
 node scripts/single-hit-reconcile.mjs --pack <路径> --agents <逗号ID> [--top N | --moves <列表>]`
 
 export function main(argv = process.argv.slice(2)) {
@@ -413,5 +605,5 @@ export function main(argv = process.argv.slice(2)) {
   console.log(`JSON ${jsonPath}`)
   console.log(`MARKDOWN ${markdownPath}`)
   console.log(renderMarkdown(report))
-  return report.check && !report.check.ok ? 1 : 0
+  return (report.check && !report.check.ok) || (report.checkOpen && !report.checkOpen.ok) ? 1 : 0
 }
