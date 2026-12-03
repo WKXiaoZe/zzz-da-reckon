@@ -7,6 +7,8 @@ import { chainBaselineFor } from '@/stores/config'
 import { getSkillLevelCoef } from '@/core/skillLevel'
 import { adaptRunReplay, applyRunReplayToConfigStore } from '@/composables/runReplayAdapter'
 import { setInteractionOverrides } from '@/composables/resourceCalc/convergence'
+import { resolveStatElement } from '@/data/anomalyElement'
+import { enemyResistanceOf } from '@/utils/elementStatKeys'
 import { extractFixture } from '../../../scripts/extract-battle-fixture.mjs'
 import { buildSkillLevelPlan, checkOpenEvidence, checkRegression, collectRealityGroups, mergeEngineGroups, noAuditableGroupsMessage, parseArgs } from '../../../scripts/lib/single-hit-reconcile.mjs'
 
@@ -167,6 +169,33 @@ describe('singleHitReconcile 便携实侧', () => {
     expect(args.checkOpen).toBe(true)
     expect(args.check).toBe(false)
   })
+  it.runIf(!ENGINE)('逐组 enemy 反事实只改克隆敌人上下文，保留 raw 覆盖与 OPEN 证据', () => {
+    const sourceConfig: any = { enemy: { defense: 952.8, stunVuln: 1.5, damageResistances: { physical: -38 } } }
+    const base = { configStore: sourceConfig } as DamagePoolContext
+    const group: any = { state: { effectiveDefense: 762.24, defMultiplier: 0.5102041, resistanceMultiplier: 1.2 } }
+    const state = { effectiveDefense: 609.79, defMultiplier: 0.5656, defDigits: 4, resistanceMultiplier: 1.38, resDigits: 2 }
+    const built = enemyCounterfactualContext(base, { penFlat: 0, enemyDefFlatReduction: 0 }, group, { element: 'physical' }, state)
+    expect(built.gap).toBeNull()
+    const config: any = built.context!.configStore
+    expect(config.enemy.defense).toBeCloseTo(1191.0039062628118, 10)
+    expect(config.enemy.damageResistances.physical).toBeCloseTo(-20, 12)
+    expect(config.enemy.stunVuln).toBe(1.5)
+    expect(sourceConfig.enemy).toEqual({ defense: 952.8, stunVuln: 1.5, damageResistances: { physical: -38 } })
+    expect(built.evidence.raw).toEqual({ effective_def: 762.24, def_multiplier: 0.5102041, res_multiplier: 1.2 })
+    expect(built.evidence.defense.baseEffectiveDefense).toBe(609.79)
+    expect(built.evidence.resistance.resistanceKey).toBe('physical')
+    const unchanged = enemyCounterfactualContext(base, {}, { state: { effectiveDefense: 609.79, defMultiplier: 0.5656, resistanceMultiplier: 1.38 } }, { element: 'physical' }, state)
+    expect(unchanged.context).toBeNull()
+    expect(unchanged.gap).toBeNull()
+    const real = collectRealityGroups({ hits: [hit()] }, { agents: ['1001'], moves: ['1001001'] }).groups[0]
+    const open = mergeEngineGroups([real], { results: [{ key: real.key, status: 'systematic-open', gap: 'missing-seam:enemy-counterfactual-defense-calibration', engineRowId: 'row' }] })[0]
+    expect(checkOpenEvidence({ groups: [open] }).ok).toBe(true)
+    expect(open.openEvidence.rawEvidence).toEqual(expect.arrayContaining([
+      expect.objectContaining({ columns: ['effective_def'], nonempty: 1, total: 1 }),
+      expect.objectContaining({ columns: ['def_multiplier'], nonempty: 1, total: 1 }),
+      expect.objectContaining({ columns: ['res_multiplier'], nonempty: 1, total: 1 }),
+    ]))
+  })
   it.runIf(!ENGINE)('派生标签与 systematic-open 缺口保留，check 逐 moveId 而非队总', () => {
     const group = collectRealityGroups({ hits: [hit()] }, { agents: ['1001'], moves: ['1001001'] }).groups[0]
     const open = mergeEngineGroups([group], { results: [{ key: group.key, status: 'systematic-open', gap: 'missing-seam:test' }] })[0]
@@ -260,6 +289,63 @@ function perInstanceStunContext(baseContext: DamagePoolContext, group: any, slot
     gap: null,
   }
 }
+function enemyCounterfactualContext(baseContext: DamagePoolContext, panel: any, group: any, row: any, state: any) {
+  const rawDefense = Number(group.state.effectiveDefense)
+  const rawDefMultiplier = Number(group.state.defMultiplier)
+  const rawResistance = Number(group.state.resistanceMultiplier)
+  const needsDefense = state.effectiveDefense === null
+    || Math.abs(state.effectiveDefense - rawDefense) > 0.00001 * Math.max(1, rawDefense)
+    || !displayedEqual(rawDefMultiplier, state.defMultiplier, state.defDigits)
+  const needsResistance = !displayedEqual(rawResistance, state.resistanceMultiplier, state.resDigits)
+  if (!needsDefense && !needsResistance) return { context: null, gap: null, labels: [] as string[], evidence: null }
+  if ((needsDefense && (!Number.isFinite(rawDefense) || rawDefense < 0 || !Number.isFinite(rawDefMultiplier)))
+    || (needsResistance && !Number.isFinite(rawResistance))) {
+    return { context: null, gap: 'missing-seam:enemy-counterfactual-raw-fields', labels: [] as string[], evidence: null }
+  }
+  const sourceConfig: any = baseContext.configStore
+  const configStore = Object.assign(Object.create(Object.getPrototypeOf(sourceConfig)), sourceConfig)
+  const enemy = { ...sourceConfig.enemy }
+  const evidence: any = {
+    raw: { effective_def: rawDefense, def_multiplier: rawDefMultiplier, res_multiplier: rawResistance },
+    defense: null,
+    resistance: null,
+  }
+  const labels: string[] = []
+  if (needsDefense) {
+    const baseDefense = Number(sourceConfig.enemy?.defense)
+    const flatDefense = Number(panel?.penFlat ?? 0) + Number(panel?.enemyDefFlatReduction ?? 0)
+    const currentEffectiveDefense = Number(state.effectiveDefense)
+    const denominator = currentEffectiveDefense + flatDefense
+    if (!Number.isFinite(baseDefense) || baseDefense <= 0 || !Number.isFinite(denominator) || denominator <= 0) {
+      return { context: null, gap: 'missing-seam:enemy-counterfactual-defense-calibration', labels: [] as string[], evidence: null }
+    }
+    // 只用当前引擎行的有效防御校准斜率；最终 raw 状态仍由公开伤害池重算验证，不后乘池行。
+    const enemyDefense = baseDefense * (rawDefense + flatDefense) / denominator
+    if (!Number.isFinite(enemyDefense) || enemyDefense < 0) return { context: null, gap: 'missing-seam:enemy-counterfactual-defense-calibration', labels: [] as string[], evidence: null }
+    enemy.defense = enemyDefense
+    evidence.defense = { baseEnemyDefense: baseDefense, flatDefense, baseEffectiveDefense: currentEffectiveDefense, enemyDefense }
+    labels.push(`derived:enemyCounterfactual.enemyDefense=${enemyDefense}`)
+  }
+  if (needsResistance) {
+    const element = String(row.element ?? '')
+    const resistanceKey = resolveStatElement(element) ?? ''
+    const baseResistances = { ...(sourceConfig.enemy?.damageResistances ?? {}) }
+    const baseEnemyResistance = enemyResistanceOf(baseResistances, element)
+    // 抗性三通道在 core 单源中线性叠加；只校准敌人上下文基数，面板/执行级减抗仍由原管线消费。
+    const enemyResistance = baseEnemyResistance + 100 * (Number(state.resistanceMultiplier) - rawResistance)
+    if (!Number.isFinite(enemyResistance)) return { context: null, gap: 'missing-seam:enemy-counterfactual-resistance-calibration', labels: [] as string[], evidence: null }
+    enemy.damageResistances = { ...baseResistances, [resistanceKey]: enemyResistance }
+    evidence.resistance = { element, resistanceKey, baseEnemyResistance, baseMultiplier: Number(state.resistanceMultiplier), enemyResistance }
+    labels.push(`derived:enemyCounterfactual.damageResistances.${resistanceKey}=${enemyResistance}`)
+  }
+  configStore.enemy = enemy
+  return {
+    context: { ...baseContext, configStore } as DamagePoolContext,
+    gap: null,
+    labels,
+    evidence,
+  }
+}
 function directState(row: any) {
   return {
     ...formulaState(String(row.formula ?? '')),
@@ -321,8 +407,9 @@ async function engineProbe(request: any) {
     const perInstance = perInstanceStunContext(baseContext, group, slot)
     if (!perInstance.context) { results.push({ key: group.key, status: 'systematic-open', gap: perInstance.gap, engineRowId: found.row.id, labels }); continue }
     labels.push(...perInstance.labels)
-    const rebuild = () => {
-      const context = calc.damagePoolContextWithPanels(panels, perInstance.context)
+    const stunContext = perInstance.context
+    const rebuild = (counterfactualContext: DamagePoolContext = stunContext) => {
+      const context = calc.damagePoolContextWithPanels(panels, counterfactualContext)
       context.noAxisVulnShare = 0
       return directRow(buildDamagePoolRows(context), slot, group.moveId).row
     }
@@ -339,6 +426,21 @@ async function engineProbe(request: any) {
       row = rebuild()
       state = directState(row)
     }
+    let enemyCounterfactual: any = null
+    const enemySeam = enemyCounterfactualContext(perInstance.context, panel, group, row, state)
+    if (enemySeam.gap) {
+      results.push({ key: group.key, status: 'systematic-open', gap: enemySeam.gap, engineRowId: row.id, engineState: state, labels }); continue
+    }
+    if (enemySeam.context) {
+      row = rebuild(enemySeam.context)
+      if (!row) { results.push({ key: group.key, status: 'systematic-open', gap: 'engine-row-lost-after-panel-rebuild', engineRowId: found.row.id, labels }); continue }
+      state = directState(row)
+      labels.push(...enemySeam.labels)
+      enemyCounterfactual = {
+        ...enemySeam.evidence,
+        engine: { effective_def: state.effectiveDefense, def_multiplier: state.defMultiplier, res_multiplier: state.resistanceMultiplier },
+      }
+    }
     const gaps: string[] = []
     if (state.damageBonusMultiplier === null || Math.abs(state.damageBonusMultiplier - group.state.damageBonusMultiplier) > 0.00005) gaps.push('dmg_bonus_multiplier')
     if (state.effectiveDefense === null || Math.abs(state.effectiveDefense - group.state.effectiveDefense) > 0.00001 * Math.max(1, group.state.effectiveDefense)) gaps.push('effective_def')
@@ -351,11 +453,14 @@ async function engineProbe(request: any) {
     if (group.state.crit) {
       if (!displayedEqual(group.state.critMultiplier, state.critMultiplier, state.critDigits)) gaps.push('crit_multiplier')
     } else if (state.critRate !== 0) gaps.push('critRate≠0')
+    const enemyEvidence = enemyCounterfactual ? { enemyCounterfactual } : {}
     if (gaps.length) {
-      const suffix = group.state.stunned ? '逐实例 stun 已传入；剩余字段不同态，不猜' : '缺逐组 def/res 反事实 seam 时不猜'
-      results.push({ key: group.key, status: 'systematic-open', gap: `state-mismatch:${gaps.join(',')}；${suffix}`, engineRowId: row.id, engineState: state, labels }); continue
+      const suffix = enemyCounterfactual
+        ? `${group.state.stunned ? '逐实例 stun 与 ' : ''}逐组 enemy 反事实已重算；剩余字段不同态，不猜`
+        : group.state.stunned ? '逐实例 stun 已传入；剩余字段不同态，不猜' : '缺逐组 def/res 反事实 seam 时不猜'
+      results.push({ key: group.key, status: 'systematic-open', gap: `state-mismatch:${gaps.join(',')}；${suffix}`, engineRowId: row.id, engineState: state, labels, ...enemyEvidence }); continue
     }
-    results.push({ key: group.key, status: 'ok', enginePerRowCall: Number(row.perDamage), engineRowId: String(row.id), engineState: state, labels })
+    results.push({ key: group.key, status: 'ok', enginePerRowCall: Number(row.perDamage), engineRowId: String(row.id), engineState: state, labels, ...enemyEvidence })
   }
   setInteractionOverrides(null)
   return {

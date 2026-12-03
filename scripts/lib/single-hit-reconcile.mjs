@@ -385,6 +385,11 @@ function openEvidenceFor(group, result) {
       stun_override: ['during_stun'], stun_multiplier: ['stun_multiplier'],
     }
     rawColumns = [...new Set(fields.flatMap(field => map[field] ?? []))]
+  } else if (gap.startsWith('missing-seam:enemy-counterfactual')) {
+    kind = 'missing-seam'
+    missing = ['engine.enemyContext.defense/damageResistances', 'engine.sameState.effective_def/def_multiplier/res_multiplier']
+    reason = '逐组敌人反事实缺少可校准的 raw 字段或非退化防御/抗性基数，不能后乘池行或猜同态'
+    rawColumns = ['effective_def', 'def_multiplier', 'res_multiplier']
   } else if (gap.startsWith('missing-seam:per-instance-stun-execution-units')) {
     kind = 'missing-seam'
     missing = ['engine.adjustedResourceResult.executions[moveId].units']
@@ -482,6 +487,7 @@ export function mergeEngineGroups(groups, engine) {
       gap: ratio === null ? (result.gap ?? 'missing-ratio') : null,
       labels: result.labels ?? [],
     }
+    if (result.enemyCounterfactual) merged.enemyCounterfactual = result.enemyCounterfactual
     if (ratio === null) merged.openEvidence = openEvidenceFor(group, result)
     return merged
   })
@@ -523,7 +529,8 @@ export function renderMarkdown(report) {
     const evidence = group.openEvidence
     const raw = evidence?.rawEvidence?.map(item => `${item.columns.join('+')}=${item.nonempty}/${item.total}`).join(', ')
     const open = evidence ? `<br>OPEN kind=${evidence.kind}; missing=${evidence.missing.join(', ')}; reason=${evidence.reason}; raw=${raw}` : ''
-    lines.push(`| ${group.agentId}/${group.moveId} | ${group.identityBasis} | ${group.state.crit} | ${group.state.stunned} | ${group.n} | ${fmt(group.rowCalls)} | ${fmt(group.realPerRowCall, 2)} | ${fmt(group.enginePerRowCall, 2)} | ${fmt(group.ratio, 6)} | \`${group.stateKey}\`${open}${group.gap ? `<br>gap: ${group.gap}` : ''} |`)
+    const enemy = group.enemyCounterfactual ? `<br>enemyOverride=\`${JSON.stringify(group.enemyCounterfactual)}\`` : ''
+    lines.push(`| ${group.agentId}/${group.moveId} | ${group.identityBasis} | ${group.state.crit} | ${group.state.stunned} | ${group.n} | ${fmt(group.rowCalls)} | ${fmt(group.realPerRowCall, 2)} | ${fmt(group.enginePerRowCall, 2)} | ${fmt(group.ratio, 6)} | \`${group.stateKey}\`${enemy}${open}${group.gap ? `<br>gap: ${group.gap}` : ''} |`)
   }
   lines.push('', '## 派生 / 假设标签', '')
   for (const label of report.provenance) lines.push(`- ${label}`)
