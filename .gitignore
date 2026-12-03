@@ -7,6 +7,8 @@ dist/
 scripts/check.mjs
 
 # Local-only state
+# 个人笔记 / 会话交接 / 原始日志 / 临时报告；私有开发库也不跟踪（AGENTS 规则 13）
+docs-local/
 .trae-backups/
 .git-invalid/
 .npm-cache/

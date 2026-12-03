@@ -74,8 +74,10 @@
 11. **跨文件常量只从单一来源引用**：能量/喧响/倍率/异常等共享数值必须引用 `core/`、类型定义或 `statMeta` 的常量，禁止在模块/页面里复制字面量。跨角色回能只改 `calcCrossAgentEnergy`（单一事实源）。
 12. **最小实现阶梯（只约束「写多少」，不约束「对不对」；不得用作"拒绝更优设计"的借口）**：写码前停在第一档能成立的——①这功能真要建吗（YAGNI）②仓库已能复用吗（规则 11 + 决策树）③语言/平台/已装依赖能覆盖吗 ④一行能搞定吗 ⑤才写最小可用。阶梯缩短**解法**，永不缩短**读懂**与**验证**。
     有意简化且砍了真实角落时，就地写 `debt: <天花板>, <升级路径>` 注释；**新增 debt 标记必须在 `check-guards` 的 `DEBT_REGISTRY` 登记（since/due），还清时销号，漏登记即红**。
-13. **共享工作区显式路径提交**：只 `git add <改动文件>`，把 `-A`/`--all`/`-u` 当禁区（会卷走并行会话 WIP）；**提交也带路径**：`git commit -m … -- <路径…>`（裸 `git commit` 会把别人已 `git add` 的文件一并提交）。
+13. **共享工作区及时提交保存**：完成且 verifier 通过的改动单元，默认及时 `git commit`，不逐次询问，避免未提交工作丢失；用户当次要求只改不提交时例外。`git push` 仍需用户明确要求，禁止 force push。
+    - 只 `git add <改动文件>`，把 `-A`/`--all`/`-u` 当禁区（会卷走并行会话 WIP）；**提交也带路径**：`git commit -m … -- <路径…>`（裸 `git commit` 会把别人已 `git add` 的文件一并提交）。
     - 提交前 `git status --porcelain` **逐行确认每一行都是自己的**——出现你没碰过的文件名就是并行 WIP，从 add 列表剔掉，并在提交信息里注明。提交后 `git show --stat HEAD` 复核落盘文件集。
+    - 个人笔记、会话交接、原始日志与临时报告放 `docs-local/`（已 gitignore）；项目协议、口径与证据仍放 `docs/`。
     - `.claude/ledgers/`、`.zcode/`、`.zc/` 已 gitignore 且 `check-guards` 拒绝其被跟踪。仓库根 `.git-guardrails.json` 启用 `dsh-git-guardrail`，执行前拦 `git add -A/--all/./*`、`commit -a/-am`、`reset --hard`、`clean -f`、`checkout .`、`push --force`（临时放行写 `disabledRules`，详见 `~/dsh-plugins/dsh-git-guardrail/README.md`）。
     - 改共享文件后**写后即验**（`grep`/`git diff --stat`），不 `git checkout` 还原他人编辑中的文件。
 14. **生成产物与行尾由环境强制**：`public/static/*.json` 紧凑写、`catalog.json` 顶层键 == `Catalog` 字段由 `validate:data` 强制（红 → `npm run minify:static`）；行尾统一 LF 由 `.editorconfig`/`.gitattributes` 强制，python 改文本用 `newline=""`。
