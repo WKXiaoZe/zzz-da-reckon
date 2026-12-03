@@ -11,8 +11,9 @@
  * 它与导入器共用同一份派生口径（`scripts/lib/nanoka-move-rows.mjs`，单一事实源），
  * 因此不存在「两套算法算同一个数」的问题。
  *
- * 用法：node scripts/sync-nanoka-agent-rows.mjs <agentId>... [--write] [--energy-only]
+ * 用法：node scripts/sync-nanoka-agent-rows.mjs <agentId>... [--write] [--energy-only|--action-time-only] [--move=<id>]...
  *   --energy-only：只补 energyCost / Energy Cost Per Second，不碰 6 类数值行与 actionTime。
+ *   --action-time-only：只补 actionTime；--move 可重复，限制只处理指定招式。
  * 前置：`data/raw/nanoka_missing/full/<id>.json` 已是新包（抓取走 fetch-nanoka-full-missing.mjs）。
  *
  * 明确不做（每条都是破坏性动作，交给人或走导入路径）：
@@ -26,16 +27,18 @@ import { readFileSync } from 'node:fs'
 import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { writeJsonCompact } from './lib/jsonio.mjs'
-import { actionTime, collectMoveRows } from './lib/nanoka-move-rows.mjs'
+import { MOVE_CATS, actionTime, collectMoveRows, remapMoveId } from './lib/nanoka-move-rows.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
 const write = args.includes('--write')
 /** 只同步 energyCost，供原文耗能补录；避免把同包其它数值漂移混入定点修复。 */
 const energyOnly = args.includes('--energy-only')
+const actionTimeOnly = args.includes('--action-time-only')
+const onlyMoves = new Set(args.filter(a => a.startsWith('--move=')).map(a => a.slice('--move='.length)))
 const ids = args.filter(a => !a.startsWith('--'))
-if (ids.length === 0) {
-  console.error('用法: node scripts/sync-nanoka-agent-rows.mjs <agentId>... [--write]')
+if (ids.length === 0 || (energyOnly && actionTimeOnly)) {
+  console.error('用法: node scripts/sync-nanoka-agent-rows.mjs <agentId>... [--write] [--energy-only|--action-time-only] [--move=<id>]...')
   process.exit(1)
 }
 
@@ -64,6 +67,34 @@ const catalog = JSON.parse(readFileSync(catalogPath, 'utf8'))
 const round = (v, n) => Math.round(v * 10 ** n) / 10 ** n
 
 /**
+ * 补齐共享提取器尚未覆盖的两种原文费用形态：闪能消耗、写在 desc 里的「N点/秒」。
+ * 后者必须整体替换旧的 `Energy Cost: N Energy/s`，否则会留下一个看似一次性的费用键。
+ */
+function collectRawEnergyCostPatches(raw, selfId) {
+  const patches = new Map()
+  for (const cat of MOVE_CATS) {
+    for (const entry of raw.skill?.[cat]?.description ?? []) {
+      let lastMoveId = ''
+      for (const p of entry?.param ?? []) {
+        const ids = Object.keys(p?.param ?? {})
+        if (ids.length > 0) lastMoveId = remapMoveId(ids[ids.length - 1], selfId)
+        if (!lastMoveId) continue
+        const rowName = String(p?.name ?? '')
+        const desc = String(p?.desc ?? '').replace(/<[^>]*>|\(Test\d+\)/g, '').trim()
+        const amount = Number(desc.match(/^\d+(?:\.\d+)?/)?.[0])
+        if (!Number.isFinite(amount) || amount <= 0) continue
+        if (/闪能消耗/.test(rowName)) {
+          patches.set(lastMoveId, { flashEnergyCost: amount })
+        } else if (/能量消耗/.test(rowName) && /\/\s*秒/.test(desc)) {
+          patches.set(lastMoveId, { energyCostPerSecond: amount, replaceEnergyCost: true })
+        }
+      }
+    }
+  }
+  return patches
+}
+
+/**
  * 6 类数值行的口径：kind + 行 id + 派生值换算 + 建行时的额外字段。
  * ⚠ `emit` 决定「值 > 0 才建行」——与导入器一致；值为 0 时**删掉已有行**（新包归零 = 真实归零，
  *   两源（nanoka/gachabase）对账一致才这么处理，见 spec notes 的复核条目）。
@@ -87,6 +118,7 @@ for (const id of ids) {
     continue
   }
   const derived = collectMoveRows(raw, id)
+  const rawEnergyCosts = collectRawEnergyCostPatches(raw, id)
   const current = new Map()
   for (const cat of slice.categories) for (const m of cat.moves) current.set(m.id, m)
 
@@ -94,10 +126,11 @@ for (const id of ids) {
   const missingInCatalog = []
   const heldHit = []
   for (const [moveId, m] of current) {
+    if (onlyMoves.size > 0 && !onlyMoves.has(moveId)) continue
     const d = derived.get(moveId)
     if (!d) { missingInCatalog.push(moveId); continue }
     const held = heldRows(moveId)
-    for (const spec of energyOnly ? [] : ROW_SPECS) {
+    for (const spec of energyOnly || actionTimeOnly ? [] : ROW_SPECS) {
       if (held.includes(spec.rowId)) { heldHit.push(`${moveId} ${spec.rowId}`); continue }
       const next = spec.scale(d[spec.key], m)
       const row = m.rows.find(r => r.id === spec.rowId)
@@ -124,14 +157,23 @@ for (const id of ids) {
         m.actionTime = nextTime
       }
     }
-    if (d.energyCost || d.energyCostPerSecond) {
+    const rawCost = rawEnergyCosts.get(moveId)
+    const perSecondCost = rawCost?.energyCostPerSecond ?? d.energyCostPerSecond
+    if (!actionTimeOnly && (d.energyCost || perSecondCost || rawCost?.flashEnergyCost)) {
+      const previousCost = m.energyCost ?? null
       const prevCost = Number(m.energyCost?.['Energy Cost'] ?? NaN)
       const prevPerSecond = Number(m.energyCost?.['Energy Cost Per Second'] ?? NaN)
-      const nextCost = { ...(m.energyCost ?? {}) }
+      const prevFlash = Number(m.energyCost?.['Flash Energy Cost'] ?? NaN)
+      const nextCost = rawCost?.replaceEnergyCost ? {} : { ...(m.energyCost ?? {}) }
       if (d.energyCost) nextCost['Energy Cost'] = String(d.energyCost)
-      if (d.energyCostPerSecond) nextCost['Energy Cost Per Second'] = String(d.energyCostPerSecond)
-      if ((d.energyCost && prevCost !== d.energyCost) || (d.energyCostPerSecond && prevPerSecond !== d.energyCostPerSecond)) {
-        diffs.push(`${moveId} energyCost: ${JSON.stringify(m.energyCost ?? null)} → ${JSON.stringify(nextCost)}`)
+      if (perSecondCost) nextCost['Energy Cost Per Second'] = String(perSecondCost)
+      if (rawCost?.flashEnergyCost) nextCost['Flash Energy Cost'] = String(rawCost.flashEnergyCost)
+      const changed = (d.energyCost && prevCost !== d.energyCost)
+        || (perSecondCost && prevPerSecond !== perSecondCost)
+        || (rawCost?.flashEnergyCost && prevFlash !== rawCost.flashEnergyCost)
+        || (rawCost?.replaceEnergyCost && JSON.stringify(previousCost) !== JSON.stringify(nextCost))
+      if (changed) {
+        diffs.push(`${moveId} energyCost: ${JSON.stringify(previousCost)} → ${JSON.stringify(nextCost)}`)
         m.energyCost = nextCost
       }
     }
