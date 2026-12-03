@@ -114,14 +114,22 @@ function pct(v: number | null | undefined, digits = 1): string {
   return v == null ? '—' : `${(v * 100).toFixed(digits)}%`
 }
 
-/** 比值着色：±2% 内正常，±5% 内浅色，超出深色；>1 蓝（高于标准）、<1 橙（低于标准） */
+/**
+ * 比值着色分级（**三档，粗体从第一档就开始**）。
+ *
+ * ⚠ 2026-12-03 修：原实现在 `d > 0.05` 才给 `fontWeight: 700`，于是「过噪但不足 5%」的数字
+ * （实测全库只有 2 个：挽昼(1601) 直伤系数 **104.57%**、琉音(1481) 失衡 97.72%）
+ * 有底色却**不加粗**——看起来像渲染漏了，实际是阈值只切在深色档。
+ * 口径改成：**只要超过 ±2% 噪声带（= 有底色）就加粗**，粗体表示「这个数确实偏离标准」，
+ * 与底色深浅（偏离程度）解耦。深色档只是把对比度再拉开，不再兼任「是否加粗」的开关。
+ */
 function ratioStyle(ratio: number | null | undefined): Record<string, string> {
   if (ratio == null) return {}
   const d = Math.abs(ratio - 1)
   if (d <= 0.02) return {}
   const color = ratio > 1 ? '#7dd3fc' : '#fdba74'
   const bg = d <= 0.05 ? 'var(--wa-60)' : 'var(--wa-120)'
-  return { color, background: bg, borderRadius: '4px', padding: '0 4px', fontWeight: d > 0.05 ? '700' : '400' }
+  return { color, background: bg, borderRadius: '4px', padding: '0 4px', fontWeight: '700' }
 }
 
 // ============ ② 标准表展示 ============
