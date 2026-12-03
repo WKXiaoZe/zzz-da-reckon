@@ -16,7 +16,19 @@ const reports = [{
   text: '# 搭档(1001) 虚实对账\n> 队伍：柏妮思(1171)/搭档(1001)。\n## 正文\n诊断包另见简(1261)、耀嘉音(1311)。',
 }]
 
-function syntheticBattle({ id, starting, built, alignment = 'observed', unmatched = [], usableForTime = true, mode = 'countdown-estimated' }) {
+interface SyntheticBattleInput {
+  id: string
+  starting: string[]
+  built: string[]
+  alignment?: string
+  unmatched?: string[]
+  usableForTime?: boolean
+  mode?: string
+}
+
+function syntheticBattle({
+  id, starting, built, alignment = 'observed', unmatched = [], usableForTime = true, mode = 'countdown-estimated',
+}: SyntheticBattleInput) {
   return {
     id,
     gameVersion: 'CNBetaWin3.4.5',

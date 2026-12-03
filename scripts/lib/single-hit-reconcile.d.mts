@@ -7,7 +7,16 @@ export declare function boolState(value: unknown): boolean | null
 export declare function parseBuildSkills(value: unknown, gameOrder?: string[]): Record<string, number>
 export declare function buildSkillLevelPlan(raw: any, agentIds: Array<string | number>, cinemaByAgent?: Record<string, number>): Record<string, any>
 export declare function loadFusionCandidateIds(root?: string): Set<string>
-export declare function collectRealityGroups(raw: any, options?: any): { groups: any[]; selectedMoves: string[]; rejected: any[]; scanned: number }
+export declare function buildAttackerIdentityResolver(raw: any): (attacker: unknown) => { agentId: string | null; identityBasis?: string; error: string | null }
+export declare function collectRealityGroups(raw: any, options?: any): {
+  groups: any[]
+  selectedMoves: string[]
+  rejected: any[]
+  scanned: number
+  /** 身份门：raw attacker → build/teamOrder member 的精确唯一映射统计；不含则视为无门。 */
+  identityGate: { candidates: number; legacyOwnerNull: number; attackerMemberResolved: number; rejected: any[] }
+}
+export declare function noAuditableGroupsMessage(reality: any): string
 export declare function loadSource(options: any): any
 export declare function runEngineBridge(source: any, groups: any[], skillPlans: Record<string, any>): any
 export declare function mergeEngineGroups(groups: any[], engine: any): any[]

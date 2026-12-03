@@ -8,7 +8,7 @@ import { getSkillLevelCoef } from '@/core/skillLevel'
 import { adaptRunReplay, applyRunReplayToConfigStore } from '@/composables/runReplayAdapter'
 import { setInteractionOverrides } from '@/composables/resourceCalc/convergence'
 import { extractFixture } from '../../../scripts/extract-battle-fixture.mjs'
-import { buildSkillLevelPlan, checkRegression, collectRealityGroups, mergeEngineGroups } from '../../../scripts/lib/single-hit-reconcile.mjs'
+import { buildSkillLevelPlan, checkRegression, collectRealityGroups, mergeEngineGroups, noAuditableGroupsMessage } from '../../../scripts/lib/single-hit-reconcile.mjs'
 
 const ENGINE = process.env.SINGLE_HIT_RECONCILE_ENGINE === 'run'
 const REQUEST = process.env.SINGLE_HIT_RECONCILE_REQUEST ?? ''
@@ -30,6 +30,44 @@ describe('singleHitReconcile 便携实侧', () => {
     expect(out.groups[0].rowCalls).toBe(1)
     expect(out.groups[0].realPerRowCall).toBe(1000)
     expect(out.selectedMoves).toEqual(['1001/1001001'])
+    expect(out.groups[0].identityBasis).toBe('observed:damage_owner_id')
+  })
+  it.runIf(!ENGINE)('legacy attacker 仅经唯一 member 映射，owner 优先且前缀不救歧义', () => {
+    const raw = {
+      build: [{ member: 'Alice', agent_id: 1401 }, { member: 'Nangong Yu', agent_id: 1511 }],
+      teamOrder: [],
+      hits: [
+        hit({ damage_owner_id: null, attacker: 'alice', skill_id: 1401001 }),
+        hit({ damage_owner_id: null, attacker: 'Nangong Yu', skill_id: 1511001 }),
+        hit({ damage_owner_id: null, attacker: 'enemy (main)', skill_id: 9999 }),
+        hit({ damage_owner_id: null, attacker: 'Alic', skill_id: 1401002 }),
+        hit({ damage_owner_id: 1511, attacker: 'Alice', skill_id: 1401001 }),
+      ],
+    }
+    const out = collectRealityGroups(raw, { agents: ['1401', '1511'], top: 9 })
+    expect(out.scanned).toBe(3)
+    const alice = out.groups.find(g => g.agentId === '1401' && g.moveId === '1401001')
+    const nangong = out.groups.find(g => g.agentId === '1511' && g.moveId === '1511001')
+    const ownerFirst = out.groups.find(g => g.agentId === '1511' && g.moveId === '1401001')
+    expect(alice?.identityBasis).toBe('observed:attacker-member')
+    expect(nangong?.identityBasis).toBe('observed:attacker-member')
+    expect(ownerFirst?.identityBasis).toBe('observed:damage_owner_id')
+    expect(ownerFirst?.identityWarnings).toContain('skill-prefix-mismatch:1401≠1511')
+    expect(out.rejected).toEqual(expect.arrayContaining([
+      expect.objectContaining({ reason: 'unmatched-attacker-member', moveId: '9999' }),
+      expect.objectContaining({ reason: 'unmatched-attacker-member', moveId: '1401002' }),
+    ]))
+    const conflict = collectRealityGroups({
+      build: [{ member: 'Alice', agent_id: 1401 }, { member: 'alice', agent_id: 1511 }],
+      hits: [hit({ damage_owner_id: null, attacker: 'ALICE', skill_id: 1401001 })],
+    }, { agents: ['1401', '1511'], moves: ['1401001'] })
+    expect(conflict.groups).toHaveLength(0)
+    expect(conflict.scanned).toBe(0)
+    expect(conflict.rejected[0].reason).toMatch(/^ambiguous-attacker-member:/)
+    expect(conflict.identityGate).toEqual(expect.objectContaining({ candidates: 0, legacyOwnerNull: 1, attackerMemberResolved: 0 }))
+    expect(conflict.identityGate.rejected[0].reason).toMatch(/^ambiguous-attacker-member:/)
+    expect(noAuditableGroupsMessage(conflict)).toContain('legacy-owner-null')
+    expect(noAuditableGroupsMessage(conflict)).toContain('build.member/teamOrder.member')
   })
   it.runIf(!ENGINE)('暴击/失衡/防御/增伤/抗性状态分组，null 与 anomaly 不混入', () => {
     const raw = { hits: [
