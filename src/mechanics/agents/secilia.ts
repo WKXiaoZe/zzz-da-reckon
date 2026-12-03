@@ -400,6 +400,8 @@ function patchSeciliaExecutions({ cfg, state, executions }: AgentResourceInput):
       count: cycle.spendBonusCount,
       ...RECOVERY_OFF,
       timeBucket: 'backstage',
+      // 重击载体不固定，attachedEvents 无法登记单一父动作；按全局失衡窗口占比近似拆分（CC-391）。
+      autoSplitByStun: true,
       damageMultiplier: SECILIA_SPEND_BONUS_MULTIPLIER,
       damageMultiplierOverride: true,
       skillTableNote: '原文核心被动：消耗 1 点[个人资源] ⇒ 风属性伤害 + 200% 代理人攻击力额外风属性伤害，1 秒内最多触发一次',

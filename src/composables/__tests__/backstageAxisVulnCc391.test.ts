@@ -21,7 +21,6 @@ const tick = () => new Promise(r => setTimeout(r, 40))
 const UNCLASSIFIED_OK: Record<string, string> = {
   '1331:1331010': '(c) 薇薇安强化特殊技全部合轴：玩家主动打，按放置',
   '1301:1301009': '(c) 奥菲丝席德队前台小心脚下：前台主动施放，与必做行同 moveId，按放置',
-  '1671:1671_spend_bonus': '事件行（无倍率表行），按载体招式所在窗口吃易伤，不单独归类（当前载体未接线，另报）',
 }
 
 async function runAxis(team: string[], actions: StunAxisAction[], cinemaLevel = 0) {
@@ -86,6 +85,17 @@ describe('CC-391 D1 后台行在失衡轴模式下的易伤归类', () => {
         expect(d.inAxis, `${moveId} 不应全段吃易伤`).toBeLessThan(d.total)
       }
     }
+  })
+
+  it('(b) override 事件行：1671_spend_bonus 与既有 auto 对照行一样按失衡占比拆段', async () => {
+    const { calc } = await runAxis(['1671', '1631', '1361'], basicOnly())
+    const control = inAxisDamage(calc, 0, '1671006')
+    const bonus = inAxisDamage(calc, 0, '1671_spend_bonus')
+    expect(control.total, '反空洞：既有 auto 对照行必须产生伤害').toBeGreaterThan(0)
+    expect(control.inAxis, '反空洞：既有 auto 对照行必须有轴内段').toBeGreaterThan(0)
+    expect(bonus.total, '反空洞：事件行必须产生伤害').toBeGreaterThan(0)
+    expect(bonus.inAxis, '重击命中派生的事件行应吃发生窗口的失衡易伤').toBeGreaterThan(0)
+    expect(bonus.inAxis, '事件行不应无条件全段吃易伤').toBeLessThan(bonus.total)
   })
 
   it('(a) 伴随行：父动作放进轴才有失衡内段；父动作不放 = 零易伤', async () => {
