@@ -109,6 +109,18 @@ describe('phase buff 解析器', () => {
     expect(r.title).toContain('TBD')
   })
 
+  it('保留 raw 原文，已支持短 buff 的 effects 逐位不变', () => {
+    const title = '霜雷'
+    const desc = '· 代理人的<color=#98EFF0>冰属性伤害</color><color=#2BAD00>提升30%</color>。'
+    const r = parsePhaseBuff(title, desc)
+    expect(r.rawTitle).toBe(title)
+    expect(r.rawDesc).toBe(desc)
+    expect(r.effects).toEqual([
+      { stat: 'iceDmg', value: 30, note: '· 代理人的冰属性伤害提升30%' },
+    ])
+    expect(r.unparsed).toEqual([])
+  })
+
   it('effectLabel 输出可读标签', () => {
     const r = parsePhaseBuff('异变', '队伍中存在2/3名[异常]特性的代理人时，全队造成的属性异常伤害分别提升10%/30%，全队的攻击力分别提升5%/15%。')
     expect(effectLabel(r.effects[0])).toContain('异常伤')

@@ -19,6 +19,10 @@ export interface PhaseBuffEffect {
 
 export interface PhaseBuffCard {
   title: string
+  /** 源 title 原文；可选以兼容旧生成物与手工测试桩 */
+  rawTitle?: string
+  /** 源 desc 原文（含富文本标记，不清洗）；可选以兼容旧生成物与手工测试桩 */
+  rawDesc?: string
   testOnly: boolean
   effects: PhaseBuffEffect[]
   unparsed: string[]

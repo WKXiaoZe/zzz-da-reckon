@@ -2,7 +2,8 @@
  * 危局当期 buff 牌文本解析器（nanoka selectable_buff / layer_buff 描述 → 引擎字段）
  *
  * 输入：buff 牌描述文本（多段效果，段间以换行/分号/句号分隔；含 <color>/<Term>/<IconMap> 富文本标签）
- * 输出：{ title, testOnly, effects[], unparsed[] }
+ * 输出：{ title, rawTitle, rawDesc, testOnly, effects[], unparsed[] }
+ * rawTitle/rawDesc：源 title/desc 原样保留（含富文本标签），仅供溯源，不参与解析
  *
  * 口径（用户拍板）：
  * - 失衡易伤 → stunDmgMultiplierBonus（与击破角色 buff 同字段，直接加，不折算覆盖率）
@@ -346,6 +347,8 @@ export function parsePhaseBuff(title, desc) {
   }
   return {
     title: testOnly ? title.trim() : title.replace(/\(Test1\)\s*TBD\s*/g, '').trim(),
+    rawTitle: title,
+    rawDesc: desc ?? '',
     testOnly,
     effects,
     unparsed,

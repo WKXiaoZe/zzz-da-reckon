@@ -158,6 +158,10 @@ export interface BossPresetFile {
 /** 当期 buff 牌（scripts/phase-buff-parser.mjs 解析结果） */
 export interface PhaseBuffCard {
   title: string
+  /** 源 title 原文；可选以兼容旧生成物与手工测试桩 */
+  rawTitle?: string
+  /** 源 desc 原文（含 <color>/<Term>/<IconMap> 等标记，不清洗）；可选以兼容旧生成物与手工测试桩 */
+  rawDesc?: string
   /** (Test1)TBD 测试服占位：不参与解析/推荐 */
   testOnly: boolean
   /** 解析出的效果（stat 为引擎字段，兼容 GlobalBuffRow） */
