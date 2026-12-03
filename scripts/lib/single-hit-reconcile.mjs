@@ -382,8 +382,14 @@ function openEvidenceFor(group, result) {
       crit_multiplier: ['crit_multiplier'], dmg_bonus_multiplier: ['dmg_bonus_multiplier'],
       'non-stun stunAppliedMult≠stunAlwaysMult': ['during_stun', 'stun_multiplier'],
       'critRate≠0': ['crit', 'crit_rate_pct'],
+      stun_override: ['during_stun'], stun_multiplier: ['stun_multiplier'],
     }
     rawColumns = [...new Set(fields.flatMap(field => map[field] ?? []))]
+  } else if (gap.startsWith('missing-seam:per-instance-stun-execution-units')) {
+    kind = 'missing-seam'
+    missing = ['engine.adjustedResourceResult.executions[moveId].units']
+    reason = '逐实例 stun 需要目标 moveId 的执行单位来构造行级 override，当前执行计划无法提供'
+    rawColumns = ['skill_id', 'during_stun', 'stun_multiplier']
   } else if (gap.startsWith('missing-seam:per-instance-stunned')) {
     kind = 'missing-seam'
     missing = ['engine.execution.stunned=true', 'engine.execution.stunMultiplier']

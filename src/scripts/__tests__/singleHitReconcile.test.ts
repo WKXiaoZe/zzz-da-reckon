@@ -108,6 +108,34 @@ describe('singleHitReconcile 便携实侧', () => {
     expect(positional['1003'].actual).toEqual({ basic: 10, dodge: 11, special: 9, chain: 12, ultimate: 13, core: 7, assist: 14 })
     expect(positional['1003'].base.basic).toBe(10)
   })
+  it.runIf(!ENGINE)('逐实例 stun 通道传行级 override 与 2/2.1 倍率，不改聚合覆盖率', () => {
+    for (const multiplier of [2, 2.1]) {
+      const base = {
+        configStore: { enemy: { stunVuln: 1.5 } },
+        adjustedResourceResult: { characters: [{ slot: 0, executions: [{ moveId: 'm', count: 2 }] }] },
+        damagePanels: [{ stunDmgMultiplierBonus: multiplier === 2 ? 50 : 60, stunDmgMultiplierBonusAlways: 0, stunDmgMultiplierBonusCapAlways: 0 }],
+        axisAllocation: {}, stunCoverage: 0.25, isAxis: false,
+      } as never
+      const built = perInstanceStunContext(base, { moveId: 'm', state: { stunned: true, stunMultiplier: multiplier } }, 0)
+      expect(built.gap).toBeNull()
+      const context = built.context!
+      expect(context.isAxis).toBe(true)
+      expect(context.axisAllocation).toEqual({ '0:m': { slot: 0, inAxisUnits: 2 } })
+      expect(context.configStore.enemy.stunVuln).toBe(1.5)
+      expect(built.labels).toContain('derived:per-instance-stunVulnBase=1.5')
+      expect(context.stunCoverage).toBe(0.25)
+      expect((base as any).configStore.enemy.stunVuln).toBe(1.5)
+      expect((base as any).isAxis).toBe(false)
+      expect(built.labels).toContain('observed:per-instance-stunMultiplier=' + multiplier)
+    }
+    const group = collectRealityGroups({ hits: [hit({ during_stun: 'Yes', stun_multiplier: 2.1 })] }, { agents: ['1001'], moves: ['1001001'] }).groups[0]
+    const open = mergeEngineGroups([group], { results: [{ key: group.key, status: 'systematic-open', gap: 'state-mismatch:stun_override,stun_multiplier；逐实例 stun 已传入', engineRowId: 'row' }] })[0]
+    expect(checkOpenEvidence({ groups: [open] }).ok).toBe(true)
+    expect(open.openEvidence.rawEvidence).toEqual(expect.arrayContaining([
+      expect.objectContaining({ columns: ['during_stun'], nonempty: 1, total: 1 }),
+      expect.objectContaining({ columns: ['stun_multiplier'], nonempty: 1, total: 1 }),
+    ]))
+  })
   it.runIf(!ENGINE)('OPEN 证据门认结构而非 gap/ratio，缺列与引擎双证据会拒绝', () => {
     const raw = (column: string, nonempty: number, total = 2) => ({ scope: 'hits[test-group]', columns: [column], nonempty, total })
     const evidence = (extra: any = {}) => ({
@@ -207,6 +235,38 @@ function applyActualSkillLevels(catalog: any, plans: Record<string, any>) {
   return applied
 }
 
+function perInstanceStunContext(baseContext: DamagePoolContext, group: any, slot: number) {
+  if (!group.state.stunned) return { context: baseContext, labels: [] as string[], gap: null }
+  const character = baseContext.adjustedResourceResult?.characters.find(row => row.slot === slot)
+  const execution = character?.executions.find(row => String(row.moveId) === String(group.moveId))
+  const inAxisUnits = Math.max(Number(execution?.count ?? 0), Number(execution?.totalTime ?? 0))
+  if (!Number.isFinite(inAxisUnits) || inAxisUnits <= 0) return { context: null, labels: [] as string[], gap: 'missing-seam:per-instance-stun-execution-units' }
+  const sourceConfig: any = baseContext.configStore
+  const configStore = Object.assign(Object.create(Object.getPrototypeOf(sourceConfig)), sourceConfig)
+  const panel: any = baseContext.damagePanels?.[slot]
+  const cap = Number(panel?.stunDmgMultiplierBonusCapAlways ?? 0)
+  const panelBonus = Number(panel?.stunDmgMultiplierBonus ?? 0) + Number(panel?.stunDmgMultiplierBonusAlways ?? 0)
+  const effectiveBonus = cap > 0 ? Math.min(panelBonus, cap) : panelBonus
+  // raw stun_multiplier 是最终有效倍率；Boss 基数要扣除引擎稍后重加的面板加成，避免 2.1 → 2.7。
+  const stunVulnBase = Number(group.state.stunMultiplier) - effectiveBonus / 100
+  configStore.enemy = { ...sourceConfig.enemy, stunVuln: stunVulnBase }
+  const key = `${slot}:${group.moveId}`
+  return {
+    context: {
+      ...baseContext, configStore, isAxis: true,
+      axisAllocation: { [key]: { slot, inAxisUnits } },
+    } as DamagePoolContext,
+    labels: [`derived:per-instance-stunOverride=1@${key}`, `observed:per-instance-stunMultiplier=${group.state.stunMultiplier}`, `derived:per-instance-stunVulnBase=${stunVulnBase}`],
+    gap: null,
+  }
+}
+function directState(row: any) {
+  return {
+    ...formulaState(String(row.formula ?? '')),
+    stunOverride: Number(row.stunCoverage),
+    stunMultiplier: Number(row.stunAppliedMult),
+  }
+}
 async function engineProbe(request: any) {
   let config: any
   let catalog: any
@@ -247,9 +307,6 @@ async function engineProbe(request: any) {
     if (slot === undefined) { results.push({ key: group.key, status: 'systematic-open', gap: 'missing-engine-slot' }); continue }
     const found = directRow(baseRows, slot, group.moveId)
     if (!found.row) { results.push({ key: group.key, status: 'systematic-open', gap: `engine-direct-row-count=${found.count}` }); continue }
-    if (group.state.stunned) {
-      results.push({ key: group.key, status: 'systematic-open', gap: 'missing-seam:per-instance-stunned=true（聚合 stunCoverage 不冒充同态）', engineRowId: found.row.id }); continue
-    }
     if (baseContext.isAxis) {
       results.push({ key: group.key, status: 'systematic-open', gap: 'missing-seam:axis 行需显式轴外执行块，noAxisVulnShare 不适用', engineRowId: found.row.id }); continue
     }
@@ -261,14 +318,17 @@ async function engineProbe(request: any) {
     if (!panel) { results.push({ key: group.key, status: 'systematic-open', gap: 'missing-damage-panel', engineRowId: found.row.id }); continue }
     for (const key of Object.keys(panel)) if (/critRate/i.test(key)) panel[key] = group.state.crit ? 100 : 0
     labels.push(group.state.crit ? 'derived:counterfactual-panel-critRate=100' : 'derived:counterfactual-panel-critRate=0', 'derived:noAxisVulnShare=0')
+    const perInstance = perInstanceStunContext(baseContext, group, slot)
+    if (!perInstance.context) { results.push({ key: group.key, status: 'systematic-open', gap: perInstance.gap, engineRowId: found.row.id, labels }); continue }
+    labels.push(...perInstance.labels)
     const rebuild = () => {
-      const context = calc.damagePoolContextWithPanels(panels, baseContext)
+      const context = calc.damagePoolContextWithPanels(panels, perInstance.context)
       context.noAxisVulnShare = 0
       return directRow(buildDamagePoolRows(context), slot, group.moveId).row
     }
     let row = rebuild()
     if (!row) { results.push({ key: group.key, status: 'systematic-open', gap: 'engine-row-lost-after-panel-rebuild', engineRowId: found.row.id }); continue }
-    let state = formulaState(String(row.formula ?? ''))
+    let state = directState(row)
     if (state.damageBonusMultiplier === null || state.effectiveDefense === null || state.resistanceMultiplier === null) {
       results.push({ key: group.key, status: 'systematic-open', gap: 'missing-seam:引擎 formula 缺防御/增伤/抗性状态证据', engineRowId: row.id }); continue
     }
@@ -277,19 +337,23 @@ async function engineProbe(request: any) {
       panel.dmgBonus = Number(panel.dmgBonus ?? 0) + delta
       labels.push(`derived:panel.dmgBonusΔ=${delta}`)
       row = rebuild()
-      state = formulaState(String(row.formula ?? ''))
+      state = directState(row)
     }
     const gaps: string[] = []
     if (state.damageBonusMultiplier === null || Math.abs(state.damageBonusMultiplier - group.state.damageBonusMultiplier) > 0.00005) gaps.push('dmg_bonus_multiplier')
     if (state.effectiveDefense === null || Math.abs(state.effectiveDefense - group.state.effectiveDefense) > 0.00001 * Math.max(1, group.state.effectiveDefense)) gaps.push('effective_def')
     if (!displayedEqual(group.state.defMultiplier, state.defMultiplier, state.defDigits)) gaps.push('def_multiplier')
     if (!displayedEqual(group.state.resistanceMultiplier, state.resistanceMultiplier, state.resDigits)) gaps.push('res_multiplier')
-    if (Math.abs(Number(row.stunAppliedMult ?? 0) - Number(row.stunAlwaysMult ?? -1)) > 1e-9) gaps.push('non-stun stunAppliedMult≠stunAlwaysMult')
+    if (group.state.stunned) {
+      if (!Number.isFinite(state.stunOverride) || Math.abs(state.stunOverride - 1) > 1e-9) gaps.push('stun_override')
+      if (!Number.isFinite(state.stunMultiplier) || Math.abs(state.stunMultiplier - group.state.stunMultiplier) > 1e-9) gaps.push('stun_multiplier')
+    } else if (Math.abs(Number(row.stunAppliedMult ?? 0) - Number(row.stunAlwaysMult ?? -1)) > 1e-9) gaps.push('non-stun stunAppliedMult≠stunAlwaysMult')
     if (group.state.crit) {
       if (!displayedEqual(group.state.critMultiplier, state.critMultiplier, state.critDigits)) gaps.push('crit_multiplier')
     } else if (state.critRate !== 0) gaps.push('critRate≠0')
     if (gaps.length) {
-      results.push({ key: group.key, status: 'systematic-open', gap: `state-mismatch:${gaps.join(',')}；缺逐组 def/res 反事实 seam 时不猜`, engineRowId: row.id, engineState: state, labels }); continue
+      const suffix = group.state.stunned ? '逐实例 stun 已传入；剩余字段不同态，不猜' : '缺逐组 def/res 反事实 seam 时不猜'
+      results.push({ key: group.key, status: 'systematic-open', gap: `state-mismatch:${gaps.join(',')}；${suffix}`, engineRowId: row.id, engineState: state, labels }); continue
     }
     results.push({ key: group.key, status: 'ok', enginePerRowCall: Number(row.perDamage), engineRowId: String(row.id), engineState: state, labels })
   }
