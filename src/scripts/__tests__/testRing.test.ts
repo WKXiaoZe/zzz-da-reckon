@@ -7,8 +7,9 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import {
   CORE_EXCLUDES, CORE_INVARIANTS, CORE_MAX_SECONDS, FAST_MAX_SECONDS, CURVE_FILES, CURVE_PATHS,
+  CURVE_HEAVY_FILES, CURVE_LIGHT_FILES, CURVE_HEAVY_PATHS, CURVE_LIGHT_PATHS, CURVE_HEAVY_MIN_SECONDS,
   OPT_IN_FILES, OPT_IN_PATHS, MEASURED_SECONDS, TEST_FILE_PATHS,
-  adviseFor, computeExclusionPaths, createDurationLookup, exclusionPathsFor, excludesFor, measureRing, vitestArgsFor,
+  adviseFor, computeExclusionPaths, createDurationLookup, exclusionPathsFor, excludesFor, executionRingFor, measureRing, vitestArgsFor,
 } from '../../../scripts/test-ring.mjs'
 import { entriesFromReport, measureTestReport, normalizeReportTestPath } from '../../../scripts/gen-test-ring.mjs'
 import { resolveTestFiles } from '../../../scripts/test-scope.mjs'
@@ -78,6 +79,51 @@ describe('测试四环（core / fast / full / curve / optIn）', () => {
     expect([...included('curve')].sort()).toEqual([...CURVE_PATHS].sort())
     expect([...included('optIn')].sort()).toEqual([...OPT_IN_PATHS].sort())
     expect(() => excludesFor('nope')).toThrow()
+  })
+
+  it('curve 内部分档互斥、合回全量，且读数来自同一份实测时长', () => {
+    expect(CURVE_HEAVY_PATHS).toHaveLength(7)
+    expect(CURVE_LIGHT_PATHS).toHaveLength(5)
+    expect([...CURVE_HEAVY_FILES, ...CURVE_LIGHT_FILES].sort()).toEqual([...CURVE_FILES].sort())
+    expect(CURVE_HEAVY_PATHS.filter(path => CURVE_LIGHT_PATHS.includes(path))).toEqual([])
+    const secondsOf = createDurationLookup(TEST_FILE_PATHS, MEASURED_SECONDS)
+    for (const path of CURVE_HEAVY_PATHS) expect(secondsOf(path), path).toBeGreaterThan(CURVE_HEAVY_MIN_SECONDS)
+    for (const path of CURVE_LIGHT_PATHS) expect(secondsOf(path), path).toBeLessThanOrEqual(CURVE_HEAVY_MIN_SECONDS)
+
+    const included = (ring: string) => {
+      const excluded = new Set(exclusionPathsFor(ring))
+      return TEST_FILE_PATHS.filter(path => !excluded.has(path))
+    }
+    expect(included('curve-heavy')).toEqual([...CURVE_HEAVY_PATHS].sort())
+    expect(included('curve-light')).toEqual([...CURVE_LIGHT_PATHS].sort())
+    expect(new Set([...included('curve-heavy'), ...included('curve-light')])).toEqual(new Set(CURVE_PATHS))
+    expect(measureRing('curve-heavy').seconds).toBeCloseTo(13176, 1)
+    expect(measureRing('curve-light').seconds).toBeCloseTo(1253.4, 1)
+    expect(measureRing('curve').seconds).toBeCloseTo(14429.4, 1)
+    expect(vitestArgsFor('curve-light')).toHaveLength(TEST_FILE_PATHS.length - CURVE_LIGHT_PATHS.length)
+    expect(vitestArgsFor('curve-heavy')).toHaveLength(TEST_FILE_PATHS.length - CURVE_HEAVY_PATHS.length)
+  })
+
+  it('curve 分档对 unknown fail-closed，且日常/重量执行入口不含糊', () => {
+    const light = 'src/new/__tests__/knownLight.test.ts'
+    const unknown = 'src/new/__tests__/unknownCurve.test.ts'
+    const options = {
+      allPaths: [light, unknown], durations: { [light]: 10 }, curvePaths: [light, unknown],
+      optInPaths: [], invariantPaths: [],
+    }
+    expect(exclusionPathsFor('curve-heavy', options)).toEqual([light])
+    expect(exclusionPathsFor('curve-light', options)).toEqual([unknown])
+    expect(executionRingFor('curve')).toBe('curve')
+    expect(executionRingFor('curve', '--light')).toBe('curve-light')
+    expect(executionRingFor('curve', '--heavy')).toBe('curve-heavy')
+    expect(executionRingFor('curve', '--all')).toBe('curve')
+    expect(executionRingFor('curve-heavy')).toBe('curve-heavy')
+    expect(executionRingFor('curve-light')).toBe('curve-light')
+    const pkg = JSON.parse(readFileSync(join(process.cwd(), 'package.json'), 'utf8')) as { scripts: Record<string, string> }
+    expect(pkg.scripts['check:curve']).toContain('node scripts/test-ring.mjs curve-light')
+    expect(pkg.scripts.verify).toContain('node scripts/test-ring.mjs curve')
+    expect(pkg.scripts['check:curve']).not.toContain('npm_lifecycle_event')
+    expect(() => executionRingFor('curve', '--unexpected')).toThrow(/只接受/)
   })
 
   it('② 排除集非空洞，fast 严格宽于 core', () => {

@@ -49,6 +49,13 @@ export declare const CORE_EXCLUDES: { file: string; seconds: number | null; why:
 export declare const CURVE_FILES: string[]
 export declare const CURVE_PATHS: string[]
 
+/** curve 内部分档：>1000s 为 heavy；无可靠计时 fail-closed 归 heavy，其余为 light */
+export declare const CURVE_HEAVY_MIN_SECONDS: number
+export declare const CURVE_HEAVY_FILES: string[]
+export declare const CURVE_LIGHT_FILES: string[]
+export declare const CURVE_HEAVY_PATHS: string[]
+export declare const CURVE_LIGHT_PATHS: string[]
+
 /** opt-in 环（2026-11-20 用户裁决方案 B）：timeGolden 与 timeFillRatchet 只从该入口运行 */
 export declare const OPT_IN_FILES: string[]
 export declare const OPT_IN_PATHS: string[]
@@ -63,6 +70,9 @@ export declare function excludesFor(ring: string, options?: RingOptions): string
 /** 环 → vitest 的 --exclude 参数 */
 export declare function vitestArgsFor(ring: string, options?: RingOptions): string[]
 
+/** 执行入口映射：curve 缺省恒为全量；light/heavy 只能由显式命令或 flag 选择 */
+export declare function executionRingFor(command: string, flag?: string): string
+
 export interface RingMeasurement {
   seconds: number
   files: number
@@ -74,7 +84,7 @@ export interface RingMeasurement {
 /** 环 → 保住多少文件 / CPU 秒 / 最长文件与未知计时数（派生值） */
 export declare function measureRing(ring: string): RingMeasurement
 
-/** 四环实测（派生自 MEASURED_SECONDS；改清单时自动更新） */
+/** 四环与 curve 分档实测（派生自 MEASURED_SECONDS；改清单时自动更新） */
 export declare const RING_MEASURED: Record<string, RingMeasurement>
 
 /** 按改动路径给出「这次该跑到哪一环」（只提示，不阻断） */

@@ -14,17 +14,22 @@
  * 逐文件实测秒数 → `seconds >= CORE_MAX_SECONDS && !invariant` 的自动出 core。
  * 换尺不改代码：重跑全量拿新的 `--reporter=json` 产物 → 更新那个 JSON → 环自动跟着变。
  *
- * ## 四环的**判据**（不是按时长拍脑袋，是按「这圈错了会不会漏」）
+ * ## 四环与 curve 内部分档的**判据**（不是按时长拍脑袋，是按「这圈错了会不会漏」）
  *
  * | 环 | 何时跑 | 判据 |
  * |---|---|---|
  * | **core** | 用户明确要求时 | 跨切面不变量网 + 一切 <20s 的文件 |
  * | **fast** | 用户明确要求时 | core + 20~60s 那批（多队 × 多档的中等矩阵） |
  * | **full** | **每隔 2~3 天 / 合并前 / CI** | curve 之外的全库扫描与数值快照 |
- * | **curve** | 改难度曲线相关代码时 | 13 个难度曲线族测试的专属环 |
+ * | **curve** | 改难度曲线相关代码时 | 12 个难度曲线族测试的专属环；静态覆盖仍是全部 12 件 |
+ * | **curve-light** | `check:curve` 日常入口 | curve 中实测 ≤1000s 的 5 件；heavy 不被隐式跳过，需显式入口 |
+ * | **curve-heavy** | 明确要求重曲线回归时 | curve 中实测 >1000s 的 7 件；unknown 也 fail-closed 归入 heavy |
  * | **optIn** | 用户明确要求快照对拍时 | timeGolden / timeFillRatchet，唯一运行入口 |
  *
  * ⚠ core ⊂ fast ⊂ full，且 full ∪ curve ∪ optIn = 全部测试（`check-guards` 判据 32 断言）。
+ * `check:curve` 在 package.json 显式调用 `curve-light`；`verify` 与直接 `node … curve` 保持旧的 12 件全量出口。
+ * `curve-light` 是日常快速入口，`curve-heavy` / `curve --heavy` 只跑重档，`curve --all` 显式全量；没有 npm 生命周期隐式分叉。
+ * `excludes curve` 与 `vitestArgsFor('curve')` 始终表示全量覆盖，供判据 32 与显式全量使用。
  *
  * ## 日常按需口径
  *
@@ -37,7 +42,10 @@
  * node scripts/test-ring.mjs core       # 核心环（用户明确要求时）
  * node scripts/test-ring.mjs fast       # 快环（合并前）
  * node scripts/test-ring.mjs full       # 全量（curve 族除外）
- * node scripts/test-ring.mjs curve      # 难度曲线族专属环
+ * node scripts/test-ring.mjs curve      # 旧全量 12 件（verify / 明确要求时，别随手跑）
+ * node scripts/test-ring.mjs curve-light # 日常 light 5 件；check:curve 显式走这里
+ * node scripts/test-ring.mjs curve --all # 显式全量 12 件
+ * node scripts/test-ring.mjs curve-heavy # 仅重档 7 件（仅明确要求时）
  * node scripts/test-ring.mjs optIn      # timeGolden / timeFillRatchet（显式对拍）
  * node scripts/test-ring.mjs advise     # 按 git diff 提示「这次改动必须升到哪一环」
  * node scripts/test-ring.mjs excludes core   # 打印该环排除集（给 package.json / 棘轮读）
@@ -49,10 +57,10 @@ import { execFileSync } from 'node:child_process'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readFileSync } from 'node:fs'
-import { computeExclusionPaths, createDurationLookup, TEST_FILE_PATHS } from './lib/test-duration-keys.mjs'
+import { computeExclusionPaths as computeBaseExclusionPaths, createDurationLookup, TEST_FILE_PATHS } from './lib/test-duration-keys.mjs'
 
 // 四环 API 的公共接缝：测试与 sequencer 都从这里取路径身份与计时 lookup（单一来源）。
-export { computeExclusionPaths, createDurationLookup, TEST_FILE_PATHS }
+export { createDurationLookup, TEST_FILE_PATHS }
 
 export const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 
@@ -147,6 +155,37 @@ export const OPT_IN_PATHS = uniquePathsFor(OPT_IN_FILES)
 const INVARIANT_PATHS = uniquePathsFor([...INVARIANT_FILES])
 
 const currentSecondsOf = createDurationLookup(TEST_FILE_PATHS, MEASURED_SECONDS)
+
+/** curve 的重档边界：严格 >1000s；无可靠计时的文件不得落入 light（fail-closed）。 */
+export const CURVE_HEAVY_MIN_SECONDS = 1000
+
+function curveTierPaths(allPaths, curvePaths, durations) {
+  const secondsOf = createDurationLookup(allPaths, durations)
+  const heavy = curvePaths.filter(path => {
+    const seconds = secondsOf(path)
+    return seconds === undefined || seconds > CURVE_HEAVY_MIN_SECONDS
+  })
+  const heavySet = new Set(heavy)
+  return { heavy, light: curvePaths.filter(path => !heavySet.has(path)) }
+}
+
+const CURVE_TIERS = curveTierPaths(TEST_FILE_PATHS, CURVE_PATHS, MEASURED_SECONDS)
+export const CURVE_HEAVY_PATHS = CURVE_TIERS.heavy
+export const CURVE_LIGHT_PATHS = CURVE_TIERS.light
+export const CURVE_HEAVY_FILES = CURVE_HEAVY_PATHS.map(path => basename(path))
+export const CURVE_LIGHT_FILES = CURVE_LIGHT_PATHS.map(path => basename(path))
+
+/**
+ * 在公共路径 API 上增加 curve 内部分档，不改动 lib 的四环基础算法。
+ * heavy/light 的排除集都由同一份 curvePaths + durations 派生，避免手写第二份名单。
+ */
+export function computeExclusionPaths(ring, options) {
+  if (ring !== 'curve-heavy' && ring !== 'curve-light') return computeBaseExclusionPaths(ring, options)
+  const { allPaths, curvePaths, optInPaths, durations } = options
+  const tiers = curveTierPaths(allPaths, curvePaths, durations)
+  const kept = new Set(ring === 'curve-heavy' ? tiers.heavy : tiers.light)
+  return allPaths.filter(path => !kept.has(path) || optInPaths.includes(path))
+}
 const CORE_PATH_DETAILS = TEST_FILE_PATHS.map(path => ({ path, seconds: currentSecondsOf(path) })).filter(({ path, seconds }) => OPT_IN_PATHS.includes(path)
   || (!INVARIANT_PATHS.includes(path) && (seconds === undefined || seconds >= CORE_MAX_SECONDS)))
   .sort((a, b) => (b.seconds ?? -1) - (a.seconds ?? -1))
@@ -240,6 +279,8 @@ export const RING_MEASURED = {
   fast: measureRing('fast'),
   full: measureRing('full'),
   curve: measureRing('curve'),
+  'curve-light': measureRing('curve-light'),
+  'curve-heavy': measureRing('curve-heavy'),
   optIn: measureRing('optIn'),
 }
 
@@ -263,6 +304,24 @@ export function adviseFor(changedPaths) {
   return { ring: need, hits }
 }
 
+/**
+ * 执行入口与静态覆盖环的唯一映射：curve 不带 flag 恒为全量；轻量只能由显式命令/flag 选择。
+ * 这条映射不用于 excludes（判据 32 仍读取完整的 curve 环）。
+ */
+export function executionRingFor(command, flag) {
+  if (command === 'curve') {
+    if (flag === undefined || flag === '--all') return 'curve'
+    if (flag === '--light') return 'curve-light'
+    if (flag === '--heavy') return 'curve-heavy'
+    throw new Error('curve 只接受 --light、--heavy 或 --all')
+  }
+  if (command === 'curve-light' || command === 'curve-heavy') {
+    if (flag !== undefined) throw new Error(command + ' 不接受额外 flag；需要全量请用 curve --all')
+    return command
+  }
+  return command
+}
+
 function main(argv) {
   const [cmd, arg, flag] = argv
   if (cmd === 'excludes') {
@@ -273,7 +332,9 @@ function main(argv) {
   if (cmd === 'measured') {
     const fmt = r => r.files + ' 文件 / ' + Math.round(r.seconds) + 's 已知 CPU / unknown-kept '
       + r.unknownKept + ' / 最长 ' + r.longest.seconds + 's（' + r.longest.file + '）'
-    for (const ring of ['core', 'fast', 'full', 'curve', 'optIn']) console.log(ring.padEnd(5) + ' ' + fmt(RING_MEASURED[ring]))
+    for (const ring of ['core', 'fast', 'full', 'curve', 'curve-light', 'curve-heavy', 'optIn']) {
+      console.log(ring.padEnd(11) + ' ' + fmt(RING_MEASURED[ring]))
+    }
     console.log('（实测 ' + MEASURED_AT + ' @' + MEASURED_HEAD + '；输入 scripts/lib/test-durations.json）')
     return 0
   }
@@ -283,15 +344,24 @@ function main(argv) {
     const { ring, hits } = adviseFor(paths)
     console.log('建议环：' + ring + '（改了 ' + paths.length + ' 个文件）')
     for (const h of hits.slice(0, 8)) console.log('  ' + h.path + ' → 需 ' + h.ring + '：' + h.why)
+    if (hits.some(h => h.ring === 'curve')) {
+      console.log('  ⚠ 命中曲线族：check:curve 只跑 light；合并/交付前必须显式跑 curve --all（12 件）或 curve-heavy（7 件）。')
+    }
     if (ring === 'core') console.log('  （没有命中升环规则，日常继续按触达文件运行）')
     return 0
   }
-  if (cmd === 'core' || cmd === 'fast' || cmd === 'full' || cmd === 'curve' || cmd === 'optIn') {
-    const args = ['vitest', 'run', ...vitestArgsFor(cmd)]
+  if (cmd === 'core' || cmd === 'fast' || cmd === 'full' || cmd === 'curve' || cmd === 'curve-light' || cmd === 'curve-heavy' || cmd === 'optIn') {
+    const executionRing = executionRingFor(cmd, arg)
+    if (executionRing === 'curve-light') {
+      const light = RING_MEASURED['curve-light']
+      console.error('提示：curve light 本次选中 ' + light.files + '/' + CURVE_PATHS.length
+        + ' 件，估计 CPU ' + Math.round(light.seconds) + 's；heavy 请用 curve-heavy / curve --heavy，全量请用 curve --all。')
+    }
+    const args = ['vitest', 'run', ...vitestArgsFor(executionRing)]
     execFileSync('npx', args, { cwd: ROOT, stdio: 'inherit' })
     return 0
   }
-  console.error('用法：node scripts/test-ring.mjs <core|fast|full|curve|optIn|advise|measured|excludes <ring>>')
+  console.error('用法：node scripts/test-ring.mjs <core|fast|full|curve [--light|--heavy|--all]|curve-light|curve-heavy|optIn|advise|measured|excludes <ring>>')
   return 2
 }
 
