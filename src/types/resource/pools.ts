@@ -212,8 +212,22 @@ export interface DisorderDamageDetail {
   events: number
   /** 单次紊乱伤害 */
   perEventDamage: number
-  /** 最终紊乱伤害（该元素所有紊乱事件合计） */
+  /** 最终紊乱伤害（显式路径每行=1事件；聚合路径=该元素合计） */
   damage: number
+  /** 以下字段仅由完整 apply/overwrite 显式路径输出；聚合近似不伪造实例字段。 */
+  eventId?: string
+  victimInstanceId?: string
+  appliedAt?: number
+  fullDuration?: number
+  overwrittenAt?: number
+  remainingTimeSource?: 'explicit-apply-overwrite' | 'aggregate-buildup-share'
+  source?: string
+  applySource?: string
+  tickCount?: number
+  tickInterval?: number
+  /** 单跳倍率（%）；总剩余跳倍率 = tickCount × tickMultiplier。 */
+  tickMultiplier?: number
+  remainingTickMultiplier?: number
 }
 
 /** 紊乱 / 乱流 / 畏缩 DoT 伤害的环境参数（r701 自 core/anomalyPool/helpers.ts 移入：types 层不依赖 core） */
@@ -250,6 +264,75 @@ export interface CoweringConfig {
 }
 
 /** 按主施加槽归属的某元素触发次数（紊乱 / 乱流结算输入） */
+/** Explicit anomaly apply fact. fullDuration is caller evidence, never inferred from a replay anchor. */
+export interface ExplicitAnomalyApplyEvent {
+  kind: 'apply'
+  instanceId: string
+  at: number
+  element: string
+  applierSlot: number
+  fullDuration: number
+  source: string
+  /** Optional axis-local evidence; DoT ticks after this boundary settle without stun vulnerability. */
+  axisWindowDuration?: number
+}
+
+/** Explicit ordinary-Disorder overwrite fact; tick lookup always uses the victim element. */
+export interface ExplicitDisorderOverwriteEvent {
+  kind: 'overwrite'
+  eventId: string
+  victimInstanceId: string
+  at: number
+  triggerElement: string
+  triggerSlot: number
+  source: string
+  /** Ordinary Disorder happens inside this axis window when supplied. */
+  axisWindowDuration?: number
+}
+
+/** Explicit same-element refresh: ends the old DoT instance without creating Disorder. */
+export interface ExplicitAnomalyRefreshEvent {
+  kind: 'refresh'
+  eventId: string
+  victimInstanceId: string
+  at: number
+  triggerElement: string
+  triggerSlot: number
+  source: string
+  axisWindowDuration?: number
+}
+
+export type ExplicitAnomalyLifecycleEvent = ExplicitAnomalyApplyEvent | ExplicitDisorderOverwriteEvent | ExplicitAnomalyRefreshEvent
+
+export interface ExplicitAnomalyLifetime {
+  instanceId: string
+  element: string
+  applierSlot: number
+  appliedAt: number
+  fullDuration: number
+  naturalEnd: number
+  endedAt: number
+  endReason: 'overwrite' | 'refresh' | 'natural-end' | 'battle-end'
+  overwrittenAt?: number
+  refreshedAt?: number
+  source: string
+}
+
+export interface ExplicitDisorderEvent {
+  eventId: string
+  victimInstanceId: string
+  element: string
+  applierSlot: number
+  appliedAt: number
+  fullDuration: number
+  overwrittenAt: number
+  triggerElement: string
+  triggerSlot: number
+  remainingTime: number
+  source: string
+  applySource: string
+}
+
 export interface AnomalyElementTriggers {
   element: string
   triggerCount: number
@@ -270,7 +353,12 @@ export interface AnomalyElementTriggers {
 export interface AnomalyPoolDamageInputs {
   dmgConfig: Omit<DamageCalcConfig, 'globalAnomalyMultiplier'>
   /** 非风时间窗内的元素触发与紊乱次数（无紊乱时缺省） */
-  disorder?: { elements: AnomalyElementTriggers[]; count: number }
+  disorder?: {
+    elements: AnomalyElementTriggers[]
+    count: number
+    /** 完整显式生命周期才启用逐事件结算；缺省保留聚合近似。 */
+    explicitEvents?: readonly ExplicitAnomalyLifecycleEvent[]
+  }
   /** 风化窗口内改走乱流的非风触发、风属性槽位、风触发次数、乱流次数上限（队伍无风属性时缺省） */
   turbulence?: { elements: AnomalyElementTriggers[]; windSlot: number; windTriggerCount: number; cap: number }
   /** 物理异常贡献与 DoT 覆盖时长（未开启畏缩或无物理触发时缺省） */
@@ -373,7 +461,9 @@ export interface StunAxisAction {
   sourceTag?: 'gift'
   /** 动作单次时长覆盖（秒）：覆盖倍率表 actionTime。仪玄轴内凝云术专用（蓄力 0-2s 可延长/缩短）。 */
   duration?: number
-  // 注：失衡易伤覆盖比例由 startTime + 动作时长 + 窗口时长推导（core/stunAxis.computeInAxisRatio），不在此存储。
+  /** 实战重放：该次施放落在本窗的原始 rowCalls；缺省仍由时间几何推导。仅逐施放 observed 轴使用。 */
+  inAxisCount?: number
+  // 注：失衡易伤覆盖比例缺省由 startTime + 动作时长 + 窗口时长推导；显式实战重放可携带原始份额。
 }
 
 /**

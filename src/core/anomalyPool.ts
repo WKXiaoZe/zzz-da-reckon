@@ -461,6 +461,7 @@ export function calcAnomalyPoolDamage(
     disorderDamage: disorder && calcDisorderDamage(
       disorder.elements, disorder.count, damagePanels, config,
       inputs.openingGapSeconds ?? 0, inputs.hasWindChar ?? false,
+      disorder.explicitEvents,
     ),
     turbulenceDamage: turbulence && calcTurbulenceDamage(
       turbulence.elements, turbulence.windSlot, damagePanels, turbulenceConfig, turbulence.windTriggerCount, turbulence.cap, env.teamMechanics),

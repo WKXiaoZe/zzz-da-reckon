@@ -48,7 +48,9 @@ import type {
   TurbulenceDamageResult, TurbulenceDamageDetail,
   CoweringDotResult, CorrosionSource,
   AnomalyElementTriggers, CoweringConfig, DamageCalcConfig,
+  ExplicitAnomalyLifecycleEvent,
 } from '@/types/resource'
+import { resolveExplicitAnomalyLifecycle } from './explicitEvents'
 import { panelAt, emptyPanel } from '../panel'
 import { fmt } from '@/utils/format'
 import { getBaseElement, anomalyBuildUpAfterMasteryAndEfficiency } from '@/data/anomalyElement'
@@ -162,10 +164,28 @@ const ANOMALY_TICK: Record<string, { tickMultiplier: number; tickInterval: numbe
   frostfire: { tickMultiplier: 75,   tickInterval: 1   },  // 烈霜
 }
 
+export interface AnomalyTickProfile {
+  tickCount: number
+  tickInterval: number
+  tickMultiplier: number
+  remainingTickMultiplier: number
+}
+
+/** 被覆盖元素的 tick 查询唯一出口；trigger 元素与 age_elapsed 都不得进入这里。 */
+export function anomalyTickProfile(baseElement: string, remainingTime: number): AnomalyTickProfile {
+  const tick = ANOMALY_TICK[baseElement] ?? ANOMALY_TICK.ice
+  const tickCount = Math.floor(remainingTime / tick.tickInterval)
+  return {
+    tickCount,
+    tickInterval: tick.tickInterval,
+    tickMultiplier: tick.tickMultiplier,
+    remainingTickMultiplier: tickCount * tick.tickMultiplier,
+  }
+}
+
 /** 被覆盖异常剩余 T 秒按跳折算的倍率（%）= floor(T / tickInterval) × tickMultiplier；紊乱与乱流共用，表里没有的元素按冰 */
 function remainingTickMultiplier(baseElement: string, T: number): number {
-  const tick = ANOMALY_TICK[baseElement] ?? ANOMALY_TICK.ice
-  return Math.floor(T / tick.tickInterval) * tick.tickMultiplier
+  return anomalyTickProfile(baseElement, T).remainingTickMultiplier
 }
 
 /**
@@ -320,21 +340,36 @@ export function distributeIntegerByWeight(total: number, weights: number[]): num
   return result
 }
 
-export function calcPerSlotAnomalyTriggers(perElement: AnomalyProgress[], slotCount: number): number[] {
-  const perSlot = Array(slotCount).fill(0)
+/** 单个元素在一个施加槽位上的异常触发次数。 */
+interface AnomalyTriggerShare {
+  element: string
+  slot: number
+  count: number
+}
+
+/** 异常触发在「元素 × 施加槽位」上的分配；每槽总数与耀变载体共用这一份。 */
+export function calcAnomalyTriggerShares(perElement: AnomalyProgress[], slotCount: number): AnomalyTriggerShare[] {
+  const shares: AnomalyTriggerShare[] = []
   for (const prog of perElement) {
     const weights = Array(slotCount).fill(0)
     for (const contrib of prog.contributions) {
       weights[contrib.slot] = (weights[contrib.slot] ?? 0) + contrib.totalBuildUp
     }
-    // 赠送触发（空贡献）：使用预填的 perSlotTriggerCounts
     const totalWeight = weights.reduce((s, v) => s + Math.max(0, v), 0)
-    if (totalWeight <= 0 && prog.perSlotTriggerCounts) {
-      for (let i = 0; i < slotCount; i++) perSlot[i] += prog.perSlotTriggerCounts[i] ?? 0
-    } else {
-      const distributed = distributeIntegerByWeight(prog.triggerCount, weights)
-      for (let i = 0; i < slotCount; i++) perSlot[i] += distributed[i] ?? 0
+    const counts = totalWeight <= 0 && prog.perSlotTriggerCounts
+      ? Array.from({ length: slotCount }, (_, slot) => prog.perSlotTriggerCounts[slot] ?? 0)
+      : distributeIntegerByWeight(prog.triggerCount, weights)
+    for (let slot = 0; slot < slotCount; slot++) {
+      shares.push({ element: prog.element, slot, count: counts[slot] ?? 0 })
     }
+  }
+  return shares
+}
+
+export function calcPerSlotAnomalyTriggers(perElement: AnomalyProgress[], slotCount: number): number[] {
+  const perSlot = Array(slotCount).fill(0)
+  for (const share of calcAnomalyTriggerShares(perElement, slotCount)) {
+    perSlot[share.slot] += share.count
   }
   return perSlot
 }
@@ -1206,6 +1241,9 @@ export function calcDisorderPerEventDamage(input: {
   ).damage
 }
 
+/**
+ * @fact engine:anomaly/普通紊乱·显式生命周期 口径: 仅当 apply/overwrite 覆盖完整普通紊乱次数时逐事件取 victim naturalEnd−overwrittenAt，tick 按 victim 元素查共享表并 floor；缺时序入口继续 α 聚合近似，explicit details 每行 events=1，不把 trigger/assault/shatter/后台 DoT 当 victim | 据 用户显式事件任务@2026-12-03 + B37/B42 tick锚 | 验 src/core/anomalyPool/__tests__/explicitEvents.test.ts | 锚 src/core/anomalyPool/helpers.ts#calcDisorderDamage | 信 高
+ */
 export function calcDisorderDamage(
   elements: DisorderElementInput[],
   disorderCount: number,
@@ -1217,24 +1255,42 @@ export function calcDisorderDamage(
    */
   openingGapSeconds = 0,
   hasWindChar = false,
+  /** 完整显式生命周期：提供后逐事件结算；缺省保留旧聚合近似，不制造实例精度。 */
+  explicitEvents?: readonly ExplicitAnomalyLifecycleEvent[],
 ): DisorderDamageResult | undefined {
-  const plan = planDisorderEvents(elements, disorderCount)
+  const explicitDisorders = explicitEvents === undefined
+    ? undefined
+    : resolveExplicitAnomalyLifecycle(explicitEvents).disorders
+  if (explicitDisorders && explicitDisorders.length !== disorderCount) {
+    throw new RangeError(`explicit Disorder count ${explicitDisorders.length} does not complete aggregate count ${disorderCount}`)
+  }
+  const plan = explicitDisorders
+    ? explicitDisorders.map(event => ({
+      element: event.element,
+      applierSlot: event.applierSlot,
+      triggerSlot: event.triggerSlot,
+      events: 1,
+    }))
+    : planDisorderEvents(elements, disorderCount)
   if (plan.length === 0) return undefined
 
   const details: DisorderDamageDetail[] = []
   let totalDamage = 0
 
   // 被覆盖次数与触发者由 planDisorderEvents 统一分配（与 calcPerSlotDisorderTriggers 同一份规则，CC-487）
-  for (const { element, applierSlot, triggerSlot, events } of plan) {
+  for (let eventIndex = 0; eventIndex < plan.length; eventIndex++) {
+    const { element, applierSlot, triggerSlot, events } = plan[eventIndex]
+    const explicit = explicitDisorders?.[eventIndex]
     const applierPanel = panelAt(panels, applierSlot) ?? emptyPanel()
     const triggerPanel = panelAt(panels, triggerSlot) ?? emptyPanel()
 
     // T = 该元素异常在施加者身上的剩余时间（单一出口 `disorderRemainingTime`：
     // α_e × 完整时长再减开局空窗；α 由积蓄占比决定，见 disorderRemainingFraction）
     // 异常持续时间加成只影响这里的完整时长，不影响积蓄
-    const T = disorderRemainingTime(
+    const T = explicit?.remainingTime ?? disorderRemainingTime(
       elements, element, getAnomalyDuration(applierPanel, element), openingGapSeconds, hasWindChar,
     )
+    const tick = anomalyTickProfile(getBaseElement(element), T)
 
     const settled = calcDisorderEventSettlement(element, applierPanel, triggerPanel, T, config)
     const { anomalyMass, settlementMultiplier, disorderMultiplier } = settled
@@ -1245,13 +1301,28 @@ export function calcDisorderDamage(
       element,
       applierSlot,
       triggerSlot,
-      remainingTime: round(T),
+      // 显式路径保留原始 remaining：展示舍入不得把 0.999/0.499 的 0-tick 边界显示成 1/0.5。
+      remainingTime: explicit ? T : round(T),
       disorderMultiplier: round(disorderMultiplier),
       anomalyMass: round(anomalyMass),
       settlementMultiplier: round(settlementMultiplier, 4),
       events,
       perEventDamage: round(perEventDamage),
       damage: round(damage),
+      ...(explicit ? {
+        eventId: explicit.eventId,
+        victimInstanceId: explicit.victimInstanceId,
+        appliedAt: explicit.appliedAt,
+        fullDuration: explicit.fullDuration,
+        overwrittenAt: explicit.overwrittenAt,
+        remainingTimeSource: 'explicit-apply-overwrite' as const,
+        source: explicit.source,
+        applySource: explicit.applySource,
+        tickCount: tick.tickCount,
+        tickInterval: tick.tickInterval,
+        tickMultiplier: tick.tickMultiplier,
+        remainingTickMultiplier: tick.remainingTickMultiplier,
+      } : {}),
     })
 
     totalDamage += damage

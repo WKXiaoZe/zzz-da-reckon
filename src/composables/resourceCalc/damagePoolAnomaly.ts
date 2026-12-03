@@ -23,6 +23,7 @@ import { calcPoolAnomalyDamage, calcPoolDirectDamage, type PoolDamageEnv } from 
 import { panelAt } from '@/core/panel'
 import { ANOMALY_SINGLE_HIT_MULTIPLIER, STANDARD_ANOMALY_LABEL, calcDisorderPerEventDamage, dotTicksAfterOpeningGap, isCorrosionCycloneRelease, standardDot, windEffectiveTriggerCount } from '@/core/anomalyPool/helpers'
 import { disorderInAxisSplitOf } from '@/core/anomalyPool/axisFraction'
+import { standardDotTicksByExplicitLifecycle } from '@/core/anomalyPool/dotInstances'
 import { corrosionOwner } from '@/core/anomalyPool/corrosion'
 import { elementLabel, parseReleaseMultiplier, type DamagePoolRow } from './helpers'
 import { damageFormulaText } from '@/utils/damageFormulaText'
@@ -192,7 +193,13 @@ export function emitAnomalyRows(env: AnomalyRowsEnv): void {
   // @fact engine:anomaly/紊乱·失衡易伤 口径: 紊乱是瞬时事件，轴模式按 **bossAnomalyState 逐窗状态链推出的替换型紊乱点**切成轴内/轴外两段（轴内吃满失衡易伤 stunned=1、轴外 stunned=0，两段各用同一套紊乱结算重算，不按加权均值缩放）；轴内总次数 = Σ(每个代表窗紊乱点数 × windowAlloc)，超出池 disorderCount 时按元素权重整分压回；非轴保持池级时间覆盖率 stunCoverage | 据 用户@2026-11-29「紊乱可以接啊，失衡轴内有异常状态计算，覆盖就是失衡了」·用户@2026-11-29「轴内可以先决定一部分内容，剩下的自动计算模块再算 out 的」 | 验 src/composables/__tests__/anomalyAxisStunVuln.test.ts | 锚 src/composables/resourceCalc/damagePoolAnomaly.ts#emitAnomalyRows | 信 确认
   // ⟳复核: 若轴内模拟补上「风化覆盖吸收非风触发」的建模，紊乱轴内点数可能变化 ⇒ 复跑 6 场对拍后重核本口径 | 到期 2027-06-30
   const disorderDetails = anomalyPoolResult?.disorderDamage?.details ?? []
-  const disorderInAxis = isAxis && bossAnomalyState && inStunAnomalyState
+  const explicitEvents = anomalyPoolResult?.damageInputs.disorder?.explicitEvents
+  const explicitAxisByEvent = new Map(
+    (explicitEvents ?? []).flatMap(event => event.kind === 'apply'
+      ? []
+      : [[event.eventId, event.axisWindowDuration] as const]),
+  )
+  const disorderInAxis = !explicitEvents && isAxis && bossAnomalyState && inStunAnomalyState
     ? disorderInAxisSplitOf(
         bossAnomalyState,
         inStunAnomalyState.windowAlloc,
@@ -259,6 +266,21 @@ export function emitAnomalyRows(env: AnomalyRowsEnv): void {
   }
   disorderDetails.forEach((detail, i) => {
     if (detail.damage <= 0 || detail.events <= 0) return
+    if (explicitEvents) {
+      // 显式路径一 detail = 一 eventId；失衡时点与面板都取同一覆盖事件，禁止再套聚合占比。
+      const axisDuration = detail.eventId ? explicitAxisByEvent.get(detail.eventId) : undefined
+      const segStunned = isAxis
+        ? (axisDuration !== undefined && (detail.overwrittenAt ?? Number.POSITIVE_INFINITY) < axisDuration ? 1 : 0)
+        : stunCoverage
+      const perDamage = perDamageWithStun(detail, segStunned)
+      pushDisorderRow(
+        detail, 1, segStunned,
+        `-${detail.eventId ?? i}`,
+        `显式事件 ${detail.eventId ?? i} · victim ${detail.victimInstanceId ?? '?'} · ${detail.tickCount ?? 0} tick`,
+        perDamage * globalAnomalyMultiplier,
+      )
+      return
+    }
     if (!disorderInAxis) {
       // 非轴：单段老口径。totalDamage 逐位沿用 detail.damage（= 池内 round 过的合计），保证非轴零变化
       pushDisorderRow(detail, detail.events, stunCoverage, '', '', detail.damage)
@@ -271,11 +293,81 @@ export function emitAnomalyRows(env: AnomalyRowsEnv): void {
     pushDisorderRow(detail, outCount, 0, '-out', '轴外·无易伤')
   })
 
+  const explicitDotByInstance = new Map(
+    (explicitEvents ? standardDotTicksByExplicitLifecycle(explicitEvents) : [])
+      .map(instance => [instance.instanceId, instance] as const),
+  )
+
   // 标准异常：名字、DoT 跳数与单次倍率都取 core/anomalyPool/helpers（规则 11；与结果页事件同源）。
   // 风化窗口内 DoT 与冻结不结算、强击照常：规则单源 `windEffectiveTriggerCount`（core/anomalyPool/helpers）
   for (const prog of anomalyPoolResult?.perElement ?? []) {
     const label = STANDARD_ANOMALY_LABEL[prog.element]
     if (!label || prog.triggerCount <= 0) continue
+    if (explicitEvents && prog.element !== 'wind') {
+      const applies = explicitEvents.filter(event => event.kind === 'apply' && event.element === prog.element)
+      for (const apply of applies) {
+        if (apply.kind !== 'apply') continue
+        const panel = panelAt(damagePanels, apply.applierSlot)
+        if (!panel) continue
+        const agentId = configStore.team[apply.applierSlot]?.agentId ?? ''
+        const axisDuration = apply.axisWindowDuration
+        const fallbackCoverage = isAxis ? inWindowFraction(prog.element) : stunCoverage
+        const dot = standardDot(prog.element, 0)
+        if (!dot) {
+          const stunned = isAxis && axisDuration !== undefined
+            ? (apply.at < axisDuration ? 1 : 0)
+            : fallbackCoverage
+          const multiplier = ANOMALY_SINGLE_HIT_MULTIPLIER[prog.element]
+          const result = calcPoolAnomalyDamage(poolEnv, {
+            panel, settlementPanel: panel, baseMultiplier: multiplier,
+            element: prog.element, stunned,
+          })
+          rows.push({
+            id: `anomaly-damage-${prog.element}-${apply.applierSlot}-${apply.instanceId}`,
+            slot: apply.applierSlot, agentId,
+            agentName: agentName(agentId, apply.applierSlot),
+            type: label, name: `${label}（显式实例 ${apply.instanceId}）`,
+            element: prog.element, source: `显式异常实例 · ${apply.source}`,
+            count: 1, perDamage: result.damage, totalDamage: result.damage, multiplier,
+            stunWindowCoverage: stunned,
+            note: `apply=${apply.at}s，fullDuration=${apply.fullDuration}s；非 DoT 单次事件`,
+            formula: damageFormulaText(result.breakdown),
+          })
+          continue
+        }
+
+        const instance = explicitDotByInstance.get(apply.instanceId)
+        if (!instance) throw new RangeError('missing explicit DoT instance: ' + apply.instanceId)
+        const groups = isAxis && axisDuration !== undefined
+          ? [
+              { suffix: '-in', stunned: 1, ticks: instance.tickTimes.filter(t => t < axisDuration - 1e-9) },
+              { suffix: '-out', stunned: 0, ticks: instance.tickTimes.filter(t => t >= axisDuration - 1e-9) },
+            ]
+          : [{ suffix: '', stunned: fallbackCoverage, ticks: [...instance.tickTimes] }]
+        for (const group of groups) {
+          const tickCount = group.ticks.length
+          if (tickCount <= 0) continue // 同击覆盖的旧实例允许 0 tick，不借新实例的跳数。
+          const result = calcPoolAnomalyDamage(poolEnv, {
+            panel, settlementPanel: panel, baseMultiplier: dot.tickMultiplier,
+            element: prog.element, stunned: group.stunned,
+          })
+          const totalDamage = result.damage * tickCount
+          rows.push({
+            id: `anomaly-damage-${prog.element}-${apply.applierSlot}-${apply.instanceId}${group.suffix}`,
+            slot: apply.applierSlot, agentId,
+            agentName: agentName(agentId, apply.applierSlot),
+            type: label, name: `${label}（显式实例 ${apply.instanceId}）`,
+            element: prog.element, source: `显式 DoT 实例 · ${apply.source}`,
+            count: tickCount, perDamage: result.damage, totalDamage,
+            multiplier: dot.tickMultiplier, stunWindowCoverage: group.stunned,
+            note: `apply=${apply.at}s，end=${instance.endedAt}s（${instance.endReason}）；`
+              + `tick=${group.ticks.map(t => fmt(t, 3)).join('/')}`,
+            formula: damageFormulaText(result.breakdown),
+          })
+        }
+      }
+      continue
+    }
     const effectiveTriggerCount = windEffectiveTriggerCount(prog.element, prog.triggerCount, windRate)
     if (effectiveTriggerCount <= 0) continue
     const build = buildAnomalyVirtualPanel(prog, damagePanels, configStore, catalogStore)

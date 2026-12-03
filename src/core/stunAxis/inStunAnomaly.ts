@@ -256,6 +256,33 @@ export interface BossDisorderPoint {
   element: string
 }
 
+export interface BossAnomalyApplyLifecycleEvent {
+  kind: 'apply'
+  windowIndex: number
+  instanceId: string
+  at: number
+  element: string
+  fullDuration: number
+  moveId?: string
+  srcIndex?: number
+  source: string
+}
+
+export interface BossAnomalyTransitionLifecycleEvent {
+  kind: 'refresh' | 'overwrite'
+  windowIndex: number
+  eventId: string
+  victimInstanceId: string
+  at: number
+  triggerElement: string
+  moveId?: string
+  srcIndex?: number
+  source: string
+}
+
+/** Parallel lossless lifecycle facts; stateChains remain a display/coverage projection. */
+export type BossAnomalyLifecycleEvent = BossAnomalyApplyLifecycleEvent | BossAnomalyTransitionLifecycleEvent
+
 /** 状态时段（相对该窗口起点的秒；end 截断到窗口时长，状态本身可跨窗延续） */
 export interface BossStateSegment {
   start: number
@@ -270,6 +297,8 @@ export interface BossAnomalyStateResult {
   windOverlayPerWindow: BossStateSegment[][]
   /** 替换型紊乱点（见 {@link BossDisorderPoint}） */
   disorders: BossDisorderPoint[]
+  /** 完整 apply/refresh/overwrite 时间线；同元素 refresh 的新 apply 不被 stateChain 合并吞掉。 */
+  lifecycleEvents?: BossAnomalyLifecycleEvent[]
   /** 接线层注入（纯函数不填）：构建状态链用的窗口时长；消费端取样必须用同一值，禁止重算 */
   windowDuration?: number
   /** 接线层注入（纯函数不填）：每个代表窗属于哪条轴条目（索引对齐窗口序）——事件次数按条目失衡数加权取样用 */
@@ -303,12 +332,14 @@ export function computeBossAnomalyStateTimeline(input: {
   const chainsPerWindow: BossStateSegment[][] = []
   const windPerWindow: BossStateSegment[][] = []
   const disorders: BossAnomalyStateResult['disorders'] = []
+  const lifecycleEvents: BossAnomalyLifecycleEvent[] = []
 
   // 逐窗独立：每窗从边界声明（或空）开始，窗内触发演化，不与相邻窗互通
   for (let w = 0; w < Math.max(1, input.windowCount); w++) {
     const chain: BossStateSegment[] = []
     const windSegs: BossStateSegment[] = []
     let std: BossStateSegment | null = null
+    let stdInstanceId: string | null = null
     let windEnd = -1
 
     const applyWind = (t: number, el: string) => {
@@ -324,6 +355,12 @@ export function computeBossAnomalyStateTimeline(input: {
       if (base === 'wind') {
         applyWind(0, b.element)
       } else {
+        stdInstanceId = `axis:w${w}:boundary`
+        lifecycleEvents.push({
+          kind: 'apply', windowIndex: w, instanceId: stdInstanceId, at: 0,
+          element: b.element, fullDuration: defaultAnomalyDuration(b.element),
+          source: `axis://boundary/${w}`,
+        })
         std = { start: 0, end: defaultAnomalyDuration(b.element), element: b.element }
         chain.push(std)
       }
@@ -332,25 +369,49 @@ export function computeBossAnomalyStateTimeline(input: {
     const trigs = input.triggers
       .filter(t => t.windowIndex === w)
       .sort((a, b) => a.offsetSeconds - b.offsetSeconds)
-    for (const trig of trigs) {
+    for (const [triggerIndex, trig] of trigs.entries()) {
       const t = trig.offsetSeconds
       const base = getBaseElement(trig.element)
       if (base === 'wind') {
-        // 风化保持不变：独立层激活/刷新，不动标准槽
+        // 风化保持不变：独立层激活/刷新，不动标准槽；普通紊乱生命周期不混入风化。
         applyWind(t, trig.element)
         continue
       }
+      const instanceId = `axis:w${w}:${trig.id ?? 'trigger'}:${triggerIndex}`
+      const source = `axis://trigger/${trig.id ?? triggerIndex}`
+      const pushApply = () => lifecycleEvents.push({
+        kind: 'apply', windowIndex: w, instanceId, at: t, element: trig.element,
+        fullDuration: defaultAnomalyDuration(trig.element),
+        moveId: trig.moveId, srcIndex: trig.srcIndex, source,
+      })
       if (!std || std.end <= t) {
         // 无活跃状态（含过期后重激活）：不算紊乱
+        pushApply()
+        stdInstanceId = instanceId
         std = { start: t, end: t + defaultAnomalyDuration(trig.element), element: trig.element }
         chain.push(std)
         continue
       }
       if (getBaseElement(std.element) === base) {
-        std.end = t + defaultAnomalyDuration(trig.element) // 同元素刷新
+        // stateChain 仍只延长原 segment；并行时间线另记 refresh + 新 apply，供 DoT 实例结算。
+        lifecycleEvents.push({
+          kind: 'refresh', windowIndex: w, eventId: `${instanceId}:refresh`,
+          victimInstanceId: stdInstanceId!, at: t, triggerElement: trig.element,
+          moveId: trig.moveId, srcIndex: trig.srcIndex, source,
+        })
+        pushApply()
+        stdInstanceId = instanceId
+        std.end = t + defaultAnomalyDuration(trig.element)
         continue
       }
       // 替换型紊乱：归因取被替换的原状态（当前时点状态），随后状态切到新元素
+      lifecycleEvents.push({
+        kind: 'overwrite', windowIndex: w, eventId: `${instanceId}:overwrite`,
+        victimInstanceId: stdInstanceId!, at: t, triggerElement: trig.element,
+        moveId: trig.moveId, srcIndex: trig.srcIndex, source,
+      })
+      pushApply()
+      stdInstanceId = instanceId
       disorders.push({ windowIndex: w, time: t, element: std.element })
       std.end = t // 截断原状态时段，避免新旧重叠
       std = { start: t, end: t + defaultAnomalyDuration(trig.element), element: trig.element }
@@ -366,6 +427,7 @@ export function computeBossAnomalyStateTimeline(input: {
     stateChainsPerWindow: chainsPerWindow,
     windOverlayPerWindow: windPerWindow,
     disorders,
+    lifecycleEvents,
     note: `Boss 异常状态轴：逐窗独立模拟（跨窗继承已按用户口径移除）；不同属性异常触发即紊乱并替换状态（归因取原状态）；风化为独立覆盖层。共 ${disorders.length} 次替换型紊乱。`,
   }
 }

@@ -32,6 +32,7 @@ import { axisMoveDamageSecondsOf, axisMoveStunLockOf } from './resourceCalc/help
 // （全部随搬移成为新文件的依赖）。
 import { solveTeam } from './resourceCalc/solveTeam'
 import { deliveredStunWindowClip } from './resourceCalc/stunWindowDelivery'
+import { createOperationAxisResourceCalc } from './resourceCalc/operationAxisSearch'
 import type { CalcRoundResult } from './resourceCalc/roundResult'
 import type {
   CharacterOperationConfig,
@@ -42,10 +43,11 @@ import type {
   SpecialActionBonusResult,
   AnomalyEventRecord,
   StunAxisAllocation,
+  ExplicitAnomalyLifecycleEvent,
 } from '@/types/resource'
 import type { PanelValues } from '@/types/catalog'
 import { panelAt } from '@/core/panel'
-import { ANOMALY_SINGLE_HIT_MULTIPLIER, STANDARD_ANOMALY_LABEL, standardDot } from '@/core/anomalyPool/helpers'
+import { ANOMALY_SINGLE_HIT_MULTIPLIER, STANDARD_ANOMALY_LABEL, calcPerSlotAnomalyOwnDecibel, getAnomalyDuration, standardDot } from '@/core/anomalyPool/helpers'
 import { effectiveBattleTime, stunWindowDuration, stunWindowFraction } from '@/core/effectiveTime'
 import { buildStunTimeline, realizeStunWindows } from '@/core/stunTimeline'
 import { buildStunPhaseTimeline } from '@/core/stunPhaseTimeline'
@@ -67,6 +69,8 @@ import { conditionCoverageOf, countTriggerSource, occupiedSecondsOf } from '@/da
 import { elementLabel, buildCharConfig, computeDamageSourceBreakdown, computeDamageSourceTotals } from './resourceCalc/helpers'
 import { computePanel, computePanelPhases, computeEntrySnapshotPanel, applyTeamMechanics, collectAxisWindowOverlays } from './resourceCalc/panelPhases'
 import { getTeamAnomalyDurationBonus, getWindInfectionCoverage, findWindSlot, buildAnomalyVirtualPanel } from './resourceCalc/anomalyPanels'
+import { withCompanionShare } from '@/data/decibelCompanion'
+import { DISORDER_DECIBEL_BONUS } from '@/data/anomalyDecibelBonuses'
 import { applyDamagePanelCoverage } from './resourceCalc/damagePanels'
 import { buildAttributeLedger } from '@/core/attributeLedger'
 import type { DamagePoolRow, DamageSourceBreakdown } from './resourceCalc/helpers'
@@ -161,7 +165,7 @@ export function setCalcOutputMemoEnabled(on: boolean): void {
 }
 
 /** 资源计算实例（UI 入口与独立场景同一类型；各分析器的局部 `Calc` 别名都等于它） */
-export type ResourceCalc = ReturnType<typeof createResourceCalc>
+export type ResourceCalc = ReturnType<typeof createResourceCalcSingle>
 
 /**
  * UI 入口：绑定全局 Pinia 的 config / catalog store。
@@ -180,6 +184,16 @@ export function useResourceCalc(): ResourceCalc {
 export function createResourceCalc(
   configStore: EvalConfig,
   catalogStore: ReturnType<typeof useCatalogStore>,
+): ResourceCalc {
+  return createOperationAxisResourceCalc(configStore, (candidateStore, memoNamespace) =>
+    createResourceCalcSingle(candidateStore, catalogStore, memoNamespace),
+  )
+}
+
+function createResourceCalcSingle(
+  configStore: EvalConfig,
+  catalogStore: ReturnType<typeof useCatalogStore>,
+  memoNamespace: string,
 ) {
   // 队友命座/核心拐是全局计算依赖：首次读取可启动加载；失败后交给可见的重试入口，
   // 不因新建计算读取者而悄悄清除 error / 重发请求。
@@ -340,6 +354,8 @@ export function createResourceCalc(
     identityOf(catalogStore.buildRecommendations),
     catalogStore.teammateBuffsReady,
     activeRowFusionRulesSnapshot(),
+    // 操作轴反事实候选共享同一份 store.$state；设置覆盖必须显式进键，禁止跨档命中。
+    memoNamespace,
   ]))
 
   /**
@@ -394,6 +410,8 @@ export function createResourceCalc(
       // build 阶段面板（天赋 / 音擎 / 驱动盘 / 队友 buff 的折算产物）＋局外面板：直接取引擎入参，
       // 派生输入不必逐条登记（登记漏一项 = 静默错值）。
       panels: base.characters.map(c => [c.panel, c.outOfCombatPanel ?? null]),
+      // 操作轴候选共享 store 状态，但引擎实际读到的 setting 不同；填充缓存同样按档隔离。
+      operationAxisMemoNamespace: memoNamespace,
       // 预算标量 + 失衡计划投影 + 合轴吸收比 + 手动锁定 + 锁定失衡次数：`computeCalcOutput` 的另外几个入参
       engineScalars: [
         base.totalTime, base.invincibleTime, base.bossStunValue, base.shieldCount, base.energyShieldCount,
@@ -577,6 +595,134 @@ export function createResourceCalc(
   /** Boss 异常状态轴（轴模式）：逐窗状态链 + 风化覆盖层，极性紊乱点时归因数据源 */
   const bossAnomalyState = computed<BossAnomalyStateResult | null>(() => calcOutput.value?.bossAnomalyState ?? null)
   /**
+   * 把代表窗的无损生命周期提升为整场显式输入。任一证据缺口都返回原池：
+   * 不用被截断的 stateChain 反推实例，也不把部分精确事件混进旧聚合总账。
+   */
+  function withProductionExplicitTimeline(
+    out: CalcRoundResult,
+    pool: AnomalyPoolResult,
+    settlementPanels: PanelValues[],
+  ): AnomalyPoolResult {
+    const boss = out.bossAnomalyState
+    const axisWindowDuration = boss?.windowDuration ?? 0
+    if (!boss || !boss.lifecycleEvents || boss.lifecycleEvents.length === 0 || !(axisWindowDuration > 0)) return pool
+    // CC-D2 已记录旧 DoT 未模拟重复触发截断；refresh 是否截断、如何重置首跳尚无游戏实样证据。
+    // 含任一 refresh 时必须整池回退，禁止只改 DoT 或只改紊乱/逐槽喧响而制造混合口径。
+    if (boss.lifecycleEvents.some(event => event.kind === 'refresh')) return pool
+    // 风化窗口会把同一批非风触发分流为乱流；当前普通生命周期不得混入这条分支。
+    if (pool.coverage.windCoverageRate > 1e-12) return pool
+
+    const expected = new Map<string, number>()
+    for (const prog of pool.perElement) {
+      if (prog.element === 'wind' || prog.triggerCount <= 0) continue
+      // 同元素普通 + 赠送两条记录无法由贡献轴独立证明，保留旧聚合。
+      if (expected.has(prog.element)) return pool
+      expected.set(prog.element, prog.triggerCount)
+    }
+    if (expected.size === 0) return pool
+
+    const windowEntryIdx = boss.windowEntryIdx ?? []
+    const windowAlloc = out.inStunAnomalyState?.windowAlloc ?? []
+    const ownerOf = (raw: NonNullable<BossAnomalyStateResult['lifecycleEvents']>[number]): number | null => {
+      if (!raw.moveId || raw.srcIndex === undefined) return null // 边界状态没有施加者证据
+      const entryIdx = windowEntryIdx[raw.windowIndex] ?? raw.windowIndex
+      const action = out.resolvedAxes[entryIdx]?.actions[raw.srcIndex]
+      if (!action || action.moveId !== raw.moveId || !Number.isSafeInteger(action.slot) || action.slot < 0) return null
+      const element = raw.kind === 'apply' ? raw.element : raw.triggerElement
+      const proven = pool.perElement.some(prog => prog.element === element && prog.contributions.some(
+        c => c.moveId === raw.moveId && c.slot === action.slot,
+      ))
+      return proven ? action.slot : null
+    }
+
+    const explicitEvents: ExplicitAnomalyLifecycleEvent[] = []
+    for (const raw of boss.lifecycleEvents) {
+      const copies = Math.max(1, Math.floor(windowAlloc[raw.windowIndex] ?? 1))
+      const slot = ownerOf(raw)
+      if (slot === null) return pool
+      for (let rep = 0; rep < copies; rep++) {
+        const suffix = `:r${rep}`
+        const source = `${raw.source}/r${rep}`
+        if (raw.kind === 'apply') {
+          const panel = panelAt(settlementPanels, slot)
+          if (!panel) return pool
+          explicitEvents.push({
+            kind: 'apply', instanceId: raw.instanceId + suffix, at: raw.at,
+            element: raw.element, applierSlot: slot,
+            fullDuration: getAnomalyDuration(panel, raw.element)
+              + getTeamAnomalyDurationBonus(configStore, catalogStore, raw.element),
+            source, axisWindowDuration,
+          })
+        } else {
+          explicitEvents.push({
+            kind: raw.kind, eventId: raw.eventId + suffix,
+            victimInstanceId: raw.victimInstanceId + suffix, at: raw.at,
+            triggerElement: raw.triggerElement, triggerSlot: slot,
+            source, axisWindowDuration,
+          })
+        }
+      }
+    }
+
+    const actual = new Map<string, number>()
+    for (const event of explicitEvents) {
+      if (event.kind === 'apply') actual.set(event.element, (actual.get(event.element) ?? 0) + 1)
+    }
+    if (actual.size !== expected.size) return pool
+    for (const [element, count] of expected) {
+      if (actual.get(element) !== count) return pool
+    }
+
+    const slotCount = Math.max(3, pool.perSlotAnomalyTriggers.length, pool.perSlotDisorderTriggers.length)
+    const perSlotAnomalyTriggers = Array(slotCount).fill(0) as number[]
+    const perSlotDisorderTriggers = Array(slotCount).fill(0) as number[]
+    // 风化不参与普通生命周期；其原有逐槽归属原样保留，其余非风全部按显式 apply 重算。
+    for (const prog of pool.perElement) {
+      if (prog.element !== 'wind') continue
+      for (let slot = 0; slot < slotCount; slot++) {
+        perSlotAnomalyTriggers[slot] += prog.perSlotTriggerCounts[slot] ?? 0
+      }
+    }
+    for (const event of explicitEvents) {
+      if (event.kind === 'apply') perSlotAnomalyTriggers[event.applierSlot] += 1
+      if (event.kind === 'overwrite') perSlotDisorderTriggers[event.triggerSlot] += 1
+    }
+    const perElement = pool.perElement.map(prog => {
+      if (prog.element === 'wind') return prog
+      const counts = Array(slotCount).fill(0) as number[]
+      for (const event of explicitEvents) {
+        if (event.kind === 'apply' && event.element === prog.element) counts[event.applierSlot] += 1
+      }
+      return { ...prog, perSlotTriggerCounts: counts }
+    })
+    const explicitDisorderCount = explicitEvents.reduce((n, event) => n + (event.kind === 'overwrite' ? 1 : 0), 0)
+    const perSlotOwnBonus = calcPerSlotAnomalyOwnDecibel(
+      perSlotAnomalyTriggers, perSlotDisorderTriggers, pool.perSlotTurbulenceTriggers,
+    )
+    return {
+      ...pool,
+      perElement,
+      disorderCount: explicitDisorderCount,
+      decibelBonus: pool.decibelBonus + (explicitDisorderCount - pool.disorderCount) * DISORDER_DECIBEL_BONUS,
+      perSlotAnomalyTriggers,
+      perSlotDisorderTriggers,
+      perSlotOwnBonus,
+      perSlotBonus: withCompanionShare(perSlotOwnBonus),
+      damageInputs: {
+        ...pool.damageInputs,
+        disorder: {
+          elements: pool.damageInputs.disorder?.elements ?? [],
+          count: explicitDisorderCount,
+          explicitEvents,
+        },
+      },
+      anomalyEvents: pool.anomalyEvents.flatMap(event => event.id === 'disorder-events'
+        ? (explicitDisorderCount > 0 ? [{ ...event, count: explicitDisorderCount }] : [])
+        : [event]),
+    }
+  }
+
+  /**
    * 异常池结果（结算口径）：资源侧的池只出次数与 `damageInputs`，紊乱 / 乱流 / 畏缩 DoT 三项伤害在这里用结算面板与
    * 结算侧的全队异常乘区补齐（r701，T10 第③步：资源侧只出次数，面板相关伤害全在结算侧；docs/mcp-wengine-coverage-timing.md §6）。
    */
@@ -584,16 +730,17 @@ export function createResourceCalc(
     const out = calcOutput.value
     const pool = out?.anomalyPool
     if (!out || !pool) return null
+    const explicitPool = withProductionExplicitTimeline(out, pool, panels.value)
     return {
-      ...pool,
-      ...calcAnomalyPoolDamage(pool.damageInputs, panels.value, {
+      ...explicitPool,
+      ...calcAnomalyPoolDamage(explicitPool.damageInputs, panels.value, {
         globalAnomalyMultiplier: globalAnomalyMultiplier.value,
         teamMechanics: teamMechanicSlots(configStore.team),
         // 乱流 = 非风异常触发的伴随事件（用户 2026-11-28）：轴模式按「非风触发轴内占比」结算失衡易伤，
         // 非轴不传 ⇒ 回落池级时间覆盖率（既定口径）。
         // ⚠ 只读 calcOutput（引擎产物）的两个字段，不读任何结算侧 computed ⇒ 不成环（同上一条注记）。
         turbulenceStunned: out.axisActive
-          ? nonWindInAxisFractionOf(out.inStunAnomalyState, pool.perElement)
+          ? nonWindInAxisFractionOf(out.inStunAnomalyState, explicitPool.perElement)
           : undefined,
       }),
     }
