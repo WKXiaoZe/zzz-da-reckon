@@ -561,10 +561,13 @@ wc -c /mnt/f/proj/arena-proxy/bridge-prompt-arena.md \
 
 | 候选 | 实测依据 | 风险 |
 |---|---|---|
-| 难度曲线 ③ 吸收率网格在「整档被轴砍」时**扫满 20 步才放弃** | 0 出数点的队仍要 ~7s/队（`.zc/perf/T181curvePerf.perf.ts`） | 早停可能破落点唯一性 ⇒ 要过 `landingPointUniqueness` |
-| `joint-levers` 单槽 ±2 坐标上升的**局部最优** | 已知（坑 45(c)），④ 已用 `slotLadder` 缓解，但 ②③ 仍用 `joint` | 落点会变 ⇒ 曲线数值 delta，需归因 |
 | 单次求值 120ms × 每队 35~65 次 | 曲线主成本 | 改引擎内部（`materializeRows` / `runInnerLoop` 仍是热点） |
 | 难度曲线 worker 池上限 6（内存 +31MB/worker） | 5 队 9.32s → 2.93s（3.2×），已落地 | 再往上受内存限制，非 CPU |
+
+**本轮性能否决记录（2026-12-04，不再列为可开工候选）**：
+
+- ③吸收网格早停：首 null 会把单调/非单调/后段恢复的落点改错；全 null 的 evaluations 20→0 只能由生产不存在的外后部 oracle 获得。真实 banyue-trigger-lucia 改前为 **323 evaluations / 240691.846ms**，`axisPointMissing=true` 但 baseline/max 均以 partial 放行，②缺失不能证明③后缀无效。未改生产，证据 `.claude/reports/curve-absorb-early-stop-2026-12-03.md`。
+- 中间档②③远邻方向粗筛：真实 fixture `auto-1461-1521-1491` 的③伤害 **109551933.71696152→109654902.65311308**，④及 maxEntry/关键读数也变；evaluations **316→372**、wall **37658.699→55024.165ms**。既破坏逐点等价又更慢，生产与契约测试已全部回退；证据 `.claude/reports/curve-middle-coarse-screen-2026-12-04.md`。只有新方案先证明完整后缀或逐点等价，才可重新评估同形优化。
 
 **状态**：长期授权，随每次重构生效（**不必**单独开工；遇到「这里该改引擎但改动大」时引用本条）。
 
