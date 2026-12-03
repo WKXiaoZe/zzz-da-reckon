@@ -16,6 +16,7 @@ import { getRegisteredAgentMechanics } from '@/mechanics'
 import { BEN_EX_NORMAL_MOVE_IDS, BEN_EX_PARRY_MOVE_IDS, BEN_EX_PARRY_RATE_SETTING } from '@/mechanics/agents/ben'
 import { MOVE_FUSION_GROUPS } from '@/data/moveFusions'
 import { findMoveById, getRowValue } from '@/data/moveTableQueries'
+import { getSkillLevelCoefAtLevel } from '@/core/skillLevel'
 import type { StunAxisAction } from '@/types/resource'
 
 const tick = () => new Promise(r => setTimeout(r, 40))
@@ -103,6 +104,50 @@ describe('CC-393 轴内 [表] 直读判定（编辑器与结算同源）', () =>
     expect(expected, '反空洞').toBeGreaterThan(0)
     expect(rows[0].multiplier).toBeCloseTo(expected, 6)
   })
+
+  it('技能等级：真实表直读 1091011 按统一系数缩放，旧路径与非 axis 不变且双跑幂等', async () => {
+    const actions: StunAxisAction[] = [{ slot: 0, moveId: '1091011', count: 1, startTime: 0 }]
+    const probe = async (skillLevel?: number, useAxis = true) => {
+      const calc = await runAxis(['1091', '1211', '1031'], actions, config => {
+        config.team[0].cinemaLevel = 6
+        config.useStunAxis = useAxis
+        if (skillLevel === undefined) delete config.team[0].skillLevelsByType
+        else config.team[0].skillLevelsByType = { special: skillLevel }
+      })
+      const row = tableRows(calc, 0).find(r => r.moveId === '1091011')
+      if (!row) {
+        if (useAxis) throw new Error('缺真实 axisTableDirectMove 行 1091011')
+        return null
+      }
+      if (row.multiplier === undefined) throw new Error('表直读行缺 multiplier 1091011')
+      return {
+        moveId: row.moveId,
+        source: row.source,
+        multiplier: row.multiplier,
+        count: row.count,
+        totalDamage: row.totalDamage,
+        note: row.note,
+      }
+    }
+    const skills = useCatalogStore().getAgentSkills('1091')
+    const catalogMultiplier = getRowValue(findMoveById(skills, '1091011'), 'damage')
+      + getRowValue(findMoveById(skills, '1091012'), 'damage')
+    const lv12 = await probe(12)
+    const lv12Again = await probe(12)
+    const lv1 = await probe(1)
+    const legacy = await probe()
+    expect(lv12).toMatchObject({ moveId: '1091011', source: '轴内·技能表直读' })
+    expect(lv12!.multiplier).toBeCloseTo(catalogMultiplier, 8)
+    expect(lv12!.note).toContain('技能Lv12')
+    expect(lv12Again, '同输入双跑必须逐字段一致').toEqual(lv12)
+    expect(lv1!.multiplier).toBeCloseTo(catalogMultiplier * getSkillLevelCoefAtLevel(1).damageCoef, 8)
+    expect(lv1!.note).toContain('技能Lv1')
+    const legacyDelta = legacy!.multiplier - catalogMultiplier
+    expect(legacyDelta, 'C6 无显式等级仍走旧 catalog mult，不新增面板命座系数').toBeCloseTo(0, 8)
+    expect(legacy!.note).not.toContain('技能Lv')
+    expect(await probe(1, false), '非 axis 不得出现表直读行').toBeNull()
+    console.log(`[skill-level-axis-direct] 1091011 Lv1=${lv1!.multiplier} Lv12=${lv12!.multiplier} legacyDelta=${legacyDelta} source=${lv12!.source}`)
+  }, 30_000)
 
   it('青衣强化特殊技按三段融合（CC-394）：执行行倍率 = #1 + #2 + #3，#2 / #3 不再作为 [表] 候选', async () => {
     const calc = await runAxis(['1251', '1211', '1031'], basicOnly())
