@@ -41,7 +41,7 @@
 
 | 触发条件 | 开什么 | 闭合方式 |
 |---|---|---|
-| `fast` 档 / 一条 `zc done --verifier` 就能交代 | **不开外部环**（`zc claim` → 改 → `npm run check` → `zc done`） | verifier 绿即闭 |
+| `fast` 档 / 一条 `zc done --verifier` 就能交代 | **不开外部环**（`zc claim` → 改 → 触达测试 → `zc done`） | verifier 绿即闭 |
 | `loop` 档，或跨多轮但完成判据说得清 | `create_goal` + §4 账本 | goal 判据达成 → `update_goal complete` |
 | **排查数值/机制错误** | **预测先行**：动手前把「预测值 + 判据」写进账本 `Next`，再实测对账 | 实测与预测吻合才闭合；**discrepancy 即回炉，不许就地改预测** |
 | 跨会话、需留痕的大项目 | 多工人派发（§5）+ 每步 `zc done` 落账 | **真人确认**后终验；agent 不得自行宣布验收 |
@@ -50,10 +50,9 @@
 
 ## 1. 硬性规则
 
-1. **基线先绿再动手**：改代码前跑 `npm run check`；改完跑 `npm run check` + `npm run build`。
-   `npm run check` = **核心环**（**实测 332~425s** @2026-11-19，同树同判据两次跑出来的区间，差的那 93s 是并行负载；含 `vue-tsc -b` 增量类型检查），**不是全量**。
-   要不要升环**看改动性质，不看日历**：动到计算路径/时间账/数值数据/角色模块/护栏脚本 ⇒ 先跑
-   `node scripts/test-ring.mjs advise`，它给 `full` 才跑 `npm run check:full`；给 `core` 就是真的不用跑全量。
+1. **默认只跑触达测试**：改代码前后用 `npm run test:scope -- <触达的测试文件…>`；`npm run check` 仅在用户明确要求时执行。
+   要不要升环**看改动性质，不看日历**：动到计算路径/时间账/数值数据/角色模块/护栏脚本 ⇒ 跑
+   `node scripts/test-ring.mjs advise` 取得建议；`check:full` / `check:curve` 也只在用户明确要求时执行。
 2. **数值唯一事实源 = `public/static/catalog.json`**：改数值走 `scripts/` 导入/爬取脚本重跑，不要手改 JSON 本体。
 3. **执行行匹配一律用 `moveId`**，不按 name/note（`enrichExecutionPlan` 会从倍率表回填覆盖它们）。
 4. **自定义 TS 模块角色**（`src/mechanics/agents/*.ts` 注册过）的 spec 字段是死数据：adjustable 滑块/attributeConversions 必须在模块里实现，spec 只作记录（`validate:specs` 强制：attributeConversions 必须可证明被消费——模块显式调用 `applySpecAttributeConversions` 或条目 note 标注「实现位置：」）。
@@ -106,38 +105,50 @@
 
 ## 3. 验收命令
 
-### 3.1 四环：**每个对话跑 core，不是跑全量**
+### 3.1 日常按需测试与四环
 
 | 环 | 命令 | 何时跑 | 实测 |
 |---|---|---|---|
-| **core** | `npm run check` | **每个对话收工**（规则 1） | **332~425s**（669 文件 / 1598s CPU，其中 5 条不变量 327s；2026-11-19 两次实测） |
-| **fast** | `npm run check:fast` | 合并前 / 半天的活收尾 | 未复测（694 文件 / 2564s CPU） |
-| **full** | `npm run check:full` | **改到危险面时** / 合并前 / CI | **653s**（706 文件 / 3588s CPU + guards/typecheck）（2026-11-19；同日含 2 条**既有**红，见 `docs/mcp-dev-process-speed.md` §13.3） |
-| **curve** | `npm run check:curve` | **改难度曲线 / 梯度管线时** | 12 文件 / 5419s CPU / 最长 `difficultyCurve` 1033s（**别顺手跑，单跑极慢**） |
+| **scope** | `npm run test:scope -- <触达测试文件…>` | **默认日常口径**（规则 1） | 随触达文件数变化 |
+| **core** | `npm run check` | **用户明确要求时** | **732 文件 / 1243s CPU** / 最长 23.7s（2026-12-02 @`c1bdc3ca`） |
+| **fast** | `npm run check:fast` | 用户明确要求时 | **759 文件 / 2085s CPU** |
+| **full** | `npm run check:full` | 用户明确要求或既定 CI | **781 文件 / 2947s CPU**（未含 guards/typecheck） |
+| **curve** | `npm run check:curve` | 用户明确要求时 | **12 文件 / 14429s CPU ≈ 4h** / 最长 `difficultyCurve` **3795s** |
+| **curve-light** | `check:curve` 的默认档 | 日常改曲线 | **5 文件 / 1253s CPU** / 最长 292s |
+| **curve-heavy** | `curve --heavy` / `curve-heavy` | 明确要求时 | **7 文件 / 13176s CPU** / 最长 3795s |
+| **optIn** | `npm run test:optin` = `node scripts/test-ring.mjs optIn` | **默认不跑**，仅显式对拍（用户选 B） | 2 文件 / 73s CPU（timeGolden + timeFillRatchet） |
+
+⚠ 上表是 **2026-12-03 换尺后的实测**（`scripts/lib/test-durations.json`，781 个文件；重测方法见
+`docs/mcp-dev-process-speed.md` §14）。旧表那串「core 332s / full 653s / curve 5419s」已**全部作废**——
+生成器从 2026-11-19 起就跑不起来（vitest 4 改了 `numTotalTestSuites` 语义），这张表被当事实引用了 14 天、约 250 个提交。
 
 **四环里都含 `npm run typecheck:inc`（`vue-tsc -b` 增量）**：类型错是编译期就死的那类错，不该等到全量才发现。⚠ 别换成非增量的 `npm run typecheck`（每次 ~17s）。
 
 ⚠ **表里的秒数是实测值，不是预算**。2026-11-04 的一轮整治（详见 `docs/mcp-dev-process-speed.md` §11–§12）：
 core 曾因**单个测试文件** `interactionSurface` 把同一张面扫 5 遍而达到 **648.9s**（占整环 99.4%）⇒ 改成共扫一次；
 随后把 `CORE_EXCLUDES` 从**手写清单**换成**由实测数据派生**（`scripts/lib/test-durations.json`），
-`CORE_INVARIANTS` 1→5（timeGolden / 时间账三条 / allAgentsGuards 从此在每对话的环里）。
+`CORE_INVARIANTS` 历史上从 1→5（包含 allAgentsGuards）；本轮将 allAgentsGuards 移出核心环，四环改为按需入口。
 **环划分的判据仍是「改动性质」，秒数只用于判断这次量到的墙钟是否异常**——异常先查最长文件与并行会话，别先怀疑机器。
 `node scripts/test-ring.mjs measured` 打印四环实测（文件数 / CPU / 最长文件）。
 
-清单与嵌套关系的单一事实源 = `scripts/test-ring.mjs`（**core ⊂ fast ⊂ full** 与 **full ∪ curve = 全部测试** 由 `check-guards` **判据 32** 断言，默认环不许改回全量也是它守）。**改了东西先问要不要升环**：
+清单与嵌套关系的单一事实源 = `scripts/test-ring.mjs`（**core ⊂ fast ⊂ full** 与 **full ∪ curve ∪ optIn = 全部测试** 由 `check-guards` **判据 32** 断言）。日常先跑 `test:scope`，只有用户明确要求时才跑 core / fast / full / curve：
 
 ```bash
 node scripts/test-ring.mjs advise   # 按 git status 的路径提示「这次该跑到哪一环」
 ```
 
-判据（不是按时长拍的）：动到 **计算路径 / 时间账 / 数值数据 / 角色模块 / 护栏脚本** ⇒ 必须 **full**；动**展示层** ⇒ fast；只改 **docs / 文案 / 单条测试** ⇒ core 够用。**全量的触发条件是改动性质，不是日历。**
+判据（不是按时长拍的）：动到 **计算路径 / 时间账 / 数值数据 / 角色模块 / 护栏脚本** ⇒ `advise` 建议 **full**；动**展示层** ⇒ fast；只改 **docs / 文案 / 单条测试** ⇒ scope 足够。实际执行 core / fast / full / curve 前必须有用户明确要求。
 
 ```bash
-npm run verify        # check-guards + check-tokens + validate:data + validate:specs + verify:recording + vitest + build
-npm run check         # 核心环（改完必跑；不是全量）
-npm run check:fast    # 快环（合并前）
-npm run check:full    # 全量（曲线族除外；advise 说动到危险面时 / 合并前）
-npm run check:curve   # 难度曲线族 12 个重文件（动曲线/梯度管线时）
+npm run verify        # check-guards + checks + verify:recording + full + curve + build（不含 opt-in 快照）
+npm run test:scope -- src/path/to/target.test.ts  # 默认：只跑本次触达测试
+npm run test:agent-history               # 仅本次变更角色的历史无关检查
+npm run test:agent-history:full          # 全角色历史无关诊断（显式）
+npm run test:agent-diagnostics            # 全角色重算幂等 / 快路径对拍（显式）
+npm run check         # 核心环（仅用户明确要求）
+npm run check:fast    # 快环（仅用户明确要求）
+npm run check:full    # 全量（曲线族除外，仅用户明确要求或既定 CI）
+npm run check:curve   # 难度曲线族（仅用户明确要求）
 npm run check-guards  # 机器护栏（条数会随加固变化，逐项口径见 scripts/check-guards.mjs 头注释）
 npm run verify:recording  # 录入完成判据
 npm run docs:status   # 重新生成 docs/implementation-status.md（CI 会检查漂移，漏跑即红）
@@ -184,7 +195,7 @@ node scripts/ui-check.mjs --tab 队伍对比 --radio 难度曲线 --main-c --cli
 
 **派活方**：
 1. **brief 四段式**（缺哪段工人就自己猜哪段）：① 先读哪几个文件（**绝对路径**）② 硬约束（哪些文件**不许**碰、哪些语义**必须逐位保留**）③ 验收命令（逐条，含期望输出）④ 报告必须包含什么。
-2. **不许让工人跑全量**（`npm run verify` / `check:full`）：多工人并发会互相拖慢，且四环已分好——工人验收面 = `npm run check`（core）+ 相关 `npx vitest run <文件>`；fast/full 由派活方在合并前统一跑一次。
+2. **不许让工人跑全量**（`npm run verify` / `check:full`）：多工人并发会互相拖慢，且四环已分好——工人按 brief 跑 `npm run test:scope -- <触达测试文件…>` 及指定的静态检查；如需升环，先按规则 1 取得用户明确要求。
 3. **同一文件不派给两个工人**：用 `dependsOn` 串行化，或让两个工人改完全不相交的文件集。
 4. **要求工人 `zc claim` 它要改的文件**，收工时 `zc done`——否则它的声明只活在它的对话里。
 5. **工人说不许做时就停下**：工人报「不能盲搬 / 需要裁决」是**有效结论**，不是失败。验收时重点看它**没做什么**以及理由。
@@ -205,13 +216,22 @@ node scripts/ui-check.mjs --tab 队伍对比 --radio 难度曲线 --main-c --cli
 
 5. 报告文件写在派活指定的路径（第一行 `STATUS: done|blocked`），**最后一条回复也带一行 STATUS**（双通道）。
 
+**并行报告机器协议**（新增长任务或更新 blocked 报告时执行；旧报告无需批量回填）：
+
+1. 在 `STATUS` 后登记 `<!-- zc-report ... -->`，字段格式以 `scripts/lib/zc-report-gates.mjs` 头注释为单源。`candidate_ready` 只表示候选完成，`promotion_blocked` 表示晋升受门控，`production_ready` 才能声明生产已接入。
+2. `mode: candidate` 的 `files` 只列候选源码，并在每个文件写 `@zc-candidate <task>`；测试与候选互引合法，生产 import 由 check-guards 判据 35 拦截。源码标记保证干净 checkout 仍有护栏，`.claude` 报告补充共享停止门。
+3. `stopGates` 的 `passed` 必须有 evidence 文件与 marker；缺证据、marker 不符或元数据损坏均不得视作通过。默认 `claim/ctx` 与 JSON 的 `reportGates` 都可核对相关报告及其 SHA-256。
+4. 收工默认是 `--mode production`；纯候选必须显式 `zc done --mode candidate`。门在 verifier 前后各判一次：前置失败不执行 verifier，后置失败不落 done；两种失败都保留租约。成功 journal 记录 mode、报告 SHA-256 和 ownedPaths。
+5. `done` 在 verifier 前后比较 owned 路径集合与逐文件 SHA-256；漂移返回 `evidence-drift`（added/removed/changed），零 done、零 release。成功 journal 的 `evidence` 记录 HEAD before/after、`headChanged` 和 `ownedFiles`；HEAD-only 漂移只记录、不单独硬拦（无关提交也会改 HEAD），`--no-files` 只记录 HEAD。
+
 ## 6. 子代理模型路由
 
-**子代理统一用 `wb/deepseek-v4.1-flash`**（用户裁决 2026-09-23）。派发时不必选档、不必查白名单：`subagent` / `subagent_fork` / `workflow` 的 `agent()` 省略 `provider`/`model` 即走这条。单一事实源 = `~/.dsh/model-routing.yaml`。
+**路由全部继承父代理**：`subagent` / `subagent_fork` / `workflow` 的 `agent()` 省略 `provider`/`model` 时，子代理用**父代理当前的 `modelSelection.lastUsed`**（`dsh-tool-subagent` 的 `parentAgentOptionsForDelegation`）。以前那份 `~/.dsh/model-routing.yaml`（含 `route` 与 one-shot 特例）**已于 2026-11-30 退役**：DSH 核心与订阅插件都不解析它，仓库内引用同步删除，别再照它派活。
 
-- **要临时换模型**：只有 `workflow` 的 `agent(prompt, { provider, model })` 能改子代理路由。`subagent` 能否换，取决于本会话有没有模型选择白名单。可选路由见 profile 的 `llm-pi-ai` 段（`~/.dsh/profiles/web/cordis.patch.yml`）；**不必**在此维护可用性清单。
-- **⚠ `subagent` 工具的两种模式路由不同**：`one-shot`（一次性勘察，`run_in_background: true`）走 `model-routing.yaml` 的 `route`；`continuable`（默认）继承**父代理的 `modelSelection.lastUsed`**。**快速勘察/找东西/读代码用 `one-shot`**；需要多轮续跑才用 `continuable`。
-- **子代理不能再派子代理**（`maxDepth: 1`）。要再拆，由你回收上下文后另开任务。
+- **事实源 = 运行时配置，不是文档清单**：允许的路由见 `~/.dsh/profiles/web/cordis.patch.yml` 的 `subagent-model-selection-settings.allowedModels`（`enabled: false` 时无白名单，显式选择只限父代理那条）；可选 provider/model 的注册目录在同文件 `llm-pi-ai` 段。**不必**在此维护可用性清单。
+- **白名单由订阅插件强制**：`@eddyskywalker/dsh-chatgpt-subscription` 的 `subagentModelAuthorization`（默认开）拦「省略 provider/model 悄悄继承主模型绕过白名单」，覆盖直接工具调用与 PTC/`code_run` 内 SDK 调用；Web 侧「子智能体」设置卡读写同一个 `allowedModels` 命名空间。
+- **要换模型**：`workflow` 的 `agent(prompt, { provider, model })` 是显式入口（也可在 `subagent` 有白名单时选白名单内的路由）。
+- **子代理不能再派子代理**（本机 `maxDepth: 2`；更深由你回收上下文后另开任务）。
 - **怎么知道子代理实际跑了哪个模型**：① badge 工具 `_dsh_external_subagent_model_badge_status`；② 直接读子代理 session 的 `modelSelection.lastUsed`（最可靠）。
 
 ## 开发环境与工具链（Windows ↔ WSL）
