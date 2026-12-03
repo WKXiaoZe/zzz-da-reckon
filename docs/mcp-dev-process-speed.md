@@ -618,3 +618,83 @@ core **441 → 332s**；full **>1800s（被杀）→ 653s**。
   而两个文件 ≥20s 早已出 core ⇒ `npm run check` 一直绿。另 `mechanicSettingsEffect` / `r65j1DeadBuffProbe`
   在 full 与隔离跑之间结果不同（疑似全局用户记忆状态污染）。**这是「摘出去 = 永远不跑」的现成实例**，
   也正是 13.2 第 3 条断言存在的理由。
+
+## 14. 2026-12-03：换尺重测（生成器从 11-19 起就跑不起来）+ 一个量具失明的假绿
+
+### 14.1 症状：生成器坏了 14 天，没人知道
+
+`scripts/gen-test-ring.mjs` 是 `scripts/lib/test-durations.json` 的**唯一生成器**，而后者是四环划分的**唯一输入**。
+2026-12-03 实测它在任何全量产物上都抛：
+
+    Incomplete Vitest JSON: numTotalTestSuites=2593 but received 781 suites
+
+vitest 4 把 `numTotalTestSuites` 改成 **「文件 + describe」** 计数（实测 781 文件 + 1812 describe = 2593），
+旧断言 `numTotalTestSuites === testResults.length` **恒假**。
+⇒ 这张表从 `5f565dd6`（2026-11-19）落地那天起，**没有任何人成功重生成过**；
+而 §13 里那串「core 332s / full 653s / curve 5419s」被当成事实引用了 14 天、约 250 个提交。
+
+**修法**（`3949d53f`）：两代语义都认——
+有 `numTotalTests` 就校验 `Σ assertionResults.length === numTotalTests`（vitest 4），
+没有则退回 `numTotalTestSuites === suites.length`（vitest 3）。**两代都不能绕过截断检测**。
+
+### 14.2 第二个 bug：文件级 `startTime/endTime` 会给出垃圾值
+
+| 文件 | JSON span | assertion 合计 | **默认 reporter 实测** |
+|---|---:|---:|---:|
+| `interactionSurface.test.ts` | 0.0094s | 0.0089s | **203.7s** |
+
+⚠ **一个错误的修法**：`max(span, assertionSum)`。实测证明它**没用**——`assertionResults[].duration` 单位是 **ms**，
+两者都是 0.009s 级，只有 reporter 的墙钟是真值。**这条修法的必要性是实测逼出来的，不是防御性编程。**
+
+若不修：这个 203s 的文件会按 0.01s 记，低于 `CORE_MAX_SECONDS(20)` ⇒ **被打进 core 环** ⇒ core 每晚白烧 200s；
+而它同时在 `CURVE_FILES` 名单里 ⇒ 环嵌套判据 32 自相矛盾。
+
+**修法**：`seconds = max(span, assertionSum, reporterLog)`；reporter 与 JSON 差 **>2× 且 >1s** 时 `console.error` 点名
+并计入产物字段 `crossCheckWarnings`（本次实测 = 1）。
+
+### 14.3 重测结果（干净 worktree，781 文件 / 6904 用例）
+
+| 环 | 文件 | 已知 CPU | 最长文件 |
+|---|---:|---:|---|
+| core | **732**（旧 663） | **1243s**（旧 1329s） | 23.7s `timeLedgerInvariants` |
+| fast | **759**（旧 688） | **2085s**（旧 2295s） | 47.8s `interactionSurfaceWorker` |
+| full | **778**（旧 776） | **2947s**（旧 3439s） | 201.5s `difficultyCurveWorker` |
+| curve | 12 | **14429s**（旧 5419s，**2.7×**） | **3795.1s** `difficultyCurve`（旧 1033s，**3.7×**） |
+| optIn | 2 | 73s（旧 141s） | 49.2s `timeGolden` |
+
+逐文件变化：**36 个文件 ≥2×、63 个新文件、0 个旧键失效**。最意外的一条：
+`pointSceneCapture` 3.4s → **148.6s**（43.7×），未归因，只记录。
+
+**curve 环 14429s ≈ 4 小时**，`npm run check:curve` 事实上已不可用。这是新的待决设计问题（见 §14.5）。
+
+### 14.4 ★ 一个量具失明的假绿（本轮最值得记的）
+
+换尺把 `test-durations.json` 从 **715 个 basename 键**换成 **781 个仓库相对路径键**，
+但 `test-durations.baseline.json` 仍是旧尺。于是 `check-test-drift.mjs`：
+
+    baseline entries 715
+    comparable 0   skipped(unresolvable) 715   drift>=3x 0
+    No test-duration drift at or above 3x.   ← exit 0
+
+它逐个查基线键，`currentSecondsOf('difficultyCurve.test.ts')` 返回 `undefined`（当前表里只有带路径的键），
+`continue` **跳过 715 条中的全部** ⇒ **一条都没比，却打了个全绿**。
+
+**这是本仓库同一形态的第 N 次**（`DEAD_CHANNEL` 头注释「扫描面塌了 / detector 失效 ⇒ 不动 frozen，去修扫描器」、
+`97a944cc` 源码锁锚搬家、本文件 §13.3「摘出去 = 永远不跑」）。
+**判据共用一条纪律：量具必须自证「我看了多少」**——
+`check-test-drift` 现在强制打印 `compared N / total M（unresolvable K, removed R）`，
+且 `unresolvable > 0` 直接非 0 退出（不再静默跳过）。
+
+### 14.5 下一步（未决，写清而不实施）
+
+| # | 问题 | 候选 | 证伪闸门 |
+|---|---|---|---|
+| 1 | `check:curve` 4 小时不可用 | ① 环内再分档（≥1000s 的 7 个单独一档）② 只跑 git diff 触达的 curve 文件 | ② 的失败形态 = 用最近 20 次 curve 相关提交重放选择器，出现「选中子集绿但全 curve 有红」 |
+| 2 | AGENTS §3.1 的四环表全部过期 | 按 14.3 改 5 行 | — |
+| 3 | `pointSceneCapture` 43.7× 未归因 | 查 2026-11-19 那次是否跑在缓存命中态 | 若无法复现 3.4s，则该值从一开始就是错的 |
+
+### 14.6 口径提醒（别把换尺当回归）
+
+`test-durations.json` 是**尺子**，不是被测对象。规则 17②：
+**度量口径纠正不适用「棘轮只减不增」**。看到「36 个文件 ≥2×」时先问「尺子对吗」，
+再去 `docs/mcp-dev-process-speed.md` 这一节对账，**不要**为了数字好看去改 `--ratio`。
