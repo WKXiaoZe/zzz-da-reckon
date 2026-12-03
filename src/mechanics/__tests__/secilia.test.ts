@@ -83,8 +83,18 @@ describe('塞西莉亚 个人资源 / 副歌循环（纯函数）', () => {
     expect(cyc.coopSegments).toBe(12)
     expect(cyc.chanceUnused).toBe(1)
     expect(cyc.followChances + cyc.coopSegments + cyc.chanceUnused).toBe(cyc.chancePool)
+    expect(cyc.chanceLedger).toEqual({
+      source: { EX01: { casts: 8, chancesPerCast: 2, gained: 16 } },
+      followUp: 3, coop: 12, unused: 1, total: 16, conserved: true,
+    })
+    expect(cyc.coopSegmentsByMoveId).toEqual({
+      '1671006': 3, '1671007': 3, '1671008': 2, '1671009': 2, '1671025': 2,
+    })
     // 获取 = 16(强特) + 3(追加) + 4(连携) + 6(终结) + 12(协同) = 41
     expect(cyc.resourceGain).toBe(41)
+    expect(cyc.noteGainBySource).toEqual({ EX01: 16, chain: 4, ultimate: 6, followUp: 3, coop: 12 })
+    expect(Object.values(cyc.noteGainBySource).reduce((sum, gain) => sum + gain, 0)).toBe(cyc.resourceGain)
+    expect(cyc.noteSourceGainTotal).toBe(cyc.resourceGain)
     expect(cyc.secretChorusEntries).toBe(3)
     expect(cyc.secretChorusSeconds).toBeCloseTo(3 * (5 + 2.5 * 6), 6)
     expect(cyc.spendBonusCount).toBe(18)
@@ -157,6 +167,14 @@ describe('塞西莉亚 个人资源 / 副歌循环（纯函数）', () => {
     expect(at6.followDodgeAssistOnlyCap).toBe(2)
     expect(at6.followChances).toBe(1)
     expect(at6.followDodgeAssistChanceCap).toBe(2)
+    expect(at6.cooldownSemantics).toBe('unresolved')
+    expect(at6.followCooldownComparison).toEqual({
+      productionPolicy: 'hit-8s-conservative',
+      scenario: 'hit-and-dodge-assist-classes-both-available',
+      sharedCD: { assumedCooldownSeconds: 8, chanceCap: 1 },
+      independentCD: { hitCooldownSeconds: 8, dodgeAssistCooldownSeconds: 5, chanceCap: 3 },
+      generalMixedSourceCap: null,
+    })
     expect(at6.followChances + at6.coopSegments + at6.chanceUnused).toBe(20)
   })
 
@@ -199,6 +217,12 @@ describe('塞西莉亚 执行行与机会池同源', () => {
     expect(rows.find(r => r.moveId === '1671014')?.count).toBe(3)
     const coop = rows.filter(r => SECILIA_COOP_MOVE_IDS.includes(r.moveId))
     expect(coop.map(r => r.count)).toEqual([3, 3, 2, 2, 2])
+    const cycle = computeSeciliaCycle({
+      exCount: 8, ex2Count: 2, chainCount: 4, ultimateCount: 3,
+      battleTime: 180, frontGlanceCoverage: 1, coopCoverage: 1,
+    })
+    expect(Object.fromEntries(coop.map(r => [r.moveId, r.count]))).toEqual(cycle.coopSegmentsByMoveId)
+    expect(coop.reduce((sum, r) => sum + r.count, 0)).toBe(cycle.chanceLedger.coop)
     const ex2 = rows.find(r => r.moveId === '1671012')
     expect(ex2?.count).toBe(2)
     expect(ex2?.actionTime).toBeCloseTo(3.834, 6)

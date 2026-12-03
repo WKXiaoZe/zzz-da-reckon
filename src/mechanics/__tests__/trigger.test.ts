@@ -240,6 +240,74 @@ describe('「扳机」协奏按CD吃满、冥狱按队友来源（2026-08-25 用
     expect(executions.some(e => e.moveId === '1361020' || e.moveId === '1361022')).toBe(false)
   })
 
+  it('低供给双优先级对照：生产保留normal-first，支付来源与执行行count一致', () => {
+    const cycle = computeTriggerCycle(cycleInput({
+      sniperHitCountOverride: 2,
+      mateExCount: 10,
+    }))
+    const { normalFirst, hellFirst } = cycle.resolvePriorityComparison
+    expect(cycle.resolveSupply).toBe(50)
+    expect(normalFirst).toMatchObject({
+      priority: 'normal-first',
+      normalPaidCount: 16,
+      hellCount: 0,
+      resolveSpent: 48,
+      resolveSpentBySource: { normalPaid: 48, hell: 0, freeCoordinated: 0 },
+      executionRows: { '1361008': 32, '1361020': 0, '1361022': 0 },
+      executionRowCount: 32,
+    })
+    expect(hellFirst).toMatchObject({
+      priority: 'hell-first',
+      normalPaidCount: 0,
+      hellCount: 10,
+      resolveSpent: 50,
+      resolveSpentBySource: { normalPaid: 0, hell: 50, freeCoordinated: 0 },
+      executionRows: { '1361008': 0, '1361020': 30, '1361022': 10 },
+      executionRowCount: 40,
+    })
+    for (const branch of [normalFirst, hellFirst]) {
+      const paid = branch.resolveSpentBySource
+      expect(paid.normalPaid + paid.hell + paid.freeCoordinated).toBe(branch.resolveSpent)
+      expect(branch.executionRowCount).toBe(
+        branch.executionRows['1361008'] + branch.executionRows['1361020'] + branch.executionRows['1361022'],
+      )
+    }
+
+    expect(cycle.productionPriority).toBe('normal-first')
+    expect(cycle.productionAllocationSemantics).toBe('approximate')
+    expect(cycle.prioritySemantics).toBe('unresolved')
+    expect(cycle.normalPaidCount).toBe(normalFirst.normalPaidCount)
+    expect(cycle.hellCount).toBe(normalFirst.hellCount)
+    expect(cycle.resolveSpent).toBe(normalFirst.resolveSpent)
+
+    const cfg: any = {
+      triggerCinemaLevel: 0,
+      triggerMateExCount: 10,
+      battleTime: 180,
+      invincibleTime: 0,
+      'setting:trigger.sniperHitCount': 2,
+    }
+    const state = { exSpecialCount: 0, ultimateCount: 0 }
+    const resource = triggerMechanic.buildResourceResult!({ cfg, state } as any).triggerResolve!
+    const executions: any[] = []
+    triggerMechanic.buildExecutions!({ cfg, state, executions } as any)
+    expect(resource.resolvePriorityComparison.normalFirst).toEqual(normalFirst)
+    for (const moveId of ['1361008', '1361020', '1361022'] as const) {
+      expect(executions.find(e => e.moveId === moveId)?.count ?? 0).toBe(normalFirst.executionRows[moveId])
+    }
+  })
+
+  it('聚合计数输入不伪造trigger→cast父子、时间戳或closed lineage', () => {
+    const cycle = computeTriggerCycle(cycleInput({ sniperHitCountOverride: 2, mateExCount: 10 }))
+    expect(cycle.prioritySemantics).toBe('unresolved')
+    expect(cycle.sourceLedger).toEqual({
+      inputKind: 'aggregate_counts',
+      lineageStatus: 'unresolved_aggregate_input',
+      triggerToCastParentIds: null,
+      eventTimestamps: null,
+    })
+  })
+
   it('普通协奏受滑块限量后，余量才支付冥狱；两类付费需求均不超过实际供给', () => {
     const cycle = computeTriggerCycle(cycleInput({
       normalCountOverride: 1,

@@ -75,6 +75,30 @@ export const TRIGGER_COORDINATED_SHOTS_PER_CAST = 2
 /** 一次冥狱 = 连射3次（1361020 45.7%×3）+ 终结一击1次（1361022 91.4%×1） */
 export const TRIGGER_HELL_BURST_SHOTS_PER_CAST = 3
 
+export type TriggerResolvePriority = 'normal-first' | 'hell-first'
+
+export interface TriggerResolveAllocation {
+  priority: TriggerResolvePriority
+  normalPaidCount: number
+  hellCount: number
+  freeCoordinatedCount: number
+  resolveSpent: number
+  /** 支付来源账；协战免费协奏不消耗绝意。 */
+  resolveSpentBySource: {
+    normalPaid: number
+    hell: number
+    freeCoordinated: 0
+  }
+  /** 三条真实 moveId 的执行行 count；不是日志 cast、hit 或逐事件 ID。 */
+  executionRows: {
+    '1361008': number
+    '1361020': number
+    '1361022': number
+  }
+  /** executionRows 的 count 合计（不是执行行数组条数）。 */
+  executionRowCount: number
+}
+
 export interface TriggerCycle {
   cinemaLevel: number
   battleTime: number
@@ -99,6 +123,21 @@ export interface TriggerCycle {
   /** 绝意供给：自动=按需全额；手动=狙击命中产出受存量上限封顶，不含额外的初始绝意 */
   resolveSupply: number
   resolveSpent: number
+  /** 支付优先级尚无游戏语义证据；两个分支仅供对照，不作真实性放行。 */
+  prioritySemantics: 'unresolved'
+  productionPriority: 'normal-first'
+  productionAllocationSemantics: 'approximate'
+  resolvePriorityComparison: {
+    normalFirst: TriggerResolveAllocation
+    hellFirst: TriggerResolveAllocation
+  }
+  /** 本函数只接收聚合计数；显式日志父子由外部证据层负责。 */
+  sourceLedger: {
+    inputKind: 'aggregate_counts'
+    lineageStatus: 'unresolved_aggregate_input'
+    triggerToCastParentIds: null
+    eventTimestamps: null
+  }
   resolveGainPerSniperHit: number
   resolveCap: number
   /** 狙击姿态有效命中（自动=由消耗反推） */
@@ -108,6 +147,51 @@ export interface TriggerCycle {
   c6BulletCount: number
   c6BulletGainFromSpend: number
   note: string
+}
+
+function allocateTriggerResolve(input: {
+  priority: TriggerResolvePriority
+  normalPaidCandidate: number
+  hellCandidate: number
+  freeCoordinatedCount: number
+  resolveSupply: number
+}): TriggerResolveAllocation {
+  let normalPaidCount: number
+  let hellCount: number
+  if (input.priority === 'normal-first') {
+    normalPaidCount = Math.min(
+      input.normalPaidCandidate,
+      Math.floor(input.resolveSupply / TRIGGER_RESOLVE_PER_NORMAL),
+    )
+    const remainingResolve = input.resolveSupply - normalPaidCount * TRIGGER_RESOLVE_PER_NORMAL
+    hellCount = Math.min(input.hellCandidate, Math.floor(remainingResolve / TRIGGER_RESOLVE_PER_HELL))
+  } else {
+    hellCount = Math.min(input.hellCandidate, Math.floor(input.resolveSupply / TRIGGER_RESOLVE_PER_HELL))
+    const remainingResolve = input.resolveSupply - hellCount * TRIGGER_RESOLVE_PER_HELL
+    normalPaidCount = Math.min(
+      input.normalPaidCandidate,
+      Math.floor(remainingResolve / TRIGGER_RESOLVE_PER_NORMAL),
+    )
+  }
+  const normalPaid = normalPaidCount * TRIGGER_RESOLVE_PER_NORMAL
+  const hell = hellCount * TRIGGER_RESOLVE_PER_HELL
+  const executionRows = {
+    [TRIGGER_COORDINATED_MOVE_ID]: (normalPaidCount + input.freeCoordinatedCount)
+      * TRIGGER_COORDINATED_SHOTS_PER_CAST,
+    '1361020': hellCount * TRIGGER_HELL_BURST_SHOTS_PER_CAST,
+    '1361022': hellCount,
+  }
+  return {
+    priority: input.priority,
+    normalPaidCount,
+    hellCount,
+    freeCoordinatedCount: input.freeCoordinatedCount,
+    resolveSpent: normalPaid + hell,
+    resolveSpentBySource: { normalPaid, hell, freeCoordinated: 0 },
+    executionRows,
+    executionRowCount: executionRows[TRIGGER_COORDINATED_MOVE_ID]
+      + executionRows['1361020'] + executionRows['1361022'],
+  }
 }
 
 export function computeTriggerCycle(input: {
@@ -175,13 +259,18 @@ export function computeTriggerCycle(input: {
   // 若实战逐次扣账显示冥狱先于本可支付的普通协奏扣费，此分配即被证伪，应换成事件序模型。
   // @fact agent:1361/手动绝意供给不足 近似: 无逐秒支付顺序时按普通协奏→冥狱分配，最终3×普通+5×冥狱≤resolveSupply；逐扣账若冥狱先于可支付普通即证伪 | 据 原文未给支付优先级+守恒推导@2026-12-03 | 验 src/mechanics/__tests__/trigger.test.ts#180s/C0无冥狱且狙击上限2 | 锚 src/mechanics/agents/trigger.ts#computeTriggerCycle | 信 中
   // ⟳复核: 完整逐次扣账可判定普通/冥狱支付顺序时重对 | 到期 2027-06-30
-  let normalPaidCount = normalPaidCandidate
-  let hellCount = hellCandidate
-  if (resolveSupply < requestedBeforeSupply) {
-    normalPaidCount = Math.min(normalPaidCandidate, Math.floor(resolveSupply / TRIGGER_RESOLVE_PER_NORMAL))
-    const remainingResolve = resolveSupply - normalPaidCount * TRIGGER_RESOLVE_PER_NORMAL
-    hellCount = Math.min(hellCandidate, Math.floor(remainingResolve / TRIGGER_RESOLVE_PER_HELL))
+  const allocationInput = {
+    normalPaidCandidate,
+    hellCandidate,
+    freeCoordinatedCount,
+    resolveSupply,
   }
+  const normalFirst = allocateTriggerResolve({ ...allocationInput, priority: 'normal-first' })
+  const hellFirst = allocateTriggerResolve({ ...allocationInput, priority: 'hell-first' })
+  // 生产仍只选 normal-first；hell-first 是未裁决语义的机器可读对照，不回写生产计数。
+  const production = normalFirst
+  const normalPaidCount = production.normalPaidCount
+  const hellCount = production.hellCount
   const coordinatedCount = normalPaidCount + freeCoordinatedCount
   const resolveRequested = normalPaidCount * TRIGGER_RESOLVE_PER_NORMAL
     + hellCount * TRIGGER_RESOLVE_PER_HELL
@@ -215,6 +304,16 @@ export function computeTriggerCycle(input: {
     resolveRequested,
     resolveSupply,
     resolveSpent,
+    prioritySemantics: 'unresolved',
+    productionPriority: 'normal-first',
+    productionAllocationSemantics: 'approximate',
+    resolvePriorityComparison: { normalFirst, hellFirst },
+    sourceLedger: {
+      inputKind: 'aggregate_counts',
+      lineageStatus: 'unresolved_aggregate_input',
+      triggerToCastParentIds: null,
+      eventTimestamps: null,
+    },
     resolveGainPerSniperHit,
     resolveCap,
     sniperHitCount,

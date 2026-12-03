@@ -7,6 +7,7 @@
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
+import * as supportEvidence from './lib/support-replay-evidence.mjs'
 import { pathToFileURL } from 'node:url'
 import {
   decodeSupportTable,
@@ -334,7 +335,7 @@ function qingyiMechanisms(support, distribution, present) {
       { spiritSpanCount: support.qingyi.spiritSpanCount, castRows: distribution.castRows }),
   ]
 }
-function triggerMechanisms(log, support, distribution, present) {
+function triggerMechanisms(log, support, distribution, present, parentLineage) {
   if (!present) return absentMechanisms('1361')
   const resources = rows(log, 'resourceEvents').filter(row => aliasMatch(row.member, '1361') && String(row.resource) === 'Trigger_Spirit')
   const paidNormal = tableAvailable(log, 'resourceEvents') ? resources.filter(row => Number(row.change) === -3).length : null
@@ -364,6 +365,11 @@ function triggerMechanisms(log, support, distribution, present) {
       'primaryCast(1361010) × 4 × 2 + primaryCast(1361014) × 6 × 2', 'Free grants derive only from own primary EX/ultimate casts; missing 1361021 participation stays a residual.',
       'Residual != 0; no post-hoc multiplier adjustment is allowed.',
       { candidateClassifications: ['observation', 'mechanic'], ownEx, ownUltimate }),
+    mechanism('1361.explicitParentLineage', parentLineage?.classification === 'exact' ? 'exact' : 'unresolved', null, null, parentLineage ? 'observation' : 'implementation',
+      'stable trigger_event_id/cast_event_id + parent_trigger_id + same owner_entity; time proximity remains approximate',
+      parentLineage ? 'Exact linked counts are separate from raw cast involvements; missing/duplicate/orphan keys keep linked totals and residuals null.' : 'The lineage decoder export is unavailable at this revision.',
+      'Any exact total produced from time_s, hit_split, missing keys, duplicate keys or owner mismatch falsifies this ledger.',
+      { normal: parentLineage?.normal ?? null, hell: parentLineage?.hell ?? null, free: parentLineage?.free ?? null, candidateClassifications: ['observation', 'implementation'] }),
     mechanism('1361.c6ArmorPiercingShots', 'unresolved', null, c6Predicted, 'observation',
       cinema >= 6 ? '5 + floor(total negative Trigger_Spirit / 25)' : 'C6 absent => 0',
       '1361_c6_armor_piercing is a production synthetic row, not an observed log skill_id; inventory overflow and 0.2s CD are approximated.',
@@ -393,7 +399,82 @@ function astraMechanisms(log, support, distribution, present) {
       { note: 'This row prevents the C3 zero-C6 prediction from erasing ordinary observed hits.' }),
   ]
 }
-function seciliaMechanisms(log, distribution, present) {
+function attachedMarker(row, marker) {
+  return String(row?.attached_this_tick ?? '').split(';').map(value => value.trim()).includes(marker)
+}
+
+/**
+ * Approximate Note-source diagnostic: +2 groups carrying both EX01 and NoteAdd
+ * modifiers are candidates only, never stable source/parent linkage. Same-time
+ * Note+/BackUp- rows are internal restores. Other positive writes stay unknown.
+ */
+function seciliaNoteSourceEvidence(log, resources) {
+  if (!tableAvailable(log, 'resourceEvents')) {
+    return { status: 'unresolved', reason: 'resourceEvents table missing', externalPositiveTotal: null }
+  }
+  const numericRows = resources.filter(row => ['Note', 'BackUp_Note'].includes(String(row.resource)) && finiteNumber(row.change) !== null)
+  const backUpNegative = resources.filter(row => row.resource === 'BackUp_Note' && Number(row.change) < 0)
+  const external = []
+  let restoreExcludedPositiveTotal = 0
+  for (const row of numericRows.filter(row => Number(row.change) > 0)) {
+    const isRestore = row.resource === 'Note' && backUpNegative.some(other =>
+      Math.abs(Number(other.time_s) - Number(row.time_s)) <= 1e-9
+      && Number(other.change) === -Number(row.change))
+    if (isRestore) restoreExcludedPositiveTotal += Number(row.change)
+    else external.push(row)
+  }
+  const groups = new Map()
+  for (const row of external) {
+    const key = String(row.resource) + '@' + String(row.time_s)
+    if (!groups.has(key)) groups.set(key, [])
+    groups.get(key).push(row)
+  }
+  const ex1Groups = []
+  const unattributedRows = []
+  for (const grouped of groups.values()) {
+    const amount = grouped.reduce((sum, row) => sum + Number(row.change), 0)
+    const hasEx = grouped.some(row => attachedMarker(row, 'Secilia_ExSp_EnhancedActive_Modifier'))
+    const hasNoteAdd = grouped.some(row => attachedMarker(row, 'Secilia_UniqueSkill_NoteAddModifier'))
+    if (amount === 2 && hasEx && hasNoteAdd) {
+      ex1Groups.push({
+        time_s: finiteNumber(grouped[0].time_s), resource: String(grouped[0].resource), amount,
+        rowCount: grouped.length, evidence: 'Secilia_ExSp_EnhancedActive_Modifier + Secilia_UniqueSkill_NoteAddModifier',
+      })
+    } else unattributedRows.push(...grouped)
+  }
+  const externalPositiveTotal = numericRows.length > 0
+    ? external.reduce((sum, row) => sum + Number(row.change), 0)
+    : null
+  const ex1Observed = ex1Groups.length > 0
+    ? ex1Groups.reduce((sum, row) => sum + row.amount, 0)
+    : null
+  const unattributedPositiveTotal = externalPositiveTotal === null
+    ? null
+    : unattributedRows.reduce((sum, row) => sum + Number(row.change), 0)
+  const markerCoverageComplete = external.length > 0 && unattributedRows.length === 0 && ex1Groups.length > 0
+  return {
+    status: ex1Groups.length > 0 ? 'approximate' : 'unresolved',
+    scope: 'positive Note/BackUp_Note writes; same-time Note+/BackUp- restores excluded; no total-based allocation',
+    externalPositiveTotal,
+    restoreExcludedPositiveTotal: numericRows.length > 0 ? restoreExcludedPositiveTotal : null,
+    markerCoverageComplete,
+    ex1: {
+      observed: ex1Observed,
+      predicted: null,
+      residual: null,
+      classification: 'approximate',
+      basis: 'attached modifiers are diagnostic only; stable resource_source_event_id is required for exact source closure',
+      sourceGroupCount: ex1Groups.length,
+      groups: ex1Groups,
+    },
+    unattributedPositiveTotal,
+    unattributedRowCount: numericRows.length > 0 ? unattributedRows.length : null,
+    unattributedTimes: [...new Set(unattributedRows.map(row => finiteNumber(row.time_s)).filter(value => value !== null))].sort((a, b) => a - b),
+    limits: 'Paired EX01/NoteAdd modifier groups are approximate candidates, not exact provenance; all source predictions/residuals stay null without stable IDs.',
+  }
+}
+
+function seciliaMechanisms(log, support, distribution, present) {
   if (!present) return absentMechanisms('1671')
   const rawEx = castInvolvement(distribution, '1671011')
   const rawFollow = castInvolvement(distribution, '1671014')
@@ -403,56 +484,90 @@ function seciliaMechanisms(log, distribution, present) {
   const follow = castObservationMissing ? null : rawFollow
   const coopRawHitRows = SECILIA_COOP_MOVE_IDS.map(id => hitCount(distribution, id))
   const predictedChances = castObservationMissing || ex === null ? null : ex * 2
+  const opportunity = support.secilia.opportunityPool
+  const observedChances = castObservationMissing ? null : opportunity.derived.chancePoolConsumed
   const resources = rows(log, 'resourceEvents').filter(row => aliasMatch(row.member, '1671'))
   const summary = resourceSummary(resources)
   const maxNote = summary.Note?.maxBalanceAfter ?? null
   const notePositive = summary.Note?.positiveTotal ?? null
+  const noteSources = seciliaNoteSourceEvidence(log, resources)
+  const segmentEvidence = support.secilia.segmentEvidence ?? null
   return [
-    mechanism('1671.cooperativeChances', castObservationMissing ? 'unresolved' : 'approximate', null, predictedChances, 'observation',
-      'predicted full=2 × EX01 cast involvement; raw hit rows are not coop segments or casts; hit-proven agent with zero related casts => prediction=null',
-      'Full consumption is approximate and explicit coop segment consumption is unobserved. Raw hit rows never substitute for missing casts or segment counts.',
-      'Only explicit consumption > 2 × EX01 falsifies the source; raw hit rows and missing casts cannot falsify the mechanic.',
-      { candidateClassifications: ['observation', 'mechanic'], castObservation: castObservationMissing ? 'missing' : 'available', observedCastRows: distribution.castRows, rawExCastInvolvements: rawEx, rawFollowCastInvolvements: rawFollow, exCastInvolvements: ex, followCastInvolvements: follow, coopRawHitRows: Object.fromEntries(SECILIA_COOP_MOVE_IDS.map((id, index) => [id, coopRawHitRows[index]])), residualMeaning: 'null until explicit coop segment consumption exists; raw hit rows are distribution evidence only' }),
+    mechanism('1671.cooperativeChances', castObservationMissing ? 'unresolved' : 'approximate', observedChances, predictedChances, 'observation',
+      'predicted full=2 × EX01 cast involvement; observed=1671014 + explicit coop segment casts; raw hit rows are not segments; hit-proven agent with zero related casts => all null',
+      'Full consumption is approximate; a negative observed-predicted residual can be unused chances. Raw hit rows never substitute for missing casts or segment counts.',
+      'Only explicit consumption > 2 × EX01 (residual > 0) falsifies the source; raw hit rows and missing casts cannot falsify the mechanic.',
+      { candidateClassifications: ['observation', 'mechanic'], castObservation: castObservationMissing ? 'missing' : 'available', observedCastRows: distribution.castRows, rawExCastInvolvements: rawEx, rawFollowCastInvolvements: rawFollow, exCastInvolvements: ex, followCastInvolvements: follow, coopRawHitRows: Object.fromEntries(SECILIA_COOP_MOVE_IDS.map((id, index) => [id, coopRawHitRows[index]])), rawCoopCastInvolvements: opportunity.observed.coopByMoveId, provableCoopSegmentGroups: segmentEvidence?.segments?.provableSegmentGroups ?? null, explicitOpportunityLineage: segmentEvidence?.opportunity ?? null, supportGrantedMinusConsumed: opportunity.derived.signedResidual, residualMeaning: 'observed-predicted; null without explicit casts; negative values allow unused chances, positive values falsify the source' }),
     mechanism('1671.noteActiveBalanceModel', 'derived', maxNote, 6, 'observation',
       'max(Note.balance_after) <= 6; residual=max-6; overflow to BackUp_Note is separate',
       'B9/B10 show Note reaching 6 then BackUp_Note writes. Six is derived from overflow behavior, not a directly observed hard MaxNote; attacker_stats and MaxNote are unobserved.',
       'residual > 0 falsifies the derived active-Note cap or field mapping; true hard cap >6 remains unknown and BackUp_Note is excluded.',
       { candidateClassifications: ['observation', 'mechanic'], residualMeaning: '<=0 satisfies the derived active-Note bound, not an exact hard-cap observation', calibration: 'B9/B10 Note max=6; BackUp_Note max=1/4; production cap=5 falsified before holdout' }),
     mechanism('1671.noteSourceAttribution', 'unresolved', notePositive, null, 'observation',
-      'EX01 +2; follow +1; coop raw hit rows require an explicit segment mapping before +1 can be checked; chain +1; ultimate +2',
-      'No explicit parent/source ID for positive Note writes; BackUp_Note semantics unresolved; raw hit rows are not segment counts.',
-      'Explicit source/parent IDs allow each source formula to be checked independently.',
-      { seciliaResources: summary }),
+      'paired EX01/NoteAdd modifier groups are approximate diagnostics only; exact source closure requires stable resource_source_event_id; other sources need explicit evidence',
+      'Unmarked positive writes and BackUp_Note semantics stay unresolved; same-time dual-pool restores are excluded; raw hit rows are not segment counts.',
+      'Only a stable-ID source ledger can be checked exactly; modifier candidates and unattributed writes prohibit total-based closure.',
+      { seciliaResources: summary, noteSourceLedger: noteSources, explicitResourceSources: segmentEvidence?.resources ?? null }),
   ]
+}
+
+function summarizeHitPrediction(prediction) {
+  const hits = Array.isArray(prediction?.hits) ? prediction.hits : null
+  const predictedHitCount = hits === null ? null
+    : hits.filter(row => finiteNumber(row?.predicted?.final) !== null).length
+  const accepted = prediction?.eligible === true && hits !== null && hits.length > 0
+    && predictedHitCount === hits.length
+  return {
+    eligible: prediction?.eligible === true,
+    accepted,
+    observedHitCount: hits?.length ?? null,
+    predictedHitCount,
+    predictedDamage: accepted
+      ? hits.reduce((sum, row) => sum + Number(row.predicted.final), 0)
+      : null,
+    failedGates: (prediction?.eligibility?.failedGates ?? []).map(row => row.id),
+    reason: accepted
+      ? 'Eligible same-fixture owned hits all have numeric per-hit predictions; their sum is derived, never a global-fit coefficient.'
+      : 'Missing fixture, eligibility, owned hits, or any numeric per-hit prediction keeps predictedDamage null.',
+  }
 }
 
 // @fact engine:replay/四人残差与伤害门 口径: residual=observed-predicted；缺观测为null，Secilia只报raw hit rows不当段数/cast；无同夹具逐击预测时predictedDamage=null，非bracketed存档禁伤验 | 据 主代理预审与留出纪律@2026-12-03 | 验 src/scripts/__tests__/fourAgentFidelity.test.ts#four-agent fidelity | 锚 scripts/replay-four-agent-fidelity.mjs#analyzeFourAgentFidelity | 信 确认
 // ⟳复核: 采集显式coop段账/父子ID或同夹具引擎预测接入时重对 | 到期 2027-06-30
 export function analyzeFourAgentFidelity(log, options = {}) {
   const support = deriveSupportReplayEvidence(log, options.saveCandidates ?? [])
+  const triggerParentLineage = typeof supportEvidence.deriveTriggerCastParentEvidence === 'function'
+    ? supportEvidence.deriveTriggerCastParentEvidence(log)
+    : null
   const discovery = discover(log)
   const agents = {}
   for (const agentId of AGENT_IDS) {
     const presence = discovery.agents[agentId]
     const moveDistribution = collectMoveDistribution(log, agentId, presence)
+    const hitPrediction = presence.present ? options.hitPredictions?.[agentId] ?? null : null
+    const hitPredictionGate = summarizeHitPrediction(hitPrediction)
     let mechanisms
     if (agentId === '1251') mechanisms = qingyiMechanisms(support, moveDistribution, presence.present)
-    else if (agentId === '1361') mechanisms = triggerMechanisms(log, support, moveDistribution, presence.present)
+    else if (agentId === '1361') mechanisms = triggerMechanisms(log, support, moveDistribution, presence.present, triggerParentLineage)
     else if (agentId === '1311') mechanisms = astraMechanisms(log, support, moveDistribution, presence.present)
-    else mechanisms = seciliaMechanisms(log, moveDistribution, presence.present)
+    else mechanisms = seciliaMechanisms(log, support, moveDistribution, presence.present)
     if (presence.present) {
       const buildStatus = support.build.alignment.status
-      mechanisms.push(mechanism(agentId + '.observedDamage', 'unresolved', moveDistribution.observedDamage, null,
-        buildStatus === 'bracketed-identical' ? 'implementation' : 'environment',
-        'no same-fixture engine per-hit prediction => predictedDamage=null',
-        buildStatus === 'bracketed-identical'
-          ? 'Build is bracketed, but no engine prediction was run against this log fixture.'
-          : 'Build alignment is ' + buildStatus + '; after_only/unproven cannot support per-hit damage acceptance.',
-        'Provide engine per-hit predictions from the exact same fixture and a bracketed-identical build.',
-        { predictedDamage: null, candidateClassifications: ['environment', 'implementation'] }))
+      const predictedDamage = hitPredictionGate.predictedDamage
+      mechanisms.push(mechanism(agentId + '.observedDamage', hitPredictionGate.accepted ? 'derived' : 'unresolved', moveDistribution.observedDamage, predictedDamage,
+        hitPredictionGate.accepted ? 'implementation' : buildStatus === 'bracketed-identical' ? 'implementation' : 'environment',
+        hitPredictionGate.accepted
+          ? 'sum of eligible same-fixture per-hit predicted.final values; individual hit rows remain authoritative'
+          : 'no fully eligible same-fixture per-hit prediction set => predictedDamage=null',
+        hitPredictionGate.reason,
+        'Provide an eligible engine prediction for every owned hit from the exact same fixture; missing hits or values prohibit acceptance.',
+        { predictedDamage, hitPredictionGate, candidateClassifications: ['environment', 'implementation'] }))
     }
-    agents[agentId] = { ...presence, moveDistribution, mechanisms }
+    agents[agentId] = { ...presence, moveDistribution, hitPrediction, hitPredictionGate, mechanisms }
   }
+  const presentAgentIds = AGENT_IDS.filter(agentId => discovery.agents[agentId].present)
+  const damageAllowed = presentAgentIds.length > 0
+    && presentAgentIds.every(agentId => agents[agentId].hitPredictionGate.accepted)
   return {
     format: 'four-agent-fidelity/1',
     source: options.source ?? null,
@@ -461,11 +576,12 @@ export function analyzeFourAgentFidelity(log, options = {}) {
     build: support.build,
     discovery,
     damageAcceptance: {
-      allowed: false,
+      allowed: damageAllowed,
       predictedDamage: null,
-      reason: support.build.alignment.status === 'bracketed-identical'
-        ? 'No same-fixture engine per-hit prediction exists.'
-        : 'Build is ' + support.build.alignment.status + '; after_only/unproven and missing engine predictions prohibit per-hit acceptance.',
+      perAgent: Object.fromEntries(presentAgentIds.map(agentId => [agentId, agents[agentId].hitPredictionGate])),
+      reason: damageAllowed
+        ? 'Every present target agent has a fully eligible per-hit prediction set; no team-total residual is used for acceptance.'
+        : 'At least one present target lacks a fully eligible per-hit prediction set; after_only/unproven builds and missing hit values keep acceptance closed.',
     },
     agents,
   }
@@ -496,7 +612,7 @@ if (invoked) {
   const args = process.argv.slice(2)
   const input = args[0]
   if (!input) {
-    console.error('usage: node scripts/replay-four-agent-fidelity.mjs <combat-log.json> [--save-dir dir]')
+    console.error('usage: node scripts/replay-four-agent-fidelity.mjs <combat-log.json> [--save-dir dir] [--hit-fixture per-agent-inputs.json]')
     process.exit(2)
   }
   const saveDirIndex = args.indexOf('--save-dir')
@@ -505,6 +621,49 @@ if (invoked) {
   try { saveCandidates = collectSaveCandidates(saveDir) } catch { /* Mechanism evidence survives missing saves. */ }
   const source = resolve(input)
   const log = JSON.parse(readFileSync(source, 'utf8'))
-  const result = analyzeFourAgentFidelity(log, { saveCandidates, source })
+  const hitPredictions = {}
+  const hitFixtureIndex = args.indexOf('--hit-fixture')
+  if (hitFixtureIndex >= 0) {
+    const hitFixturePath = args[hitFixtureIndex + 1]
+    if (!hitFixturePath) {
+      console.error('--hit-fixture requires a per-agent JSON input path')
+      process.exit(2)
+    }
+    const fixture = JSON.parse(readFileSync(resolve(hitFixturePath), 'utf8'))
+    let predictor = null
+    let importError = null
+    try {
+      ;({ predictFourAgentHits: predictor } = await import('./lib/four-agent-hit-prediction.mjs'))
+    } catch (error) {
+      importError = error
+    }
+    for (const agentId of AGENT_IDS) {
+      const fixtureInput = fixture[agentId]
+      if (!fixtureInput) continue
+      if (!predictor) {
+        hitPredictions[agentId] = {
+          eligible: false, predictedDamage: null, hits: [],
+          eligibility: { failedGates: [{ id: 'implementation.hitPredictorImport', category: 'implementation', reason: String(importError?.message ?? importError) }] },
+        }
+        continue
+      }
+      const { dependencies, ...inputFields } = fixtureInput
+      try {
+        hitPredictions[agentId] = predictor({
+          ...inputFields,
+          targetAgentId: agentId,
+          battle: inputFields.battle ?? log.battle ?? null,
+          logSha256: inputFields.logSha256 ?? sha256(source),
+          raw: log,
+        }, dependencies ?? {})
+      } catch (error) {
+        hitPredictions[agentId] = {
+          eligible: false, predictedDamage: null, hits: [],
+          eligibility: { failedGates: [{ id: 'implementation.hitPredictor', category: 'implementation', reason: String(error?.message ?? error) }] },
+        }
+      }
+    }
+  }
+  const result = analyzeFourAgentFidelity(log, { saveCandidates, source, hitPredictions })
   process.stdout.write(JSON.stringify(result, null, 2) + '\n')
 }

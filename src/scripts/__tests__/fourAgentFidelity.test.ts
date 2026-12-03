@@ -103,6 +103,55 @@ describe('four-agent fidelity move与机制残差', () => {
     expect(result.damageAcceptance.allowed).toBe(false)
   })
 
+  it('Trigger稳定同owner父ID单列exact linked，邻近时间仍不冒充父子', () => {
+    const log = {
+      build: table(['member', 'agent_id', 'cinema_level'], [['Trigger', 1361, 0]]),
+      casts: table(['time_s', 'member', 'skill_id', 'other_skills', 'cast_event_id', 'parent_trigger_id', 'owner_entity'], [
+        [0.1, 'Trigger', 1361008, '', 'cast-1', 'paid-1', 'owner-1'],
+        [0.2, 'Trigger', 1361008, '', 'cast-2', 'paid-1', 'owner-1'],
+      ]),
+      resourceEvents: table(['time_s', 'member', 'resource', 'change', 'trigger_event_id', 'source_move_id', 'owner_entity'], [
+        [0, 'Trigger', 'Trigger_Spirit', -3, 'paid-1', 1361001, 'owner-1'],
+      ]),
+      hits: table(['attacker', 'skill_id'], []),
+    }
+    const m = mechanisms(analyzeFourAgentFidelity(log), '1361')
+    expect(m['1361.normalCastInvolvements']).toMatchObject({ observed: 2, predicted: 2, residual: 0 })
+    const lineage = m['1361.explicitParentLineage']
+    if (lineage.normal === null) {
+      expect(lineage).toMatchObject({ kind: 'unresolved', classification: 'implementation', normal: null })
+      return
+    }
+    expect(lineage).toMatchObject({
+      kind: 'exact',
+      normal: { status: 'observed', linked: 2, unlinked: 0, residual: 0, errorClass: 'none' },
+    })
+    expect(lineage.normal.approximate.basis).toContain('time_window_only')
+  })
+
+  it('同夹具eligible且逐击都有数值才派生predictedDamage，缺一击即null', () => {
+    const log = {
+      build: table(['member', 'agent_id', 'cinema_level'], [['Trigger', 1361, 0]]),
+      casts: table(['member', 'skill_id'], []),
+      resourceEvents: table(['member', 'resource'], []),
+      hits: table(['attacker', 'skill_id', 'damage_final'], [['Trigger', 1361001, 10.5]]),
+    }
+    const prediction = (final: number | null) => ({
+      eligible: true,
+      eligibility: { failedGates: [] },
+      hits: [{ moveId: '1361001', predictedDamage: final, predicted: { final } }],
+    })
+    const closed: any = analyzeFourAgentFidelity(log, { hitPredictions: { '1361': prediction(10) } } as any)
+    expect(mechanisms(closed, '1361')['1361.observedDamage']).toMatchObject({
+      kind: 'derived', observed: 10.5, predicted: 10, residual: 0.5, predictedDamage: 10,
+    })
+    expect(closed.agents['1361'].hitPredictionGate).toMatchObject({ accepted: true, observedHitCount: 1, predictedHitCount: 1 })
+    expect(closed.damageAcceptance.allowed).toBe(true)
+    const open: any = analyzeFourAgentFidelity(log, { hitPredictions: { '1361': prediction(null) } } as any)
+    expect(mechanisms(open, '1361')['1361.observedDamage']).toMatchObject({ kind: 'unresolved', predicted: null, residual: null, predictedDamage: null })
+    expect(open.damageAcceptance.allowed).toBe(false)
+  })
+
   it('casts表缺失时Trigger observed/residual为null，不填0', () => {
     const log = {
       build: table(['member', 'agent_id', 'cinema_level'], [['Trigger', 1361, 6]]),
@@ -157,7 +206,7 @@ describe('four-agent fidelity move与机制残差', () => {
     expect(m['1671.noteSourceAttribution'].seciliaResources.BackUp_Note.maxBalanceAfter).toBe(1)
   })
 
-  it('Secilia casts可用时raw hit rows仍不当段数，observed/residual保持null', () => {
+  it('Secilia casts可用时只按显式cast段记账，raw hit rows不补段数', () => {
     const log = {
       build: table(['member', 'agent_id'], [['Secilia', 1671]]),
       casts: table(['member', 'skill_id', 'other_skills'], [
@@ -169,10 +218,52 @@ describe('four-agent fidelity move与机制残差', () => {
     }
     const m = mechanisms(analyzeFourAgentFidelity(log), '1671')
     expect(m['1671.cooperativeChances']).toMatchObject({
-      kind: 'approximate', observed: null, predicted: 2, residual: null,
+      kind: 'approximate', observed: 1, predicted: 2, residual: -1,
       castObservation: 'available', rawExCastInvolvements: 1, rawFollowCastInvolvements: 1,
+      supportGrantedMinusConsumed: 1,
     })
     expect(m['1671.cooperativeChances'].coopRawHitRows['1671006']).toBe(1)
+    expect(m['1671.cooperativeChances'].rawCoopCastInvolvements['1671006']).toBe(0)
+    expect(m['1671.cooperativeChances'].provableCoopSegmentGroups).toBeNull()
+  })
+
+  it('Secilia成对EX01/NoteAdd标记仅作approximate诊断，内部恢复不当新来源', () => {
+    const log = {
+      build: table(['member', 'agent_id'], [['Secilia', 1671]]),
+      casts: table(['member', 'skill_id', 'other_skills'], [['Secilia', 1671011, '']]),
+      resourceEvents: table(['time_s', 'member', 'resource', 'change', 'balance_after', 'attached_this_tick'], [
+        [1, 'Secilia', 'Note', 1, 1, 'Secilia_ExSp_EnhancedActive_Modifier'],
+        [1, 'Secilia', 'Note', 1, 2, 'Secilia_ExSp_EnhancedActive_Modifier; Secilia_UniqueSkill_NoteAddModifier'],
+        [8, 'Secilia', 'Note', 2, 2, ''],
+        [8, 'Secilia', 'BackUp_Note', -2, 0, ''],
+      ]),
+      hits: table(['attacker', 'skill_id'], []),
+    }
+    const ledger = mechanisms(analyzeFourAgentFidelity(log), '1671')['1671.noteSourceAttribution'].noteSourceLedger
+    expect(ledger).toMatchObject({
+      status: 'approximate', markerCoverageComplete: true, externalPositiveTotal: 2,
+      restoreExcludedPositiveTotal: 2, unattributedPositiveTotal: 0, unattributedRowCount: 0,
+      ex1: { observed: 2, predicted: null, residual: null, classification: 'approximate', sourceGroupCount: 1 },
+    })
+  })
+
+  it('Secilia未标记正写保持unattributed，不用EX01总量反推来源', () => {
+    const log = {
+      build: table(['member', 'agent_id'], [['Secilia', 1671]]),
+      casts: table(['member', 'skill_id', 'other_skills'], [['Secilia', 1671011, '']]),
+      resourceEvents: table(['time_s', 'member', 'resource', 'change', 'attached_this_tick'], [
+        [0, 'Secilia', 'Note', 1, 'Secilia_ExSp_EnhancedActive_Modifier'],
+        [0, 'Secilia', 'Note', 1, 'Secilia_UniqueSkill_NoteAddModifier'],
+        [3, 'Secilia', 'Note', 1, ''],
+      ]),
+      hits: table(['attacker', 'skill_id'], []),
+    }
+    const ledger = mechanisms(analyzeFourAgentFidelity(log), '1671')['1671.noteSourceAttribution'].noteSourceLedger
+    expect(ledger).toMatchObject({
+      status: 'approximate', markerCoverageComplete: false, externalPositiveTotal: 3,
+      unattributedPositiveTotal: 1, unattributedTimes: [3],
+      ex1: { observed: 2, predicted: null, residual: null },
+    })
   })
 
   it('after_only只能观测伤害，predictedDamage=null且禁止逐击验收', () => {
@@ -207,8 +298,9 @@ const PATHS = {
   B35: ROOT + '/2026-12-02/Battle 35/combat-log.json',
   B36: ROOT + '/2026-12-02/Battle 36/combat-log.json',
   B40: ROOT + '/2026-12-03/Battle 40/combat-log.json',
+  B39: ROOT + '/2026-12-03/Battle 39/combat-log.json',
 }
-const required = [PATHS.B9, PATHS.B10, PATHS.B32, PATHS.B35, PATHS.B36, PATHS.B40]
+const required = [PATHS.B9, PATHS.B10, PATHS.B32, PATHS.B35, PATHS.B36, PATHS.B39, PATHS.B40]
 describe.skipIf(!required.every(existsSync))('校准与冻结留出实测锚', () => {
   it('B32 Trigger留出：50/52、12/13、56/64，残差原样保留', () => {
     const m = mechanisms(analyzeFourAgentFidelity(read(PATHS.B32)), '1361')
@@ -216,12 +308,26 @@ describe.skipIf(!required.every(existsSync))('校准与冻结留出实测锚', (
     expect(m['1361.hellCastInvolvements']).toMatchObject({ observed: 12, predicted: 13, residual: -1 })
     expect(m['1361.freeCastInvolvements']).toMatchObject({ observed: 56, predicted: 64, residual: -8 })
     expect(m['1361.c6ArmorPiercingShots']).toMatchObject({ observed: null, predicted: 10, residual: null })
+    if (m['1361.explicitParentLineage'].normal !== null) {
+      expect(m['1361.explicitParentLineage'].normal).toMatchObject({ status: 'unresolved', linked: null, residual: null })
+    } else expect(m['1361.explicitParentLineage'].classification).toBe('implementation')
   })
 
   it('B36 Astra C3留出：25次付费不制造C6随想曲', () => {
     const m = mechanisms(analyzeFourAgentFidelity(read(PATHS.B36)), '1311')
     expect(m['1311.c6CapriccioHits']).toMatchObject({ kind: 'exact', observed: 0, predicted: 0, residual: 0, paidEventCount: 25 })
     expect(m['1311.raw1311004Hits'].observed).toBeGreaterThanOrEqual(0)
+  })
+
+  it('B39 Secilia留出：机会仍null，EX01标记候选4/6，未知2不分摊', () => {
+    const m = mechanisms(analyzeFourAgentFidelity(read(PATHS.B39)), '1671')
+    expect(m['1671.cooperativeChances']).toMatchObject({ observed: null, predicted: null, residual: null, castObservation: 'missing' })
+    expect(m['1671.noteActiveBalanceModel']).toMatchObject({ observed: 3, predicted: 6, residual: -3 })
+    expect(m['1671.noteSourceAttribution'].noteSourceLedger).toMatchObject({
+      status: 'approximate', markerCoverageComplete: false, externalPositiveTotal: 6,
+      ex1: { observed: 4, predicted: null, residual: null, sourceGroupCount: 2 },
+      unattributedPositiveTotal: 2,
+    })
   })
 
   it('B35青衣与B40扳机/Astra只作校准锚', () => {

@@ -146,7 +146,9 @@ export interface SeciliaCycleInput {
   coopCoverage: number
 }
 
-/** 个人资源 / 副歌循环结果（资源卡与执行行同源） */
+export type SeciliaCoopMoveId = typeof SECILIA_COOP_MOVE_IDS[number]
+
+/** 个人资源 / 副歌循环结果（资源卡与执行行同源）；逐源账是聚合模型读数，不冒充日志逐事件观测。 */
 export interface SeciliaCycleResult {
   exCount: number
   ex2Count: number
@@ -162,6 +164,32 @@ export interface SeciliaCycleResult {
   followDodgeAssistOnlyCap: number
   coopSegments: number
   chanceUnused: number
+  chanceLedger: {
+    source: { EX01: { casts: number; chancesPerCast: number; gained: number } }
+    followUp: number
+    coop: number
+    unused: number
+    total: number
+    conserved: boolean
+  }
+  coopSegmentsByMoveId: Record<SeciliaCoopMoveId, number>
+  noteGainBySource: {
+    EX01: number
+    chain: number
+    ultimate: number
+    followUp: number
+    coop: number
+  }
+  noteSourceGainTotal: number
+  cooldownSemantics: 'unresolved'
+  followCooldownComparison: {
+    productionPolicy: 'hit-8s-conservative'
+    /** 仅比较两类来源都可及时触发时的容量，不是实际混合来源轨迹或通用上界 */
+    scenario: 'hit-and-dodge-assist-classes-both-available'
+    sharedCD: { assumedCooldownSeconds: number; chanceCap: number }
+    independentCD: { hitCooldownSeconds: number; dodgeAssistCooldownSeconds: number; chanceCap: number }
+    generalMixedSourceCap: null
+  }
   resourceGain: number
   resourceSpend: number
   resourceCleared: number
@@ -275,11 +303,21 @@ export function computeSeciliaCycle(input: SeciliaCycleInput): SeciliaCycleResul
     }
   }
 
-  const resourceGain = exCount * SECILIA_RESOURCE_EX_GAIN
-    + chainCount * SECILIA_RESOURCE_CHAIN_GAIN
-    + ultimateCount * SECILIA_RESOURCE_ULT_GAIN
-    + followGranted * SECILIA_RESOURCE_FOLLOW_GAIN
-    + coopSegments * SECILIA_RESOURCE_FOLLOW_GAIN
+  const noteGainBySource = {
+    EX01: exCount * SECILIA_RESOURCE_EX_GAIN,
+    chain: chainCount * SECILIA_RESOURCE_CHAIN_GAIN,
+    ultimate: ultimateCount * SECILIA_RESOURCE_ULT_GAIN,
+    followUp: followGranted * SECILIA_RESOURCE_FOLLOW_GAIN,
+    coop: coopSegments * SECILIA_RESOURCE_FOLLOW_GAIN,
+  }
+  const noteSourceGainTotal = noteGainBySource.EX01 + noteGainBySource.chain
+    + noteGainBySource.ultimate + noteGainBySource.followUp + noteGainBySource.coop
+  const resourceGain = noteSourceGainTotal
+  const fullCoopSets = Math.floor(coopSegments / SECILIA_COOP_SEGMENTS)
+  const coopRemainder = Math.floor(coopSegments) % SECILIA_COOP_SEGMENTS
+  const coopSegmentsByMoveId = Object.fromEntries(SECILIA_COOP_MOVE_IDS.map((moveId, index) => [
+    moveId, fullCoopSets + (index < coopRemainder ? 1 : 0),
+  ])) as Record<SeciliaCoopMoveId, number>
   return {
     exCount,
     ex2Count,
@@ -293,6 +331,31 @@ export function computeSeciliaCycle(input: SeciliaCycleInput): SeciliaCycleResul
     followDodgeAssistOnlyCap,
     coopSegments,
     chanceUnused: remainingChances,
+    chanceLedger: {
+      source: { EX01: { casts: exCount, chancesPerCast: SECILIA_FOLLOW_CHANCES_PER_EX, gained: chancePool } },
+      followUp: followGranted,
+      coop: coopSegments,
+      unused: remainingChances,
+      total: chancePool,
+      conserved: followGranted + coopSegments + remainingChances === chancePool,
+    },
+    coopSegmentsByMoveId,
+    noteGainBySource,
+    noteSourceGainTotal,
+    cooldownSemantics: 'unresolved',
+    followCooldownComparison: {
+      productionPolicy: 'hit-8s-conservative',
+      scenario: 'hit-and-dodge-assist-classes-both-available',
+      // sharedCD只明确“所有触发都受8s命中计时器约束”的保守场景；真实共享语义仍unresolved。
+      sharedCD: { assumedCooldownSeconds: SECILIA_FOLLOW_HIT_CD, chanceCap: followDemand },
+      // independentCD只明确命中类与闪避/突击类各自独立且均有可触发事件时的合计容量。
+      independentCD: {
+        hitCooldownSeconds: SECILIA_FOLLOW_HIT_CD,
+        dodgeAssistCooldownSeconds: SECILIA_FOLLOW_DODGE_ASSIST_CD,
+        chanceCap: Math.min(rawFollowDemand, chancePool, followHitOnlyCap + followDodgeAssistOnlyCap),
+      },
+      generalMixedSourceCap: null,
+    },
     resourceGain,
     resourceSpend: spendBonusCount,
     resourceCleared,
@@ -461,12 +524,9 @@ function patchSeciliaExecutions({ cfg, state, executions }: AgentResourceInput):
       skillTableNote: '原文：前奏状态期间响应主控极限闪避/支援突击/命中，每次触发消耗 1 次追加攻击机会',
     }))
   }
-  // 协同按真实五段展开：完整套数 + 余段，保留每段自己的伤害/异常积蓄。
-  // 每段都耗 1 次机会并得 1 资源；段数与 computeSeciliaCycle 的机会分配单源。
-  const fullCoopSets = Math.floor(cycle.coopSegments / SECILIA_COOP_SEGMENTS)
-  const coopRemainder = Math.floor(cycle.coopSegments) % SECILIA_COOP_SEGMENTS
+  // 协同五段逐moveId读循环账：每段耗1次机会并得1资源，执行行不得另算一套余段分布。
   SECILIA_COOP_MOVE_IDS.forEach((moveId, index) => {
-    const count = fullCoopSets + (index < coopRemainder ? 1 : 0)
+    const count = cycle.coopSegmentsByMoveId[moveId]
     if (count <= 0) return
     executions.push(moduleExecRow({
       moveId,

@@ -24,6 +24,9 @@ describe('[1671] 塞西莉亚 真管线', () => {
     expect(cycle.followChances + cycle.coopSegments + cycle.chanceUnused).toBe(cycle.chancePool)
     expect(cycle.resourceSpend + cycle.resourceCleared + cycle.resourceHeldEnd + cycle.resourceStagedEnd)
       .toBe(cycle.resourceGain)
+    expect(cycle.chanceLedger.conserved).toBe(true)
+    expect(Object.values(cycle.noteGainBySource).reduce((sum, gain) => sum + gain, 0)).toBe(cycle.resourceGain)
+    expect(cycle.noteSourceGainTotal).toBe(cycle.resourceGain)
 
     const rows = ((calc.resourceResult.value?.characters as any[]).find((c: any) => c.agentId === '1671')?.executions ?? []) as any[]
     const coop = rows.find(row => String(row.moveId) === '1671006')

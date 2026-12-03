@@ -210,3 +210,60 @@ Duration    11.96s
 ~~~
 
 同轮重跑 B32/B36/B39 CLI 均 exit 0，以上残差未变；move/机制中的 predictedDamage 条目分别为 3/2/2 个，全部 null。随后 npx vue-tsc -b：本方路径 0 错误；工作区其余并行 WIP 错误不在本报告改动范围，干净提交与父提交的错误数对拍记录在总工报告。
+
+## 第2轮：对照账、显式父子与逐击入口（2026-12-04）
+
+本轮只改8个仓库路径：1361生产/测试、1671生产/两份测试、四人CLI/测试及本报告。未改panelPhases、runReplayAdapter、COMBAT_RECONCILE或其他并行WIP；未回改首轮冻结预测和留出校准。
+
+### 1361低供给只做双分支对照
+
+同一输入180s/C0/狙击上限2/队友强特10，resolveSupply=50；生产仍保留normal-first approximate，prioritySemantics=unresolved。执行账只表示生产聚合计数，不是日志cast或逐事件ID。
+
+| 分支 | normalPaid | hell | resolveSpent | 1361008 / 1361020 / 1361022 |
+| --- | ---: | ---: | ---: | --- |
+| normal-first（现生产） | 16 | 0 | 48 | 32 / 0 / 0 |
+| hell-first（对照） | 0 | 10 | 50 | 0 / 30 / 10 |
+
+充分供给C0=60/180、C1=90/270及免费EX/Ult不变。resolveSpentBySource与三moveId执行账同源；聚合输入固定lineageStatus=unresolved_aggregate_input，父子ID和时间戳为null。
+
+最短判别步骤：制造普通与冥狱同时可支付、余额只够一种的逐次事件对，采Trigger_Spirit扣账、trigger_event_id/source_move_id及parent_trigger_id；若冥狱先于本可支付普通扣费，normal-first被证伪。未获该证据前不得把任一对照分支升为真实优先级。
+
+### 1671机会、五段、逐源Note与CD对照
+
+生产纯函数新增chanceLedger、coopSegmentsByMoveId、noteGainBySource与followCooldownComparison，执行行直接消费五段账。实测EX01=8/EX2=2/连携4/终结3/180s/双覆盖1：机会16=追加3+协同12+未用1；五段=3/3/2/2/2；Note来源EX01/连携/终结/追加/协同=16/4/6/3/12，合计41=resourceGain=消耗18+清空0+期末持有6+暂存17。
+
+CD实测EX01=10、其余0、6s：8s单源cap=1、5s单源cap=2；两类均可触发场景中sharedCD(保守8s)=1、independentCD=3，生产仍采用8s实际追加1，cooldownSemantics=unresolved且generalMixedSourceCap=null。最短判别仍是同场分别做命中与闪避/突击的<5s、5–8s、≥8s配对：前一类后5–8s内后一类是否追加可区分共享/独立；没有逐事件来源前不选择任一语义。
+
+### 显式父子和来源账：近似与exact分列
+
+四人CLI接入可选deriveTriggerCastParentEvidence；稳定trigger_event_id/cast_event_id/parent_trigger_id/owner_entity齐全才给exact linked。B32实测normal status=unresolved、linked=null、residual=null，旧总账仍50/52=-2、12/13=-1、56/64=-8。旧time_s邻近只列approximate，缺键不填0。若外部decoder尚不可用，CLI明确implementation/unavailable并保持原近似。
+
+1671 CLI接通既有opportunityPool与segmentEvidence：raw cast参与、provableSegmentGroups、explicitOpportunityLineage和resource_source_event_id账分列；raw hit rows始终不补段。B39仍observed/predicted/residual全null。
+
+attached_this_tick只用于approximate逆向诊断，不作为稳定来源闭环；同刻Note+/BackUp-恢复先剔除，EX01候选的predicted/residual永远null，未知正写不摊给招式。
+
+| 场次 | 外部正写（剔除恢复） | 恢复剔除 | EX01/NoteAdd标记候选 | 未归因 | 结论 |
+| --- | ---: | ---: | ---: | ---: | --- |
+| B32 Secilia伴随 | 30 | 16 | 8（4组） | 22 | approximate；exact来源仍unresolved |
+| B39 Secilia留出 | 6 | 0 | 4（2组） | 2 | approximate；机会null，Note上界3-6=-3 |
+
+### 同夹具逐击预测入口与当前拒绝门
+
+CLI新增可选--hit-fixture <per-agent-inputs.json>，动态加载four-agent-hit-prediction；无夹具或decoder时不改变原行为。每个agent只有预测器eligible、至少一条owned hit且每条predicted.final均为数值，才由逐击值派生该agent predictedDamage；缺任一hit/数值即整体null。逐击行是权威，不用队总伤或全局系数替代。
+
+B39以最小1671输入实际跑通该入口，exit 0；因log.battle/log.sha256、build.bracketed/targetRoster/skillLevels、singleHitIdentity.owner、strictAdapter及敌人kind/defense/bodySize证据门未过，eligible=false、accepted=false、predictedDamage=null。当前没有四人可放行数值逐击预测，不能把“入口已接”写成“伤验已通过”。
+
+1251仍只有B35、无独立留出；1311 C6仍只有B40校准，B36只证明C3资格0/0，二者不得宣称留出闭合。30s/40s面板窗口仍保持原满覆盖近似；hand_back依赖为AgentTeamPanelEffectInput.sourceHitWindows至少含sourceSlot/moveId/lastHitAt/currentCombatTime，且能区分空数组与unavailable，由panelPhases/types/runReplayAdapter所属队列接入。另一个声明依赖是replay-four-agent-fidelity.d.mts：hitPredictions/hitPredictionGate尚未在本轮Boundary内补型，动态JS测试入口显式as any，后续由该声明所属队列同步。
+
+### 第2轮验证
+
+最终触达scope：
+
+~~~text
+npm run test:scope -- src/scripts/__tests__/fourAgentFidelity.test.ts src/mechanics/__tests__/trigger.test.ts src/mechanics/__tests__/secilia.test.ts src/mechanics/__tests__/seciliaPipeline.test.ts
+Test Files  4 passed (4)
+Tests       72 passed (72)
+Duration    5.40s
+~~~
+
+测试前后HEAD=8c93d5cf、support decoder SHA-256均为49e467ad8ccf84454f38500eeb6317514c0dfdbdf51e0bbb2fa883a5fc4e83dd；git diff --check通过。B32/B36/B39默认CLI均exit 0，留出残差如上；B39 --hit-fixture入口也exit 0且拒绝伤验。提交前在HEAD=09417fbd分别建立干净父提交/8路径候选worktree并跑npx vue-tsc -b：父9个error TS、候选9个，本方新增0；Secilia/Trigger的ModuleFeedback旧错仅行号移动。未跑full/curve/check，未改全局伤害系数。
