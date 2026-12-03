@@ -90,6 +90,20 @@ describe('倍率表系数演算：角色纵向系数', () => {
     },
   )
 
+  it('琉音(1481) 失衡系数 > 1：击破双峰异向取强化群，不被站场普攻拖成削弱', () => {
+    // 用户口径：平时主要打强特；强特 daze ratio 1.16~1.47，强化普攻约 1.19，普通普攻 0.72~0.82。
+    const value = coefOf('1481', 'daze')
+    expect(value).toBeGreaterThan(1)
+    expectNear(value, 1.25, 0.1, '琉音强化群应在 1.15~1.35 量级')
+  })
+
+  it('击破仅双峰异向时切换强化群：整体削弱或两群同向仍走原口径', () => {
+    expectNear(coefOf('1571', 'daze'), 1.4778, 0.001, '诺姆：站场普攻重削 / 强特重增强')
+    expectNear(coefOf('1621', 'daze'), 1.0, 0.001, '洛克茜：强化群中位数落回噪声带')
+    expectNear(coefOf('1361', 'daze'), 0.8613, 0.001, '扳机：普攻与强特一起削弱，不是双峰异向')
+    expectNear(coefOf('1511', 'daze'), 1.0, 0.001, '南宫羽：站场普攻未削弱，不切换')
+  })
+
   it('A 级基线角色可琳五列全部 ≈100%', () => {
     for (const rowId of ['daze', 'energy_recovery', 'decibel_recovery', 'anomaly_buildup', 'ether_purify']) {
       expectNear(coefOf('1061', rowId), 1.0, 0.02, `可琳 ${rowId}`)

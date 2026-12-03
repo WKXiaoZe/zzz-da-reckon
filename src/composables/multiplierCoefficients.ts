@@ -1,7 +1,7 @@
 /**
  * 倍率表系数演算引擎 —— 把每个角色实际录入的倍率表与「标准职业稀有度倍率表」
  * （@/data/standardMultiplierTable）对比，推导三类结果：
- *   1. 角色纵向系数（每列跨招式中位数，如爱丽丝失衡 0.90、伊德海莉喧响 ~0.49）
+ *   1. 角色纵向系数（每列跨招式中位数；击破双峰异向时失衡取强化群，如琉音 1.19）
  *   2. 版本直伤系数（支援突击伤害列比值——支援突击通常不随角色变化，作全队锚点；
  *      **反制支援本体与专属追击各自是独立招式类型**（counterAssist / counterAssistFollowUp），
  *      分类上就不属于支援突击，恒不进锚点，见 classifyMove）
@@ -11,8 +11,9 @@
  *   3. 招式特定偏差（单招式比值 vs 本角色该列基准：连携增强/大招削弱一类设计空间）
  *
  * 纯函数：输入 catalog 原始数组、输出类型化报告，页面（MultiplierCoeffPage）与测试共用同一实现。
- * 聚合口径：纵向系数只取「干净类型」——排除强化特殊技（逐角色设计空间大）、轻/重招架
+ * 聚合口径：纵向系数默认只取「干净类型」——排除强化特殊技（逐角色设计空间大）、轻/重招架
  * （标准常数与数据存在恒定 ~10% 出入，待确认）与未分类招式；中位数天然抗个别脏行。
+ * 唯一例外：击破的失衡列出现「站场普攻削弱 / 强特增强」双峰异向时，纳入强特并取强化群中位数。
  */
 import type { Agent, AgentSkills, SkillMove } from '@/types/catalog'
 import {
@@ -54,6 +55,9 @@ const RESOURCE_ROW_ID_SET: ReadonlySet<string> = new Set<string>(RESOURCE_ROW_ID
 
 /** 招式特定偏差判定阈值：偏离本角色列基准 ±5% 记一条 */
 const DEVIATION_THRESHOLD = 0.05
+
+/** 击破双峰异向的分类阈值（5%）：只识别形态，不作为出招权重或最终样本过滤器 */
+const STUN_SPLIT_THRESHOLD = 0.05
 
 /**
  * 中位数「抹平到 1」的半径（用户口径 2026-10-24）。
@@ -460,7 +464,7 @@ export interface AgentVerticalRow {
   agentName: string
   rarity: string
   specialty: string
-  /** 各资源列纵向系数（干净类型比值中位数）；damage 列不进纵向（普攻分段等噪声大），直伤看 directDamage */
+  /** 各资源列纵向系数（默认干净类型比值中位数；击破双峰异向的 daze 取强化群）；damage 不进纵向，直伤看 directDamage */
   coefficients: Partial<Record<StandardRowId, VerticalCoefficient>>
   /** 版本直伤系数 = 支援突击伤害列比值（锚点列，通常为 1） */
   directDamage: VerticalCoefficient | null
@@ -486,11 +490,32 @@ function buildVertical(moves: MoveEval[]): AgentVerticalRow[] {
     const coefficients: Partial<Record<StandardRowId, VerticalCoefficient>> = {}
     for (const rowId of STANDARD_ROW_IDS) {
       if (rowId === 'damage') continue
-      const ratios = list
+      const cleanSamples = list
         .filter((m) => isCleanVerticalType(m.moveType))
-        .flatMap((m): number[] => m.cells
+        .flatMap((m) => m.cells
           .filter((c) => c.rowId === rowId && !c.dataGap && c.ratio != null)
-          .map((c) => c.ratio as number))
+          .map((c) => ({ moveType: m.moveType, ratio: c.ratio as number })))
+      let ratios = cleanSamples.map((s) => s.ratio)
+      if (rowId === 'daze' && head.specialty === 'stun') {
+        const exSpecialSamples = list
+          .filter((m) => m.moveType === 'exSpecial')
+          .flatMap((m) => m.cells
+            .filter((c) => c.rowId === rowId && !c.dataGap && c.ratio != null)
+            .map((c) => ({ moveType: m.moveType, ratio: c.ratio as number })))
+        // 强化普攻也属于 basic：先把 >105% 的高群剥离，剩余才代表「站场平A性能」。
+        const stationaryBasics = cleanSamples
+          .filter((s) => s.moveType === 'basic' && s.ratio <= 1 + STUN_SPLIT_THRESHOLD)
+          .map((s) => s.ratio)
+        const basicMedian = stationaryBasics.length ? median(stationaryBasics) : null
+        const exMean = exSpecialSamples.length
+          ? exSpecialSamples.reduce((sum, s) => sum + s.ratio, 0) / exSpecialSamples.length
+          : null
+        // @fact specialty:stun/双峰异向daze系数 口径: 站场普攻中位数 <95% 且强特群均值 >105% 时，纳入强特并取全部 ratio>1 招式的中位数；其他角色/列沿用干净类型中位数。5% 只作形态分类，不再过滤最终样本（否则 1621 只剩 2.17757 极端值）；不以单招 daze 倍率冒充引擎出招占比 | 据 用户2026-12-03「击破手强力招式可能加强失衡但削弱战场平a」 | 验 src/composables/__tests__/multiplierCoefficients.test.ts | 锚 src/composables/multiplierCoefficients.ts#buildVertical | 信 确认
+        if (basicMedian != null && exMean != null
+          && basicMedian < 1 - STUN_SPLIT_THRESHOLD && exMean > 1 + STUN_SPLIT_THRESHOLD) {
+          ratios = [...cleanSamples, ...exSpecialSamples].filter((s) => s.ratio > 1).map((s) => s.ratio)
+        }
+      }
       // 中位数落进噪声带（±0.5%）的抹成 1：录入截断的残余，不是角色系数（用户口径 2026-10-24）
       if (ratios.length) coefficients[rowId] = { value: snapToUnity(median(ratios)), samples: ratios.length }
     }
