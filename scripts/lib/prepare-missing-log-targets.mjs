@@ -169,6 +169,14 @@ export function validateManifest(manifest) {
 }
 
 const display = value => Number.isFinite(value) ? Number(value).toFixed(2) : '—'
+function gapLayerMarkdown(manifest) {
+  const blockedIds = manifest.roles.filter(role => role.status === 'blocked').map(role => role.agentId)
+  const blockedText = blockedIds.length
+    ? blockedIds.join('/') + ' 则是“当前直伤候选均无引擎 direct row”的执行行/映射缺口叠加无日志数据缺口，即使补日志也需先解决 direct-row=0'
+    : '当前没有角色级 direct-row blocked'
+  return '- 缺口分层：' + manifest.summary.engineSucceeded + ' 名 ready 角色在当前预制招式上只有实战日志数据缺口（不代表其全部招式已建模）；'
+    + blockedText + '。此结论不扩大为“整个角色完全未建模”，最终由direct-row三分类工具判定是应产未产、本无独立direct还是moveId映射错。'
+}
 export function renderMarkdown(manifest) {
   const lines = [
     '# 29名无日志角色：引擎单发期望值预制', '',
@@ -176,7 +184,7 @@ export function renderMarkdown(manifest) {
     '- 引擎：' + manifest.engine.path,
     '- 期望值字段：damagePoolRows[].perDamage；没有手写伤害公式。',
     '- 覆盖：' + manifest.summary.roles + ' 人；引擎成功 ' + manifest.summary.engineSucceeded + '；BLOCKED ' + manifest.summary.blocked + '；期望招 ' + manifest.summary.expectedTargets + '。',
-    '- 缺口分层：27 名 ready 角色在当前预制招式上只有实战日志数据缺口（不代表其全部招式已建模）；1071/1121 则是“当前三个直伤候选均无引擎 direct row”的执行行/映射缺口叠加无日志数据缺口，即使补日志也需先解决 direct-row=0。此结论不扩大为“整个角色完全未建模”，最终由direct-row三分类工具判定是应产未产、本无独立direct还是moveId映射错。', '',
+    gapLayerMarkdown(manifest), '',
     '| agentId | 状态 | moveId → 引擎期望值 | actual | blocked/候选缺口 |',
     '|---|---|---|---|---|',
   ]

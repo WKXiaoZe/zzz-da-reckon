@@ -5,7 +5,7 @@
 - 引擎：setupHarness/store→useResourceCalc→damagePoolRows（公开引擎管线）
 - 期望值字段：damagePoolRows[].perDamage；没有手写伤害公式。
 - 覆盖：29 人；引擎成功 27；BLOCKED 2；期望招 29。
-- 缺口分层：27 名 ready 角色在当前预制招式上只有实战日志数据缺口（不代表其全部招式已建模）；1071/1121 则是“当前三个直伤候选均无引擎 direct row”的执行行/映射缺口叠加无日志数据缺口，即使补日志也需先解决 direct-row=0。此结论不扩大为“整个角色完全未建模”，最终由direct-row三分类工具判定是应产未产、本无独立direct还是moveId映射错。
+- 缺口分层：27 名 ready 角色在当前预制招式上只有实战日志数据缺口（不代表其全部招式已建模）；1071/1121 则是“当前直伤候选均无引擎 direct row”的执行行/映射缺口叠加无日志数据缺口，即使补日志也需先解决 direct-row=0。此结论不扩大为“整个角色完全未建模”，最终由direct-row三分类工具判定是应产未产、本无独立direct还是moveId映射错。
 
 | agentId | 状态 | moveId → 引擎期望值 | actual | blocked/候选缺口 |
 |---|---|---|---|---|

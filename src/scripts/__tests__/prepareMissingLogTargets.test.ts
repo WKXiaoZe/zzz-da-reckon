@@ -132,6 +132,33 @@ describe('prepareMissingLogTargets 便携机器判据', () => {
     expect(renderMarkdown(manifest)).toContain('assumed/standard')
   })
 
+  it('缺口分层随合成ready/blocked结果动态更新，不残留旧27或1071/1121', () => {
+    const results: MissingLogEngineOutput['results'] = roleRequests().flatMap(role => role.moveIds.map(moveId => ({
+      agentId: role.agentId, moveId, status: 'ok' as const, expectedDamage: 100,
+      engineRowId: 'direct-0-' + moveId, engineRowName: '合成直伤', engineFormula: 'engine-breakdown',
+    })))
+    const allReady = createManifest({ enginePath: 'synthetic', fixtures: [], results }, '2026-12-04T00:00:00.000Z')
+    const readyLayer = renderMarkdown(allReady).split('\n').find(line => line.startsWith('- 缺口分层：'))
+    expect(allReady.summary.engineSucceeded).toBe(29)
+    expect(readyLayer).toContain('29 名 ready')
+    expect(readyLayer).toContain('当前没有角色级 direct-row blocked')
+    expect(readyLayer).not.toContain('27 名 ready')
+    expect(readyLayer).not.toContain('1071/1121')
+
+    for (const row of results) if (row.agentId === '1021') {
+      row.status = 'blocked'
+      row.gap = 'engine-direct-row-count=0'
+    }
+    const oneBlocked = createManifest({ enginePath: 'synthetic', fixtures: [], results }, '2026-12-04T00:00:00.000Z')
+    const blockedLayer = renderMarkdown(oneBlocked).split('\n').find(line => line.startsWith('- 缺口分层：'))
+    expect(oneBlocked.summary.engineSucceeded).toBe(28)
+    expect(oneBlocked.summary.blocked).toBe(1)
+    expect(blockedLayer).toContain('28 名 ready')
+    expect(blockedLayer).toContain('1021 则是')
+    expect(blockedLayer).not.toContain('27 名 ready')
+    expect(blockedLayer).not.toContain('1071/1121')
+  })
+
   it('拒绝把standard晋升为observed或填入actual', () => {
     const manifest = createManifest(fakeEngine(), '2026-12-04T00:00:00.000Z')
     const observed = structuredClone(manifest) as any
