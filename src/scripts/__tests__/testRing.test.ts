@@ -307,6 +307,21 @@ describe('gen-test-ring：完整报告 → 当前路径计时', () => {
       errors.mockRestore()
     }
   })
+
+  it('⑧ measuredHead 优先采用 GEN_TEST_RING_HEAD 指定的被测源码', async () => {
+    const { resolveMeasuredHead } = await vi.importActual<{
+      resolveMeasuredHead: (input: { envHead?: string; gitHead?: string }) => string | undefined
+    }>('../../../scripts/gen-test-ring.mjs')
+    expect(resolveMeasuredHead({ envHead: ' c1bdc3ca ', gitHead: '3949d53f' })).toBe('c1bdc3ca')
+  })
+
+  it('⑨ 未指定环境 HEAD 时 measuredHead 回退到 git 读数', async () => {
+    const { resolveMeasuredHead } = await vi.importActual<{
+      resolveMeasuredHead: (input: { envHead?: string; gitHead?: string }) => string | undefined
+    }>('../../../scripts/gen-test-ring.mjs')
+    expect(resolveMeasuredHead({ envHead: undefined, gitHead: '3949d53f' })).toBe('3949d53f')
+    expect(resolveMeasuredHead({ envHead: '  ', gitHead: '3949d53f' })).toBe('3949d53f')
+  })
 })
 
 describe('四环覆盖只读报告', () => {

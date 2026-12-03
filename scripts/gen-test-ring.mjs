@@ -90,6 +90,11 @@ export function measureTestReport(report, repoRoot = root, { logText } = {}) {
   return { entries: measured, crossCheckWarnings }
 }
 
+/** Pure HEAD selection: an explicit measured-source revision wins; otherwise use the supplied git revision. */
+export function resolveMeasuredHead({ envHead, gitHead }) {
+  return envHead?.trim() || gitHead
+}
+
 /** Backward-compatible entries-only view; optional logText enables reporter cross-checks. */
 export function entriesFromReport(report, repoRoot = root, options = {}) {
   return measureTestReport(report, repoRoot, options).entries
@@ -103,8 +108,15 @@ function main() {
   const report = JSON.parse(readFileSync(input, 'utf8'))
   const logText = logInput === undefined ? undefined : readFileSync(logInput, 'utf8')
   const { entries, crossCheckWarnings } = measureTestReport(report, root, { logText })
-  const head = execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim()
+  const envHead = process.env.GEN_TEST_RING_HEAD?.trim()
+  // A worktree measurement describes that worktree's source, not the main repository's HEAD (for example /tmp/ht-measure).
+  // Set GEN_TEST_RING_HEAD to the tested revision; only an unspecified override may fall back to this repository's git HEAD.
+  const head = resolveMeasuredHead({
+    envHead,
+    gitHead: envHead ? undefined : execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(),
+  })
   const measuredBy = 'scripts/gen-test-ring.mjs ' + input + (logInput === undefined ? '' : ' + reporter ' + logInput)
+    + (envHead ? '' : ' [measuredHead=git rev-parse HEAD]')
   const doc = { ...old, measuredAt: new Date().toISOString().slice(0, 10), measuredHead: head, measuredBy, crossCheckWarnings, entries }
   writeFileSync(output, JSON.stringify(doc, null, 2) + '\n')
   console.log('generated ' + output + ': ' + Object.keys(entries).length + ' current path entries, '

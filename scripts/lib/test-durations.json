@@ -1,9 +1,10 @@
 {
   "measuredAt": "2026-12-02",
-  "measuredHead": "3949d53f",
+  "measuredHead": "c1bdc3ca",
   "measuredBy": "scripts/gen-test-ring.mjs /tmp/vitest-full-1203b-rooted.json + reporter /tmp/measure2-rooted.log",
   "floor": 1,
   "note": "CORE_EXCLUDES / fast / full 由本文件派生（scripts/test-ring.mjs）。换尺 = 重跑全量拿新读数覆盖本文件，环自动跟着变；不要再去手改 test-ring.mjs 里的清单。",
+  "entriesFingerprint": "38b6f7e6da3d72c0",
   "entries": {
     "src/utils/image.test.ts": 1,
     "src/workers/freeCompareClient.test.ts": 1,
