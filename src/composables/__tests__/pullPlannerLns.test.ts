@@ -388,3 +388,96 @@ describe('次要目标：同分时最小化菲林冗余消耗（弱梯度）', (
     expect(refined.stats.accepted).toBe(0)
   })
 })
+
+describe('DC-LNS · 停止原因与预算耗尽', () => {
+  it('单次修复节点预算截断时 plan=null 仍必须报告 budget', () => {
+    const o = trapOptions(1)
+    const base = planPullStrategy(o)
+    const repaired = repairNeighbourhood(o, base, [0, 1], { maxEvaluations: 1 })
+    expect(repaired.plan).toBeNull()
+    expect(repaired.stats.nodes).toBe(1)
+    expect(repaired).toMatchObject({ stopReason: 'budget', exhausted: true })
+  })
+
+  it('单次修复耗尽可能没有新计划，但聚合统计仍保留 budget', () => {
+    const o = trapOptions(1)
+    const refined = improveWithLns(o, planPullStrategy(o), {
+      iterations: 1,
+      maxEvaluations: 10,
+      repairMaxEvaluations: 1,
+    })
+    expect(refined.stats).toMatchObject({
+      stopReason: 'budget',
+      exhausted: true,
+      iterations: 1,
+      repairs: 1,
+      incumbentEvaluated: 1,
+    })
+  })
+
+  it('充足预算下完整搜索无改进是 completed，与 budget 明确区分', () => {
+    const o = trapOptions(8)
+    const base = planPullStrategy(o)
+    const repaired = repairNeighbourhood(o, base, [0, 1])
+    expect(repaired.plan).toBeNull()
+    expect(repaired).toMatchObject({ stopReason: 'completed', exhausted: false })
+
+    const refined = improveWithLns(o, base, { iterations: 2, maxEvaluations: 10 })
+    expect(refined.stats).toMatchObject({
+      stopReason: 'completed',
+      exhausted: false,
+      iterations: 2,
+      repairs: 2,
+      incumbentEvaluated: 2,
+    })
+  })
+
+  it('轮数与评估预算同时到顶时优先报告 budget', () => {
+    const o = trapOptions(8)
+    const refined = improveWithLns(o, planPullStrategy(o), { iterations: 1, maxEvaluations: 1 })
+    expect(refined.stats).toMatchObject({
+      stopReason: 'budget',
+      exhausted: true,
+      iterations: 1,
+      incumbentEvaluated: 1,
+    })
+  })
+
+  it('零期没有窗口时报告 no-windows，而不是预算耗尽', () => {
+    const o = opts({ cards: [card(1, 0)], periods: [] })
+    const refined = improveWithLns(o, planPullStrategy(o))
+    expect(refined.stats).toMatchObject({
+      stopReason: 'no-windows',
+      exhausted: false,
+      iterations: 0,
+      repairs: 0,
+    })
+  })
+
+  it('启动前已取消时报告 cancelled，保留 incumbent 且不消耗预算', () => {
+    const o = trapOptions(1)
+    const base = planPullStrategy(o)
+    const controller = new AbortController()
+    controller.abort()
+    const refined = improveWithLns(o, base, { control: { signal: controller.signal } })
+    expect(refined.plan).toBe(base)
+    expect(refined.stats).toMatchObject({
+      stopReason: 'cancelled',
+      exhausted: false,
+      iterations: 0,
+      repairs: 0,
+    })
+  })
+
+  it('maxEvaluations=1 在第一轮后明确报 budget，不能冒充完整搜索', () => {
+    const o = trapOptions(1)
+    const refined = improveWithLns(o, planPullStrategy(o), { iterations: 12, maxEvaluations: 1 })
+    expect(refined.plan.totalScore).toBe(50000)
+    expect(refined.stats).toMatchObject({
+      stopReason: 'budget',
+      exhausted: true,
+      iterations: 1,
+      incumbentEvaluated: 1,
+    })
+  })
+})

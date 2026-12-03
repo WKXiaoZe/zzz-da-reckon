@@ -209,9 +209,11 @@ export interface RepairStats {
 }
 
 export interface RepairOutcome {
-  /** null = 本邻域没有找到严格更优的可行解 */
+  /** null = 没找到更优解，或搜索被截断；必须结合 exhausted/stopReason 解读。 */
   plan: PlannerResult | null
   stats: RepairStats
+  exhausted: boolean
+  stopReason: 'completed' | 'budget' | 'cancelled'
 }
 
 export interface RepairLimits {
@@ -334,7 +336,7 @@ export function repairNeighbourhood(
   const cardById = cardMapOf(opts.cards)
   const repairSet = new Set(repairPeriods.filter(i => i >= 0 && i < periods.length))
   const stats: RepairStats = { nodes: 0, evaluations: 0, pruned: 0 }
-  const outcome: RepairOutcome = { plan: null, stats }
+  const outcome: RepairOutcome = { plan: null, stats, exhausted: false, stopReason: 'completed' }
   if (repairSet.size === 0) return outcome
 
   const steps: PlannerStep[] = []
@@ -353,6 +355,19 @@ export function repairNeighbourhood(
   /** 字典序：分数降序优先，同分比花费升序 */
   const better = (score: number, spent: number, thanScore: number, thanSpent: number): boolean =>
     score > thanScore || (score === thanScore && spent < thanSpent)
+  /** 只有真正挡住后续工作才记停止原因；恰好用满预算但已走完不算截断。 */
+  const stop = (): boolean => {
+    if (isBatchAborted(opts.control)) {
+      outcome.stopReason = 'cancelled'
+      return true
+    }
+    if (stats.nodes >= cfg.maxEvaluations) {
+      outcome.exhausted = true
+      outcome.stopReason = 'budget'
+      return true
+    }
+    return false
+  }
 
   const walk = (
     i: number,
@@ -361,7 +376,7 @@ export function repairNeighbourhood(
     spent: number,
     score: number,
   ): void => {
-    if (stats.nodes >= cfg.maxEvaluations || isBatchAborted(opts.control)) return
+    if (stop()) return
     if (i === periods.length) {
       if (better(score, spent, best.score, best.spent)) {
         best.score = score
@@ -386,7 +401,7 @@ export function repairNeighbourhood(
         )
       : [basePurchases]
     for (const wanted of options) {
-      if (stats.nodes >= cfg.maxEvaluations || isBatchAborted(opts.control)) return
+      if (stop()) return
       const applied = applyPurchases(cardById, holdings, bankBefore, spent, period.date, wanted)
       if (!applied) continue
       stats.nodes++
@@ -438,6 +453,10 @@ export interface LnsRunOptions extends BatchTaskOptions {
   iterations?: number
   /** 窗口顺序洗牌种子（缺省固定值 ⇒ 结果可复现） */
   seed?: number
+  /** 外层 incumbent 修复次数上限；达到即停止并显式报告预算耗尽。 */
+  maxEvaluations?: number
+  /** 单次修复节点上限；生产缺省 2000，小值只用于预算截断判据与诊断。 */
+  repairMaxEvaluations?: number
 }
 
 export interface LnsStats {
@@ -449,6 +468,11 @@ export interface LnsStats {
   nodes: number
   evaluations: number
   pruned: number
+  /** 实际启动的 incumbent 修复次数；与 repairs 同增量，供预算判据直接读取。 */
+  incumbentEvaluated: number
+  /** 任一外层/修复预算是否耗尽；true 时 plan=null 或轮次结束都不是最优性证明。 */
+  exhausted: boolean
+  stopReason: 'completed' | 'budget' | 'cancelled' | 'no-windows'
 }
 
 export interface LnsResult {
@@ -521,23 +545,44 @@ export function improveWithLns(
   const iterations = lns.iterations ?? LNS_DEFAULT_ITERATIONS
   // 预算与窗口长度刻意不做成旋钮：没有调用方会按队伍去调它们（死选项 = 契约谎报），
   // 真要调就改这两个常量并重跑判据（`DEFAULT_REPAIR_LIMITS` / `LNS_DEFAULT_WINDOW_LENGTHS`）
-  const maxEvaluations = DEFAULT_REPAIR_LIMITS.maxEvaluations
+  const maxEvaluations = Math.max(1, lns.repairMaxEvaluations ?? DEFAULT_REPAIR_LIMITS.maxEvaluations)
+  const maxIncumbentEvaluations = Math.max(1, lns.maxEvaluations ?? iterations)
   const lengths = [...LNS_DEFAULT_WINDOW_LENGTHS]
   const rand = mulberry32(lns.seed ?? LNS_DEFAULT_SEED)
-  const stats: LnsStats = { iterations: 0, repairs: 0, accepted: 0, nodes: 0, evaluations: 0, pruned: 0 }
+  const stats: LnsStats = {
+    iterations: 0, repairs: 0, accepted: 0, nodes: 0, evaluations: 0, pruned: 0,
+    incumbentEvaluated: 0, exhausted: false, stopReason: 'completed',
+  }
   const acceptedWindows: number[][] = []
   let plan = incumbent
   const windows = shuffled(interestingWindows(plan, lengths), rand)
-  if (windows.length === 0) return { plan, stats, acceptedWindows }
+  if (windows.length === 0) {
+    stats.stopReason = 'no-windows'
+    return { plan, stats, acceptedWindows }
+  }
   for (let it = 0; it < iterations; it++) {
-    if (isBatchAborted(lns.control)) break
+    if (isBatchAborted(lns.control)) {
+      stats.stopReason = 'cancelled'
+      break
+    }
+    if (stats.incumbentEvaluated >= maxIncumbentEvaluations) {
+      stats.exhausted = true
+      stats.stopReason = 'budget'
+      break
+    }
     stats.iterations++
     const neighbourhood = curateNeighbourhood(plan, windows[it % windows.length])
     const outcome = repairNeighbourhood(opts, plan, neighbourhood.repairPeriods, { maxEvaluations })
     stats.repairs++
+    stats.incumbentEvaluated++
     stats.nodes += outcome.stats.nodes
     stats.evaluations += outcome.stats.evaluations
     stats.pruned += outcome.stats.pruned
+    if (outcome.exhausted) {
+      stats.exhausted = true
+      stats.stopReason = 'budget'
+    }
+    if (outcome.stopReason === 'cancelled') stats.stopReason = 'cancelled'
     if (outcome.plan) {
       plan = outcome.plan
       stats.accepted++
@@ -549,6 +594,15 @@ export function improveWithLns(
       'DC-LNS 第 ' + (it + 1) + ' 轮（修复第 ' + moved + ' 期）：' + Math.round(plan.totalScore)
         + ' 分 · 采纳 ' + stats.accepted + ' 次',
     )
+  }
+  // 最后一轮恰好用满显式外层预算时，没有下一次循环头可代记；轮数与预算同时到顶以 budget 为准。
+  if (
+    lns.maxEvaluations !== undefined
+    && stats.stopReason === 'completed'
+    && stats.incumbentEvaluated >= maxIncumbentEvaluations
+  ) {
+    stats.exhausted = true
+    stats.stopReason = 'budget'
   }
   return { plan, stats, acceptedWindows }
 }
