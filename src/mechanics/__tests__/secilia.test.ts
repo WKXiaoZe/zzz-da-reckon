@@ -5,6 +5,7 @@ import { useCatalogStore } from '@/stores/catalog'
 import { computePanelPhases } from '@/composables/resourceCalc/panelPhases'
 import {
   SECILIA_ADDITIONAL_STUN_VULN,
+  SECILIA_COOP_MOVE_IDS,
   SECILIA_FIELD_ENTRY_ENERGY,
   seciliaMechanic,
   SECILIA_CORE_ATK_PER_CRIT_PCT,
@@ -77,7 +78,8 @@ describe('塞西莉亚 个人资源 / 副歌循环（纯函数）', () => {
     })
     // 机会池 = 8 × 2 = 16；两个消费者按需求比例分配（原文未给优先级，见模块文件头近似 7）：
     // 前奏需求 16、协同需求 35 ⇒ 前奏 floor(16×16/51)=5、协同 floor(16×35/51)=10
-    expect(cyc.followChances).toBe(16)
+    expect(cyc.chancePool).toBe(16)
+    expect(cyc.followChances).toBe(5) // 执行行也只能用分配后的 5 次，不能再按机会池全量打 16 次
     // 获取 = 8×2(强特) + 5×1(前奏追加) + 4×1(连携) + 3×2(终结) + 10×1(协同) = 41
     expect(cyc.resourceGain).toBe(41)
     expect(cyc.coopSegments).toBe(10)
@@ -92,15 +94,56 @@ describe('塞西莉亚 个人资源 / 副歌循环（纯函数）', () => {
       exCount: 5, ex2Count: 1, chainCount: 0, ultimateCount: 0,
       battleTime: 180, frontGlanceCoverage: 0, coopCoverage: 0,
     })
-    expect(cyc.followChances).toBe(10)
+    expect(cyc.chancePool).toBe(10)
+    expect(cyc.followChances).toBe(0)
     expect(cyc.resourceGain).toBe(10) // 只有强特01 的 2×5
     expect(cyc.coopSegments).toBe(0)
     expect(cyc.spendBonusCount).toBe(5) // 进入时持有 5 点，窗口 17.5s 但可消耗只有 5
   })
 })
+describe('塞西莉亚 执行行与机会池同源', () => {
+  function patch(frontGlanceCoverage = 1) {
+    const executions: any[] = []
+    seciliaMechanic.patchExecutions!({
+      cfg: {
+        invincibleTime: 0, seciliaEx2Count: 2, seciliaEx2ActionTime: 3.834,
+        seciliaFollowDamage: 362.1, seciliaCoopDamage: 261.6,
+        'setting:secilia.frontGlanceCoverage': frontGlanceCoverage,
+        'setting:secilia.coopCoverage': 1,
+      },
+      state: {
+        exSpecialCount: 8, ultimateCount: 3, chainCountTotal: 4,
+        frontlineTime: 0, backstageTime: 180,
+      },
+      executions,
+    } as any)
+    return executions
+  }
+
+  it('16 机会只执行 5 追加 + 10 协同段；强特02本体与前台时间同时进账', () => {
+    const rows = patch()
+    expect(rows.find(r => r.moveId === '1671014')?.count).toBe(5)
+    const coop = rows.filter(r => SECILIA_COOP_MOVE_IDS.includes(r.moveId))
+    expect(coop.map(r => r.count)).toEqual([2, 2, 2, 2, 2])
+    const ex2 = rows.find(r => r.moveId === '1671012')
+    expect(ex2?.count).toBe(2)
+    expect(ex2?.actionTime).toBeCloseTo(3.834, 6)
+    expect(ex2?.totalTime).toBeCloseTo(2 * 3.834, 6)
+    expect(5 + coop.reduce((sum, r) => sum + r.count, 0)).toBeLessThanOrEqual(16)
+  })
+
+  it('13 协同段保留余段：五段真实行按 3/3/3/2/2 分配，不再 floor 丢 3 段', () => {
+    const rows = patch(0.5)
+    const coop = rows.filter(r => SECILIA_COOP_MOVE_IDS.includes(r.moveId))
+    expect(coop.map(r => r.moveId)).toEqual([...SECILIA_COOP_MOVE_IDS])
+    expect(coop.map(r => r.count)).toEqual([3, 3, 3, 2, 2])
+    expect(coop.reduce((sum, r) => sum + r.count, 0)).toBe(13)
+  })
+})
+
 describe('塞西莉亚 额外能力·进场能量兜底（build 相位）', () => {
-  function runTeamConfig(panel: any) {
-    const cfg: any = { initialEnergyGift: 0, panel }
+  function runTeamConfig(panel: any, initialEnergyGift = 0) {
+    const cfg: any = { initialEnergyGift, panel }
     seciliaMechanic.applyTeamConfig!({ phase: 'build', cfg, characters: [cfg], team: [], settings: {}, slot: 0, agent: null, cinemaLevel: 0, potentialLevel: 0, combatTime: 180 } as any)
     return cfg
   }
@@ -109,6 +152,11 @@ describe('塞西莉亚 额外能力·进场能量兜底（build 相位）', () =
     expect(runTeamConfig({ additionalAbilityActive: 1 } as any).initialEnergyGift).toBe(SECILIA_FIELD_ENTRY_ENERGY)
     expect(runTeamConfig({ additionalAbilityActive: 0 } as any).initialEnergyGift ?? 0).toBe(0)
     expect(runTeamConfig(undefined).initialEnergyGift ?? 0).toBe(0)
+  })
+
+  it('原文是回复至 60：基础 40 只补 20，已有 70 不再额外加 60', () => {
+    expect(runTeamConfig({ additionalAbilityActive: 1 } as any, 40).initialEnergyGift).toBe(60)
+    expect(runTeamConfig({ additionalAbilityActive: 1 } as any, 70).initialEnergyGift).toBe(70)
   })
 
   it('边界：重复调用不累加（seciliaEntryEnergyApplied 防重入），converge 相位不写', () => {
@@ -120,6 +168,30 @@ describe('塞西莉亚 额外能力·进场能量兜底（build 相位）', () =
     const later: any = { initialEnergyGift: 0, panel: { additionalAbilityActive: 1 } }
     seciliaMechanic.applyTeamConfig!({ phase: 'converge', cfg: later, characters: [later], team: [], settings: {}, slot: 0, agent: null, cinemaLevel: 0, potentialLevel: 0, combatTime: 180 } as any)
     expect(later.initialEnergyGift).toBe(0)
+  })
+
+  it('其他来源后到 30 能量：重跑仍按其他来源后的总量补差额，不多发已触发的兜底', () => {
+    const cfg: any = { initialEnergyGift: 40, panel: { additionalAbilityActive: 1 } }
+    const input = { phase: 'build', cfg, characters: [cfg], team: [], settings: {}, slot: 0, agent: null, cinemaLevel: 0, potentialLevel: 0, combatTime: 180 } as any
+    seciliaMechanic.applyTeamConfig!(input)
+    expect(cfg.initialEnergyGift).toBe(60)
+    cfg.initialEnergyGift += 30
+    seciliaMechanic.applyTeamConfig!(input)
+    expect(cfg.initialEnergyGift).toBe(70)
+  })
+})
+
+describe('塞西莉亚 轮末强特事件反馈', () => {
+  it('只额外回报强特02与耗点视同强特；普通强特01已在 exCounts，不得重复', () => {
+    const feedback = seciliaMechanic.nextRoundFeedback!({
+      slot: 0,
+      teamResult: { characters: [{ slot: 0, exSpecialCount: 8, seciliaCycle: { ex2Count: 2, spendBonusCount: 3 } }] },
+    } as any)
+    expect(feedback).toEqual({ seciliaExtraExHitCount: 5 })
+  })
+
+  it('缺少循环读数时回报 0，不伪造事件', () => {
+    expect(seciliaMechanic.nextRoundFeedback!({ slot: 0, teamResult: { characters: [] } } as any)).toEqual({ seciliaExtraExHitCount: 0 })
   })
 })
 describe('塞西莉亚 覆盖率滑块（改滑块 ⇒ 结果确实变）', () => {

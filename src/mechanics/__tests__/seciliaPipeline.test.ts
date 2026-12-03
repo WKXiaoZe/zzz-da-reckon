@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { setupHarness } from '@/test/harness'
 import { useResourceCalc } from '@/composables/useResourceCalc'
 import { getAgentMechanic } from '@/mechanics/registry'
-import { computeSeciliaCycle } from '@/mechanics/agents/secilia'
+import { computeSeciliaCycle, SECILIA_COOP_MOVE_IDS } from '@/mechanics/agents/secilia'
 
 /**
  * 塞西莉亚（1671）真管线判据：执行行与资源结果同源，且后台行不占前台时间。
@@ -32,13 +32,32 @@ describe('[1671] 塞西莉亚 真管线', () => {
     if (follow) expect(follow.count).toBeGreaterThan(0)
     if (bonus) expect(bonus.count).toBe(cycle.spendBonusCount)
     expect([coop, follow, bonus].filter(Boolean).length, '模块行至少出现一条').toBeGreaterThan(0)
+
+    const coopAnomaly: Record<string, number> = {
+      '1671006': 10.9, '1671007': 10.9, '1671008': 21.47, '1671009': 15.34, '1671025': 30.68,
+    }
+    for (const [moveId, anomaly] of Object.entries(coopAnomaly)) {
+      const row = rows.find(r => String(r.moveId) === moveId)
+      expect(row, `协同 ${moveId} 必须独立成行`).toBeDefined()
+      expect(Number(row!.damageMultiplier)).toBeGreaterThan(0)
+      expect(Number(row!.anomalyBuildUp), `协同 ${moveId} 异常必须取本段，不得只取首段`).toBeCloseTo(anomaly, 2)
+    }
+    if (cycle.ex2Count > 0) {
+      const ex2 = rows.find(r => String(r.moveId) === '1671012')
+      expect(ex2, '强特02本体').toBeDefined()
+      expect(Number(ex2!.damageMultiplier)).toBeCloseTo(745.7, 1)
+      expect(Number(ex2!.dazeMultiplier)).toBeCloseTo(1029, 1)
+      expect(Number(ex2!.anomalyBuildUp)).toBeCloseTo(663.37, 2)
+      expect(Number(ex2!.decibelRecovery)).toBeCloseTo(215.435, 3)
+      expect(Number(ex2!.totalTime)).toBeCloseTo(Number(ex2!.count) * 3.834, 3)
+    }
   }, 120000)
 
   it('② 后台不占前台：三类模块行的 totalTime 均为 0、timeBucket 为 backstage', async () => {
     await setupHarness([{ agentId: '1671' }, { agentId: '1081' }, { agentId: '1031' }])
     const calc = useResourceCalc()
     const rows = ((calc.resourceResult.value?.characters as any[]).find((c: any) => c.agentId === '1671')?.executions ?? []) as any[]
-    const moduleRows = rows.filter(row => ['1671006', '1671014', '1671_spend_bonus'].includes(String(row.moveId)))
+    const moduleRows = rows.filter(row => [...SECILIA_COOP_MOVE_IDS, '1671014', '1671_spend_bonus'].includes(String(row.moveId)))
     for (const row of moduleRows) {
       expect(row.timeBucket, '后台行').toBe('backstage')
       expect(Number(row.totalTime ?? 0), '后台行不占前台').toBe(0)
@@ -56,7 +75,20 @@ describe('[1671] 塞西莉亚 真管线', () => {
     expect(second).toEqual(first)
   }, 120000)
 
-  it('④ 机制模块已注册（供 registry 门面消费）', () => {
+  it('④ 本队反馈：扳机冥狱来源吃到强特02与耗点，且不重复强特01', async () => {
+    await setupHarness([{ agentId: '1631' }, { agentId: '1361' }, { agentId: '1671' }])
+    const rr: any = useResourceCalc().resourceResult.value!
+    const trigger = rr.characters.find((c: any) => c.agentId === '1361')
+    const secilia = rr.characters.find((c: any) => c.agentId === '1671')
+    const extra = secilia.seciliaCycle.ex2Count + secilia.seciliaCycle.spendBonusCount
+    expect(extra, '反空洞：本队必须真的产生额外强特事件').toBeGreaterThan(0)
+    const ordinaryMateEx = rr.characters
+      .filter((c: any) => c.agentId !== '1361')
+      .reduce((sum: number, c: any) => sum + Number(c.exSpecialCount ?? 0), 0)
+    expect(trigger.triggerResolve.mateExCount).toBe(ordinaryMateEx + extra)
+  }, 120000)
+
+  it('⑤ 机制模块已注册（供 registry 门面消费）', () => {
     expect(getAgentMechanic('1671')?.id).toBe('agent:secilia')
   })
 })

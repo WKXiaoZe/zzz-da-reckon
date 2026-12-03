@@ -1,6 +1,7 @@
 import type {
   AgentCharConfigInput,
   AgentMechanicModule,
+  AgentNextRoundFeedbackInput,
   AgentPanelInput,
   AgentResourceInput,
   AgentResourceSectionsInput,
@@ -10,14 +11,14 @@ import type {
 import type { CharacterResourceResult } from '@/types/resource/agentResources'
 import type { SpecialResourceSection } from '@/types/resource'
 import { moduleExecRow, RECOVERY_OFF } from '@/mechanics/moduleExecRow'
-import { getRowValue, basicComboCycleSeconds } from '@/data/moveTableQueries'
+import { getRowValue } from '@/data/moveTableQueries'
 import { outOfCombatStat } from '@/mechanics/initialStat'
 import { panelOfSlot } from '@/core/sourcePanels'
 import { applyStat } from '@/core/buff'
 import { additionalAbilityActiveOf } from '@/core/additionalAbilityActive'
 import { cinemaLevelOf } from '@/data/cinemaLevel'
 import { effectiveCombatTime } from '@/core/effectiveTime'
-import { mechanicSettingCfgKey } from '@/utils/mechanicSettingCfg'
+import { mechanicSettingReader } from '@/utils/mechanicSettingCfg'
 
 /**
  * 塞西莉亚 / Secilia（1671·风·支援，妄想天使）—— 3.5.0 首位新角色（2026-11-28 实装）。
@@ -140,6 +141,8 @@ export interface SeciliaCycleResult {
   ex2Count: number
   chainCount: number
   ultimateCount: number
+  /** 追加机会总获得；followChances 为与协同分配后实际给前奏的次数 */
+  chancePool: number
   followChances: number
   resourceGain: number
   resourceSpend: number
@@ -210,7 +213,8 @@ export function computeSeciliaCycle(input: SeciliaCycleInput): SeciliaCycleResul
     ex2Count,
     chainCount,
     ultimateCount,
-    followChances: chancePool,
+    chancePool,
+    followChances: followGranted,
     resourceGain,
     resourceSpend: spendBonusCount,
     secretChorusEntries: chorusEntries,
@@ -230,23 +234,15 @@ function rate01(value: number): number {
   return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 1
 }
 
-/** 读机制滑块（引擎把 store 值按 `setting:<id>` 预填 cfg；默认值来自本模块 settings 声明） */
-function settingOf(cfg: unknown, id: string): number {
-  const raw = Number((cfg as Record<string, unknown> | null | undefined)?.[mechanicSettingCfgKey(id)])
-  return Number.isFinite(raw) ? raw : 1
-}
+/** 机制滑块统一 reader：默认值只取本模块 settings 声明。 */
+const settingOf = mechanicSettingReader(() => seciliaMechanic.settings)
 
 /** buildCharConfig：预存表值与循环常量（模块私有 cfg 字段见文件底部 declare module） */
 function buildSeciliaCharConfig({ cfg, skills, cinemaLevel }: AgentCharConfigInput): void {
   cfg.seciliaCinemaLevel = cinemaLevelOf(cinemaLevel)
   const all = skills.categories.flatMap(c => c.moves)
   cfg.seciliaFollowDamage = getRowValue(all.find(m => m.id === SECILIA_FOLLOW_MOVE_ID), 'damage')
-  cfg.seciliaFollowDaze = getRowValue(all.find(m => m.id === SECILIA_FOLLOW_MOVE_ID), 'daze')
-  cfg.seciliaCoopDamage = SECILIA_COOP_MOVE_IDS.reduce(
-    (sum, id) => sum + getRowValue(all.find(m => m.id === id), 'damage'),
-    0,
-  )
-  cfg.seciliaBasicCycleSeconds = basicComboCycleSeconds(skills, '1671005')
+  cfg.seciliaEx2ActionTime = all.find(m => m.id === SECILIA_EX2_MOVE_ID)?.actionTime ?? 0
 }
 
 /**
@@ -291,16 +287,20 @@ function applySeciliaTeamPanelEffects({
 
 /**
  * ④ 额外能力·能量兜底：进入接战且为当前操作角色时能量不足 60 ⇒ 立即回到 60（180 秒一次）。
- * 整局 1 次 ⇒ `initialEnergyGift += 60`；门控 = 额外能力触发条件（`evalAdditionalAbility` 写入的面板标记）。
+ * 整局 1 次 ⇒ `initialEnergyGift = max(其他来源后的当前值, 60)`；门控 = 额外能力标记。
+ * `seciliaEntryEnergyApplied` 存本模块此前补的**差额**而非布尔值，其他能量来源先/后写都保持幂等。
  * ⚠ 原文主语是「**其**能量」= 她自己的能量，不是给队友送能。
  */
 function applySeciliaTeamConfig({ phase, cfg, countStun, characters, threads }: AgentTeamConfigInput): void {
   if (phase === 'build') {
-    // ④ 额外能力·能量兜底（180 秒一次 ⇒ 整局 1 次）
-    if (!additionalAbilityActiveOf(cfg.panel)) return
-    if (Number(cfg.seciliaEntryEnergyApplied ?? 0) > 0) return
-    cfg.initialEnergyGift = cfg.initialEnergyGift + SECILIA_FIELD_ENTRY_ENERGY
-    cfg.seciliaEntryEnergyApplied = 1
+    // ④ 额外能力·能量兜底：其他来源后的当前能量不足 60 才补差额，不是固定再发 60。
+    const previousTopUp = Math.max(0, Number(cfg.seciliaEntryEnergyApplied ?? 0))
+    const withoutTopUp = Math.max(0, cfg.initialEnergyGift - previousTopUp)
+    const topUp = additionalAbilityActiveOf(cfg.panel)
+      ? Math.max(0, SECILIA_FIELD_ENTRY_ENERGY - withoutTopUp)
+      : 0
+    cfg.initialEnergyGift = withoutTopUp + topUp
+    cfg.seciliaEntryEnergyApplied = topUp
     return
   }
   if (phase !== 'converge' || countStun === undefined) return
@@ -316,7 +316,7 @@ function applySeciliaTeamConfig({ phase, cfg, countStun, characters, threads }: 
   const exCount = Math.max(0, Math.floor(Number(post?.exCounts[selfIndex] ?? 0)))
   const ultimateCount = Math.max(0, Math.floor(Number(post?.ultimateCounts[selfIndex] ?? 0)))
   // 连携次数没有跨轮快照通道 ⇒ 由失衡次数 × 每次失衡连携数推出（engine 写 cfg.chainCountPerStun）
-  const perStun = Math.max(0, Math.floor(Number(cfg.chainCountPerStun ?? 0)))
+  const perStun = Math.max(0, Math.floor(cfg.chainCountPerStun))
   const chainCount = Math.max(0, Math.floor(countStun)) * perStun
   const resourceTotal = exCount * SECILIA_RESOURCE_EX_GAIN
     + chainCount * SECILIA_RESOURCE_CHAIN_GAIN
@@ -344,39 +344,50 @@ function patchSeciliaExecutions({ cfg, state, executions }: AgentResourceInput):
     frontGlanceCoverage: settingOf(cfg, 'secilia.frontGlanceCoverage'),
     coopCoverage: settingOf(cfg, 'secilia.coopCoverage'),
   })
-  // 追加强化特殊技：后台入场，不占前台时间（前奏状态的追加机会消费者）
-  if (cycle.followChances > 0 && Number(cfg.seciliaFollowDamage ?? 0) > 0) {
-    const triggers = Math.floor(cycle.followChances * settingOf(cfg, 'secilia.frontGlanceCoverage'))
-    if (triggers > 0) {
-      executions.push(moduleExecRow({
-        moveId: SECILIA_FOLLOW_MOVE_ID,
-        moveName: '追加强化特殊技（前奏状态响应主控行动）',
-        category: 'special',
-        element: 'wind',
-        count: triggers,
-        ...RECOVERY_OFF,
-        timeBucket: 'backstage',
-        damageMultiplier: Number(cfg.seciliaFollowDamage ?? 0),
-        damageMultiplierOverride: true,
-        skillTableNote: '原文：前奏状态期间响应主控极限闪避/支援突击/命中，每次触发消耗 1 次追加攻击机会',
-      }))
-    }
-  }
-  // 协同普通攻击：副歌状态期间队友攻击 ⇒ 入场发动 5 段（后台，不占前台时间）
-  if (cycle.coopSegments > 0 && Number(cfg.seciliaCoopDamage ?? 0) > 0) {
+  // 强特02是真实前台招式：伤害/失衡/异常/喧响由 moveId 回填；动作时间在这里留账。
+  const ex2Count = Math.max(0, Math.floor(cycle.ex2Count))
+  const ex2ActionTime = Math.max(0, Number(cfg.seciliaEx2ActionTime ?? 0))
+  if (ex2Count > 0) {
     executions.push(moduleExecRow({
-      moveId: SECILIA_COOP_MOVE_IDS[0],
-      moveName: '协同普通攻击（副歌状态·队友攻击触发）',
-      category: 'basic',
-      element: 'wind',
-      count: Math.floor(cycle.coopSegments / SECILIA_COOP_SEGMENTS),
-      ...RECOVERY_OFF,
-      timeBucket: 'backstage',
-      damageMultiplier: Number(cfg.seciliaCoopDamage ?? 0),
-      damageMultiplierOverride: true,
-      skillTableNote: '5 段合计（1671006/07/08/09/1671025）；后台命中消耗 1 次追加机会并 +1 个人资源',
+      moveId: SECILIA_EX2_MOVE_ID,
+      moveName: '强化特殊技02',
+      category: 'special', element: 'wind',
+      count: ex2Count,
+      actionTime: ex2ActionTime,
+      totalTime: ex2ActionTime * ex2Count,
     }))
   }
+  // followChances 已是 computeSeciliaCycle 分配后的实际次数，不能第二次乘前奏覆盖率。
+  if (cycle.followChances > 0 && Number(cfg.seciliaFollowDamage ?? 0) > 0) {
+    executions.push(moduleExecRow({
+      moveId: SECILIA_FOLLOW_MOVE_ID,
+      moveName: '追加强化特殊技（前奏状态响应主控行动）',
+      category: 'special', element: 'wind',
+      count: Math.floor(cycle.followChances),
+      ...RECOVERY_OFF,
+      timeBucket: 'backstage',
+      damageMultiplier: Number(cfg.seciliaFollowDamage ?? 0),
+      damageMultiplierOverride: true,
+      skillTableNote: '原文：前奏状态期间响应主控极限闪避/支援突击/命中，每次触发消耗 1 次追加攻击机会',
+    }))
+  }
+  // 协同按真实五段展开：完整套数 + 余段，保留每段自己的伤害/异常积蓄。
+  // 每段都耗 1 次机会并得 1 资源；段数与 computeSeciliaCycle 的机会分配单源。
+  const fullCoopSets = Math.floor(cycle.coopSegments / SECILIA_COOP_SEGMENTS)
+  const coopRemainder = Math.floor(cycle.coopSegments) % SECILIA_COOP_SEGMENTS
+  SECILIA_COOP_MOVE_IDS.forEach((moveId, index) => {
+    const count = fullCoopSets + (index < coopRemainder ? 1 : 0)
+    if (count <= 0) return
+    executions.push(moduleExecRow({
+      moveId,
+      moveName: `协同普通攻击·第${index + 1}段`,
+      category: 'basic', element: 'wind',
+      count,
+      ...RECOVERY_OFF,
+      timeBucket: 'backstage',
+      skillTableNote: '后台每段命中消耗 1 次追加机会并 +1 个人资源；五段真实 moveId 各自回填伤害/异常',
+    }))
+  })
   // 个人资源消耗附伤：副歌状态内前台重击命中，1 秒最多一次 ⇒ 200% 攻击力额外风属性伤害
   if (cycle.spendBonusCount > 0) {
     executions.push(moduleExecRow({
@@ -417,13 +428,22 @@ function buildSeciliaResourceSections({ result }: AgentResourceSectionsInput): S
     title: '个人资源循环',
     summary: `资源获取 ${cycle.resourceGain} / 消耗 ${cycle.resourceSpend} / 副歌 ${cycle.secretChorusSeconds}s`,
     rows: [
-      { label: '追加攻击机会', value: String(cycle.followChances) },
+      { label: '追加机会（前奏/总获得）', value: `${cycle.followChances}/${cycle.chancePool}` },
       { label: '个人资源获取', value: String(cycle.resourceGain) },
       { label: '个人资源消耗（附伤次数）', value: String(cycle.spendBonusCount) },
       { label: '副歌状态总时长', value: `${cycle.secretChorusSeconds}s` },
       { label: '协同普攻段数', value: String(cycle.coopSegments) },
     ],
   }]
+}
+
+/** 轮末只回报通用 exCounts 没有的强特事件：强特02 + 耗点视同强特。 */
+function seciliaNextRoundFeedback({ slot, teamResult }: AgentNextRoundFeedbackInput) {
+  const own = teamResult.characters.find(ch => ch.slot === slot)
+  const cycle = own?.seciliaCycle
+  const extra = Math.max(0, Math.floor(Number(cycle?.ex2Count ?? 0)))
+    + Math.max(0, Math.floor(Number(cycle?.spendBonusCount ?? 0)))
+  return { seciliaExtraExHitCount: extra }
 }
 
 export const seciliaMechanic: AgentMechanicModule = {
@@ -446,6 +466,7 @@ export const seciliaMechanic: AgentMechanicModule = {
   buildCharConfig: buildSeciliaCharConfig,
   patchExecutions: patchSeciliaExecutions,
   buildResourceResult: buildSeciliaResourceResult,
+  nextRoundFeedback: seciliaNextRoundFeedback,
   resourceSections: buildSeciliaResourceSections,
   settings: [
     {
@@ -475,11 +496,8 @@ declare module '@/types/resource/config' {
     seciliaCinemaLevel?: number
     /** 追加强化特殊技表值 */
     seciliaFollowDamage?: number
-    seciliaFollowDaze?: number
-    /** 协同普攻 5 段合计倍率 */
-    seciliaCoopDamage?: number
-    /** 普攻循环时长（秒） */
-    seciliaBasicCycleSeconds?: number
+    /** 强特02单次前台动作时间（秒，buildCharConfig 从倍率表预存） */
+    seciliaEx2ActionTime?: number
     /** 强特 02 次数（引擎通用通道不计免费强特，由模块按副歌入口给） */
     seciliaEx2Count?: number
     /** 进场能量兜底是否已计（防重入） */
