@@ -1,0 +1,245 @@
+import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { setupHarness } from '@/test/harness'
+import { useResourceCalc } from '@/composables/useResourceCalc'
+import { buildDamagePoolRows, type DamagePoolContext } from '@/composables/resourceCalc/damagePool'
+import { chainBaselineFor } from '@/stores/config'
+import { getSkillLevelCoef } from '@/core/skillLevel'
+import { adaptRunReplay, applyRunReplayToConfigStore } from '@/composables/runReplayAdapter'
+import { setInteractionOverrides } from '@/composables/resourceCalc/convergence'
+import { extractFixture } from '../../../scripts/extract-battle-fixture.mjs'
+import { buildSkillLevelPlan, checkRegression, collectRealityGroups, mergeEngineGroups } from '../../../scripts/lib/single-hit-reconcile.mjs'
+
+const ENGINE = process.env.SINGLE_HIT_RECONCILE_ENGINE === 'run'
+const REQUEST = process.env.SINGLE_HIT_RECONCILE_REQUEST ?? ''
+function hit(patch: Record<string, unknown> = {}) {
+  return {
+    time_s: 1, damage_owner_id: '1001', skill_id: 1001001, damage: 250, hit_split: 0.25,
+    crit: 'No', during_stun: 'No', effective_def: 100, def_multiplier: 0.5,
+    dmg_bonus_multiplier: 2, dmg_taken_multiplier: 1, res_multiplier: 1.2, final_multiplier: 1,
+    anomaly_proficiency_multiplier: null, anomaly_dmg_multiplier: null, level_multiplier: null,
+    ...patch,
+  }
+}
+
+describe('singleHitReconcile 便携实侧', () => {
+  it.runIf(!ENGINE)('rowCalls=Σhit_split，不把 hit 行当 cast', () => {
+    const out = collectRealityGroups({ hits: [hit(), hit({ time_s: 1.1, damage: 750, hit_split: 0.75 })] }, { agents: ['1001'], moves: ['1001001'] })
+    expect(out.groups).toHaveLength(1)
+    expect(out.groups[0].n).toBe(2)
+    expect(out.groups[0].rowCalls).toBe(1)
+    expect(out.groups[0].realPerRowCall).toBe(1000)
+    expect(out.selectedMoves).toEqual(['1001/1001001'])
+  })
+  it.runIf(!ENGINE)('暴击/失衡/防御/增伤/抗性状态分组，null 与 anomaly 不混入', () => {
+    const raw = { hits: [
+      hit(), hit({ skill_id: 1001002, crit: 'Yes', crit_multiplier: 1.5 }),
+      hit({ skill_id: 1001003, during_stun: 'Yes', stun_multiplier: 1.5 }),
+      hit({ skill_id: 1001004, def_multiplier: 0.4 }), hit({ skill_id: 1001005, dmg_bonus_multiplier: 2.1 }),
+      hit({ skill_id: 1001006, res_multiplier: 1.1 }), hit({ skill_id: 1001007, hit_split: 0 }),
+      hit({ skill_id: 1001008, res_multiplier: null }), hit({ skill_id: 1001009, anomaly_proficiency_multiplier: 1 }),
+    ] }
+    const out = collectRealityGroups(raw, { agents: ['1001'], top: 9 })
+    expect(out.groups.map(g => g.moveId).sort()).toEqual(['1001001', '1001002', '1001003', '1001004', '1001005', '1001006'])
+    expect(out.rejected).toEqual(expect.arrayContaining([
+      expect.objectContaining({ moveId: '1001007', reason: 'null-or-zero-hit_split' }),
+      expect.objectContaining({ moveId: '1001008', reason: 'null-state:res_multiplier' }),
+      expect.objectContaining({ moveId: '1001009', reason: 'anomaly-or-abloom' }),
+    ]))
+  })
+  it.runIf(!ENGINE)('融合候选保守拒绝，top 取每角色正伤前三 moveId', () => {
+    const rows = [1001001, 1001002, 1001003, 1001004].map((skill_id, index) => hit({ skill_id, damage: (index + 1) * 100, hit_split: 1 }))
+    const out = collectRealityGroups({ hits: rows }, { agents: ['1001'], top: 3, fusionIds: new Set(['1001004']) })
+    expect(out.selectedMoves).toEqual(['1001/1001001', '1001/1001002', '1001/1001003'])
+    expect(out.rejected).toContainEqual(expect.objectContaining({ moveId: '1001004', reason: 'unreviewed-fusion-candidate' }))
+  })
+  it.runIf(!ENGINE)('技能等级使用 build 实际值并扣除命座，不默认全 Lv12', () => {
+    const raw = { build: [
+      { agent_id: '1001', cinema_level: 0, skills: 'basic=10,dodge=11,assist=12,special=9,chain=12' },
+      { agent_id: '1002', cinema_level: 6, skills: 'basic=12,dodge=12,assist=12,special=12,chain=12' },
+    ] }
+    const plan = buildSkillLevelPlan(raw, ['1001', '1002'])
+    expect(plan['1001'].base).toEqual({ basic: 10, dodge: 11, assist: 12, special: 9, chain: 12 })
+    expect(plan['1002'].base.basic).toBe(12)
+    expect(plan['1001'].labels).toContain('derived:damage-row-linear-level-scaling')
+    expect(plan['1001'].labels).toContain('unproven:resource-and-daze-axis-not-rescaled')
+    const positional = buildSkillLevelPlan({
+      buildFields: { skills: 'the seven skill levels in game order basic;dodge;special;chain;ultimate;core;assist' },
+      build: [{ agent_id: '1003', cinema_level: 6, skills: '10;11;9;12;13;7;14' }],
+    }, ['1003'])
+    expect(positional['1003'].actual).toEqual({ basic: 10, dodge: 11, special: 9, chain: 12, ultimate: 13, core: 7, assist: 14 })
+    expect(positional['1003'].base.basic).toBe(10)
+  })
+  it.runIf(!ENGINE)('派生标签与 systematic-open 缺口保留，check 逐 moveId 而非队总', () => {
+    const group = collectRealityGroups({ hits: [hit()] }, { agents: ['1001'], moves: ['1001001'] }).groups[0]
+    const open = mergeEngineGroups([group], { results: [{ key: group.key, status: 'systematic-open', gap: 'missing-seam:test' }] })[0]
+    expect(open.status).toBe('systematic-open')
+    expect(open.gap).toBe('missing-seam:test')
+    const ok = mergeEngineGroups([group], { results: [{ key: group.key, status: 'ok', enginePerRowCall: 998.9, labels: ['derived:test'] }] })[0]
+    expect(ok.labels).toEqual(['derived:test'])
+    expect(checkRegression({ selectedMoves: ['1001/1001001'], groups: [ok] } as never).ok).toBe(true)
+    expect(checkRegression({ selectedMoves: ['1001/1001001', '1001/1001002'], groups: [ok] } as never).ok).toBe(false)
+  })
+})
+
+function formulaState(formula: string) {
+  const damageBody = /增伤乘区\(([^)]*)\)/.exec(formula)?.[1] ?? ''
+  let damageBonusMultiplier = null as number | null
+  if (damageBody) {
+    const percentages = [...damageBody.matchAll(/([+-]?\d+(?:\.\d+)?)%/g)].map(m => Number(m[1]))
+    if (percentages.length) damageBonusMultiplier = 1 + percentages.reduce((a, b) => a + b, 0) / 100
+  }
+  const defense = /有效防御\s+([\d.]+)\s*→\s*([\d.]+)/.exec(formula)
+  const resistance = /抗性乘区\([^=]*=\s*([\d.]+)\)/.exec(formula)
+  const critRate = /暴击率([\d.]+)%/.exec(formula)
+  const critDamage = /暴伤([\d.]+)%/.exec(formula)
+  return {
+    damageBonusMultiplier,
+    effectiveDefense: defense ? Number(defense[1]) : null,
+    defMultiplier: defense ? Number(defense[2]) : null,
+    defDigits: defense ? (defense[2].split('.')[1]?.length ?? 0) : 0,
+    resistanceMultiplier: resistance ? Number(resistance[1]) : null,
+    resDigits: resistance ? (resistance[1].split('.')[1]?.length ?? 0) : 0,
+    critRate: critRate ? Number(critRate[1]) : null,
+    critMultiplier: critDamage ? 1 + Number(critDamage[1]) / 100 : null,
+    critDigits: critDamage ? (critDamage[1].split('.')[1]?.length ?? 0) : 0,
+  }
+}
+function displayedEqual(actual: number, displayed: number | null, digits: number) {
+  return displayed !== null && Math.abs(actual - displayed) <= 0.500001 * 10 ** (-digits)
+}
+function directRow(rows: any[], slot: number, moveId: string) {
+  const prefix = `direct-${slot}-${moveId}`
+  const matches = rows.filter(row => {
+    const id = String(row.id)
+    return String(row.type) === '直伤' && id.startsWith(prefix) && /^(?:-\d+)?(?:-table)?$/.test(id.slice(prefix.length))
+  })
+  return { row: matches.length === 1 ? matches[0] : null, count: matches.length }
+}
+function applyActualSkillLevels(catalog: any, plans: Record<string, any>) {
+  const applied: Array<Record<string, unknown>> = []
+  for (const [agentId, plan] of Object.entries(plans)) {
+    const skills = catalog.getAgentSkills(agentId)
+    if (!skills) continue
+    for (const category of skills.categories) {
+      const baseLevel = Number(plan.base[category.id])
+      if (!Number.isFinite(baseLevel)) continue
+      const damageCoef = getSkillLevelCoef(baseLevel - 12).damageCoef
+      let rows = 0
+      for (const move of category.moves) for (const row of move.rows) {
+        if (String(row.kind) !== 'damage' && !String(row.id).startsWith('damage')) continue
+        if (!row.values.length || !Number.isFinite(row.values[0])) continue
+        row.values[0] *= damageCoef
+        rows++
+      }
+      applied.push({ agentId: String(skills.agentId), category: category.id, actualLevel: plan.actual[category.id], baseLevel, damageCoef, rows })
+    }
+  }
+  return applied
+}
+
+async function engineProbe(request: any) {
+  let config: any
+  let catalog: any
+  let buildAlignment = 'pack'
+  if (request.mode === 'battle') {
+    const fixture: any = extractFixture(request.dir)
+    buildAlignment = fixture.buildAlignment
+    const team = fixture.team.map((slot: any) => ({ agentId: String(slot.agentId), cinemaLevel: slot.cinemaLevel }))
+    const harness = await setupHarness(team, { productionBasicWeights: true, recommendedBuild: true, fixtures: 'product' })
+    config = harness.config
+    catalog = harness.catalog
+    for (const source of fixture.team) {
+      const slot = config.team[source.slot]
+      slot.wEngineId = source.wEngineId
+      slot.wEngineModLevel = source.wEngineModLevel
+      slot.driveDisc = structuredClone(source.driveDisc)
+      slot.chainCountPerStun = chainBaselineFor(catalog.getAgent(String(source.agentId))?.specialty)
+    }
+    if (Number.isFinite(fixture.enemy.defense)) config.enemy.defense = fixture.enemy.defense
+  } else {
+    const harness = await setupHarness([])
+    config = harness.config
+    catalog = harness.catalog
+    const adapted = adaptRunReplay(JSON.parse(readFileSync(request.configPath, 'utf8')), JSON.parse(readFileSync(request.replayPath, 'utf8')))
+    applyRunReplayToConfigStore(adapted, config)
+    config.syncTeammateBuffsFromTeam()
+    setInteractionOverrides(adapted.interactionOverrides)
+  }
+  const skillApplication = applyActualSkillLevels(catalog, request.skillPlans)
+  config.setMechanicSetting('stunVuln.noAxisVulnShare', 0)
+  const calc = useResourceCalc() as any
+  const baseRows = calc.damagePoolRows.value as any[]
+  const baseContext = calc.damagePoolContext.value as DamagePoolContext
+  const results = []
+  for (const group of request.groups) {
+    const labels = ['engine:store→useResourceCalc→damagePoolContextWithPanels→buildDamagePoolRows', 'unproven:engine-row-is-automatic-loop-not-replayed-real-cast']
+    const slot = config.team.find((row: any) => String(row.agentId) === String(group.agentId))?.slot
+    if (slot === undefined) { results.push({ key: group.key, status: 'systematic-open', gap: 'missing-engine-slot' }); continue }
+    const found = directRow(baseRows, slot, group.moveId)
+    if (!found.row) { results.push({ key: group.key, status: 'systematic-open', gap: `engine-direct-row-count=${found.count}` }); continue }
+    if (group.state.stunned) {
+      results.push({ key: group.key, status: 'systematic-open', gap: 'missing-seam:per-instance-stunned=true（聚合 stunCoverage 不冒充同态）', engineRowId: found.row.id }); continue
+    }
+    if (baseContext.isAxis) {
+      results.push({ key: group.key, status: 'systematic-open', gap: 'missing-seam:axis 行需显式轴外执行块，noAxisVulnShare 不适用', engineRowId: found.row.id }); continue
+    }
+    if (Math.abs(group.state.damageTakenMultiplier - 1) > 1e-9 || Math.abs(group.state.finalMultiplier - 1) > 1e-9) {
+      results.push({ key: group.key, status: 'systematic-open', gap: 'missing-seam:dmg_taken/final_multiplier 非同态通道', engineRowId: found.row.id }); continue
+    }
+    const panels = baseContext.damagePanels.map(panel => structuredClone(panel))
+    const panel: any = panels[slot]
+    if (!panel) { results.push({ key: group.key, status: 'systematic-open', gap: 'missing-damage-panel', engineRowId: found.row.id }); continue }
+    for (const key of Object.keys(panel)) if (/critRate/i.test(key)) panel[key] = group.state.crit ? 100 : 0
+    labels.push(group.state.crit ? 'derived:counterfactual-panel-critRate=100' : 'derived:counterfactual-panel-critRate=0', 'derived:noAxisVulnShare=0')
+    const rebuild = () => {
+      const context = calc.damagePoolContextWithPanels(panels, baseContext)
+      context.noAxisVulnShare = 0
+      return directRow(buildDamagePoolRows(context), slot, group.moveId).row
+    }
+    let row = rebuild()
+    if (!row) { results.push({ key: group.key, status: 'systematic-open', gap: 'engine-row-lost-after-panel-rebuild', engineRowId: found.row.id }); continue }
+    let state = formulaState(String(row.formula ?? ''))
+    if (state.damageBonusMultiplier === null || state.effectiveDefense === null || state.resistanceMultiplier === null) {
+      results.push({ key: group.key, status: 'systematic-open', gap: 'missing-seam:引擎 formula 缺防御/增伤/抗性状态证据', engineRowId: row.id }); continue
+    }
+    if (Math.abs(state.damageBonusMultiplier - group.state.damageBonusMultiplier) > 0.00005) {
+      const delta = (group.state.damageBonusMultiplier - state.damageBonusMultiplier) * 100
+      panel.dmgBonus = Number(panel.dmgBonus ?? 0) + delta
+      labels.push(`derived:panel.dmgBonusΔ=${delta}`)
+      row = rebuild()
+      state = formulaState(String(row.formula ?? ''))
+    }
+    const gaps: string[] = []
+    if (state.damageBonusMultiplier === null || Math.abs(state.damageBonusMultiplier - group.state.damageBonusMultiplier) > 0.00005) gaps.push('dmg_bonus_multiplier')
+    if (state.effectiveDefense === null || Math.abs(state.effectiveDefense - group.state.effectiveDefense) > 0.00001 * Math.max(1, group.state.effectiveDefense)) gaps.push('effective_def')
+    if (!displayedEqual(group.state.defMultiplier, state.defMultiplier, state.defDigits)) gaps.push('def_multiplier')
+    if (!displayedEqual(group.state.resistanceMultiplier, state.resistanceMultiplier, state.resDigits)) gaps.push('res_multiplier')
+    if (Math.abs(Number(row.stunAppliedMult ?? 0) - Number(row.stunAlwaysMult ?? -1)) > 1e-9) gaps.push('non-stun stunAppliedMult≠stunAlwaysMult')
+    if (group.state.crit) {
+      if (!displayedEqual(group.state.critMultiplier, state.critMultiplier, state.critDigits)) gaps.push('crit_multiplier')
+    } else if (state.critRate !== 0) gaps.push('critRate≠0')
+    if (gaps.length) {
+      results.push({ key: group.key, status: 'systematic-open', gap: `state-mismatch:${gaps.join(',')}；缺逐组 def/res 反事实 seam 时不猜`, engineRowId: row.id, engineState: state, labels }); continue
+    }
+    results.push({ key: group.key, status: 'ok', enginePerRowCall: Number(row.perDamage), engineRowId: String(row.id), engineState: state, labels })
+  }
+  setInteractionOverrides(null)
+  return {
+    enginePath: 'setupHarness/store→useResourceCalc；damagePoolContextWithPanels→buildDamagePoolRows（同引擎）',
+    buildAlignment,
+    labels: ['derived:counterfactual-state-panels', 'unproven:no-real-cast-axis', `skillApplication=${JSON.stringify(skillApplication)}`],
+    results,
+  }
+}
+
+describe('singleHitReconcile 实机引擎桥', () => {
+  it.runIf(ENGINE)('公开 store/useResourceCalc 逐组同态重算', async () => {
+    const request = JSON.parse(readFileSync(REQUEST, 'utf8'))
+    const output = await engineProbe(request)
+    console.log('---SINGLE-HIT-RECONCILE-JSON---')
+    console.log(JSON.stringify(output))
+    console.log('---SINGLE-HIT-RECONCILE-END---')
+    expect(output.results).toHaveLength(request.groups.length)
+  }, 120000)
+})
