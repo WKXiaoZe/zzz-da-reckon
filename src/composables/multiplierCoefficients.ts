@@ -511,6 +511,7 @@ function buildVertical(moves: MoveEval[]): AgentVerticalRow[] {
           ? exSpecialSamples.reduce((sum, s) => sum + s.ratio, 0) / exSpecialSamples.length
           : null
         // @fact specialty:stun/双峰异向daze系数 口径: 站场普攻中位数 <95% 且强特群均值 >105% 时，纳入强特并取全部 ratio>1 招式的中位数；其他角色/列沿用干净类型中位数。5% 只作形态分类，不再过滤最终样本（否则 1621 只剩 2.17757 极端值）；不以单招 daze 倍率冒充引擎出招占比 | 据 用户2026-12-03「击破手强力招式可能加强失衡但削弱战场平a」 | 验 src/composables/__tests__/multiplierCoefficients.test.ts | 锚 src/composables/multiplierCoefficients.ts#buildVertical | 信 确认
+        // ⟳复核: 若击破职业的招式设计范式改变（新角色不再「强化招式加强失衡 + 削弱战场平A」），或新增击破角色时 A/B 判据误判（该改的没改 / 不该改的改了），重核 STUN_SPLIT_THRESHOLD 与「取全部 ratio>1 招式」这条口径 | 到期 2027-06-30
         if (basicMedian != null && exMean != null
           && basicMedian < 1 - STUN_SPLIT_THRESHOLD && exMean > 1 + STUN_SPLIT_THRESHOLD) {
           ratios = [...cleanSamples, ...exSpecialSamples].filter((s) => s.ratio > 1).map((s) => s.ratio)

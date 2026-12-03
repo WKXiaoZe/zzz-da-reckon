@@ -100,6 +100,7 @@ function aggregateUnnumberedBasicCombo(moves: readonly SkillMove[]): SkillMove |
 }
 
 // @fact engine:平A/无#N整套聚合 口径: 显式 basicBenchmarkMoveId 与 #N 基准段都不可解析时，同名且 actionTime>0 的普攻段合成整套；秒均值=Σ段值/ΣactionTime，actionTime=0 的协同段不参与；辅助默认权重0不变，手动要算时可算且不NaN | 据 用户@2026-12-03「平a占比为0，通常不打。一定要算平a的话可以把普攻聚合一个平均值」 | 验 src/composables/__tests__/basicBenchmarkMatchCc193.test.ts | 锚 src/composables/resourceCalc/skillRows.ts#getBasicComboMoves | 信 确认
+// ⟳复核: 若新增角色既无显式 basicBenchmarkMoveId 又无法按 #N 解析，或出现「同名普攻段时长差异极大（聚合秒均失真）」的角色，重核聚合口径（是否该按段数而非 actionTime 加权） | 到期 2027-06-30
 /**
  * 获取平A秒均基准（通常为单段；无 #N 时可返回整套聚合段）。
  * 优先：catalog agent.basicBenchmarkMoveId（数据配置，在全部普攻招式里找，不受 #N 命名约束）→ 默认第 3 段（#3）；不足 3 段取最后一段。
