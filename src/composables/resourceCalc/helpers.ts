@@ -42,7 +42,7 @@ import type {
 } from '@/types/resource'
 import { frontlineRowSeconds } from '@/types/resource'
 import type { DamageElement, PanelValues, AgentSkills, SkillMove } from '@/types/catalog'
-import { getSkillLevelCoef } from '@/core/skillLevel'
+import { getSkillLevelCoef, getSkillLevelCoefAtLevel } from '@/core/skillLevel'
 import { SUSTAINED_EX_SPECS, sustainedDamageScale } from '@/data/sustainedEx'
 import { EXTRA_EX_PLANS } from '@/data/exSpecialPlans'
 
@@ -317,6 +317,33 @@ export function normalizeDisplayTime(rr: TeamResourceResult): TeamResourceResult
   }
 }
 
+const CONFIGURED_SKILL_TYPE_BY_RESOURCE: Readonly<Record<string, string>> = {
+  basic: 'basic',
+  dodgeCounter: 'dodge',
+  dashAttack: 'dodge',
+  special: 'special',
+  exSpecial: 'special',
+  chain: 'chain',
+  ultimate: 'ultimate',
+  assist: 'assist',
+}
+
+/** 执行行的技能类型由 moveId 定位，再读该角色的显式实际总等级；未提供的类型保持旧面板路径。 */
+export function configuredSkillLevelOf(
+  levels: Readonly<Record<string, number>> | undefined,
+  move: SkillMove | null,
+  execMoveId: string,
+  fallbackCategory?: string,
+): number | undefined {
+  // catalog 的终结行 cat/skillType 仍为 chain，timeType=ultimate 才区分 raw skills 的 ultimate 档。
+  const resourceType = move?.timeType === 'ultimate' ? 'ultimate' : normalizeResourceSkillType(move, execMoveId)
+  // 自定义合成行没有 catalog 分类时，仅在调用方显式给 fallbackCategory 才按执行行原分类读等级。
+  const configuredType = CONFIGURED_SKILL_TYPE_BY_RESOURCE[resourceType]
+    ?? CONFIGURED_SKILL_TYPE_BY_RESOURCE[fallbackCategory ?? '']
+  const level = configuredType ? levels?.[configuredType] : undefined
+  return typeof level === 'number' && Number.isFinite(level) && level >= 1 ? level : undefined
+}
+
 export function enrichExecutionPlan(result: TeamResourceResult, catalogStore: ReturnType<typeof useCatalogStore>): TeamResourceResult {
   const teamAgentIds = result.characters.map(c => c.agentId)
   return {
@@ -331,10 +358,13 @@ export function enrichExecutionPlan(result: TeamResourceResult, catalogStore: Re
       const targetOverrides = getAgentMechanic(char.agentId)?.skillDamageTargetOverrides
       const executions = char.executions.map(exec => {
         const targetOverride = targetOverrides?.[exec.moveId]
+        const move = exec.moveId === 'basic_attack' ? null : findMoveById(skills, exec.moveId)
+        const skillLevel = configuredSkillLevelOf(char.skillLevelsByType, move, exec.moveId)
+        const withSkillLevel = (out: SkillExecution): SkillExecution => skillLevel === undefined ? out : { ...out, skillLevel }
         // 赠行由引擎物化、倍率由编排层在 enrich 之后补：enrich 必须跳过，否则会补上生产侧
         // 刻意留空的字段（实测：琉音赠行凭空多 daze、诺姆赠行凭空多 skillDamageTarget）。
         if (exec.source === 'gift' || exec.chainGift) {
-          return targetOverride ? { ...exec, skillDamageTarget: targetOverride } : exec
+          return withSkillLevel(targetOverride ? { ...exec, skillDamageTarget: targetOverride } : exec)
         }
         let patch: Partial<SkillExecution> = {}
         if (exec.moveId === 'basic_attack') {
@@ -360,7 +390,6 @@ export function enrichExecutionPlan(result: TeamResourceResult, catalogStore: Re
             }
           }
         } else {
-          const move = findMoveById(skills, exec.moveId)
           if (move) {
             // 招式类型定向（伤害路径按此读 X__<target> 定向键，如驱动盘/音擎的普攻/冲刺限定增伤）
             const foundCategory = skills?.categories.find(cat => cat.moves.some(m => String(m.id) === String(exec.moveId)))
@@ -421,7 +450,7 @@ export function enrichExecutionPlan(result: TeamResourceResult, catalogStore: Re
           }
         }
         if (targetOverride && exec.moveId !== 'basic_attack') patch.skillDamageTarget = targetOverride
-        return { ...exec, ...patch }
+        return withSkillLevel({ ...exec, ...patch })
       })
       return { ...char, executions }
     }),
@@ -537,6 +566,7 @@ export function buildCharConfig(
   const cfg: CharacterOperationConfig = {
     slot,
     agentId: char.agentId,
+    ...(char.skillLevelsByType ? { skillLevelsByType: char.skillLevelsByType } : {}),
     isFlashUser: isFlash,
     panel,
     outOfCombatPanel: panelPhases?.outOfCombat,
@@ -721,6 +751,19 @@ export function extractSkillExecutions(
   const replacesSkillExecutionExtraction = mechanic?.replaceSkillExecutionExtraction === true
   const team = buildMechanicTeamMembers(configStore, catalogStore)
   const anomalyUtilizationRate = configStore.getAnomalyUtilizationRate(slot)
+  /** 通用提取按行读取显式实际等级；未配置时回退旧面板系数。 */
+  const dazeCoefForMoveId = (moveId: string): number => {
+    const exec = charResult.executions.find(row => row.moveId === moveId)
+    if (!exec) return dazeCoef
+    const move = exec.moveId === 'basic_attack' ? null : findMoveById(skills, exec.moveId)
+    const skillLevel = exec.skillLevel ?? configuredSkillLevelOf(
+      charResult.skillLevelsByType,
+      move,
+      exec.moveId,
+      exec.category,
+    )
+    return skillLevel === undefined ? dazeCoef : getSkillLevelCoefAtLevel(skillLevel).dazeCoef
+  }
 
   const stunExecs: StunSkillExecution[] = []
   const anomalyExecs: AnomalySkillExecution[] = []
@@ -729,6 +772,7 @@ export function extractSkillExecutions(
   // 然后从倍率表查找对应的 move，提取 daze 和 anomaly_buildup
   for (const exec of charResult.executions) {
     if (exec.count <= 0 && exec.totalTime <= 0) continue
+    const execDazeCoef = dazeCoefForMoveId(exec.moveId)
     // 赠行自 2026-09-10 起由引擎物化 → 会出现在 rr 里；池侧的赠送口径仍单独结算
     // （adjustStunExecs 加 count+promote、连携经 chainCountTotal），故读「装配前 rr」时跳过赠行。
     if (opts?.skipGift && (exec.source === 'gift' || exec.chainGift)) continue
@@ -762,7 +806,7 @@ export function extractSkillExecutions(
           moveName: '普通攻击',
           slot,
           count: 1,
-          baseDaze: dazePerSec * exec.totalTime * dazeCoef,
+          baseDaze: dazePerSec * exec.totalTime * execDazeCoef,
           element: basicElement,
           skillType: 'basic',
         })
@@ -805,7 +849,7 @@ export function extractSkillExecutions(
           moveName,
           slot,
           count,
-          baseDaze: daze * dazeCoef * skillDazeMult,
+          baseDaze: daze * execDazeCoef * skillDazeMult,
           element: foundElement,
           skillType: normalizeResourceSkillType(foundMove, exec.moveId),
           stunBuildUpBonus: exec.stunBuildUpBonus,

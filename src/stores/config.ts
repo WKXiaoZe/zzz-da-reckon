@@ -77,6 +77,8 @@ export interface CharacterConfig {
   yixuanExtremeAssistCount?: number  // 仪玄·极限支援换场次数（落雷 225% 贯穿力 + 5闪能/次；缺省 -1 = 自动取队友弹刀和上限）
   chainCountPerStun: number  // 每次失衡的连携次数（per-character；setAgent 预填 ASSIST_ACTION_BASELINE.chainPerStun = 1，CC-264）
   basicAttackTimeWeight: number // 平A时间分配权重（0=不分配平A时间）
+  /** replay 提供的各技能类型实际总等级（含 C3/C5）；缺省保持 catalog Lv12 + 命座推导。 */
+  skillLevelsByType?: Readonly<Record<string, number>>
 }
 
 /** 全局 Buff 行（用户自由添加） */
@@ -747,6 +749,8 @@ export function createConfigModel(
       // 命座 / 精炼不在此重置：所有分析器与 applyTeamPreset 都显式设置；主页换人保留用户所选档位是有意的 UX。
       char.potentialLevel = tpl.potentialLevel
       char.potentialEnabled = tpl.potentialEnabled
+      // replay 等级属于上一个角色快照；换人必须清除，adapter 会在 setAgent 后重新写入。
+      delete char.skillLevelsByType
     }
 
     const agent = catalogStore.getAgent(agentId)

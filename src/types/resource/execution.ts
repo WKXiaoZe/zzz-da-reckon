@@ -55,6 +55,8 @@ export interface SkillExecution {
   energyRecovery?: number
   /** 总能量回复 */
   totalEnergyRecovery?: number
+  /** enrich 按 moveId 对应技能类型选中的实际总等级；已含 C3/C5，缺省走面板旧推导。 */
+  skillLevel?: number
   /** 伤害倍率（从倍率表 damage 行输出，百分比） */
   damageMultiplier?: number
   /** 失衡倍率（从倍率表 daze 行输出） */

@@ -74,6 +74,8 @@ export interface ExtraExPlanRow {
 }
 
 export interface CharacterOperationConfig {
+  /** 各技能类型的实际总等级（含 C3/C5）；enrich 按 moveId 选级，缺省走面板旧推导。 */
+  skillLevelsByType?: Readonly<Record<string, number>>
   /** 卡芙卡（1651）[掣电]触发次数（局内手动填；每敌 10s 一次上限） */
   thunderTriggerCount?: number
   /** 槽位 */

@@ -242,6 +242,7 @@ export function assembleSlot(ctx: AssembleSlotContext, cfg: CharacterOperationCo
     agentId: cfg.agentId,
     agentName: cfg.agentId, // 名称由上层填充
     isFlashUser: cfg.isFlashUser,
+    ...(cfg.skillLevelsByType ? { skillLevelsByType: cfg.skillLevelsByType } : {}),
     timeAllocation: timeAlloc,
     energySource: energySrc,
     // 真正驱动 exSpecialCount 的收敛后总能量（iterate 末轮 totalEnergy）

@@ -17,7 +17,7 @@
 import { panelAt } from '@/core/panel'
 import { allocateAxisWindows } from '@/core/stunAxisStack'
 import { getAgentMechanic } from '@/mechanics'
-import { getSkillLevelCoef } from '@/core/skillLevel'
+import { getSkillLevelCoef, getSkillLevelCoefAtLevel } from '@/core/skillLevel'
 import { effectivePotentialLevelOf } from '@/data/potentialLevel'
 import type { Agent, AgentSkills, PanelValues, SkillDamageTarget } from '@/types/catalog'
 import type { AnomalyEventExecution, CharacterResourceResult } from '@/types/resource'
@@ -152,7 +152,13 @@ export function emitCharDirectRows(env: CharRowsEnv, cl: CharLocals): void {
       ?? (agent?.damageElement ? agent.damageElement : resolveAgentDamageElement(configStore, catalogStore, slot))
     const execPanel = panelAt(damagePanels, slot)
     const execSkillLevelBonus = execPanel?.skillLevelBonus ?? 0
-    const execDamageCoef = execSkillLevelBonus > 0 ? getSkillLevelCoef(execSkillLevelBonus).damageCoef : 1
+    // 显式等级是 raw 实际总等级（已含 C3/C5），逐行覆盖面板命座推导，禁止再加一次。
+    const execDamageCoef = exec.skillLevel !== undefined
+      ? getSkillLevelCoefAtLevel(exec.skillLevel).damageCoef
+      : execSkillLevelBonus > 0 ? getSkillLevelCoef(execSkillLevelBonus).damageCoef : 1
+    const skillLevelNote = exec.skillLevel !== undefined
+      ? ` · 技能Lv${exec.skillLevel}系数×${execDamageCoef.toFixed(4)}`
+      : execSkillLevelBonus > 0 ? ` · 技能等级系数×${execDamageCoef.toFixed(4)}` : ''
     // 同 slot 同 moveId 多行（如诺姆膛温替换连携 vs 通用连携）id 加序号去重
     const baseId = `direct-${slot}-${exec.moveId}`
     const dup = seenDirectIds.get(baseId) ?? 0
@@ -175,7 +181,7 @@ export function emitCharDirectRows(env: CharRowsEnv, cl: CharLocals): void {
     const fusionNote = fusion && fusion.terms.length > 1
       ? ` · 含 ${fusion.terms.map(t => `${t.moveId}×${t.count}`).join(' + ')}（多段融合为一行，倍率已合计）`
       : ''
-    const baseNote = `${resolved?.note ?? exec.skillTableNote ?? ''}${fusionNote}${isPerSecondRow ? '（平A：秒均倍率 × 时间）' : ''}${execSkillLevelBonus > 0 ? ` · 技能等级系数×${execDamageCoef.toFixed(4)}` : ''}`
+    const baseNote = `${resolved?.note ?? exec.skillTableNote ?? ''}${fusionNote}${isPerSecondRow ? '（平A：秒均倍率 × 时间）' : ''}${skillLevelNote}`
     const emitExecDirect = (units: number, stunOverride: number, idSuffix: string, extraNote: string, sourceTag?: 'gift' | 'stun' | 'self') => {
       if (units <= 0 || unitMultiplier <= 0) return
       // 本槽模块的轴窗口 overlay（不透明，CC-437）。**按槽位取**——CC-17 起不再跨模块合并成全局表：

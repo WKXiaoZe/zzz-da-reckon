@@ -93,7 +93,7 @@ export type ReplayCharacterInput = Partial<Omit<CharacterConfig, 'potentialLevel
   wEngineId: string
   wEngineModLevel: number
   driveDisc: Omit<DriveDiscConfig, 'thirdTwoPieceSetId'> & { thirdTwoPieceSetId?: string | null }
-  /** 当前计算器没有逐技能等级输入通道；原样保留，不伪装成已消费。 */
+  /** skillLevelsByType 是实际总等级（含 C3/C5）；数组快照仅保留，按类型映射才进入公开 store。 */
   skillLevels?: number[]
   skillLevelsByType?: Record<string, number>
 }
@@ -608,12 +608,17 @@ export function adaptRunReplay(config: CalculatorConfigPackage, replay?: Calcula
   const inputGaps: string[] = []
   consumeAnomalyBlocks(enemy, config.EnemyConfig, provenance, inputGaps)
   const discEffectCoverages = normalizeCoverageMap(config.discEffectCoverages)
+  for (const row of team) {
+    if (row.skillLevels && !row.skillLevelsByType) {
+      inputGaps.push('skillLevels 数组未消费：缺少 skillLevelsByType，无法按 moveId 对应技能类型；已保留快照')
+    }
+    if (row.skillLevelsByType?.core !== undefined) {
+      inputGaps.push(`skillLevelsByType.core[${row.agentId}#slot${row.slot}] 仅保留快照：本次执行行通道不消费 core 被动等级`)
+    }
+  }
   const sourceHitWindowEvidence = deriveRunReplaySourceHitWindows(team, replay, currentCombatTime)
   const sourceCastWindowEvidence = deriveRunReplaySourceCastWindows(team, replay, currentCombatTime)
   const sourcePanelWindows = combineRunReplaySourcePanelWindows(team, sourceHitWindowEvidence, sourceCastWindowEvidence)
-  if (team.some(row => row.skillLevels || row.skillLevelsByType)) {
-    inputGaps.push('skillLevels/skillLevelsByType：当前计算器无逐技能等级配置通道；已保留快照，未声称被引擎消费')
-  }
   if (!replay) inputGaps.push('未提供 calculator-replay.json：config 中无包装标量只能按 nullPolicy 判定，无法补齐 derived affectedRows')
   if (enemy.defReduction?.deliverAs === 'perRow' && !replay?.enemy?.observed?.defReductionPerRow) {
     inputGaps.push(`${enemy.defReduction.perRowPath ?? 'enemy.observed.defReductionPerRow'}：未提供 perRow 数据，未塌缩成常数`)
@@ -668,7 +673,7 @@ export function applyRunReplayToConfigStore(result: RunReplayAdapterResult, stor
     store.setAgent(replayChar.slot, replayChar.agentId)
     const target = store.team[replayChar.slot] as unknown as Record<string, unknown>
     for (const [key, value] of Object.entries(replayChar)) {
-      if (key === 'skillLevels' || key === 'skillLevelsByType') continue
+      if (key === 'skillLevels') continue
       target[key] = value
     }
   }

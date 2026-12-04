@@ -110,6 +110,8 @@ export interface CharacterResourceResult {
   agentName: string
   /** 是否命破角色（使用闪能而非能量） */
   isFlashUser: boolean
+  /** replay 显式实际总技能等级；随 cfg 透传给 enrich，缺省保持旧路径。 */
+  skillLevelsByType?: Readonly<Record<string, number>>
 
   // --- 时间 ---
   timeAllocation: TimeAllocation
