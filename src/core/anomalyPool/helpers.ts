@@ -60,11 +60,7 @@ import { LEVEL_MULT_60, defenseMultiplierDetail, resistanceMultiplierDetail } fr
 import { enemyResReductionOf, selfResIgnoreOf } from '@/core/resistanceChannels'
 import { resolveAnomalyCorrosion } from './corrosion'
 import { ANOMALY_DECIBEL_BONUS, DISORDER_DECIBEL_BONUS, TURBULENCE_DECIBEL_BONUS } from '@/data/anomalyDecibelBonuses'
-
-// ============ 伤害计算常量 ============
-
-/** 乱流CD（秒）：乱流槽位 = floor(风化时长 / CD) */
-export const TURBULENCE_CD_SECONDS = 3
+import { ANOMALY_TICK, DISORDER_BASE_MULTIPLIER, TURBULENCE_BASE_MULTIPLIER } from './scenarioRows'
 
 // ============ 积蓄上限表（原有，保持不变） ============
 
@@ -147,23 +143,6 @@ export function defaultAnomalyDuration(element: string): number {
 
 // ============ 异常按跳计价（紊乱 / 乱流 / DoT 共用） ============
 
-/**
- * 各异常的「一跳」：每跳倍率（%）与跳间隔（秒）。紊乱、乱流、DoT 都读这一张（r730 前三张表各抄一遍、逐行相同）：
- * - 紊乱 / 乱流的 T 段：被覆盖异常剩余 T 秒按跳折算 = floor(T / tickInterval) × tickMultiplier（remainingTickMultiplier）；
- * - 灼烧 / 感电 / 侵蚀的 DoT：默认持续时间内逐跳结算（standardDot），单跳倍率也是它们的单次基底（ANOMALY_SINGLE_HIT_MULTIPLIER）。
- * 物理 / 冰 / 烈霜没有逐跳伤害，只在紊乱 / 乱流里按跳折算剩余时间。
- *
- * 数据来源：啵啵獭异常学 - 紊乱 / 乱流倍率公式；NGA 公式帖（DoT）
- */
-const ANOMALY_TICK: Record<string, { tickMultiplier: number; tickInterval: number }> = {
-  physical:  { tickMultiplier: 7.5,  tickInterval: 1   },
-  ice:       { tickMultiplier: 7.5,  tickInterval: 1   },
-  fire:      { tickMultiplier: 50,   tickInterval: 0.5 },  // 灼烧 50%/0.5s
-  electric:  { tickMultiplier: 125,  tickInterval: 1   },  // 感电 125%/s
-  ether:     { tickMultiplier: 62.5, tickInterval: 0.5 },  // 侵蚀 62.5%/0.5s
-  frostfire: { tickMultiplier: 75,   tickInterval: 1   },  // 烈霜
-}
-
 export interface AnomalyTickProfile {
   tickCount: number
   tickInterval: number
@@ -186,23 +165,6 @@ export function anomalyTickProfile(baseElement: string, remainingTime: number): 
 /** 被覆盖异常剩余 T 秒按跳折算的倍率（%）= floor(T / tickInterval) × tickMultiplier；紊乱与乱流共用，表里没有的元素按冰 */
 function remainingTickMultiplier(baseElement: string, T: number): number {
   return anomalyTickProfile(baseElement, T).remainingTickMultiplier
-}
-
-/**
- * 紊乱基础倍率（%）：紊乱倍率 = 基础 + 基础倍率提升 + remainingTickMultiplier(元素, T)，T = 被覆盖异常的剩余时间（秒）。
- * 数据来源：啵啵獭异常学 - 紊乱倍率公式。注意：紊乱不继承异常增伤和异常暴击
- */
-const DISORDER_BASE_MULTIPLIER: Record<string, number> = {
-  physical: 450, ice: 450, fire: 450, electric: 450, ether: 450,
-  frostfire: 600,  // 烈霜
-}
-
-/**
- * 乱流基础倍率（%）：乱流倍率 = 基础 + remainingTickMultiplier(元素, T)，T = 非风异常默认持续时间（风化不被覆盖，T 可吃满）。
- * 数据来源：啵啵獭异常学 - 乱流倍率公式。注意：乱流继承异常增伤和异常暴击
- */
-const TURBULENCE_BASE_MULTIPLIER: Record<string, number> = {
-  physical: 800, ice: 1300, fire: 900, electric: 650, ether: 650, frostfire: 0,
 }
 
 /** 无维琳娜时的空风蚀状态（队里有别的风角色时的逐位等价替身：boosted=0 ⇒ 乱流不加 +150%） */
