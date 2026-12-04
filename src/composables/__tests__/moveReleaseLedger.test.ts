@@ -229,6 +229,51 @@ describe('MoveReleaseLedger', () => {
     expect(ledger.unmappedDamageRowIds).toEqual([])
   })
 
+  it('keeps Liuyin replay redistribution at shared before-truncation pool scope', () => {
+    const rows = [exec('1481011', 9), exec('1481012', 8), exec('1481013', 7)]
+    const base = resource(rows, { exSpecialCount: 26 })
+    const ledger = buildMoveReleaseLedger({
+      mode: 'predicted',
+      resource: {
+        ...base,
+        truncationCuts: [
+          { slot: 0, moveId: '1481012', countBefore: 9, countAfter: 8 },
+          { slot: 0, moveId: '1481013', countBefore: 8, countAfter: 7 },
+        ],
+      },
+      damageRows: [
+        damage('liuyin-ex-1481011-nonstun', '1481011', 11, 1100),
+        damage('liuyin-ex-1481012-nonstun', '1481012', 8, 800),
+        damage('liuyin-ex-1481013-nonstun', '1481013', 7, 700),
+      ],
+    })
+    expect(ledger.entries.map(entry => entry.damage.damageCount)).toEqual([11, 8, 7])
+    expect(ledger.entries.map(entry => entry.counts.beforeTruncation.value)).toEqual([9, 9, 8])
+    expect(ledger.entries.map(entry => entry.counts.final.value)).toEqual([9, 8, 7])
+    expect(ledger.entries[0]!.damage.mapping.kind).toBe('module-extra-direct')
+    expect(ledger.entries[0]!.damage.perReleaseDamage).toBe(100)
+    expect(ledger.entries[0]!.gaps).toContain('damage-replay-count-kept-at-before-truncation-pool-scope')
+    expect(ledger.invariantViolations).toEqual([])
+  })
+
+  it('still rejects a Liuyin replay when the shared pool total is not conserved', () => {
+    const rows = [exec('1481011', 9), exec('1481012', 9), exec('1481013', 8)]
+    const ledger = buildMoveReleaseLedger({
+      mode: 'predicted',
+      resource: resource(rows, { exSpecialCount: 26 }),
+      damageRows: [
+        damage('liuyin-ex-1481011-nonstun', '1481011', 10, 1000),
+        damage('liuyin-ex-1481012-nonstun', '1481012', 8, 800),
+        damage('liuyin-ex-1481013-nonstun', '1481013', 7, 700),
+      ],
+    })
+    expect(ledger.invariantViolations).toEqual([
+      expect.objectContaining({ code: 'DAMAGE_COUNT_MISMATCH', releaseId: 'slot:0:move:1481011:occurrence:0' }),
+    ])
+    expect(ledger.invariantViolations[0]!.message).toContain('25')
+    expect(ledger.invariantViolations[0]!.message).toContain('26')
+  })
+
   it('preserves aggregate observed counts when several predicted occurrences make attribution ambiguous', () => {
     const ledger = buildMoveReleaseLedger({
       mode: 'observed',

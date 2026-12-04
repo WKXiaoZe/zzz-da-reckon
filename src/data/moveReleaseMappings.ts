@@ -41,11 +41,11 @@ export function routeMoveReleaseDamageEvent(row: MoveReleaseDamageRow): MoveRele
 }
 
 export function routeMoveReleaseDamage(row: MoveReleaseDamageRow): MoveReleaseDamageRoute | null {
+  // 1481 非轴强特重放先于 generic：新 producer 同时带 moveId，仍须保留模块重放的共享池计数口径。
+  const liuyin = row.id.match(/^liuyin-ex-(\d{7})-(?:stun|nonstun)$/)
+  if (liuyin) return { moveId: liuyin[1]!, kind: 'module-extra-direct', occurrence: 0 }
   if (row.moveId) {
     return { moveId: row.moveId, kind: 'generic-direct', occurrence: genericOccurrence(row) }
   }
-  // 1481 非轴强特重放：模块 id 显式携带真实 moveId，moveId 字段缺省不等于 null 身份。
-  const liuyin = row.id.match(/^liuyin-ex-(\d{7})-(?:stun|nonstun)$/)
-  if (liuyin) return { moveId: liuyin[1]!, kind: 'module-extra-direct', occurrence: 0 }
   return null
 }

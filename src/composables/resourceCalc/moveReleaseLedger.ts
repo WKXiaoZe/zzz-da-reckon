@@ -60,8 +60,12 @@ export interface ObservedMoveRelease {
   rawSkillId?: string | null
   /** 无真实 moveId 时的独立事件身份；不得借此伪造招式或释放次数。 */
   eventId?: string
-  /** 唯一 releaseId 可跨重复 moveId 精确关联。 */
+  /** 引擎 occurrence 的唯一 releaseId；显式 aggregate 时则是观测自身的稳定身份。 */
   releaseId?: string
+  /** summary 本身就是跨 occurrence 聚合证据；无此声明的重复 moveId 仍必须报 ambiguous。 */
+  association?: 'aggregate'
+  /** 原始 cast instanceId，只作观测身份留痕，不按预测次数分摊。 */
+  instanceIds?: readonly string[]
   /** 原始观测数及其单位；hit/rowCall 不会进入 counts.final。 */
   count: number | null
   countUnit: MoveReleaseCountUnit
@@ -237,17 +241,23 @@ function mapDamage(rows: RoutedDamage[], entry: MoveReleaseEntry, exec: SkillExe
   const multiplierPct = exec.damageMultiplier != null && exec.damageMultiplier > 0
     ? exec.damageMultiplier
     : multipliers.size === 1 ? [...multipliers][0]! : null
+  const kind = rows.some(item => item.kind === 'module-extra-direct')
+    ? 'module-extra-direct'
+    : entry.variant === 'gift' ? 'gift' : 'generic-direct'
   const perSecond = exec.count <= 0 && exec.totalTime > 0
-  const perReleaseDamage = !perSecond && exec.count > 0 ? totalDamage / exec.count : null
+  // 模块重放可在同一共享池内重新分配 moveId；每次伤害分母取重放行自身次数，不拿最终占位行强行对齐。
+  const releaseCount = kind === 'module-extra-direct' ? damageCount : exec.count
+  const perReleaseDamage = !perSecond && releaseCount > 0 ? totalDamage / releaseCount : null
   const perSecondDamage = perSecond ? totalDamage / exec.totalTime : null
   const unitDamage = perSecond ? perSecondDamage : perReleaseDamage
   const allHitCountsKnown = rows.length > 0 && rows.every(item => item.row.hitCount != null && item.row.hitCount > 0)
   const hitCount = allHitCountsKnown ? rows.reduce((sum, item) => sum + item.row.hitCount!, 0) : null
-  const kind = rows.some(item => item.kind === 'module-extra-direct')
-    ? 'module-extra-direct'
-    : entry.variant === 'gift' ? 'gift' : 'generic-direct'
   const gaps: string[] = []
-  if (!close(damageCount, perSecond ? 1 : exec.count)) gaps.push('damage-pool-count-unit-differs-from-release-count')
+  if (!close(damageCount, perSecond ? 1 : exec.count)) {
+    gaps.push(kind === 'module-extra-direct'
+      ? 'damage-replay-count-kept-at-before-truncation-pool-scope'
+      : 'damage-pool-count-unit-differs-from-release-count')
+  }
   if (multiplierPct == null) gaps.push('attribute-region-multiplier-unknown')
   if (rows.some(item => !item.row.formula)) gaps.push('engine-formula-evidence-missing')
   return {
@@ -270,6 +280,34 @@ function sumEvidence(entries: MoveReleaseEntry[], select: (book: MoveReleaseCoun
   const values = entries.map(entry => select(entry.predictedCounts ?? entry.counts))
   if (values.some(value => value.status !== 'known' || value.value == null)) return unknown(source, values.some(value => value.status === 'ambiguous') ? 'ambiguous' : 'unknown', 'resourcePool')
   return known(values.reduce((sum, value) => sum + value.value!, 0), source, 'resourcePool')
+}
+
+/** 模块重放可重排同一截断前资源池的 moveId；守恒校验作用于池合计，逐行仍保留原始 damageCount。 */
+function reconcileModuleReplayCounts(entries: MoveReleaseEntry[], violations: MoveReleaseInvariantViolation[]): void {
+  const groups = new Map<string, MoveReleaseEntry[]>()
+  for (const entry of entries) {
+    if (entry.releaseKind !== 'execution' || entry.damage.mapping.kind !== 'module-extra-direct') continue
+    const key = entry.slot + ':' + entry.agentId
+    const group = groups.get(key) ?? []
+    group.push(entry)
+    groups.set(key, group)
+  }
+  for (const [key, group] of groups) {
+    const books = group.map(entry => entry.predictedCounts ?? entry.counts)
+    if (group.some(entry => entry.damage.damageCount == null)
+      || books.some(book => book.beforeTruncation.status !== 'known' || book.beforeTruncation.value == null)) continue
+    const damageCount = group.reduce((sum, entry) => sum + entry.damage.damageCount!, 0)
+    const beforeTruncation = books.reduce((sum, book) => sum + book.beforeTruncation.value!, 0)
+    if (!close(damageCount, beforeTruncation)) {
+      const releaseId = group[0]!.releaseId
+      violations.push({
+        code: 'DAMAGE_COUNT_MISMATCH',
+        releaseId,
+        message: key + ': module damage-replay count ' + damageCount
+          + ' differs from shared before-truncation pool ' + beforeTruncation,
+      })
+    }
+  }
 }
 
 function buildResourcePools(entries: MoveReleaseEntry[], violations: MoveReleaseInvariantViolation[]): MoveReleaseResourcePool[] {
@@ -313,13 +351,18 @@ function observedReleaseCount(observed: ObservedMoveRelease): number | null {
   return observed.countUnit === 'release' || observed.countUnit === 'fusedRelease' ? observed.count : null
 }
 
-function observedEvidence(observed: ObservedMoveRelease) {
+function observedEvidence(observed: ObservedMoveRelease, engineReleaseIds?: readonly string[]) {
   const releaseCount = observedReleaseCount(observed)
   const hitCount = observed.hitCount ?? (observed.countUnit === 'hit' ? observed.count : null)
   return {
     source: observed.source,
+    ...(observed.releaseId ? { observationId: observed.releaseId } : {}),
+    ...(observed.instanceIds?.length ? { instanceIds: [...observed.instanceIds] } : {}),
+    ...(engineReleaseIds?.length ? { engineReleaseIds: [...engineReleaseIds] } : {}),
     eventId: observed.eventId ?? null,
     rawSkillId: observed.rawSkillId ?? (observed.moveId == null ? null : observed.moveId),
+    releaseCount: observed.releaseCount ?? null,
+    hitCount: observed.hitCount ?? null,
     count: observed.count,
     countUnit: observed.countUnit,
     damage: observed.damage,
@@ -342,9 +385,40 @@ function attachObserved(entries: MoveReleaseEntry[], input: BuildMoveReleaseLedg
     let candidates: MoveReleaseEntry[] = []
     if (observed.releaseId) {
       candidates = entries.filter(entry => entry.releaseId === observed.releaseId)
-    } else if (observed.moveId != null) {
+    }
+    if (candidates.length === 0 && observed.association === 'aggregate' && observed.moveId != null) {
       candidates = entries.filter(entry => entry.releaseKind === 'execution'
         && entry.slot === observed.slot && entry.agentId === observed.agentId && entry.moveId === observed.moveId)
+    } else if (!observed.releaseId && observed.moveId != null) {
+      candidates = entries.filter(entry => entry.releaseKind === 'execution'
+        && entry.slot === observed.slot && entry.agentId === observed.agentId && entry.moveId === observed.moveId)
+    }
+    // summary/actionCounts 只有跨 occurrence 总数时，保留一条显式聚合观测；不按预测比例拆 self/gift，也不重复挂 hits。
+    if (candidates.length > 1 && observed.association === 'aggregate' && observed.releaseId) {
+      const engineReleaseIds = candidates.map(entry => entry.releaseId)
+      const counts = unknownBook('observed:aggregate-across-engine-occurrences')
+      counts.final = observedFinal(observed)
+      entries.push({
+        releaseId: observed.releaseId,
+        releaseKind: 'observedAggregate',
+        slot: observed.slot,
+        agentId: observed.agentId,
+        moveId: observed.moveId,
+        variant: 'observedAggregate',
+        resourceKey: null,
+        countUnit: observed.countUnit,
+        counts,
+        fusion: null,
+        time: { source: 'observed:aggregate-across-engine-occurrences', actionSeconds: null, grossSeconds: null, creditSeconds: null, creditBasis: 'unknown', truncatedRatio: null },
+        damage: emptyDamage('unknown', 'observed-only', 'aggregated-across-engine-occurrences'),
+        observed: observedEvidence(observed, engineReleaseIds),
+        gaps: ['aggregated-across-engine-occurrences'],
+      })
+      for (const entry of candidates) {
+        entry.gaps = entry.gaps.filter(gap => gap !== 'observed-release-not-yet-associated')
+        entry.gaps.push('observed-aggregate:' + observed.releaseId)
+      }
+      continue
     }
     if (candidates.length > 1) {
       unassigned.push({
@@ -588,7 +662,8 @@ export function buildMoveReleaseLedger(input: BuildMoveReleaseLedgerInput): Move
       if (mapped.length > 0) {
         entry.damage = mapDamage(mapped, entry, row)
         entry.gaps.push(...entry.damage.gaps)
-        if (entry.damage.damageCount != null && !close(entry.damage.damageCount, row.count <= 0 && row.totalTime > 0 ? 1 : row.count)) {
+        if (entry.damage.mapping.kind !== 'module-extra-direct' && entry.damage.damageCount != null
+          && !close(entry.damage.damageCount, row.count <= 0 && row.totalTime > 0 ? 1 : row.count)) {
           violations.push({ code: 'DAMAGE_COUNT_MISMATCH', releaseId, message: releaseId + ': damage-pool count differs from release count; units require audit' })
         }
       } else {
@@ -612,6 +687,7 @@ export function buildMoveReleaseLedger(input: BuildMoveReleaseLedgerInput): Move
     }
   }
 
+  reconcileModuleReplayCounts(entries, violations)
   const unassignedObservedReleases = attachObserved(entries, input, violations)
   if (input.mode === 'observed') {
     for (const entry of entries) {

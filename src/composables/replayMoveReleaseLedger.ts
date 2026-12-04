@@ -334,6 +334,7 @@ export function adaptReplayObservedMoveReleases(
     group.hitRows += 1
     groups.set(key, group)
   }
+  const actionInstances = input.replay.axis?.actionInstances ?? []
   const actionCounts = Object.entries(input.replay.summary?.actionCounts ?? {}).map(([key, count]) => {
     const parts = key.split('|')
     const rawMoveId = parts.pop() ?? ''
@@ -341,7 +342,15 @@ export function adaptReplayObservedMoveReleases(
     const category = parts.join('|')
     const moveId = idOrNull(rawMoveId)
     const agentId = agentForMember(member)
-    return { key, member, category, moveId, agentId, releaseCount: numberOrNull(count) }
+    const instanceIds = actionInstances.filter(candidate => {
+      if (!agentId || idOrNull(candidate.castMoveId ?? candidate.moveId) !== moveId) return false
+      const candidateCategory = idOrNull(candidate.category)
+      if (candidateCategory && category && candidateCategory !== category) return false
+      const explicitAgentId = idOrNull(candidate.agentId)
+      const candidateAgentId = explicitAgentId ?? agentForMember(String(candidate.owner ?? ''))
+      return candidateAgentId === agentId
+    }).map(candidate => idOrNull(candidate.instanceId)).filter((value): value is string => value !== null)
+    return { key, member, category, moveId, agentId, releaseCount: numberOrNull(count), instanceIds }
   }).sort((a, b) => {
     const slotA = a.agentId ? slotByAgent.get(a.agentId) ?? Number.MAX_SAFE_INTEGER : Number.MAX_SAFE_INTEGER
     const slotB = b.agentId ? slotByAgent.get(b.agentId) ?? Number.MAX_SAFE_INTEGER : Number.MAX_SAFE_INTEGER
@@ -358,6 +367,9 @@ export function adaptReplayObservedMoveReleases(
       agentId: action.agentId,
       moveId: action.moveId,
       rawSkillId: action.moveId,
+      releaseId: 'observed:' + input.battleId + ':actionCounts:' + action.key,
+      association: 'aggregate' as const,
+      ...(action.instanceIds.length ? { instanceIds: action.instanceIds } : {}),
       count: group?.rowCalls ?? null,
       countUnit: group ? 'rowCall' : 'unknown',
       releaseCount: action.releaseCount,

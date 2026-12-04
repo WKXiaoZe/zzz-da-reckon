@@ -97,9 +97,19 @@ export interface MoveReleaseDamageEvidence {
 
 export interface MoveReleaseObservedEvidence {
   source: string
+  /** summary/actionInstances 的观测身份；与引擎 occurrence releaseId 分离。 */
+  observationId?: string
+  /** 原始 cast 实例；聚合观测不得靠预测拆分这些实例。 */
+  instanceIds?: readonly string[]
+  /** 聚合观测覆盖的引擎 occurrence；仅在跨行聚合时出现。 */
+  engineReleaseIds?: readonly string[]
   /** 无真实 moveId 的独立观测事件身份，例如 ye_unmapped_added_attack。 */
   eventId: string | null
   rawSkillId: string | null
+  /** 原始 summary 释放数；只进入 counts.final，不与 rowCall/hit 混用。 */
+  releaseCount?: number | null
+  /** 原始日志 hit 行数，与 hit_split 聚合的 rowCall 分开保留。 */
+  hitCount?: number | null
   count: number | null
   countUnit: MoveReleaseCountUnit
   damage: number | null
@@ -109,12 +119,12 @@ export interface MoveReleaseObservedEvidence {
 
 export interface MoveReleaseEntry {
   releaseId: string
-  releaseKind: 'execution' | 'truncationOnly' | 'damageEvent' | 'observedOnly'
+  releaseKind: 'execution' | 'truncationOnly' | 'damageEvent' | 'observedOnly' | 'observedAggregate'
   slot: number | null
   agentId: string | null
   /** 无技能身份的伤害事件保持 null，并以 releaseId/damageRowIds 区分，禁止按 name 合并。 */
   moveId: string | null
-  variant: 'self' | 'stun' | 'gift' | 'module' | 'observedOnly'
+  variant: 'self' | 'stun' | 'gift' | 'module' | 'observedOnly' | 'observedAggregate'
   resourceKey: string | null
   countUnit: MoveReleaseCountUnit
   counts: MoveReleaseCountBook

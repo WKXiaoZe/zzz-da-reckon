@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { SkillExecution } from '@/types/resource'
-import type { MoveReleaseResource } from '@/composables/resourceCalc/moveReleaseLedger'
+import { buildMoveReleaseLedger, type MoveReleaseResource } from '@/composables/resourceCalc/moveReleaseLedger'
 import {
   adaptReplayObservedMoveReleases,
   buildReplayMoveReleaseLedgers,
@@ -325,5 +325,65 @@ describe('replayMoveReleaseLedger 纯适配器', () => {
     expect(evidence.sources.ownerAttribution).toContain('raw-attacker fallback')
     expect(pair.predicted.entries[0]!.damage.mapping.kind).toBe('module-extra-direct')
     expect(pair.predicted.entries[0]!.damage.attributeRegion).toBe(250)
+  })
+
+  it('keeps 1431025 self/gift aggregate observed evidence once with every cast instance', () => {
+    const base = resource()
+    const self = { ...execution(2), moveId: '1431025', category: 'ultimate' as const }
+    const gift = { ...execution(5), moveId: '1431025', category: 'ultimate' as const, source: 'gift' as const }
+    const releases = adaptReplayObservedMoveReleases({
+      battleId: 'B27',
+      config: {
+        ...config(),
+        CharacterConfig: [{ ...config().CharacterConfig[0]!, agentId: '1431' }],
+        replayDiagnostics: { teamOrder: { value: ['Ye Shunguang'], source: 'fixture' } },
+      },
+      replay: {
+        interactions: { teamOrder: [{ member: 'Ye Shunguang', agentId: '1431' }] },
+        summary: { actionCounts: { 'Ye Shunguang|Ultimate|1431025': 7 } },
+        axis: {
+          actionInstances: Array.from({ length: 7 }, (_, index) => ({
+            instanceId: 'cast-' + (index + 1), category: 'Ultimate', owner: 'Ye Shunguang',
+            moveId: 1431025, start_s: index + 1, end_s: index + 1.5,
+          })),
+        },
+        hits: Array.from({ length: 7 }, () => ({
+          attacker: 'Ye Shunguang', damage_owner_id: '1431', skill_id: 1431025,
+          damage_final: 100, hit_split: 0,
+        })),
+      },
+    })
+    const ledger = buildMoveReleaseLedger({
+      mode: 'observed',
+      resource: {
+        characters: [{
+          ...base.characters[0]!,
+          agentId: '1431', executions: [self, gift], exSpecialCount: 0, exSpecialMoveId: undefined,
+          ultimateCount: 2, ultimateMoveId: '1431025', giftUltimateCount: 5,
+        }],
+        truncationCuts: [],
+      },
+      damageRows: [],
+      observedReleases: releases,
+      nonDamageReasons: { '1431025': 'fixture:association-only' },
+    })
+    expect(releases).toHaveLength(1)
+    expect(releases[0]).toMatchObject({ slot: 0, agentId: '1431', moveId: '1431025', releaseCount: 7, association: 'aggregate' })
+    expect(ledger.entries.map(entry => ({ kind: entry.releaseKind, moveId: entry.moveId, gaps: entry.gaps }))).toEqual([
+      { kind: 'execution', moveId: '1431025', gaps: ['observed-aggregate:' + releases[0]!.releaseId] },
+      { kind: 'execution', moveId: '1431025', gaps: ['observed-aggregate:' + releases[0]!.releaseId] },
+      { kind: 'observedAggregate', moveId: '1431025', gaps: ['aggregated-across-engine-occurrences'] },
+    ])
+    const aggregate = ledger.entries.find(entry => entry.releaseKind === 'observedAggregate')!
+    expect(aggregate.counts.final).toMatchObject({ status: 'known', value: 7, scope: 'observation' })
+    expect(aggregate.observed).toMatchObject({ releaseCount: 7, hitCount: 7, count: 0, countUnit: 'rowCall', damage: 700 })
+    expect(aggregate.observed?.instanceIds).toEqual(Array.from({ length: 7 }, (_, index) => 'cast-' + (index + 1)))
+    expect(aggregate.observed?.engineReleaseIds).toEqual([
+      'slot:0:move:1431025:occurrence:0', 'slot:0:move:1431025:occurrence:1',
+    ])
+    expect(ledger.entries.filter(entry => entry.counts.final.scope === 'observation')).toHaveLength(1)
+    expect(ledger.entries.filter(entry => entry.releaseKind === 'execution').map(entry => entry.predictedCounts?.final.value)).toEqual([2, 5])
+    expect(ledger.unassignedObservedReleases).toEqual([])
+    expect(ledger.invariantViolations).toEqual([])
   })
 })
