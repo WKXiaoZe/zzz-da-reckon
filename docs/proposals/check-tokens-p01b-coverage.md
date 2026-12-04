@@ -27,7 +27,8 @@
 1. `npm run test:scope -- src/scripts/__tests__/checkTokens.test.ts src/scripts/__tests__/checkTokensCoverage.test.ts`（若未新建后者则只跑前者）
    - 期望 exit=0；报告 Test Files / Tests 数。必须含 15 条 actual>0、15 条逐一 zero→指定 coverage-fail、missing→FAIL、restored→15/15。
 2. `node scripts/check-tokens.mjs --report`
-   - 期望 exit=0；15/15；每条打印实际扫描单位与非零 actual，最后仍给现有合计。
+   - 期望每条打印实际扫描单位与非零 actual，coverage-fail=0，最后仍给现有合计。派工前 `1534d2a8` 干净基线已复现 exit=1，既有语义红恰为 tokens-defined 与 tinted-contrast；本批要求这两条签名不变、零新增语义红，**不要求伪造 15/15 ok，也不把 exit=1 写成通过**。
+   - 测试里的「restore 15/15」专指 15 条 coverage 闭合恢复，不是原始语义判据全绿。
 3. `npx vue-tsc -b`
    - 记录秒级时间戳与 error TS 数；本线文件 0 错，主工作区外部 WIP 数字只作快照，不当干净基线。
 
