@@ -1,3 +1,5 @@
+// 测试文件拆分判据：逐 describe 主体 SHA-256 全等，并保持静态/运行测试名与条数不变。
+// 条数只能证明没丢没重；SHA 全等才证明主体逐字未改。
 import { beforeEach } from 'vitest'
 import { mockStaticFetch, newPiniaWithFixtures } from '@/test/harness'
 
