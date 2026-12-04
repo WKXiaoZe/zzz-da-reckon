@@ -29,6 +29,7 @@ interface Offender {
   to: number
   gainPct: number
   continuousPct: number | null
+  initialStunCount: number
   maxMetricDelta: number
   breakdownTier: string
   newRowCount: number
@@ -37,6 +38,7 @@ interface Offender {
 }
 
 const rowsByAgent = new Map<string, CinemaUpliftRow>()
+const initialStunByAgent = new Map<string, number>()
 
 describe('全库命座可观察效果审计（candidate，完整轴）', () => {
   for (const agentId of agentIds) {
@@ -44,6 +46,7 @@ describe('全库命座可观察效果审计（candidate，完整轴）', () => {
       await setupHarness([{ agentId, cinemaLevel: 0 }])
       const calc = useResourceCalc()
       const targetStunCount = calc.stunPoolResult.value?.stunCount ?? 4
+      initialStunByAgent.set(agentId, targetStunCount)
       const rows = await withAnalysisScenario(scenario => analyzeCinemaUplift(scenario, {
         targetStunCount,
         slots: [0],
@@ -84,6 +87,7 @@ describe('全库命座可观察效果审计（candidate，完整轴）', () => {
           to: entry.to,
           gainPct: entry.gainPct,
           continuousPct: entry.continuous?.gainPct ?? null,
+          initialStunCount: initialStunByAgent.get(agentId) ?? 0,
           maxMetricDelta: Math.max(0, ...entry.metrics.map(m => Math.abs(m.delta))),
           breakdownTier: entry.breakdown.tier,
           newRowCount: entry.breakdown.newRowCount,

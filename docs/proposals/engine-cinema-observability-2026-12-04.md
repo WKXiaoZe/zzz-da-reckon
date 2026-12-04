@@ -16,7 +16,7 @@
 
 - 只新增 `src/composables/__tests__/cinemaUpliftAllAgentsAudit.test.ts` 与自有报告，不改 `cinemaUplift.ts`、生产机制、角色状态表、豁免表、测试基线或任何他人 WIP。
 - 每个角色用 `setupHarness([{ agentId, cinemaLevel: 0 }])` 建独立场景；取 C0 收敛失衡数，经 `withAnalysisScenario` 调 `analyzeCinemaUplift`，`slots:[0]`、`maxLevel:6`、`frontier:false`、`freeform:true`、`attributeFastPath:false`。强制完整轴，避免静态快路单独制造假绿。
-- 只复用分析器已有的 `warn/changedFields/metrics/breakdown/gainPct/continuous` 实测结果；不得根据 spec 文案推测“应该生效”，也不得另造面板/资源/执行公式。
+- 只复用分析器已有的 `warn/changedFields/metrics/breakdown/gainPct/continuous` 实测结果；不得根据 spec 文案推测“应该生效”，也不得另造面板/资源/执行公式。**但 `collectCinemaMetrics` 当前不含 `specResources`，固定资源指标为零不等于资源无变化；晋升前必须加入 specResources 的实际逐字段差分，真斗 C6 是直接反例。**
 - 对 66 角色必须得到 396 个逐级条目，implemented* 目标 389 条；缺角色、缺级、非有限读数属于审计自身失败。
 - candidate 只负责完整采样并列出 `warn=unimplemented`；即使 offender>0，覆盖完整性断言也必须绿。offender 清单含 agentId、级别、gainPct、continuous、资源最大 delta、breakdown.tier、changedFields、ult delta。
 - **豁免设计暂不落地**：后续若确需登记，粒度必须是 角色×级×具体字段集合，理由可证伪并带夹具；禁止“纯属性级”整类豁免、禁止角色级或整级豁免。默认单角色场景未触发与真死数据必须分列。
