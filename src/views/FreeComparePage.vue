@@ -1109,7 +1109,6 @@ const costHint = computed(() => {
 })
 
 async function runCompare() {
-  console.log('[DEBUG-FREECOMPARE] ' + JSON.stringify({ stage: 'page-runCompare-enter', epochMs: Date.now() }))
   error.value = ''
   const specs: SeriesSpec[] = []
   for (const s of series.value) {
@@ -1171,7 +1170,6 @@ async function runCompare() {
   computing.value = true
   progress.value = null
   try {
-    console.log('[DEBUG-FREECOMPARE] ' + JSON.stringify({ stage: 'page-payload-before', epochMs: Date.now() }))
     const request = captureFreeCompareWorkerRequest(config, catalog, {
       series: specs,
       axisId: axisId.value,
@@ -1192,7 +1190,6 @@ async function runCompare() {
             : currentBuffs.value.find(b => `card:${b.title}` === buffChoice.value) ?? 'none',
       },
     })
-    console.log('[DEBUG-FREECOMPARE] ' + JSON.stringify({ stage: 'page-payload-after', epochMs: Date.now(), requestKeys: Object.keys(request), optionKeys: Object.keys(request.options ?? {}) }))
     const res = await freeCompareWorker.run(request, {
       signal: run.signal,
       onProgress: p => run.commit(() => { progress.value = p }),
@@ -1202,16 +1199,10 @@ async function runCompare() {
       lastRunInput.value = inputSnapshot
       result.value = res
     })
-    console.log('[DEBUG-FREECOMPARE] ' + JSON.stringify({ stage: 'page-result-commit', epochMs: Date.now(), resultKeys: Object.keys(res) }))
-    setTimeout(() => {
-      console.log('[DEBUG-FREECOMPARE] ' + JSON.stringify({ stage: 'page-dom-after-result', epochMs: Date.now(), lineCount: document.querySelectorAll('.fc-line').length, pointCount: document.querySelectorAll('.trend-point').length, progressRowExists: document.querySelector('.progress-row') !== null }))
-    }, 0)
   } catch (e: unknown) {
     if (typeof e === 'object' && e !== null && 'name' in e && e.name === 'AbortError') return
-    console.log('[DEBUG-FREECOMPARE] ' + JSON.stringify({ stage: 'page-catch', epochMs: Date.now(), message: e instanceof Error ? e.message : String(e) }))
     run.commit(() => { error.value = e instanceof Error ? e.message : String(e) })
   } finally {
-    console.log('[DEBUG-FREECOMPARE] ' + JSON.stringify({ stage: 'page-finally', epochMs: Date.now(), computingBefore: computing.value }))
     run.commit(() => { computing.value = false; progress.value = null })
   }
 }
