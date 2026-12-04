@@ -20,6 +20,7 @@ import { resolve, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { writeJsonCompact } from './lib/jsonio.mjs'
 import { actionTime } from './lib/nanoka-move-rows.mjs'
+import { FIELD_ROWS, NEW_ROW_META, expectedRowValue } from './lib/gachabase-move-rows.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
@@ -30,24 +31,7 @@ if (!ids.length) {
   process.exit(1)
 }
 
-/** 字段 → catalog 行；anchor 决定新增行的插入锚点（跟在同族行后，避免行序抖动）。 */
-const FIELD_ROWS = [
-  { field: 'damage_multiplier_base', step: 'damage_multiplier_step', rowId: 'damage', scaled: true, div: 100 },
-  { field: 'daze_multiplier_base', step: 'daze_multiplier_step', rowId: 'daze', scaled: true, div: 100 },
-  { field: 'anomaly_buildup', rowId: 'anomaly_buildup', div: 100, anchor: 'daze' },
-  { field: 'ether_purify', rowId: 'ether_purify', div: 100, anchor: 'anomaly_buildup' },
-  { field: 'gash_buildup', rowId: 'gash_buildup', div: 100, anchor: 'anomaly_buildup' },
-  { field: 'energy_gain_base', rowId: 'energy_recovery', div: 10000, anchor: 'daze' },
-  { field: 'individual_decibel_gain_base', rowId: 'decibel_recovery', div: 10000, anchor: 'daze' },
-  { field: 'sharpness_gain_base', rowId: 'sharpness_gain', div: 10000, anchor: 'ether_purify' },
-  { field: 'adrenaline_base', rowId: 'flash_energy_recovery', div: 10000, anchor: 'ether_purify' },
-]
-const NEW_ROW_META = {
-  gash_buildup: { kind: 'gash', label: { zhCN: '残痕积累', en: 'Gash Buildup' } },
-  sharpness_gain: { kind: 'sharpness', label: { zhCN: '锐能回复', en: 'Sharpness Gain' } },
-  flash_energy_recovery: { kind: 'flashEnergy', label: { zhCN: '闪能回复', en: 'Adrenaline (Flash Energy)' } },
-}
-const round4 = v => Math.round(v * 10000) / 10000
+/** 字段换算与新增行元数据统一由 gachabase-move-rows 提供（审计器同源）。 */
 
 const catalogPath = resolve(root, 'public/static/catalog.json')
 const catalog = JSON.parse(readFileSync(catalogPath, 'utf8'))
@@ -70,10 +54,8 @@ for (const agentId of ids) {
     if (!move) { unknown.push(src.id); continue }
     move.rows = move.rows ?? []
     for (const spec of FIELD_ROWS) {
-      const base = src[spec.field]
-      if (typeof base !== 'number') continue
-      const raw = spec.scaled ? base + 11 * (src[spec.step] ?? 0) : base
-      const want = round4(raw / spec.div)
+      const want = expectedRowValue(src, spec)
+      if (want === undefined) continue
       const row = move.rows.find(r => r.id === spec.rowId)
       if (!row) {
         if (want === 0) continue
