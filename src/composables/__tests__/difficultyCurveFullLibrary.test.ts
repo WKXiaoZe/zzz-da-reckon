@@ -5,8 +5,9 @@
  *
  * ## 为什么单独一个文件（而不是塞进 `difficultyCurve.test.ts`）
  *
- * 全库 97 队 × 每队一条曲线（含一次 `joint-levers` 联合搜索 + ②③ 网格）**实测约 5~7 分钟**，
- * 远超市级单测的量级。`difficultyCurve.test.ts` 是**单队/纯函数**判据（~60s），
+ * 全库逐队曲线（含一次 `joint-levers` 联合搜索 + ②③ 网格）在 2026-12-04 @`4ae456a1`
+ * 扫描 111 队已耗时 **15231.609s**；旧「97 队 / 5~7 分钟」口径作废。
+ * `difficultyCurve.test.ts` 是**单队/纯函数**判据，
  * 把它拖成全库会让「改一行跑一次」的反馈环失效。
  *
  * ⇒ 本文件**默认不跑**（`describe.runIf`），由验收/回归时显式开启：
@@ -36,7 +37,7 @@ import { computeDifficultyCurves } from '@/composables/difficultyCurve'
 import { teamPresets } from '@/data/teamPresets'
 import type { BossPreset, BossPresetPhase } from '@/types/bossPreset'
 
-/** 默认不跑（~5-7 分钟）；验收时 `PROBE_DIFF_FULL=1` 开启 */
+/** 默认不跑（全库重扫描）；验收时 `PROBE_DIFF_FULL=1` 开启 */
 const ENABLED = process.env.PROBE_DIFF_FULL === '1'
 
 describe.runIf(ENABLED)('T140c §6.5 全库：④ ≥ ①（难度上升 ⇒ 总伤上升）', () => {
@@ -111,5 +112,6 @@ describe.runIf(ENABLED)('T140c §6.5 全库：④ ≥ ①（难度上升 ⇒ 总
       + `avgPoints=${(totalPoints / Math.max(1, scanned)).toFixed(2)} `
       + `maxEntries=${JSON.stringify(byEntry)} `
       + `violations43=${violations43.length}`)
-  }, 3_600_000)
+    // per-test：2026-12-04 的 3600s 时限在 15231.609s 同步扫描结束后才报 timeout；留 6h 真实求值窗口。
+  }, 21_600_000)
 })
