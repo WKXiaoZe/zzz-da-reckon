@@ -228,7 +228,7 @@ export const COUNTER_ASSIST_REWARD_ENERGY = 20
  *   **特殊技基线**（失衡 1.0014 / 喧响 1.1000 = 她自己的喧响系数 / 积蓄 0.9998），
  *   按强特式 e=60 评估会得 0.34~0.42 的假象、e=0 得 0.73~0.77，都是把她的设计读错 ⇒ 不登记。
  *
- * @fact data:倍率系数/锋御锐能 口径: 挽昼(1601) 四个强特行的锐能 30 点按能量等价计入强特标准式（e 通道）；克拉蕾(1611) 不登记——60 锐能是 [猩红铭刻] 的入场门禁，速率列实测为特殊技基线（e=0） | 据 用户@2026-10-26（「挽昼加进去，克拉蕾不进公式，太特殊了」）·四行 12 格反解 e=30.0~30.1·伤害列 1.09=她的直伤系数·复核@2026-12-02 | 验 src/composables/__tests__/multiplierCoefficients.test.ts | 锚 src/data/standardMultiplierTable.ts#EX_SHARPNESS_ENERGY | 信 确认
+ * @fact data:倍率系数/锋御锐能 口径: 挽昼(1601) 四个强特行的锐能 30 点按能量等价计入强特标准式（e 通道）；克拉蕾(1611) 不登记——60 锐能是 [猩红铭刻] 的入场门禁、不产生 perE 奖励，2026-12-04 起按无耗能普攻式兜底 | 据 用户@2026-10-26（「挽昼加进去，克拉蕾不进公式，太特殊了」）+ 用户@2026-12-04 无耗能强特普攻兜底·四行 12 格反解 e=30.0~30.1·伤害列 1.09=她的直伤系数·复核@2026-12-02 | 验 src/composables/__tests__/multiplierCoefficients.test.ts | 锚 src/data/standardMultiplierTable.ts#EX_SHARPNESS_ENERGY | 信 确认
  * ⟳复核: 新增锋御角色/锐能强特时先拿它的四列反解 e——若速率列落到特殊技基线或解出非整数，说明它走「门禁」而不是「能量」，不要登记 | 到期 2027-06-30
  */
 export const EX_SHARPNESS_ENERGY: Partial<Record<string, number>> = {
@@ -239,19 +239,14 @@ export const EX_SHARPNESS_ENERGY: Partial<Record<string, number>> = {
   '1601115': 30,
 }
 
-// @fact engine:perSecondEnergy 口径: 「每秒消耗 X 点能量」的招按 X × actionTime 计耗能（单段），
-// 不按一次 X 计；未定点者仍走旧口径（一次计），逐步收口
-// 据 用户@2026-12-04（派派实机长按 4.5 秒耗 90+，两条路径互证）
-// 验 src/composables/__tests__/multiplierCoefficients.test.ts
-// 锚 src/data/standardMultiplierTable.ts#EX_PER_SECOND_ENERGY
-// 信 确认
+// @fact engine:perSecondEnergy 口径: 「每秒消耗 X 点能量」的招按 X × actionTime 计耗能（单段），不按一次 X 计；未定点者仍走旧口径 | 据 用户@2026-12-04 | 验 src/composables/__tests__/multiplierCoefficients.test.ts | 锚 src/data/standardMultiplierTable.ts#EX_PER_SECOND_ENERGY | 信 确认
 export const EX_PER_SECOND_ENERGY: Record<string, number> = {
   // 派派·引擎转：20/s × 0.467s = 9.34（一段旋转斩击的耗能）
   '1281010': 20 * 0.467,
 }
 
 /**
- * 走「锐能门禁」的强特行（**不产生奖励倍率**，e 项恒 0）——与 `EX_SHARPNESS_ENERGY` 互斥。
+ * 走「锐能门禁」的强特行（**不产生 perE 奖励**，由 evaluateUnit 按无耗能普攻式兜底）——与 `EX_SHARPNESS_ENERGY` 互斥。
  * 目前只有克拉蕾 1611010：60 锐能买 16s [猩红铭刻]，速率列实测是特殊技基线；
  * 登记在这里只用于在倍率演算页标注「为什么这行不接 e」，不参与任何数值计算。
  */
