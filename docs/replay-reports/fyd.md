@@ -7,6 +7,8 @@
 
 **2026-12-04 当前 B27 已复跑：同配装自动轴引擎 162.904103M，对队伍实战 145.695780M，1.118111×。** 聚合 fallback 的 DoT、同元素紊乱 remaining T 与战斗尾部共用每元素总量预算；显式生命周期路径不变。当前证据不是正式 replay 端到端，refresh 逐事件仍未接入生产。
 
+> **用户裁决（2026-12-04）：菲柚丹样本已够，聚合上限允许刻意高算以节省分析成本。** 下文逐秒拆解只作诊断，不再转写为必须修复项；实测 147.5s 保留作参照，不设为拟合目标。
+
 ## 2026-12-04 B27 当前实战对照
 
 | 项 | 当前引擎 | 实战 | 比值 / 次数差 |
@@ -15,10 +17,10 @@
 | 灼烧 DoT | 37.178268M；25 次触发 × 14.4 等效 tick = 360 tick / 180s | 29.357351M / 295 tick / 147.5s | 总伤 **1.266404×**；等效单 tick 比 1.037748，剩余主差是覆盖秒数 |
 | 耀变 | 89.802111M / 51 | 87.879673M / 48 | 总伤 1.021876×；单发 0.961765，次数 +3 |
 | 异放 | 19.831414M / 16 | 12.385485M / 10 | 总伤 1.601182×；单发 1.000739，次数 +6 |
-| 紊乱 | 1.761635M / 4 events | 4.173955M / 3 | 0.422054×；聚合 remaining T 不能代替逐实例生命周期 |
+| 紊乱 | 1.761635M / 4 events | 4.173955M / 3 | 0.422054×；保留诊断，不要求菲柚丹改走逐实例生命周期 |
 | 强击 | 1.159040M / 2 | 1.283888M / 2 | 0.902757× |
 
-当前火预算为 raw 300s − disorder 1.777778s − battle-tail 118.222222s = **180s**，opening gap=0；实战只兑现 **147.5s**。缺少的 32.5s 可精确拆成开局 8.185s、DoT 内部未兑现 17.487s、战斗尾 6.828s。该分解要求 apply / refresh / natural-expiry 时间轴；禁止把 180 改成 147.5 或用另一场参数拟合。
+当前火预算为 raw 300s − disorder 1.777778s − battle-tail 118.222222s = **180s**，opening gap=0；实战只兑现 **147.5s**。缺少的 32.5s 可诊断拆成开局 8.185s、DoT 内部未兑现 17.487s、战斗尾 6.828s，但**不再列为必须修复项**。`openingGap` 只取当场首次异常时间，B27 的 8.185s 不是全队常数；`end−openingGap` 已自然忽略尾部，内部覆盖空窗、刷新和 tick 抖动不能通用计算就不建模。禁止把 180 拟合成 147.5，或把另一场参数搬来拟合。
 
 复现（矩阵同时跑 B43/B27 与 B42/B37 真实事件回代）：
 
@@ -91,8 +93,8 @@ npx vitest run --config .zc/perf/vitest.probe.config.ts \
 | 优先级 | 缺口 | 当前事实 / 下一步 |
 |---|---|---|
 | P0 | 柚叶甜度点预算 | ~~当前 `yuzuha.ts` 仍直接消费 `lumSweetnessPerPoint`~~ **（2026-12-01 修正：该前提已不成立——`sweetnessCount`/`ControlPercent`/`lumSweetnessPerPoint` 在 `src` 全库零命中，`sweetnessBudget` 已存在）** 真缺口 = **预算记账漏项**：两种强特 +2 / 自身连携 +1 / 终结技 +2 / 全命座基础招架 +1 未计入，手调 `chainEntryCount` 缺 C2 门控。明细 `.claude/reports/T5-sweetness-gap.md` |
-| P0 | 紊乱 T | 锚点已漂移：当前实现是 `src/core/anomalyPool/helpers.ts#disorderRemainingTime`（`remielle.ts#lumDisorderRemainingTime` 已不存在）。**柚叶甜度补账前的历史量化结论：当时不是次数问题** —— 日志 Disorder 仅 3 行/4.174M，引擎 8 次/3.032M，次数修正反向扩大缺口；T 在 0–10s 合理区间最多 +2.150M，仍余 0.887M。主因是逐次剩余 T / 被覆盖异常身份 + 结算面板单发结构 |
-| P1 | 灼烧/风化持续模型 | 旧 22×24=528 是满持续展示误读；2026-12-04 起聚合 fallback 另标有效等效 tick 并施加每元素总量预算。逐次 refresh / appliedAt / endedAt 仍未建模，不把聚合预算当成逐实例生命周期；B27 历史账未随本轮复跑 |
+| 已裁决 | 紊乱 T | 当前实现是 `src/core/anomalyPool/eventWindows.ts#disorderRemainingTime`。聚合允许有意高算，菲柚丹不再要求逐次剩余 T / 被覆盖身份闭环；历史 3 行/4.174M 与引擎次数差仅作诊断，不能据此反调常数。研究成本转向普薇、卡薇的同 raw hit/owner/panel 跨场均值误差 |
+| 已裁决 | 灼烧/风化持续模型 | 旧 22×24=528 是满持续展示误读；聚合 fallback 保留每元素总量预算。`end−openingGap` 自然忽略尾部；逐次 refresh、内部覆盖空窗和 tick 抖动不作通用建模，147.5s 只作诊断参照 |
 | P1 | 异放次数与直伤循环 | 异放 16/10、直伤总伤 1.1314×；单发已近，接下来核触发源与完整倍率行次数 |
 | P2 | 开局异常窗 | 开局 nonStun 是否有意进入异常计算需要单独核口径；不要在总伤探针里顺手改 |
 
@@ -102,10 +104,10 @@ npx vitest run --config .zc/perf/vitest.probe.config.ts \
 - 同一 Electric victim、同一面板与触发者的合成对照：聚合 `T=3s` / 总伤 **89,989.70**，显式 `T=8s` / **158,163.71**，delta **+68,174.01（+75.76%）**。该项只归因于 remaining 3→8s；不是 B27 生产结果，也不是实战校准拟合。
 - 显式合成锚已覆盖 Electric 8s=8 tick、Fire 10.5s=21 tick、Physical/Fire 0 tick 与多元素来源；逐事件带 `eventId/victimInstanceId/remainingTime/tickCount/tickMultiplier/source`。
 - 候选 DoT 实例接入同一生命周期：同击覆盖旧 Fire=0 tick；Fire→Electric 在 3.25s 覆盖时旧实例 6 tick（0.5…3.0），新实例 2 tick（4.25/5.25），没有跨实例借跳。生产 `damagePoolAnomaly` 聚合行未改，B27 引擎读数无本轮 delta。
-- 当前缺口：Brief 的 `src/composables/reconcile/juices.ts` 不存在；完整生产接入仍需 `core/stunAxis/inStunAnomaly.ts` 保留所有 apply/refresh/overwrite 事实，并由 `useResourceCalc.ts` / `damagePoolAnomaly.ts` 消费逐事件结构。现有 stateChains 会丢刷新时点，本轮不据此反推精度。
+- 显式生命周期保持现状，菲柚丹不再被要求使用或补齐生产接入。真实 apply/refresh/overwrite 只可作其他紊乱队均值模型的诊断证据，禁止作为普通聚合计算器预测输入。
 
 ## 是否需要新日志
 
 - 继续修甜度点、DoT 次数、异放次数：**B27 已足够先定位，不必等用户重打**。
-- 闭合紊乱 T：需要逆向侧提供剩余 T/被覆盖异常身份，或打同版受控双异常场；现有 `disorder_ratio` 只能做倍率同量纲对照。
+- 菲柚丹不再要求闭合逐秒紊乱 T 或补打样本；现有 `disorder_ratio` 只作倍率/tick 诊断。新增分析只评估普薇、卡薇已有实样的跨场均值近似。
 - 2026-11-30/Battle 2 是蕾米埃尔(1581)+薇薇安(1331)，不是菲柚丹整队，不能当菲柚丹整队验收样本。
