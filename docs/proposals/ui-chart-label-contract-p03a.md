@@ -19,6 +19,7 @@
 - 每个受管 SVG 根加 `data-chart-root`（同组件多 SVG 时用稳定后缀区分）；每个需要碰撞/裁切体检的数据标注加 `data-chart-label`，并加 `data-chart-label-kind="value|reference|tooltip"`。
 - 坐标轴 tick、轴标题、图例 **不加** `data-chart-label`，用 `data-chart-axis` 或注释明确排除；不得把全页 `<text>` 做 pairwise。旋转轴文字同样排除。
 - 每个标注必须属于一个 `data-chart-root`，多系列仍按同一图表根分组。现有 `.curve-jump-label` 逐字保留并补新属性。
+- 静态盘点已落 `.claude/reports/ui-chart-label-p03a-static-inventory-2026-12-04.md`：本批 10 个 SVG 文件、11 个 root、47 个 `<text>` 候选；47 不是全收指标，axis/标题/图例仍排除。5 个 3D/Canvas 组件不能靠 DOM 判据冒充覆盖，单列后续像素或几何判据。
 - 本批不要求裁切容器标记（P0-3b 做）；但报告须列出每组件实际标记数与排除数，给下一批可直接消费的清单。
 - 开工 `zc claim` 自己文件；收工 `zc release --all --as <agentId>`；不 commit、不 push、不再派子代理。
 

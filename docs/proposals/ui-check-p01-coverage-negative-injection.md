@@ -15,13 +15,13 @@
 
 ## 2. 硬约束
 
-- **只许改/建**：`scripts/ui-check.mjs`、`scripts/lib/ui-check-runtime.mjs`、新建的 `scripts/lib/ui-check-*.mjs`、`src/scripts/__tests__/uiCheck*.test.ts`、本指导指定的工人报告。若确需额外文件，先停下手并在报告说明，不许自行扩到业务 Vue。
+- **只许改/建**：`scripts/ui-check.mjs`、`scripts/lib/ui-check-runtime.mjs`、新建的 `scripts/lib/ui-check-*.mjs` 及对应精确 `scripts/lib/ui-check-*.d.mts`、`src/scripts/__tests__/uiCheck*.test.ts`、本指导指定的工人报告。声明必须与 `.mjs` 同批且按实际导出写精确参数/返回结构，禁止 `ts-ignore` 和以 `any`/`unknown` 主要返回值冒充类型。若确需额外文件，先停下手并在报告说明，不许自行扩到业务 Vue。
 - **禁碰**：`scripts/test-ring*`、`scripts/lib/test-durations.json`、`scripts/lib/curve-test-manifest.json`、`scripts/check-guards.mjs`、`scripts/zc.mjs`、`AGENTS.md`、`src/composables/difficultyCurve*`、全部引擎/角色/spec/catalog 文件。
 - 既有语义逐位保留：动作未命中/disabled/不可见必须红；`rawNumberLeaks` 的 ≥7 位小数与 NaN/Infinity 口径不变；失败产物 finally 落盘与 stale 轮换不变；默认命令的既有动作顺序不变。
 - **每条正式 UI 流程必须有覆盖契约**：至少声明可见控件最小数、必须出现文本；有表格/图表标注的流程分别声明其选择器与最小数。实测数必须 `>=1` 且达到声明下限；缺契约、契约下限为 0、选择器空集、必须文本缺失均 FAIL。报告输出声明数/实测数，不能只写 PASS。
 - 默认「队伍对比 → 难度曲线 → 计算曲线」流程在原命令不新增参数时就要有内置契约（至少控件、曲线摘要表、曲线标注/曲线段与关键文本）。通用 `--step` 流程用可重复 `--expect` / `--expect-text`（或等价机器可读参数）声明；缺契约必须给出迁移示例并非零退出。
 - **负向注入必须走同一生产判定函数**，禁止测试里另写一套“应该红”的平行逻辑。覆盖 4px 表格横向溢出、两标注重叠、一个原始浮点、一组错误亮暗底墨。颜色负样本可复用现有 `checkTokens` 真实谓词/测试，但报告须指出它对应的现有判据；若新写 DOM 对比度检查，不得借机完成 P0-4 全站表面合成。
-- 每类注入都要证明：正常样本绿；单独注入后指定判据红、退出码 1；撤销后恢复绿。至少溢出/重叠/浮点三类要有 DOM 级或真实 CLI 级负控，不只断言正则/helper 名字。
+- 每类注入都要证明：正常样本绿；单独注入后指定判据红、退出码 1；撤销后恢复绿。注入后的 failures 必须含该判据固定标识且无任何非预期失败，禁止「注入把 DOM 搞坏所以总之红」。至少溢出/重叠/浮点三类要有 DOM 级或真实 CLI 级负控，不只断言正则/helper 名字。
 - 不跑全量 `verify/check:full/check:curve`，不启动长时间重度测试。构建或静态服务若做，必须短任务、可中断、端口/输出目录隔离。
 - 开工用 `node scripts/zc.mjs claim <自己的文件…>`；收工 `node scripts/zc.mjs release --all --as <你的agentId>`。不要 commit/push。
 
