@@ -1487,6 +1487,7 @@ describe('disorder hybrid E0-E4 offline experiments', () => {
       })),
       protocols: { LOBO: lobo, TEAM_HELD_OUT: team },
     }
+    fs.mkdirSync(path.dirname(OUT), { recursive: true })
     fs.writeFileSync(OUT, JSON.stringify(results, null, 2) + '\n')
     console.log('SURVIVAL_BASELINES ' + JSON.stringify(results.baselines))
     console.log('E1_OPTIMISM ' + JSON.stringify(results.e1.optimismLoboMinusRandom))
