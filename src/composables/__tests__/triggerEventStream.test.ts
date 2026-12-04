@@ -11,7 +11,7 @@ const stream = (patch: Partial<TriggerEventStream>): TriggerEventStream => build
   events: [], windowEvents: [], intervals: [], gaps: [], limitations: [], ...patch,
 })
 
-const observed = (event: Omit<BattleTriggerEvent, 'source'>): BattleTriggerEvent => ({ ...event, source: 'replay.observed' })
+const observed = (event: Omit<BattleTriggerEvent, 'source' | 'phase'> & { phase?: BattleTriggerEvent['phase'] }): BattleTriggerEvent => ({ phase: 'cast', ...event, source: 'replay.observed' })
 
 describe('全场trigger事件流与既有时间轴消费者', () => {
   it('默认stack只产窗内相对事件，缺绝对时钟时不伪造可用生命周期', () => {
@@ -63,8 +63,8 @@ describe('全场trigger事件流与既有时间轴消费者', () => {
         { id: 'empty', owner: '1391', kind: 'jufufuSpinContact', startMs: 41_000, endMs: 41_100, source: 'replay.observed' },
       ],
       events: [
-        observed({ owner: '1391', kind: 'jufufuSpinHit', moveId: '1391010', timeMs: 50, intervalId: 'a' }),
-        observed({ owner: '1391', kind: 'jufufuSpinHit', moveId: '1391010', timeMs: 40_050, intervalId: 'b' }),
+        observed({ owner: '1391', kind: 'jufufuSpinHit', moveId: '1391010', timeMs: 50, intervalId: 'a', phase: 'hit' }),
+        observed({ owner: '1391', kind: 'jufufuSpinHit', moveId: '1391010', timeMs: 40_050, intervalId: 'b', phase: 'hit' }),
       ],
     }))
     expect(result.jufufu.status).toBe('ready')
@@ -104,7 +104,13 @@ describe('全场trigger事件流与既有时间轴消费者', () => {
       events: [], windowEvents: [], intervals: [], gaps: [], limitations: [],
     })).toThrow('incomplete')
     expect(() => buildAgentTriggerTimelines(stream({ events: [
-      observed({ owner: '1391', kind: 'jufufuSpinHit', timeMs: 50 }),
+      observed({ owner: '1391', kind: 'jufufuSpinHit', timeMs: 50, phase: 'hit' }),
     ] }))).toThrow('intervalId')
+    expect(() => buildAgentTriggerTimelines(stream({ events: [
+      { owner: '1451', kind: 'additionalAttack', timeMs: 50, source: 'replay.observed' },
+    ] }))).toThrow('explicit cast/hit phase')
+    expect(() => buildAgentTriggerTimelines(stream({ events: [
+      observed({ owner: '1451', kind: 'additionalAttack', timeMs: 50, phase: 'hit' }),
+    ] }))).toThrow('hit-only triggers')
   })
 })

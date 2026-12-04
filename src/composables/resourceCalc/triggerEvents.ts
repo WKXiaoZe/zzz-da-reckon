@@ -4,7 +4,7 @@ import {
   buildLuciaDreamSongTimeline, isLuciaDreamSongActiveAt, luciaDreamSongExpiryWindow,
   type LuciaDreamSongTimeline, type LuciaDreamSongWindow,
 } from '@/mechanics/timelines/luciaDreamSongTimeline'
-import { buildJufufuSpinTimeline, type JufufuSpinTimelineResult } from '@/mechanics/timelines/jufufuSpinTimeline'
+import { buildJufufuObservedHitTimeline, buildJufufuSpinTimeline, type JufufuSpinTimelineResult } from '@/mechanics/timelines/jufufuSpinTimeline'
 
 export type MechanicTriggerTimeline<T> =
   | { readonly status: 'ready'; readonly timeline: T }
@@ -31,6 +31,7 @@ export function buildDefaultTriggerEventStream(stack: StackTraversalResult | nul
     windowTimeMs: action.startTime * 1000,
     sequence: sequence++,
     timeBasis: 'stunWindow' as const,
+    phase: 'actionStart' as const,
     source: 'stack.windowTrace' as const,
   })))
   windowEvents.sort((a, b) => a.windowIndex - b.windowIndex || a.windowTimeMs - b.windowTimeMs || a.sequence - b.sequence)
@@ -38,6 +39,7 @@ export function buildDefaultTriggerEventStream(stack: StackTraversalResult | nul
     battleStartMs: 0,
     battleEndMs: battleTimeMs,
     complete: false,
+    coverage: { casts: false, hits: false, contacts: false },
     events: [],
     windowEvents,
     intervals: [],
@@ -53,15 +55,32 @@ export function buildDefaultTriggerEventStream(stack: StackTraversalResult | nul
   })
 }
 
-/** Connect the two existing timeline implementations only to complete, ordered battle evidence. */
+/** Consume only the evidence dimension each mechanic actually has; hit-only is not cast/contact. */
 export function buildAgentTriggerTimelines(stream: TriggerEventStream): AgentTriggerTimelines {
-  if (!stream.complete) {
-    const reasons = unavailableReasons(stream)
-    return { lucia: { status: 'unavailable', reasons }, jufufu: { status: 'unavailable', reasons } }
+  const coverage = stream.coverage ?? { casts: stream.complete, hits: stream.complete, contacts: stream.complete }
+  const reasons = unavailableReasons(stream)
+  const luciaEvents = stream.events.filter(event => event.owner === '1451' && (event.kind === 'additionalAttack' || event.kind === 'skillUpgrade'))
+  if (coverage.casts && luciaEvents.some(event => event.phase !== 'cast' && event.phase !== 'hit')) {
+    throw new RangeError('Lucia trigger events require explicit cast/hit phase')
   }
-  const luciaTimeline = buildLuciaDreamSongTimeline(stream.events
-    .filter(event => event.owner === '1451' && (event.kind === 'additionalAttack' || event.kind === 'skillUpgrade'))
-    .map(event => ({ timeMs: event.timeMs, kind: event.kind as 'additionalAttack' | 'skillUpgrade' })))
+  if (coverage.casts && luciaEvents.length > 0 && !luciaEvents.some(event => event.phase === 'cast')) {
+    throw new RangeError('Lucia cast coverage cannot be complete with hit-only triggers')
+  }
+  const lucia = coverage.casts
+    ? { status: 'ready' as const, timeline: buildLuciaDreamSongTimeline(luciaEvents
+        .filter(event => event.phase === 'cast')
+        .map(event => ({ timeMs: event.timeMs, kind: event.kind as 'additionalAttack' | 'skillUpgrade' }))) }
+    : { status: 'unavailable' as const, reasons: ['Lucia cast coverage unavailable; hit ticks are not cast times', ...reasons] }
+  const spinEvents = stream.events.filter(event => event.owner === '1391' && event.kind === 'jufufuSpinHit')
+  if (!coverage.contacts && coverage.hits) {
+    return {
+      lucia,
+      jufufu: { status: 'ready', timeline: buildJufufuObservedHitTimeline(spinEvents.map(event => event.timeMs), {
+        battleStartMs: stream.battleStartMs, battleEndMs: stream.battleEndMs,
+      }) },
+    }
+  }
+  if (!coverage.contacts) return { lucia, jufufu: { status: 'unavailable', reasons: ['Jufufu hit/contact coverage unavailable', ...reasons] } }
   const contacts = stream.intervals.filter(interval => interval.owner === '1391' && interval.kind === 'jufufuSpinContact')
   const contactIds = new Set(contacts.map(contact => contact.id))
   const hitsByContact = new Map<string, number[]>()
@@ -79,7 +98,7 @@ export function buildAgentTriggerTimelines(stream: TriggerEventStream): AgentTri
     hitTimesMs: hitsByContact.get(contact.id) ?? [],
   })), { battleStartMs: stream.battleStartMs, battleEndMs: stream.battleEndMs })
   return {
-    lucia: { status: 'ready', timeline: luciaTimeline },
+    lucia,
     jufufu: { status: 'ready', timeline: spinTimeline },
   }
 }

@@ -40,6 +40,8 @@ export interface JufufuSpinTimelineResult {
   readonly segments: readonly JufufuSpinTimelineSegmentResult[]
   readonly events: readonly JufufuSpinTimelineEvent[]
   readonly gaps: readonly JufufuSpinTimelineGap[]
+  /** contactIntervals gaps prove no contact segment; observedHits gaps only prove no logged hit. */
+  readonly gapBasis: 'contactIntervals' | 'observedHits'
   readonly totalCount: number
   readonly contactDurationMs: number
   readonly emptyContactSegmentCount: number
@@ -132,8 +134,46 @@ export function buildJufufuSpinTimeline(
     segments,
     events,
     gaps,
+    gapBasis: 'contactIntervals',
     totalCount,
     contactDurationMs,
     emptyContactSegmentCount,
+  }
+}
+
+/** Hit-only replay evidence: preserve duplicate ticks and never call a no-hit gap a no-contact gap. */
+export function buildJufufuObservedHitTimeline(
+  hitTimesMs: readonly number[],
+  options: JufufuSpinTimelineOptions = {},
+): JufufuSpinTimelineResult {
+  const battleStartMs = options.battleStartMs ?? 0
+  const battleEndMs = options.battleEndMs
+  finite(battleStartMs, 'battleStartMs')
+  if (battleStartMs < 0) throw new Error('battleStartMs must be >= 0')
+  if (battleEndMs !== undefined) {
+    finite(battleEndMs, 'battleEndMs')
+    if (battleEndMs < battleStartMs) throw new Error('battleEndMs must be >= battleStartMs')
+  }
+  let previousHit: number | undefined
+  const events = hitTimesMs.map(timeMs => {
+    finite(timeMs, 'hitTimesMs')
+    if (timeMs < battleStartMs || (battleEndMs !== undefined && timeMs > battleEndMs)) throw new Error('hit time outside battle bounds')
+    if (previousHit !== undefined && timeMs < previousHit) throw new Error('hit times must be sorted')
+    previousHit = timeMs
+    return { timeMs, segmentIndex: -1 }
+  })
+  const gaps: JufufuSpinTimelineGap[] = []
+  const addGap = (startMs: number, endMs: number): void => {
+    if (endMs > startMs) gaps.push({ startMs, endMs, durationMs: endMs - startMs })
+  }
+  let cursor = battleStartMs
+  for (const event of events) {
+    addGap(cursor, event.timeMs)
+    cursor = event.timeMs
+  }
+  if (battleEndMs !== undefined) addGap(cursor, battleEndMs)
+  return {
+    precision: 'event', segments: [], events, gaps, gapBasis: 'observedHits',
+    totalCount: events.length, contactDurationMs: 0, emptyContactSegmentCount: 0,
   }
 }

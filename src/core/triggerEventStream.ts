@@ -1,4 +1,11 @@
 export type TriggerEventSource = 'stack.windowTrace' | 'module.exact' | 'replay.observed'
+export type TriggerEventPhase = 'cast' | 'hit' | 'actionStart'
+
+export interface TriggerEvidenceCoverage {
+  readonly casts: boolean
+  readonly hits: boolean
+  readonly contacts: boolean
+}
 
 export interface BattleTriggerEvent {
   readonly owner: string
@@ -6,6 +13,10 @@ export interface BattleTriggerEvent {
   readonly moveId?: string
   readonly timeMs: number
   readonly source: TriggerEventSource
+  /** Cast refreshes and damage/contact hits are different clocks. */
+  readonly phase?: TriggerEventPhase
+  readonly executionId?: string
+  readonly hitSeq?: number
   readonly intervalId?: string
 }
 
@@ -41,6 +52,8 @@ export interface TriggerEventStream {
   readonly battleStartMs: number
   readonly battleEndMs: number
   readonly complete: boolean
+  /** Independent evidence dimensions; overall complete may be false while hits are usable. */
+  readonly coverage?: TriggerEvidenceCoverage
   readonly events: readonly BattleTriggerEvent[]
   readonly windowEvents: readonly WindowTriggerEvent[]
   readonly intervals: readonly BattleTriggerInterval[]
@@ -106,6 +119,7 @@ export function buildTriggerEventStream(input: TriggerEventStream): TriggerEvent
   }
   return {
     ...input,
+    coverage: input.coverage ?? { casts: input.complete, hits: input.complete, contacts: input.complete },
     events: input.events.map(event => ({ ...event })),
     windowEvents: input.windowEvents.map(event => ({ ...event })),
     intervals: input.intervals.map(interval => ({ ...interval })),
