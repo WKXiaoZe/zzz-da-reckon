@@ -24,6 +24,7 @@ import { resolveRecoveryPerCount } from '@/core/resource/rowAccounting'
 import type { StunSkillExecution } from '@/core/stunPool'
 import { findExSpecial, findUltimate, findChainAttack, findDefensiveAssist, findAssistFollowUp, findCounterAssist, findDodgeCounter, calcBasicAttackRegenPerSec } from '@/core/resource/moveLookup'
 import { ULTIMATE_COST_DEFAULT } from '@/data/resourceDefaults'
+import { COMBO_ALIGN_PREDICTION_DEFAULTS } from '@/data/comboAlignPredictionDefaults'
 // CC-243：find* 族 / 平A回能的行取值注入（吃逻辑编辑器行规则；core 默认原始读取）
 import { fusedRowReader, segmentSwapped, moveActionTimesOf, getRowValue, fusedRowValue, findMoveById } from '@/data/moveTableQueries'
 import { teammateSegmentResolver } from '@/data/moveVariants'
@@ -546,9 +547,13 @@ export function buildCharConfig(
     }
   }
 
-  // 合轴率覆盖：优先使用用户在结果页设置的值，否则用倍率表默认值
+  // 合轴率覆盖：store 显式值（含 observed）优先，否则用三队统一预测默认，再落回倍率表默认值
   const ov = (moveId: string, defaultRatio: number) =>
-    configStore.getComboAlignOverride(slot, moveId, defaultRatio)
+    configStore.getComboAlignOverride(
+      slot,
+      moveId,
+      COMBO_ALIGN_PREDICTION_DEFAULTS[char.agentId]?.[moveId] ?? defaultRatio,
+    )
 
   // 音擎周期直伤事件（现仅加农转子）：数据表 src/data/wEnginePeriodicDirect.ts 按 id / legacyIds 查（CC-82）。
   const wEngine = char.wEngineId ? catalogStore.wEnginesMap.get(char.wEngineId) : null

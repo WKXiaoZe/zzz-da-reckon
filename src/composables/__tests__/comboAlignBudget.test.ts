@@ -7,8 +7,8 @@
  * - 单角色前台硬顶：前台（必要+平A）≤ 战斗总时间，截断份额水填回流给还有余量的队友（2026-09-05 改）；
  * - 超时判定同口径：netFrontlineOccupation = Σ前台行 − 每槽 max(招式抵扣, 轴内节省)（不叠加）。
  *
- * 口径缺省安全：合轴率默认全 0（catalog 仅 1401012 平A段非零、不在 necessary 通道），
- * 本机制纯 opt-in——末条回归守卫钉住「不设合轴率时与旧口径逐位一致」。
+ * 口径缺省安全：catalog 仍仅 1401012 平A段非零、不在 necessary 通道；统一预测默认表只列指定 5 招，
+ * 末条回归守卫以非目标队钉住「不设合轴率时与旧口径逐位一致」。
  */
 import { describe, expect, it, beforeEach } from 'vitest'
 import { setupHarness } from '@/test/harness'
@@ -178,7 +178,14 @@ describe('合轴率抵扣团队时间预算', () => {
 
 describe('GROSS/NET 约定（防双重抵扣）', () => {
   it('NET 模块（照）：合轴时间>0 但**静态**预算抵扣=0（E 已从 necessary 剔除）', async () => {
-    const cfg = await capturedConfig(['1341', '1011', '1151'])
+    const { config } = await setupHarness(['1341', '1011', '1151'].map(agentId => ({
+      agentId, parryCount: 0, dodgeCounterCount: 0,
+    })))
+    // 本例只隔离 E 的 NET 抵扣：显式清零 Q/chain 是测试隔离，不是撤销生产的统一预测默认。
+    config.setComboAlignOverride(0, '1341014', 0)
+    config.setComboAlignOverride(0, '1341013', 0)
+    const cfg = deepCopy(useResourceCalc().resourceConfig.value!)
+    expect(cfg.characters).toHaveLength(3)
     cfg.characters[0].freeExSpecialCount = 5
     const s = iterate(cfg.characters, zeroStates(cfg), cfg)
     expect(s[0].comboAlignTime).toBeGreaterThan(0)

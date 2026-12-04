@@ -1,16 +1,17 @@
 /**
  * 叶瞬光三队人工板：正式引擎可复现场景（2026-12-03）。
  * 所有场景均无失衡轴、无测试侧 interactionOverrides；逐招设置与零动态吸收口径都保存在 delta。
- * B31/B34 是同队不同样本；B34 归尘 65% 是该样本展示档，不是队伍常数。
+ * B31/B34 是同队不同样本；叶与照E/Q/连携统一走预测默认，不保留逐场预测例外。
+ * 显式 observed 覆盖仍可优先；照最终裁决 1341008 保持后台 fixed=0。
  */
 import type { BoardPoint } from '@/composables/manualBoard'
 import type { PointScene } from '@/types/configDelta'
 
 const DAMAGE = {
-  B27: 209903433.91096923,
-  B31: 183303643.57511148,
-  B33: 151259218.79544577,
-  B34: 177177327.81320542,
+  B27: 215396133.57171968,
+  B31: 186605817.71862203,
+  B33: 153385753.328634,
+  B34: 186842143.6144675,
 } as const
 
 const DELTAS = {
@@ -851,10 +852,6 @@ const DELTAS = {
       }
     },
     "comboAlignOverrides": {
-      "1431": {
-        "1431016": 1,
-        "1431019": 1
-      },
       "1491": {
         "1491007": 0.5554881746513038,
         "1491008": 1
@@ -1689,12 +1686,7 @@ const DELTAS = {
         "spread": 62.833757
       }
     },
-    "comboAlignOverrides": {
-      "1431": {
-        "1431016": 1,
-        "1431019": 1
-      }
-    },
+    "comboAlignOverrides": {},
     "stunAxes": [],
     "stunAxisPlans": [],
     "useStunAxis": false,
@@ -2537,10 +2529,6 @@ const DELTAS = {
       }
     },
     "comboAlignOverrides": {
-      "1431": {
-        "1431016": 1,
-        "1431019": 1
-      },
       "1491": {
         "1491007": 0.5554881746513038,
         "1491008": 1
@@ -3377,12 +3365,7 @@ const DELTAS = {
         "spread": 62.833757
       }
     },
-    "comboAlignOverrides": {
-      "1431": {
-        "1431016": 1,
-        "1431019": 0.65
-      }
-    },
+    "comboAlignOverrides": {},
     "stunAxes": [],
     "stunAxisPlans": [],
     "useStunAxis": false,
@@ -3397,8 +3380,8 @@ const environment = { group: 'outOfCombat', key: '环境', value: '训练木桩 
 const yeForm = { group: 'inCombat', key: '叶形态', value: 'auto · full', unit: '' } as const
 const qianMoves = { group: 'inCombat', key: '千夏逐招合轴', value: '泡泡糖第二段 0.916s；特别拍照 100%', unit: '' } as const
 
-// @fact ui:叶瞬光人工板/默认引擎 口径: 四个点位只保存正式 scene 与标准逐招/综合吸收设置，不依赖测试侧 interactionOverrides；详情重放总伤必须逐位等于存档 DPS×180 | 据 用户@2026-12-03 + B27/B31/B33/B34正式路径复算 | 验 src/composables/__tests__/yeshuguangBoard.test.ts | 锚 src/data/yeshuguangBoardData.ts#yeshuguangBoardPoints | 信 确认
-// ⟳复核: 引擎时间账、正式交互拆分或任一点位输入变化后，必须重放四点并更新存档 DPS；B34 的 65% 不外推 | 到期 2027-03-31
+// @fact ui:叶瞬光人工板/默认引擎 口径: 四个点位只保存正式 scene 与千夏逐招/综合吸收设置，不依赖测试侧 interactionOverrides；叶与照E/Q/连携统一走预测默认，显式observed覆盖仍优先；详情重放总伤必须逐位等于存档 DPS×180 | 据 用户@2026-12-03 + 三队统一裁决@2026-12-05 + B27/B31/B33/B34正式路径复算 | 验 src/composables/__tests__/yeshuguangBoard.test.ts | 锚 src/data/yeshuguangBoardData.ts#yeshuguangBoardPoints | 信 确认
+// ⟳复核: 引擎时间账、正式交互拆分、统一预测默认或任一点位输入变化后，必须重放四点并更新存档 DPS | 到期 2027-03-31
 export function yeshuguangBoardPoints(base: PointScene['base']): BoardPoint[] {
   return [
     {
@@ -3408,7 +3391,7 @@ export function yeshuguangBoardPoints(base: PointScene['base']): BoardPoint[] {
       params: [environment, { group: 'outOfCombat', key: '配装', value: 'B27 实战 fixture · 叶C2 / 琉音C2 / 千夏C1', unit: '' }, yeForm,
         { group: 'inCombat', key: '综合吸收', value: '0', unit: '' },
         { group: 'inCombat', key: '叶逐招合轴', value: '定风波 100% / 归尘 100%', unit: '' }, qianMoves],
-      adjustments: ['引擎 209.903M；实战 211.714M（-0.86%）', '正式交互输入；不使用测试侧 parryNoFollowUpCount override'],
+      adjustments: ['引擎 215.396M；实战 211.714M（+1.74%）', '正式交互输入；不使用测试侧 parryNoFollowUpCount override'],
       derivedFrom: null, note: '默认引擎与结果页逐招设置；综合吸收为0，不按总伤反调。', createdAt: '2026-12-03', dpsSource: 'engine',
     },
     {
@@ -3418,7 +3401,7 @@ export function yeshuguangBoardPoints(base: PointScene['base']): BoardPoint[] {
       params: [environment, { group: 'outOfCombat', key: '配装', value: 'B31 实战 fixture · 叶C2 / 琉音C2 / 照C0', unit: '' }, yeForm,
         { group: 'inCombat', key: '综合吸收残差', value: '0', unit: '' },
         { group: 'inCombat', key: '叶逐招合轴', value: '定风波 100% / 归尘 100%', unit: '' }],
-      adjustments: ['引擎 183.304M；实战 179.430M（+2.16%）', '照保持默认 NET 近零前台；不额外累加合轴秒数'],
+      adjustments: ['引擎 186.606M；实战 179.430M（+4.00%）', '照E/Q/连携走统一预测默认；1341008后台fixed=0'],
       derivedFrom: null, note: '默认引擎与结果页逐招设置；综合吸收残差为零。', createdAt: '2026-12-03', dpsSource: 'engine',
     },
     {
@@ -3428,7 +3411,7 @@ export function yeshuguangBoardPoints(base: PointScene['base']): BoardPoint[] {
       params: [environment, { group: 'outOfCombat', key: '配装', value: 'B33 实战 fixture · 叶C2 / 千夏C1 / 照C0', unit: '' }, yeForm,
         { group: 'inCombat', key: '综合吸收残差', value: '0', unit: '' },
         { group: 'inCombat', key: '叶逐招合轴', value: '定风波 100% / 归尘 100%', unit: '' }, qianMoves],
-      adjustments: ['引擎 151.259M；实战 150.072M（+0.79%）', '千夏特别拍照已接入正式执行行与团队预算'],
+      adjustments: ['引擎 153.386M；实战 150.072M（+2.21%）', '千夏特别拍照已接入正式执行行与团队预算'],
       derivedFrom: null, note: '默认引擎与结果页逐招设置；综合吸收残差为零。', createdAt: '2026-12-03', dpsSource: 'engine',
     },
     {
@@ -3437,9 +3420,9 @@ export function yeshuguangBoardPoints(base: PointScene['base']): BoardPoint[] {
       scene: { base, delta: DELTAS['34'] },
       params: [environment, { group: 'outOfCombat', key: '配装', value: 'B34 实战 fixture · 叶C2 / 琉音C2 / 照C0', unit: '' }, yeForm,
         { group: 'inCombat', key: '综合吸收残差', value: '0', unit: '' },
-        { group: 'inCombat', key: '叶逐招合轴', value: '定风波 100% / 归尘 65%（单场档）', unit: '' }],
-      adjustments: ['引擎 177.177M；实战 172.251M（+2.86%）', '归尘 65% 只用于本样本正式交互拆分下的展示，不外推为队伍常数'],
-      derivedFrom: 'yeshuguang-liuyin-zhao-b31', note: '与 B31 同队另一样本；仅单场逐招档不同。', createdAt: '2026-12-03', dpsSource: 'engine',
+        { group: 'inCombat', key: '叶逐招合轴', value: '定风波 100% / 归尘 100%（统一默认）', unit: '' }],
+      adjustments: ['引擎 186.842M；实战 172.251M（+8.47%）', '统一预测默认生效；不保留归尘65%逐场例外'],
+      derivedFrom: 'yeshuguang-liuyin-zhao-b31', note: '与 B31 同队另一样本；共用统一预测默认，不保留逐场预测例外。', createdAt: '2026-12-03', dpsSource: 'engine',
     },
   ]
 }

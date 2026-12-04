@@ -6,10 +6,10 @@ import { pointSceneOf } from '@/composables/manualBoard'
 import { setupHarness } from '@/test/harness'
 
 const CASES = [
-  { id: 'yeshuguang-liuyin-qianxia-b27', absorb: 0, guichen: 1, qianxia: true },
-  { id: 'yeshuguang-liuyin-zhao-b31', absorb: 0, guichen: 1, qianxia: false },
-  { id: 'yeshuguang-qianxia-zhao-b33', absorb: 0, guichen: 1, qianxia: true },
-  { id: 'yeshuguang-liuyin-zhao-b34', absorb: 0, guichen: 0.65, qianxia: false },
+  { id: 'yeshuguang-liuyin-qianxia-b27', absorb: 0, qianxia: true, zhao: false },
+  { id: 'yeshuguang-liuyin-zhao-b31', absorb: 0, qianxia: false, zhao: true },
+  { id: 'yeshuguang-qianxia-zhao-b33', absorb: 0, qianxia: true, zhao: true },
+  { id: 'yeshuguang-liuyin-zhao-b34', absorb: 0, qianxia: false, zhao: true },
 ] as const
 
 const ACTUAL_DAMAGE = {
@@ -28,6 +28,14 @@ describe('叶瞬光三队人工板 · 默认引擎场景', () => {
       const scene = pointSceneOf(point!)
       expect(scene).toBeDefined()
       expect(scene!.delta).not.toHaveProperty('interactionOverrides')
+      const comboOverrides = scene!.delta.comboAlignOverrides as Record<string, Record<string, number>> | undefined
+      expect(comboOverrides?.['1431'], `${testCase.id}: 叶逐场覆盖应删除`).toBeUndefined()
+      if (testCase.qianxia) {
+        expect(comboOverrides?.['1491']).toEqual({
+          '1491007': 0.5554881746513038,
+          '1491008': 1,
+        })
+      }
       const replay = await withAnalysisScenario(scenario => {
         restoreStateDelta(scenario.config, scene!.base, scene!.delta)
         const result = scenario.calc.resourceResult.value
@@ -43,6 +51,10 @@ describe('叶瞬光三队人工板 · 默认引擎场景', () => {
           outerExit: result?.convergence.outerExit,
           qianxiaCuts: (result?.truncationCuts ?? []).filter(c => c.moveId === '1491007' || c.moveId === '1491008'),
           guichen: rows.find(row => row.moveId === '1431019'),
+          zhaoEx: rows.find(row => row.moveId === '1341010'),
+          zhaoChain: rows.find(row => row.moveId === '1341013'),
+          zhaoUltimate: rows.find(row => row.moveId === '1341014'),
+          zhaoFixed: rows.find(row => row.moveId === '1341008'),
           bubblegum: rows.find(row => row.moveId === '1491007'),
           photo: rows.find(row => row.moveId === '1491008'),
           farewells: rows.filter(row => row.moveId === '1481009').map(row => ({
@@ -76,8 +88,15 @@ describe('叶瞬光三队人工板 · 默认引擎场景', () => {
         `${testCase.id}: 重放 ${replay.damage}，存档 ${point!.dps * 180}`).toBeLessThanOrEqual(1e-6)
       expect(replay.absorb).toBe(testCase.absorb)
       expect(replay.dynamicAbsorb).toBeCloseTo(0, 10)
-      expect(replay.guichen?.comboAlignRatio).toBe(testCase.guichen)
+      expect(replay.guichen?.comboAlignRatio).toBe(1)
       expect(replay.guichen?.comboAlignSource).toBe('setting')
+      if (testCase.zhao) {
+        expect(replay.zhaoEx?.comboAlignRatio).toBe(1)
+        expect(replay.zhaoChain?.comboAlignRatio).toBe(1)
+        expect(replay.zhaoUltimate?.comboAlignRatio).toBe(1)
+        expect(replay.zhaoFixed?.comboAlignRatio).toBe(0)
+        expect(replay.zhaoFixed?.comboAlignSource).toBe('fixed')
+      }
       if (testCase.qianxia) {
         expect(replay.bubblegum?.comboAlignRatio).toBeCloseTo(0.916 / 1.649, 12)
         expect(replay.photo?.comboAlignRatio).toBe(1)
