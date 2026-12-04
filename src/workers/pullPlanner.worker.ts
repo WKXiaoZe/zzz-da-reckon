@@ -4,7 +4,7 @@
  * 静态目录三件套由 Worker 自己 fetch；用户现场、Boss、beta 开关与行融合规则随请求传入。
  * 计算调用与主线程历史入口完全相同的 runPullPlanner，不存在 Worker 专用近似算法。
  */
-import '@/mechanics' // 入口显式注册：不依赖 stores/config 的传递导入碰巧带上注册副作用。
+import '@/mechanics' // 仅保留机制入口导入；实际注册由下方 ensureAllAgentMechanics 显式完成。
 import { createPinia, setActivePinia } from 'pinia'
 import { reactive } from 'vue'
 import { createAnalysisScenario } from '@/composables/analysisScenario'
@@ -13,6 +13,10 @@ import { setActiveRowFusionRules } from '@/logicEditor/fusion'
 import { useCatalogStore } from '@/stores/catalog'
 import { createConfigModel, type EvalConfig } from '@/stores/config'
 import type { PullPlannerWorkerMessage, PullPlannerWorkerPayload, PullPlannerWorkerRequest } from '@/workers/pullPlannerProtocol'
+import { ensureAllAgentMechanics } from '@/mechanics/ensure'
+
+// Worker 不继承主线程注册表；在挂 onmessage 前完成全量装配。
+await ensureAllAgentMechanics()
 
 const ctx = self as unknown as {
   postMessage(message: PullPlannerWorkerMessage): void

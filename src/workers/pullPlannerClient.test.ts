@@ -72,7 +72,11 @@ describe('pullPlanner Worker 协议与生命周期', () => {
     expect(entries.length).toBeGreaterThan(0)
     for (const name of entries) {
       const source = readFileSync(new URL(`./${name}`, import.meta.url), 'utf8')
-      expect(source, `${name} 必须自行注册机制；Worker 不继承主线程注册表`).toContain("import '@/mechanics'")
+      expect(source, `${name} 缺少 import '@/mechanics'；Worker 不继承主线程注册表`).toContain("import '@/mechanics'")
+      expect(
+        source,
+        `${name} 缺少 await ensureAllAgentMechanics()（应从 '@/mechanics/ensure' 导入）；Worker 不继承主线程注册表`,
+      ).toMatch(/await\s+ensureAllAgentMechanics\s*\(\s*\)/)
     }
   })
 
