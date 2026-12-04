@@ -45,6 +45,7 @@ export type CpuMetricValues = Record<'TaskDuration' | 'ScriptDuration' | 'Layout
 export declare function parseProcStat(text: string): ProcStat
 export declare function cpuPercent(previous: RawProcSample | null, current: RawProcSample | null, dtMs: number, clockTicks: number): number | null
 export declare function median(values: number[]): number | null
+export declare function freeCompareDebugText(args?: Array<{ value?: unknown; description?: string; unserializableValue?: string } | null | undefined> | null): string | null
 export interface WorkerTargetInfo {
   targetId?: string
   type?: string

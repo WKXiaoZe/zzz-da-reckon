@@ -51,6 +51,16 @@ export function median(values) {
   return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2
 }
 
+/** 从 CDP consoleAPICalled 参数提取本批 DEBUG 单行；普通日志返回 null。 */
+export function freeCompareDebugText(args) {
+  const text = (args ?? []).map(arg => {
+    if (typeof arg?.value === 'string') return arg.value
+    if (typeof arg?.unserializableValue === 'string') return arg.unserializableValue
+    return arg?.description ?? ''
+  }).join(' ')
+  return text.includes('[DEBUG-FREECOMPARE]') ? text : null
+}
+
 /** Target.getTargets 中 Worker 家族；page/renderer 与其它 target 不混入。 */
 export function workerTargets(targetInfos) {
   return (targetInfos ?? []).filter(item => ['worker', 'shared_worker', 'service_worker'].includes(item?.type))

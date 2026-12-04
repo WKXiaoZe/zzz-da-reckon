@@ -5,6 +5,7 @@ import {
   cpuPercent,
   descendantRendererPids,
   diffPerformanceMetrics,
+  freeCompareDebugText,
   median,
   parseProcStat,
   performanceMetricValues,
@@ -76,6 +77,12 @@ describe('freeCompareCpuProbe proc 与进程树', () => {
     ]
     expect(descendantRendererPids(100, processes)).toEqual([300, 303])
     expect(descendantRendererPids(1, processes)).toEqual([300, 303, 900])
+  })
+
+  it('只提取 DEBUG-FREECOMPARE console 原文，普通日志不混入', () => {
+    expect(freeCompareDebugText([{ value: '[DEBUG-FREECOMPARE] {"stage":"client-post","runId":1}' }])).toContain('client-post')
+    expect(freeCompareDebugText([{ description: '[DEBUG-FREECOMPARE] worker-entry' }])).toBe('[DEBUG-FREECOMPARE] worker-entry')
+    expect(freeCompareDebugText([{ value: 'ordinary log' }])).toBeNull()
   })
 
   it('Target.getTargets 只筛 Worker 家族并保留 URL/存活元数据', () => {

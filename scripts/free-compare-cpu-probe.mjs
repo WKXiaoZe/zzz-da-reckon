@@ -12,6 +12,7 @@ import {
   buildRendererSample,
   descendantRendererPids,
   diffPerformanceMetrics,
+  freeCompareDebugText,
   parseProcStat,
   performanceMetricValues,
   summarizeCpuSamples,
@@ -36,6 +37,7 @@ if (argv.includes('--help')) {
   --min-samples <数>   未返回时最少连续拍数，默认 10
   --startup-jitter-points <数>  点击后开头标记且不计判据的拍数，默认 2
   --observe-ms <ms>    可选短观察窗 15000–30000；到点清理本轮 UI，UI wait 仍保持 60–90 秒
+  --trace-console     attach page/Worker Runtime，只采集 DEBUG-FREECOMPARE 单行时序
 
 探针 exit=0：点击、UI 退出与所需连续采样证据完整（不代表 UI PASS）。
 探针 exit=1：证据不完整；UI exit 单独写入 JSON，未测绝不用 0 代替。`)
@@ -62,6 +64,7 @@ const config = {
   minSamples,
   startupJitterPoints,
   observeMs,
+  traceConsole: argv.includes('--trace-console'),
 }
 const clockTicks = Number(execFileSync('getconf', ['CLK_TCK'], { encoding: 'utf8' }).trim())
 if (!(clockTicks > 0)) throw new Error('CLK_TCK 未测')
@@ -100,6 +103,7 @@ const state = {
   samples: [],
   cdp: { status: '未测', reason: '点击后尚未连接', baseline: null, samples: [], totalDeltaSeconds: null },
   browserMonitor: { status: '未测', reason: '尚未连接 /json/version', autoAttach: null, snapshots: [], events: [], errors: [] },
+  trace: { enabled: config.traceConsole, consoleEvents: [], workerSessions: [], workerIdentities: [], workerScripts: [], errors: [] },
   observation: { plannedMs: config.observeMs || null, stopRequested: false, reason: null },
   ui: { exitCode: null, signal: null, jsErrors: [], failures: [], artifactReport: null, screenshot: null, log: [] },
   cleanup: [],
@@ -263,7 +267,7 @@ let browserSeq = 0
 let browserMonitorPromise = null
 let stopBrowserMonitor = false
 const browserPending = new Map()
-const browserSend = (method, params = {}, timeout = 1500) => new Promise((resolveSend, rejectSend) => {
+const browserSend = (method, params = {}, timeout = 1500, sessionId = null) => new Promise((resolveSend, rejectSend) => {
   if (!browserSocket || browserSocket.readyState !== WebSocket.OPEN) return rejectSend(new Error('浏览器 CDP 尚未连接'))
   const id = ++browserSeq
   const timer = setTimeout(() => {
@@ -271,8 +275,29 @@ const browserSend = (method, params = {}, timeout = 1500) => new Promise((resolv
     rejectSend(new Error(method + ' 超时'))
   }, timeout)
   browserPending.set(id, { resolveSend, rejectSend, timer, method })
-  browserSocket.send(JSON.stringify({ id, method, params }))
+  browserSocket.send(JSON.stringify({ id, method, params, ...(sessionId ? { sessionId } : {}) }))
 })
+const sessionTargets = new Map()
+const workerSessionIds = new Set()
+const workerConsoleTargets = new Set()
+const attachWorkerConsole = async target => {
+  if (!config.traceConsole || !target?.targetId || workerConsoleTargets.has(target.targetId)) return
+  workerConsoleTargets.add(target.targetId)
+  try {
+    const attached = await browserSend('Target.attachToTarget', { targetId: target.targetId, flatten: true })
+    sessionTargets.set(attached.sessionId, target.targetId)
+    workerSessionIds.add(attached.sessionId)
+    await browserSend('Runtime.enable', {}, 1500, attached.sessionId)
+    await browserSend('Debugger.enable', {}, 1500, attached.sessionId)
+    const evaluated = await browserSend('Runtime.evaluate', { expression: 'self.location.href', returnByValue: true }, 1500, attached.sessionId)
+    const href = typeof evaluated.result?.value === 'string' ? evaluated.result.value : null
+    state.trace.workerSessions.push({ epochMs: Date.now(), targetId: target.targetId, url: target.url ?? null, sessionId: attached.sessionId, status: '已测', reason: null })
+    state.trace.workerIdentities.push({ epochMs: Date.now(), targetId: target.targetId, sessionId: attached.sessionId, href, status: href ? '已测' : '未测', reason: href ? null : 'Runtime.evaluate 未返回字符串 href' })
+    writeState()
+  } catch (error) {
+    state.trace.errors.push({ epochMs: Date.now(), targetId: target.targetId, error: String(error?.message ?? error) })
+  }
+}
 const recordBrowserSnapshot = targetInfos => {
   const epochMs = Date.now()
   const row = {
@@ -308,6 +333,36 @@ const connectBrowserMonitor = async () => {
       if (message.error) pending.rejectSend(new Error(pending.method + ': ' + JSON.stringify(message.error)))
       else pending.resolveSend(message.result)
     }
+    if (message.method === 'Debugger.scriptParsed' && workerSessionIds.has(message.sessionId) && message.params?.url) {
+      state.trace.workerScripts.push({ epochMs: Date.now(), targetId: sessionTargets.get(message.sessionId) ?? null, sessionId: message.sessionId, scriptId: message.params.scriptId ?? null, url: message.params.url })
+    }
+    if (message.method === 'Runtime.consoleAPICalled') {
+      const text = freeCompareDebugText(message.params?.args)
+      if (text) {
+        state.trace.consoleEvents.push({
+          sequence: state.trace.consoleEvents.length + 1,
+          epochMs: Date.now(),
+          clickOffsetMs: state.click.epochMs === null ? null : Date.now() - state.click.epochMs,
+          cdpTimestamp: message.params?.timestamp ?? null,
+          sessionId: message.sessionId ?? null,
+          targetId: sessionTargets.get(message.sessionId) ?? null,
+          text,
+        })
+        console.log('[debug-console] ' + text)
+        writeState()
+      }
+    }
+    if (message.method === 'Target.targetCreated' && message.params?.targetInfo?.type === 'worker') {
+      void attachWorkerConsole(message.params.targetInfo)
+    }
+    if (message.method === 'Target.attachedToTarget') {
+      const sessionId = message.params?.sessionId
+      const targetInfo = message.params?.targetInfo
+      if (sessionId && targetInfo?.targetId) sessionTargets.set(sessionId, targetInfo.targetId)
+      if (config.traceConsole && sessionId) void browserSend('Runtime.enable', {}, 1500, sessionId).catch(error => {
+        state.trace.errors.push({ epochMs: Date.now(), sessionId, error: String(error?.message ?? error) })
+      })
+    }
     if (message.method === 'Target.targetCreated' || message.method === 'Target.targetInfoChanged' || message.method === 'Target.targetDestroyed' || message.method === 'Target.attachedToTarget' || message.method === 'Target.detachedFromTarget') {
       state.browserMonitor.events.push({
         epochMs: Date.now(),
@@ -327,17 +382,20 @@ const connectBrowserMonitor = async () => {
     }
     browserPending.clear()
   }
+  await browserSend('Target.setDiscoverTargets', { discover: true })
   await browserSend('Target.setAutoAttach', { autoAttach: true, waitForDebuggerOnStart: false, flatten: true })
   state.browserMonitor.autoAttach = { autoAttach: true, waitForDebuggerOnStart: false, flatten: true }
   state.browserMonitor.status = '已测'
   state.browserMonitor.reason = null
   const initial = await browserSend('Target.getTargets')
   recordBrowserSnapshot(initial.targetInfos)
+  for (const target of workerTargets(initial.targetInfos)) await attachWorkerConsole(target)
   while (!stopBrowserMonitor) {
     await sleep(1000)
     if (stopBrowserMonitor) break
     const current = await browserSend('Target.getTargets')
     recordBrowserSnapshot(current.targetInfos)
+    for (const target of workerTargets(current.targetInfos)) await attachWorkerConsole(target)
   }
 }
 const startBrowserMonitor = () => {
