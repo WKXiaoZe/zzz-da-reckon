@@ -69,17 +69,20 @@ describe('Boss 并行生命周期', () => {
 })
 
 describe('默认生产显式事件接线', () => {
-  it('含 refresh 时整池回退旧近似：无显式事件，旧 DoT 节拍与总账不变', async () => {
+  it('含 refresh 时整池回退聚合：DoT 按元素预算，紊乱与喧响不变', async () => {
     const calc = await realCalc(70, 50)
     const ctx = calc.damagePoolContext.value as DamagePoolContext
     const pool = ctx.anomalyPoolResult!
     expect(calc.bossAnomalyState.value.lifecycleEvents.some((e: any) => e.kind === 'refresh')).toBe(true)
     expect(pool.damageInputs.disorder?.explicitEvents).toBeUndefined()
 
-    // 旧池的 7 Fire + 6 Electric apply、12 次紊乱与喧响总账全部保留。
+    // 聚合池的 7 Fire + 6 Electric apply、12 次紊乱与喧响总账全部保留。
     expect(pool.disorderCount).toBe(12)
     expect(pool.damageInputs.disorder?.count).toBe(12)
     expect(pool.disorderDamage?.details.every((d: any) => d.eventId === undefined)).toBe(true)
+    expect(pool.disorderDamage?.details.map(d => [d.element, d.events, d.disorderMultiplier, d.remainingTime])).toEqual([
+      ['fire', 6, 1000, 5.54], ['electric', 6, 1075, 5.38],
+    ])
     expect(pool.perSlotAnomalyTriggers).toEqual([7, 6, 0])
     expect(pool.perSlotDisorderTriggers.reduce((s: number, n: number) => s + n, 0)).toBe(12)
     expect(pool.decibelBonus).toBe(13 * 170 + 12 * 85)
@@ -90,17 +93,53 @@ describe('默认生产显式事件接线', () => {
     const fire = rows.filter(r => r.type === '灼烧')
     const electric = rows.filter(r => r.type === '感电')
     const countSum = (rs: any[]) => rs.reduce((s, r) => s + r.count, 0)
+    const damageSum = (rs: any[]) => rs.reduce((s, r) => s + r.totalDamage, 0)
     expect(countSum(disorders)).toBe(12)
-    // 旧行的 count 是异常触发次数，满额 DoT 节拍乘在 multiplier/note 中；不是显式实例行的 tick count。
+    expect(disorders.map(r => [r.count, r.multiplier])).toEqual([[1, 1000], [5, 1000], [6, 1075]])
+    // count 是异常触发次数；note 保留满额展示 tick，multiplier 改用预算后的有效等效 tick。
     expect(fire.map(r => [r.count, r.note])).toEqual([[7, expect.stringContaining('× 24 tick')]])
     expect(electric.map(r => [r.count, r.note])).toEqual([[6, expect.stringContaining('× 10 tick')]])
     expect([...disorders, ...fire, ...electric].every(r => !r.id.includes(':r') && !r.name.includes('显式'))).toBe(true)
     expect(fire.every(r => r.id.startsWith('anomaly-damage-fire-'))).toBe(true)
     expect(electric.every(r => r.id.startsWith('anomaly-damage-electric-'))).toBe(true)
 
-    // run 2 同面板、同执行计划的旧聚合对照值；refresh 闸后不得再出现 -87.18% 伪精确 delta。
-    const total = [...disorders, ...fire, ...electric].reduce((s, r) => s + r.totalDamage, 0)
-    expect(total).toBeCloseTo(1_264_895.71, 2)
+    const openingGap = pool.coverage.openingGapSeconds
+    const availableBattleSeconds = TRAINING_DUMMY_ENEMY.battleTime - openingGap
+    const fireBudget = pool.coverage.aggregateDotBudgets!.fire
+    const electricBudget = pool.coverage.aggregateDotBudgets!.electric
+    expect(openingGap).toBe(0)
+    expect(availableBattleSeconds).toBe(180)
+    expect(fireBudget).toMatchObject({ rawInstanceSeconds: 84, chargedOpeningGapSeconds: 0, battleTailLossSeconds: 0, fullTicksPerInstance: 24 })
+    expect(electricBudget).toMatchObject({ rawInstanceSeconds: 60, chargedOpeningGapSeconds: 0, battleTailLossSeconds: 0, fullTicksPerInstance: 10 })
+    expect(fireBudget.disorderRemainingSeconds).toBeCloseTo(33.230769230769226, 12)
+    expect(fireBudget.effectiveDoTSeconds).toBeCloseTo(50.769230769230774, 12)
+    expect(fireBudget.effectiveTicksPerInstance).toBeCloseTo(14.505494505494507, 12)
+    expect(electricBudget.disorderRemainingSeconds).toBeCloseTo(32.30769230769231, 12)
+    expect(electricBudget.effectiveDoTSeconds).toBeCloseTo(27.692307692307693, 12)
+    expect(electricBudget.effectiveTicksPerInstance).toBeCloseTo(4.615384615384616, 12)
+    for (const budget of [fireBudget, electricBudget]) {
+      const beforeTail = budget.rawInstanceSeconds - budget.chargedOpeningGapSeconds - budget.disorderRemainingSeconds
+      expect(budget.effectiveDoTSeconds).toBeCloseTo(Math.min(beforeTail, availableBattleSeconds), 12)
+      expect(budget.battleTailLossSeconds).toBeCloseTo(Math.max(0, beforeTail - availableBattleSeconds), 12)
+      expect(budget.chargedOpeningGapSeconds + budget.disorderRemainingSeconds
+        + budget.effectiveDoTSeconds + budget.battleTailLossSeconds).toBeCloseTo(budget.rawInstanceSeconds, 12)
+    }
+    expect(fire[0].multiplier).toBeCloseTo(50 * fireBudget.effectiveTicksPerInstance, 10)
+    expect(electric[0].multiplier).toBeCloseTo(125 * electricBudget.effectiveTicksPerInstance, 10)
+
+    // 旧满 tick 分解为紊乱 349613.3947225582 + 灼烧 549168.4960093256 + 感电 366113.8198868861。
+    // 新总额只减少两项 DoT；紊乱补偿的次数、倍率、remaining T 与伤害均不截尾。
+    const disorderTotal = damageSum(disorders)
+    const fireTotal = damageSum(fire)
+    const electricTotal = damageSum(electric)
+    const total = disorderTotal + fireTotal + electricTotal
+    const oldTotal = 349_613.3947225582 + 549_168.4960093256 + 366_113.8198868861
+    expect(disorderTotal).toBeCloseTo(349_613.3947225582, 6)
+    expect(fireTotal).toBeCloseTo(331_915.02506058145, 6)
+    expect(electricTotal).toBeCloseTo(168_975.60917856282, 6)
+    expect(oldTotal).toBeCloseTo(1_264_895.71, 2)
+    expect((549_168.4960093256 - fireTotal) + (366_113.8198868861 - electricTotal)).toBeCloseTo(oldTotal - total, 6)
+    expect(total).toBeCloseTo(850_504.0289617025, 6)
   }, 120_000)
 
   it('轴事件覆盖不了整场 apply 时完整保留旧 fallback', async () => {

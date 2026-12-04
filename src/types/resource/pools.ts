@@ -161,6 +161,24 @@ export interface AnomalyEventRecord {
 
 // ============ 异常覆盖率 ============
 
+/** 聚合 fallback 的单元素 DoT 总量预算；不是逐实例或跨元素逐时互斥模拟。 */
+export interface AnomalyAggregateDotBudget {
+  /** 有效实例数 × 满持续 tick × tick 间隔。 */
+  rawInstanceSeconds: number
+  /** openingGap 按旧 DoT tick 舍入后实际扣除的秒数。 */
+  chargedOpeningGapSeconds: number
+  /** 同元素实际紊乱 per-event remaining T 合计；不被战斗尾部截断。 */
+  disorderRemainingSeconds: number
+  /** 扣 openingGap 与紊乱后，超过 battleTime − openingGap 的未兑现 DoT。 */
+  battleTailLossSeconds: number
+  /** 本元素聚合预算最终可兑现的 DoT 秒数。 */
+  effectiveDoTSeconds: number
+  /** 展示用满持续 tick/实例。 */
+  fullTicksPerInstance: number
+  /** 实际结算用有效等效 tick/实例；row.count 仍是异常实例数。 */
+  effectiveTicksPerInstance: number
+}
+
 /** 异常状态覆盖率结果 */
 export interface AnomalyCoverageResult {
   /** 各元素的总DoT时间（触发次数 × 默认持续时间） */
@@ -188,6 +206,8 @@ export interface AnomalyCoverageResult {
    * 只从有效 DoT 时间里扣、不补（覆盖率先天 ≤ 1），见 `helpers.ts#calcCoverage`。
    */
   openingGapSeconds: number
+  /** calcAnomalyPool 附加的每元素聚合 DoT 结算预算；显式生命周期行不消费。 */
+  aggregateDotBudgets?: Record<string, AnomalyAggregateDotBudget>
 }
 
 // ============ 紊乱伤害 ============

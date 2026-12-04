@@ -381,10 +381,17 @@ export function emitAnomalyRows(env: AnomalyRowsEnv): void {
     const ticksAfterGap = dot
       ? dotTicksAfterOpeningGap(prog.element, dot.ticks, effectiveTriggerCount, openingGapForPool, windRate > 0)
       : 0
-    let multiplier = dot ? dot.tickMultiplier * ticksAfterGap : ANOMALY_SINGLE_HIT_MULTIPLIER[prog.element]
+    const budget = dot ? anomalyPoolResult?.coverage.aggregateDotBudgets?.[prog.element] : undefined
+    const effectiveTicks = budget?.effectiveTicksPerInstance ?? ticksAfterGap
+    // row.count 始终是异常实例数；只有倍率使用有效等效 tick，展示 tick 不得当作实际投入。
+    let multiplier = dot ? dot.tickMultiplier * effectiveTicks : ANOMALY_SINGLE_HIT_MULTIPLIER[prog.element]
     const gapNote = dot && ticksAfterGap < dot.ticks ? `，开局空窗扣 ${dot.ticks - ticksAfterGap} 跳` : ''
+    const disorderNote = budget && budget.disorderRemainingSeconds > 0
+      ? `，同元素紊乱剩余 ${fmt(budget.disorderRemainingSeconds, 3)}s` : ''
+    const tailNote = budget && budget.battleTailLossSeconds > 0
+      ? `，战斗尾部未兑现 ${fmt(budget.battleTailLossSeconds, 3)}s` : ''
     let formula = dot
-      ? `${dot.tickMultiplier}% × ${ticksAfterGap} tick${durationBonus > 0 ? `（含${durationBonus}秒延长）` : ''}${gapNote}`
+      ? `${dot.tickMultiplier}% × ${ticksAfterGap} tick（展示值）${durationBonus > 0 ? `，含${durationBonus}秒延长` : ''}${gapNote}；实际 ${fmt(effectiveTicks, 6)} 有效等效tick/管${disorderNote}${tailNote}`
       : `${label} ${multiplier}% 单次${prog.element === 'ice' ? '（冻结次数=碎冰次数）' : ''}`
 
     // 风化事件倍率加成：派发给挂出 `windAnomalyBonus` 能力的在队模块（CC-36b 2026-09-27；现为维琳娜 6 命），面板取该模块

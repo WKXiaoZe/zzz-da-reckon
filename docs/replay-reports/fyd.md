@@ -5,9 +5,31 @@
 
 ## 一句话
 
-**当前复跑：蕾米耀变总量 1.0219×、次数 51/48，物理/火载体修至 5/46（实战4/44）；整队差 1.2881×，主要在灼烧族 tick/时间分配、异放次数和直伤循环权重。十人十色已按快支目标转火，不再错误建立流明池。**
+**2026-12-04 当前生产修复：聚合 fallback 的 DoT、同元素紊乱 remaining T 与战斗尾部共用每元素总量预算；显式生命周期路径不变。旧 B27 实战账本轮未复跑，保留下方历史读数，不冒充当前值。**
 
-## 当前同夹具读数
+## 2026-12-04 聚合 DoT 总量预算当前读数
+
+原守恒探针的四场 saved / gap20 结果如下；DoT 秒数是伤害行实际结算倍率反解，紊乱 T 与紊乱伤害不因战斗结束截断。
+
+| 场景 | saved DoT 秒 | saved 火紊乱 T | saved 灼烧伤害 | saved 紊乱伤害（未变） | gap20 DoT 秒 / T |
+|---|---:|---:|---:|---:|---:|
+| B26 池 | 180 | 1.74 | 22,683,923.239386126 | 1,154,782.73 | 160 / 1.58 |
+| B26 轴 | 180 | 1.66 | 22,705,861.269598294 | 1,203,922.41 | 160 / 1.52 |
+| B25C2 池 | 180 | 3.21 | 28,833,655.40908214 | 2,113,008.20 | 160 / 2.97 |
+| B25C2 轴 | 180 | 3.00 | 28,629,161.39908865 | 2,071,907.91 | 160 / 2.79 |
+
+人工板总伤使用标准 `test:scope` 的全机制装配环境重录；不与上述原探针配置混写：
+
+| 场景 | before | after |
+|---|---:|---:|
+| B26 池 | 158,751,211.47106457 | 148,862,148.62882608 |
+| B26 轴 | 174,661,578.22067413 | 157,541,572.10464928 |
+| B25C2 池 | 322,281,826.46700025 | 281,126,007.6165956 |
+| B25C2 轴 | 333,574,761.7652889 | 287,223,098.00422007 |
+
+旧“22 实例 × 24 tick = 528 tick”只是把 `row.count` 与满持续展示 tick 相乘的**展示误读**，既不是实际逐实例 tick，也不是可超过战斗时长的投入。当前伤害行另标“有效等效 tick/管”；总量预算是每元素聚合上限，不声称已逐时模拟 refresh 或全场标准状态互斥。
+
+## 旧 B27 同夹具读数（本轮未复跑）
 
 > 口径纠正：灼烧按 DOT＋紊乱同族比较；菲欧妮 C2 灼烧持续 +2 秒已由 `teamAnomalyDurationBonus` 实现，不是待实战验证项。
 
@@ -47,13 +69,13 @@ npx vitest run --config .zc/perf/vitest.probe.config.ts \
 |---|---|---|
 | P0 | 柚叶甜度点预算 | ~~当前 `yuzuha.ts` 仍直接消费 `lumSweetnessPerPoint`~~ **（2026-12-01 修正：该前提已不成立——`sweetnessCount`/`ControlPercent`/`lumSweetnessPerPoint` 在 `src` 全库零命中，`sweetnessBudget` 已存在）** 真缺口 = **预算记账漏项**：两种强特 +2 / 自身连携 +1 / 终结技 +2 / 全命座基础招架 +1 未计入，手调 `chainEntryCount` 缺 C2 门控。明细 `.claude/reports/T5-sweetness-gap.md` |
 | P0 | 紊乱 T | 锚点已漂移：当前实现是 `src/core/anomalyPool/helpers.ts#disorderRemainingTime`（`remielle.ts#lumDisorderRemainingTime` 已不存在）。**柚叶甜度补账前的历史量化结论：当时不是次数问题** —— 日志 Disorder 仅 3 行/4.174M，引擎 8 次/3.032M，次数修正反向扩大缺口；T 在 0–10s 合理区间最多 +2.150M，仍余 0.887M。主因是逐次剩余 T / 被覆盖异常身份 + 结算面板单发结构 |
-| P1 | 灼烧/风化持续模型 | standardDot 每轮满持续导致灼烧 22 实例×24=528 tick 对日志 295 tick；逐次施加表已出（`.claude/reports/T1-dot-tick.md`）。**落地面不在 `src/core`**：实际结算消费在 `src/composables/resourceCalc/damagePoolAnomaly.ts:285-329`，聚合池缺逐实例 appliedAt/endedAt ⇒ 必须先把该文件纳入车道 |
+| P1 | 灼烧/风化持续模型 | 旧 22×24=528 是满持续展示误读；2026-12-04 起聚合 fallback 另标有效等效 tick 并施加每元素总量预算。逐次 refresh / appliedAt / endedAt 仍未建模，不把聚合预算当成逐实例生命周期；B27 历史账未随本轮复跑 |
 | P1 | 异放次数与直伤循环 | 异放 16/10、直伤总伤 1.1314×；单发已近，接下来核触发源与完整倍率行次数 |
 | P2 | 开局异常窗 | 开局 nonStun 是否有意进入异常计算需要单独核口径；不要在总伤探针里顺手改 |
 
 ## 2026-12-03 显式异常事件内核
 
-- 新可选入口：`AnomalyPoolDamageInputs.disorder.explicitEvents` → `calcAnomalyPoolDamage` / `calcDisorderDamage`。完整 apply/overwrite 才逐事件结算；未传时旧 α 聚合近似与原输出结构不变，冻结样例 Fire `T=2.94s` 不变。
+- 新可选入口：`AnomalyPoolDamageInputs.disorder.explicitEvents` → `calcAnomalyPoolDamage` / `calcDisorderDamage`。完整 apply/overwrite 才逐事件结算；2026-12-04 起未传时的聚合 fallback 使用上述总量预算，显式路径语义不变。冻结样例 Fire `T=2.94s` 不变。
 - 同一 Electric victim、同一面板与触发者的合成对照：聚合 `T=3s` / 总伤 **89,989.70**，显式 `T=8s` / **158,163.71**，delta **+68,174.01（+75.76%）**。该项只归因于 remaining 3→8s；不是 B27 生产结果，也不是实战校准拟合。
 - 显式合成锚已覆盖 Electric 8s=8 tick、Fire 10.5s=21 tick、Physical/Fire 0 tick 与多元素来源；逐事件带 `eventId/victimInstanceId/remainingTime/tickCount/tickMultiplier/source`。
 - 候选 DoT 实例接入同一生命周期：同击覆盖旧 Fire=0 tick；Fire→Electric 在 3.25s 覆盖时旧实例 6 tick（0.5…3.0），新实例 2 tick（4.25/5.25），没有跨实例借跳。生产 `damagePoolAnomaly` 聚合行未改，B27 引擎读数无本轮 delta。

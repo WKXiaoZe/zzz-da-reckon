@@ -1,5 +1,6 @@
 import type {
   AnomalyPoolResult,
+  AnomalyAggregateDotBudget,
   AnomalyProgress,
   AnomalyContribution,
   AnomalyEventRecord,
@@ -13,14 +14,55 @@ import type { TeamMechanic } from '@/mechanics/types'
 import { resolveAnomalyCorrosion, resolveAnomalyCorrosionEvents } from './anomalyPool/corrosion'
 
 import { panelAt, emptyPanel } from './panel'
-import { ANOMALY_DURATION, TURBULENCE_CD_SECONDS } from './anomalyPool/scenarioRows'
+import { ANOMALY_DURATION, ANOMALY_TICK, TURBULENCE_CD_SECONDS } from './anomalyPool/scenarioRows'
 import { calcDisorderDamage, calcTurbulenceDamage, calcCoweringDot } from './anomalyPool/damageSummary'
-import { disorderRemainingFraction } from './anomalyPool/eventWindows'
-import { distributeIntegerByWeight, calcPerSlotAnomalyTriggers, calcPerSlotDisorderTriggers, calcPerSlotAnomalyOwnDecibel, calcPerHitBuildUp, simulateTriggerCount, round, getAnomalyDuration, getMainApplierSlot, calcCoverage, planDisorderEvents, defaultAnomalyDuration, windCoverageRateOf } from './anomalyPool/helpers'
+import { disorderRemainingFraction, disorderRemainingTime } from './anomalyPool/eventWindows'
+import { distributeIntegerByWeight, calcPerSlotAnomalyTriggers, calcPerSlotDisorderTriggers, calcPerSlotAnomalyOwnDecibel, calcPerHitBuildUp, simulateTriggerCount, round, getAnomalyDuration, getMainApplierSlot, calcCoverage, planDisorderEvents, defaultAnomalyDuration, windCoverageRateOf, standardDot, dotTicksAfterOpeningGap, windEffectiveTriggerCount } from './anomalyPool/helpers'
 import { enemyResistanceOf } from '@/utils/elementStatKeys'
 import type { AnomalyPoolInput } from './anomalyPool/helpers'
 import { withCompanionShare } from '@/data/decibelCompanion'
 import { ANOMALY_DECIBEL_BONUS, DISORDER_DECIBEL_BONUS, TURBULENCE_DECIBEL_BONUS, PARRY_DECIBEL_BONUS, CHAIN_DECIBEL_BONUS, DODGE_COUNTER_DECIBEL_BONUS } from '@/data/anomalyDecibelBonuses'
+
+// @fact engine:anomaly/聚合DoT·元素总量预算 口径: 每元素先扣旧tick舍入后的openingGap与同元素实际紊乱perEvent remaining T，再把未兑现DoT截到battleTime−openingGap；紊乱T不截尾，显式生命周期不消费此预算 | 据 用户@2026-12-04 | 验 src/composables/__tests__/anomalyAggregateBudget.test.ts | 锚 src/core/anomalyPool.ts#calcAggregateDotBudget | 信 确认
+function calcAggregateDotBudget(input: {
+  element: string
+  effectiveTriggerCount: number
+  fullTicksPerInstance: number
+  tickIntervalSeconds: number
+  battleTimeSeconds: number
+  openingGapSeconds: number
+  hasWindChar: boolean
+  disorderRemainingSeconds: number
+}): AnomalyAggregateDotBudget {
+  const count = Math.max(0, input.effectiveTriggerCount)
+  const tick = input.tickIntervalSeconds
+  const fullTicks = input.fullTicksPerInstance
+  const rawInstanceSeconds = count * fullTicks * tick
+  const ticksAfterGap = count > 0
+    ? dotTicksAfterOpeningGap(input.element, fullTicks, count, input.openingGapSeconds, input.hasWindChar)
+    : 0
+  const chargedOpeningGapSeconds = (fullTicks - ticksAfterGap) * count * tick
+  const ticksAfterDisorder = count > 0
+    ? Math.max(0, ticksAfterGap - Math.max(0, input.disorderRemainingSeconds) / (count * tick))
+    : 0
+  const beforeTailSeconds = ticksAfterDisorder * count * tick
+  // 聚合 fallback 没有绝对首触时间；当前 scene 的 openingGap 就是首触 offset，不能再次扣减。
+  const availableBattleSeconds = Math.max(0, input.battleTimeSeconds - input.openingGapSeconds)
+  const effectiveDoTSeconds = Math.min(beforeTailSeconds, availableBattleSeconds)
+  const effectiveTicksPerInstance = count > 0
+    ? (effectiveDoTSeconds === beforeTailSeconds ? ticksAfterDisorder : effectiveDoTSeconds / (count * tick))
+    : 0
+  return {
+    rawInstanceSeconds,
+    chargedOpeningGapSeconds,
+    disorderRemainingSeconds: Math.max(0, input.disorderRemainingSeconds),
+    battleTailLossSeconds: Math.max(0, beforeTailSeconds - effectiveDoTSeconds),
+    effectiveDoTSeconds,
+    fullTicksPerInstance: fullTicks,
+    effectiveTicksPerInstance,
+  }
+}
+
 export function calcAnomalyPool(input: AnomalyPoolInput): AnomalyPoolResult {
   const {
     executions,
@@ -296,16 +338,40 @@ export function calcAnomalyPool(input: AnomalyPoolInput): AnomalyPoolResult {
   for (const [elem, count] of Object.entries(elementTriggerCounts)) {
     coverageTriggerCounts[elem] = (coverageTriggerCounts[elem] ?? 0) + count
   }
-  // 被紊乱覆盖掉的 DoT 时间（不变式：已跳 DoT + α·d = d）——与 calcDisorderDamage 的 T 互补
+  // 旧状态 coverage 字段保留原账，避免物理/霜寒覆盖率及其非结算消费者被 DoT 预算修正牵连。
+  // 新增 aggregateDotBudgets 才与伤害行共同扣「实际紊乱 per-event remaining T」。
   const dotTimeLostPerElement: Record<string, number> = {}
+  const aggregateDisorderRemainingPerElement: Record<string, number> = {}
   if (normalNonWindElements.length >= 2 && disorderCount > 0) {
     for (const p of planDisorderEvents(normalNonWindElements, disorderCount)) {
       const duration = elementDurations[p.element] ?? defaultAnomalyDuration(p.element)
       dotTimeLostPerElement[p.element] = (dotTimeLostPerElement[p.element] ?? 0)
         + p.events * duration * disorderRemainingFraction(normalNonWindElements, p.element)
+      const applierPanel = panelAt(panels, p.applierSlot) ?? emptyPanel()
+      const perEventRemaining = disorderRemainingTime(
+        normalNonWindElements, p.element, getAnomalyDuration(applierPanel, p.element), openingGapSeconds, hasWindChar,
+      )
+      aggregateDisorderRemainingPerElement[p.element] = (aggregateDisorderRemainingPerElement[p.element] ?? 0) + p.events * perEventRemaining
     }
   }
   const coverage = calcCoverage(coverageTriggerCounts, totalTime, invincibleTime, elementDurations, hasWindChar, dotTimeLostPerElement, openingGapSeconds)
+  const aggregateDotBudgets: Record<string, AnomalyAggregateDotBudget> = {}
+  for (const [element, triggerCount] of Object.entries(coverageTriggerCounts)) {
+    const dot = standardDot(element, input.elementDurationBonus?.[element] ?? 0)
+    const tick = ANOMALY_TICK[element]
+    if (!dot || !tick) continue
+    aggregateDotBudgets[element] = calcAggregateDotBudget({
+      element,
+      effectiveTriggerCount: windEffectiveTriggerCount(element, triggerCount, coverage.windCoverageRate),
+      fullTicksPerInstance: dot.ticks,
+      tickIntervalSeconds: tick.tickInterval,
+      battleTimeSeconds: totalTime,
+      openingGapSeconds: coverage.openingGapSeconds,
+      hasWindChar,
+      disorderRemainingSeconds: aggregateDisorderRemainingPerElement[element] ?? 0,
+    })
+  }
+  coverage.aggregateDotBudgets = aggregateDotBudgets
 
   // ⚠ 霜寒「敌人受到的暴击伤害提升」**不进异常**（用户裁决 2026-10-29：那是直伤族的乘区）——
   // 原先这里算好 `frostCritBonus` 再在 `calcAnomalyPoolDamage` 里叠到结算面板上；紊乱/乱流/畏缩三条
