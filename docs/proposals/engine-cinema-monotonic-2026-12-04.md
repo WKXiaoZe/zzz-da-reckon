@@ -2,7 +2,7 @@
 
 ## 目标
 
-把 `allAgentsSweep` 从 0/3/4/5/6 五档扩到 0/1/2/3/4/5/6 七档，并新增逐相邻命座的伤害单调性检查。现有 C3>C0、C5>C4、声明已实现者 C6>C0 只是端点/技能等级检查，无法发现 C1、C2 或中间级回退。先实测再决定是否能把严格单调门留为绿门；不许为了让门变绿发明豁免。
+把 `allAgentsSweep` 从 0/3/4/5/6 五档扩到 0/1/2/3/4/5/6 七档，并新增逐相邻命座的伤害**非降**检查（`after >= before`，不是要求每级严格递增）。现有 C3>C0、C5>C4、声明已实现者 C6>C0 的严格断言原样保留；纯属性级也不自动豁免非降门，若实测为零或负移动必须列数值与证据，不能凭“纯属性”名义跳过。先实测再决定是否能把非降门留为绿门；不许为了让门变绿发明豁免。
 
 ## 1. 先读哪些文件
 
@@ -16,7 +16,7 @@
 - 只允许修改 `/home/kaua/projects/zzz-calculator/src/composables/__tests__/allAgentsSweep.test.ts`，并新建自己的报告 `/home/kaua/projects/zzz-calculator/.claude/reports/worker-cinema-monotonic-2026-12-04.md`。动手前对这两个路径 `node scripts/zc.mjs claim ...`，冲突就退出并报告。
 - 不改任何生产代码、catalog、character-constellations、基线 JSON、`AGENTS.md`、`scripts/test-ring*`、`scripts/lib/test-durations.json`。尤其不要碰当前已有租约的 `src/stores/config.ts`、`src/mechanics/registry.ts`、`src/mechanics/types.ts`、`src/composables/resourceCalc/convergence.ts`、`src/composables/resourceCalc/helpers.ts`、`src/core/resource/moveLookup.ts`、`src/core/resource/rowBuild.ts`、`src/core/anomalyPool/*`。
 - 必须逐位保留现有每档的时间/moveId/次数/有限值/三层收敛断言，以及 C3>C0、C5>C4、C6>C0 的数值语义。只能新增 C1/C2 采样与逐级检查，不得删断言或放宽容差。
-- 单调性检查必须覆盖全部六个相邻步 0→1、1→2、2→3、3→4、4→5、5→6，错误信息必须给 agentId、步、前后伤害和差值；优先聚合成每角色或全库一条，避免无意义测试数膨胀。
+- 非降检查必须覆盖全部六个相邻步 0→1、1→2、2→3、3→4、4→5、5→6，允许相等、不允许下降；错误信息必须给 agentId、步、前后伤害和差值。优先聚合成每角色或全库一条，避免无意义测试数膨胀。C3/C5 等已有严格提升断言不得被这个较弱的非降判据替代。
 - 先跑未改文件作基线，再实现。若严格门发现 offender：不得全局豁免、不得把 `>` 改成“允许任意负值”、不得改状态表。能由既有代码注释直接证明的合法负移动也只能逐条列证据，是否收窄由总工处理；无法证明就保留红门并以 `STATUS: blocked` 交精确清单。
 - 不 commit、不 push；收工必须 `node scripts/zc.mjs release --all --as <你的agentId>`。不跑 `npm run verify`、`check`、`check:fast`、`check:full`、`check:curve`。命令可能超过 5 分钟时后台跑并收日志。
 
