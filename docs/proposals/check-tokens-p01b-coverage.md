@@ -5,19 +5,20 @@
 ## 1. 先读文件（绝对路径）
 
 - `/home/kaua/projects/zzz-calculator/docs/UI_DESIGN_SPEC_QUESTION.md` P0-1 与两个反面案例。
-- `/home/kaua/projects/zzz-calculator/scripts/lib/check-tokens/checks.mjs`（15 个 `export function checkX` 与 `runAllChecks`）。
+- `/home/kaua/projects/zzz-calculator/scripts/lib/check-tokens/checks.mjs`（`runAllChecks` 内 15 个 `results.push`；运行时实测 `RESULT_COUNT=15`，不是数 helper）。
 - `/home/kaua/projects/zzz-calculator/scripts/lib/check-tokens/scan.mjs`、`text.mjs`、`config.mjs`。
 - `/home/kaua/projects/zzz-calculator/scripts/check-tokens.mjs` 与 `src/scripts/__tests__/checkTokens.test.ts`。
 - `/home/kaua/projects/zzz-calculator/docs/proposals/ui-check-p01-coverage-negative-injection.md`（复用 fail-closed 思路，不改它的文件）。
 
 ## 2. 硬约束
 
-- 只许改 `scripts/lib/check-tokens/checks.mjs`、新建 `scripts/lib/check-tokens/coverage.mjs`（如需要）、`src/scripts/__tests__/checkTokens.test.ts` 或新建一个 `checkTokensCoverage.test.ts`、指定报告。不得改 UI、业务数值、baselines、白名单或现有判据阈值。
+- 只许改 `scripts/lib/check-tokens/checks.mjs`、新建 `scripts/lib/check-tokens/coverage.mjs`（如需要）、`scripts/check-tokens.mjs`（仅 `--report` 逐条打印 name/ok/coverage 与 15/15 汇总）、`src/scripts/__tests__/checkTokens.test.ts` 或新建一个 `checkTokensCoverage.test.ts`、指定报告。不得改 UI、业务数值、baselines、白名单或现有判据阈值；CLI 也需先 claim，冲突则不碰并报告。
 - 禁碰 `scripts/check-guards.mjs`、`scripts/zc.mjs`、`scripts/test-ring*`、`scripts/lib/test-durations.json`、`scripts/lib/curve-test-manifest.json`、`AGENTS.md`、所有引擎/角色/spec/catalog。
 - 15 条现有 `{name, ok, detail}` 的名称与既有 ok 语义逐位保留，只追加 `coverage` 元数据与「缺/空覆盖 → FAIL」。不得把既有违规数 0 错当扫描面 0，也不得借本批修 UI 红。
 - 每条 coverage 至少含 `unit`（如 source-files / token-map / css-values / var-refs / style-pairs / aria-keys / halo-pairs）与 `actual`；`actual` 必须来自该判据真实读取的候选/映射/文件/键集合，不能写常量 1 或引用 violations 长度。
 - `runAllChecks` 统一闭合：缺 coverage、actual 非有限数、actual<1、unit 空白，都使该条 ok=false，并在 detail 加明确 `coverage-fail`，报告扫描单位与实际值；不能用平行测试判断替代生产闭合。
-- 给 15 条逐条选择真实扫描面。例如 naive-token-reuse→NAIVE_TOKEN_MAP，hardcoded→全部候选而非违规，font-sizes→全部字号值，var-refs→全部引用，empty→rawSources，halo→实际检查的光晕对；其余按实现证据定，不许泛用「仓库文件数=1」糊弄。
+- 给 15 条逐条选择真实扫描面。例如 tokens-defined→真实 var 引用，theme-parity→themeKeys，hardcoded/font-size→scanned 的真实候选，contrast→实际颜色对，naive-token-reuse→NAIVE_TOKEN_MAP，scene/tinted/input/halo→各自实际规则、选择器或颜色对；其余按实现证据定，不许泛用「仓库文件数=1」糊弄。
+- hardcoded/font-size/alias 的**债务违规**仍非门禁，但 `coverage-fail` 是检查器失效，不得被 inventory 策略强制变绿。
 - 负控：对 15 条逐一将真实 coverage.actual 变异为 0，经同一生产 finalizer 后必须分别变红且失败标识属于该条；删除 coverage 也必须红；恢复原始结果后 15/15 绿。至少一条真实判据用空扫描输入走完整 check 函数证明不是只测 finalizer。
 - 不跑全量检查；开工 zc claim、收工 release；不 commit、不 push、不再派子代理。
 
