@@ -17,7 +17,7 @@ function runFailure(mode: 'discovery' | 'spawn' | 'exit') {
   // mkdir is intentionally left to the CLI in discovery mode as another startup check.
   const env: NodeJS.ProcessEnv = { ...process.env, HOME: root, USERPROFILE: root }
   delete env.CHROME_BIN
-  const args = ['--out', out, '--port', '0']
+  const args = ['--out', out, '--port', '0', '--expect', '.n-button:1', '--expect-text', '曲线摘要']
   if (mode === 'spawn') args.push('--chrome', join(root, 'missing-chromium'))
   if (mode === 'exit') args.push('--chrome', process.execPath) // Node rejects Chromium flags and exits.
   if (mode !== 'discovery') {
@@ -66,4 +66,30 @@ describe('ui-check startup lifecycle (real CLI, no Chromium dependency)', () => 
   it('an executable exiting before CDP is detected promptly and reported', () => {
     expect(runFailure('exit').failures.join('\n')).toContain('Chromium 提前退出')
   })
+  it('generic steps without a coverage contract fail before browser discovery', () => {
+    const root = mkdtempSync(join(tmpdir(), 'zzz-ui-no-contract-'))
+    roots.push(root)
+    const env: NodeJS.ProcessEnv = { ...process.env, HOME: root, USERPROFILE: root }
+    delete env.CHROME_BIN
+    const out = join(root, 'artifacts')
+    const result = spawnSync(process.execPath, [script, '--step', 'wait:任意文本', '--out', out], {
+      env, encoding: 'utf8', timeout: 8000,
+    })
+    expect(result.status, result.stderr).toBe(1)
+    expect(result.stderr).toContain('缺覆盖契约')
+    expect(result.stderr).toContain('--expect')
+    expect(result.stderr).not.toContain('找不到 Chromium')
+    const failure = JSON.parse(readFileSync(join(out, 'ui-check-failure.json'), 'utf8'))
+    expect(failure.phase).toBe('startup')
+    expect(failure.failures[0]).toContain('缺覆盖契约')
+  })
+
+  it('--help documents non-empty contracts without starting a browser', () => {
+    const result = spawnSync(process.execPath, [script, '--help'], { encoding: 'utf8', timeout: 8000 })
+    expect(result.status, result.stderr).toBe(0)
+    expect(result.stdout).toContain('--expect <CSS选择器:最小数>')
+    expect(result.stdout).toContain('--expect ".n-button:1"')
+    expect(result.stdout).toContain('缺契约会 FAIL')
+  })
 })
+

@@ -165,7 +165,7 @@ describe('动词分类（防「判定漏了一条动作路径」）', () => {
       expect(uiCheckSource, `flag --${f} 未被读取`).toMatch(new RegExp(`(?:arg|flag)\\(\\s*'${f}'`))
     }
     // 反向：源码里读取的 flag 除白名单外都必须是动作类（新增动作 flag 不登记即红）
-    const NON_ACTION = ['url', 'port', 'out', 'wait-timeout', 'wait-for', 'chrome', 'chrome-libs', 'value', 'keep-open', 'step']
+    const NON_ACTION = ['url', 'port', 'out', 'wait-timeout', 'wait-for', 'chrome', 'chrome-libs', 'value', 'keep-open', 'step', 'help', 'self-test']
     const read = [...uiCheckSource.matchAll(/(?:arg|flag)\(\s*'([\w-]+)'/g)].map(m => m[1])
     for (const f of new Set(read)) {
       if (!NON_ACTION.includes(f)) expect(ACTION_FLAGS, `--${f} 未登记为动作类`).toContain(f)
@@ -492,8 +492,8 @@ describe('原始数值外露（r716：DOM 体检判失败）', () => {
     expect(rawNumberLeaks('系数 5.55835 / 4.175 · 积蓄池 62,306.6 · 获取 1382.5712 · 覆盖率 23.7%')).toEqual([])
     expect(rawNumberLeaks('轴轮数\n2.7757914099116654 轮')[0]).toBe('轴轮数 2.7757914099116654')
   })
-  it('ui-check.mjs 在 DOM 体检里消费它（不接线 = 闸门不存在）', () => {
-    expect(uiCheckSource).toMatch(/rawNumberLeaks\(String\(await evaluate\('document\.body\.innerText'\)/)
-    expect(uiCheckSource).toMatch(/failures\.push\(`页面显示未格式化的数值/)
+  it('ui-check.mjs 通过统一 inspectUi 消费它（不接线 = 闸门不存在）', () => {
+    expect(uiCheckSource).toMatch(/inspectUi\(evaluate, coverageContract\)/)
+    expect(uiCheckSource).toMatch(/failures\.push\(\.\.\.health\.failures\)/)
   })
 })

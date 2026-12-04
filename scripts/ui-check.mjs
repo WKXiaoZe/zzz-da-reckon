@@ -56,6 +56,7 @@ import { spawn } from 'node:child_process'
 import { mkdirSync, writeFileSync, existsSync, readdirSync, renameSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import {
   artifactNames,
   collectFailures,
@@ -65,12 +66,13 @@ import {
   performClick,
   probeFocusTarget,
   probeRealClickTarget,
-  rawNumberLeaks,
   realMouseClick,
   roundId,
   staleNames,
   visibleMenuOptions,
 } from './lib/ui-check-runtime.mjs'
+import { inspectUi, resolveCoverageContract, usage } from './lib/ui-check-coverage.mjs'
+import { runNegativeSelfTest } from './lib/ui-check-self-test.mjs'
 
 const argv = process.argv.slice(2)
 const arg = (name, def = undefined) => {
@@ -79,6 +81,12 @@ const arg = (name, def = undefined) => {
 }
 const flag = name => argv.includes(`--${name}`)
 const sleep = ms => new Promise(r => setTimeout(r, ms))
+const REPO_ROOT = fileURLToPath(new URL('../', import.meta.url))
+
+if (flag('help')) {
+  console.log(usage())
+  process.exit(0)
+}
 
 const URL_APP = arg('url', 'http://127.0.0.1:8099/')
 const PORT = Number(arg('port', '9222'))
@@ -248,6 +256,7 @@ const menuOptionsExpr = () => inPageCall(visibleMenuOptions)
 const realClick = (findExpr, extra = []) => realMouseClick(send, findExpr, probeRealClickTarget, extra)
 
 const failures = []
+let coverageContract = null
 let report = null
 let reportPath = null
 let shotPath = null
@@ -304,6 +313,8 @@ const writeArtifacts = async () => {
 }
 
 try {
+  // 覆盖契约必须先于 Chromium 启动校验；缺契约不能被浏览器发现错误掩盖。
+  coverageContract = resolveCoverageContract(argv)
   await startBrowser()
   phase = 'page'
   await send('Page.enable')
@@ -315,6 +326,11 @@ try {
   await send('Page.addScriptToEvaluateOnNewDocument', {
     source: `window.__errs=[];addEventListener('error',e=>window.__errs.push('error:'+e.message));addEventListener('unhandledrejection',e=>window.__errs.push('rej:'+String(e.reason)));`,
   })
+  if (flag('self-test')) {
+    const selfTest = await runNegativeSelfTest({ send, evaluate, repoRoot: REPO_ROOT })
+    report = selfTest.report
+    failures.push(...selfTest.failures)
+  } else {
   await step('导航', () => send('Page.navigate', { url: URL_APP }))
   await step('等应用就绪（页头页签出现）', () => waitFor(`document.querySelectorAll('.n-tabs-tab').length > 0`, 60000, '页头'))
 
@@ -518,64 +534,16 @@ try {
   }
 
   await sleep(1200)
-  report = await step('DOM 体检', () => evaluate(`(() => {
-    const labels = [...document.querySelectorAll('.curve-jump-label')].map(e => {
-      const r = e.getBoundingClientRect()
-      return { t: e.textContent, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }
-    })
-    const overlaps = []
-    for (let i = 0; i < labels.length; i++) for (let j = i + 1; j < labels.length; j++) {
-      const a = labels[i], b = labels[j]
-      if (a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) overlaps.push([a.t, b.t])
-    }
-    return {
-      polylines: document.querySelectorAll('polyline').length,
-      dots: document.querySelectorAll('circle.scatter-dot').length,
-      jumpLabels: labels.map(l => l.t),
-      labelOverlaps: overlaps,
-      cards: [...document.querySelectorAll('.n-card')].map(c => ({
-        title: (c.querySelector('.n-card-header')?.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 30),
-        w: Math.round(c.getBoundingClientRect().width), h: Math.round(c.getBoundingClientRect().height),
-      })),
-      tableOverflow: [...document.querySelectorAll('.detail-table-wrap')].map(w => ({
-        card: (w.closest('.n-card')?.querySelector('.n-card-header')?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 24),
-        overflowX: w.scrollWidth - w.clientWidth,
-        widestCell: Math.max(0, ...[...w.querySelectorAll('th,td')].map(c => c.getBoundingClientRect().width)),
-      })),
-      tableOverflowX: [...document.querySelectorAll('.detail-table-wrap')].map(w => w.scrollWidth - w.clientWidth),
-      // 曲线摘要表头 + 首行前三列（用来确认「金档」这类新列真的渲染了）
-      summaryHeader: (() => {
-        const s = [...document.querySelectorAll('.detail-card')].find(c => (c.textContent || '').includes('曲线摘要'))
-        return s ? [...s.querySelectorAll('thead th')].map(e => e.textContent.trim()) : null
-      })(),
-      goldSelectText: (() => {
-        const f = [...document.querySelectorAll('.ctl-field')].find(x => x.querySelector('.ctl-label')?.textContent?.trim() === '曲线金档')
-        return f ? (f.querySelector('.n-base-selection')?.textContent || '').replace(/\\s+/g, ' ').trim() : null
-      })(),
-      firstSummaryGoldCell: (() => {
-        const s = [...document.querySelectorAll('.detail-card')].find(c => (c.textContent || '').includes('曲线摘要'))
-        const tr = s?.querySelector('tbody tr')
-        return tr ? (tr.querySelectorAll('td')[1]?.innerHTML || '').replace(/\\s+/g, ' ').trim().slice(0, 80) : null
-      })(),
-      summaryFirstRow: (() => {
-        const s = [...document.querySelectorAll('.detail-card')].find(c => (c.textContent || '').includes('曲线摘要'))
-        const tr = s?.querySelector('tbody tr')
-        return tr ? [...tr.querySelectorAll('td')].map(e => e.textContent.replace(/\\s+/g, ' ').trim()).slice(0, 3) : null
-      })(),
-      curveNote: (document.querySelector('.curve-note')?.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 140) || null,
-      costNote: [...document.querySelectorAll('.compare-note')].map(e => e.textContent.replace(/\s+/g, ' ').trim()).find(t => t.includes('代价')) ?? null,
-      errs: window.__errs || [],
-    }
-  })()`))
+  const health = await step('DOM 体检', () => inspectUi(evaluate, coverageContract))
+  report = health.report
   console.log(JSON.stringify(report, null, 2))
+  console.log('覆盖契约 ' + health.coverage.name + '：' + health.coverage.expectations.map(e => e.name + ' 声明>=' + e.declaredMin + ' 实测=' + e.actual).join('；') + '；必须文本 ' + health.coverage.texts.filter(t => t.actual === 1).length + '/' + health.coverage.texts.length)
   const inlineErrs = report?.errs ?? []
   if (jsErrors.length > 0 || inlineErrs.length > 0) {
     failures.push(`JS 错误 ${jsErrors.length + inlineErrs.length} 条`, ...jsErrors, ...inlineErrs)
   }
-  if (report?.labelOverlaps?.length > 0) failures.push(`图上标注重叠 ${report.labelOverlaps.length} 对`)
-  if ((report?.tableOverflowX ?? []).some(v => v > 0)) failures.push('表格横向溢出')
-  const leaks = rawNumberLeaks(String(await evaluate('document.body.innerText') ?? ''))
-  if (leaks.length > 0) failures.push(`页面显示未格式化的数值 ${leaks.length} 处（浮点噪声 / NaN / Infinity：展示处漏了 fmt）`, ...leaks)
+  failures.push(...health.failures)
+  }
 } catch (e) {
   failures.push(String(e?.message ?? e))
 } finally {
@@ -590,5 +558,7 @@ if (failures.length > 0) {
   console.error(failureBlock(failures))
   process.exit(exitCodeFor(failures))
 }
-console.log('\n实机点通 PASS（零 JS 错误、无标注重叠、无表格溢出、无未格式化数值、动作全部命中目标）')
+console.log(flag('self-test')
+  ? '\n负向注入自测 PASS（四类均完成：注入前绿 → 生产判据红(exit 1) → 撤销绿）'
+  : '\n实机点通 PASS（覆盖契约达标、零 JS 错误、无标注重叠、无表格溢出、无未格式化数值、动作全部命中目标）')
 process.exit(exitCodeFor(failures))
