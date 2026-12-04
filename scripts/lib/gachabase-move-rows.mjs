@@ -23,8 +23,8 @@ export const NEW_ROW_META = {
 }
 
 export const round4 = value => Math.round(value * 10000) / 10000
-/** 仅普通数值行：raw 四位期望 ↔ catalog 三位表示的最大半步差；actionTime 走自身 0.0005 容差，禁止套用。 */
-export const REPRESENTATION_ROUNDING_TOLERANCE = 0.0005
+/** 仅普通数值行：catalog 三位表示的末位半步 = 0.001/2，raw 期望为四位；actionTime 禁止套用。 */
+export const REPRESENTATION_ROUNDING_TOLERANCE = 0.001 / 2
 
 /** raw skill_data 一条 → catalog rows[spec.rowId].values[0] 的应有值。 */
 export function expectedRowValue(src, spec) {
