@@ -76,7 +76,8 @@
  */
 import { describe, expect, it } from 'vitest'
 import { setupHarness } from '@/test/harness'
-import { setCalcOutputMemoEnabled, useResourceCalc } from '@/composables/useResourceCalc'
+import { useResourceCalc } from '@/composables/useResourceCalc'
+import { setCalcOutputMemoEnabled } from '@/composables/resourceCalc/calcOutputMemo'
 import { runInnerLoop } from '@/core/resource/innerLoop'
 import { iterate } from '@/core/resource/helpers'
 import type { CharacterOperationConfig, IterationState, ResourceCalcConfig } from '@/types/resource'

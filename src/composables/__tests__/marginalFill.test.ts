@@ -18,7 +18,8 @@
  */
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { setupHarness } from '@/test/harness'
-import { getCalcOutputMemoStats, setCalcOutputMemoEnabled, useResourceCalc } from '@/composables/useResourceCalc'
+import { useResourceCalc } from '@/composables/useResourceCalc'
+import { getCalcOutputMemoStats, setCalcOutputMemoEnabled } from '@/composables/resourceCalc/calcOutputMemo'
 import {
   FILL_CACHE_IRRELEVANT_STATE_KEYS,
   FILL_CACHE_KEYED_STATE_KEYS,
@@ -307,7 +308,7 @@ describe('边际填充搜索 · 跨渲染缓存', () => {
       state,
       catalogIdentity: 1, teammateBuffGroupsIdentity: 2, buildRecommendationsIdentity: 3,
       teammateBuffsReady: true, rowFusionRules: [] as unknown[],
-      panels: [['p', null]] as readonly unknown[], engineScalars: [1, 2, 3],
+      panels: [['p', null]] as readonly unknown[], engineScalars: [1, 2, 3], operationAxisMemoNamespace: '',
     }
     const original = fillCacheKey(base)
     for (const k of FILL_CACHE_KEYED_STATE_KEYS) {
@@ -323,6 +324,7 @@ describe('边际填充搜索 · 跨渲染缓存', () => {
     expect(fillCacheKey({ ...base, catalogIdentity: 9 }), '目录身份必须进键').not.toBe(original)
     expect(fillCacheKey({ ...base, rowFusionRules: [{ x: 1 }] }), '行融合规则必须进键').not.toBe(original)
     expect(fillCacheKey({ ...base, teammateBuffsReady: false }), '队友 buff 就绪位必须进键').not.toBe(original)
+    expect(fillCacheKey({ ...base, operationAxisMemoNamespace: 'axis=1' }), '操作轴候选命名空间必须进键').not.toBe(original)
     // 同入参 ⇒ 同串（纯函数；否则命中率会莫名归零）
     expect(fillCacheKey(base)).toBe(original)
     // 反空洞的收尾：还原后 state 与初始一致（上面的哨兵写入必须都回滚了）
@@ -357,13 +359,13 @@ describe('边际填充搜索 · 跨渲染缓存', () => {
       state: config.$state as unknown as Record<string, unknown>,
       catalogIdentity: 1, teammateBuffGroupsIdentity: 2, buildRecommendationsIdentity: 3,
       teammateBuffsReady: true, rowFusionRules: activeRowFusionRulesSnapshot(),
-      panels: [], engineScalars: [],
+      panels: [], engineScalars: [], operationAxisMemoNamespace: '',
     })
     const keyAfter = fillCacheKey({
       state: config.$state as unknown as Record<string, unknown>,
       catalogIdentity: 1, teammateBuffGroupsIdentity: 2, buildRecommendationsIdentity: 3,
       teammateBuffsReady: true, rowFusionRules: [{ id: 'x', moveId: 'x', rowId: 'damage', multiplier: 2, enabled: true }],
-      panels: [], engineScalars: [],
+      panels: [], engineScalars: [], operationAxisMemoNamespace: '',
     })
     expect(keyAfter, '行融合规则必须进键').not.toBe(keyBefore)
   }, 300_000)

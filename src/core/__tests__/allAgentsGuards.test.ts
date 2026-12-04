@@ -14,7 +14,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { setupHarness } from '@/test/harness'
-import { setCalcOutputMemoEnabled, useResourceCalc } from '@/composables/useResourceCalc'
+import { useResourceCalc } from '@/composables/useResourceCalc'
+import { setCalcOutputMemoEnabled } from '@/composables/resourceCalc/calcOutputMemo'
 import { setRowFastPathsEnabled } from '@/core/resource/rowBuild'
 
 const catalogData = JSON.parse(readFileSync(new URL('../../../public/static/catalog.json', import.meta.url), 'utf8'))

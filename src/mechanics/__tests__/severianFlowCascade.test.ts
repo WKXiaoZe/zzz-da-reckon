@@ -50,7 +50,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { mockStaticFetch, newPinia, setupHarness } from '@/test/harness'
-import { useResourceCalc, setCalcOutputMemoEnabled } from '@/composables/useResourceCalc'
+import { useResourceCalc } from '@/composables/useResourceCalc'
+import { setCalcOutputMemoEnabled } from '@/composables/resourceCalc/calcOutputMemo'
 import { useConfigStore } from '@/stores/config'
 import {
   severianMechanic,
@@ -260,6 +261,9 @@ describe('债 1a · 1631 赛维里安流息方程 = (a) 有序级联（不可松
        * （mod=45 或 0）；**`3/4` ⇒ 判别**（4 时 base=900/mod=20）。⇒ 取 **4**。
        */
       config.setActionCount(2, 'parryCount', team[2] === '1141' ? 4 : 0)
+      // C6 入场 150→180 后，旧夹具掉出判别档；按同一配装扫描闪反次数，取 6/11。
+      // 实测 base=1000/1105、mod=25/5，均 < WIND=45；反空洞与可达性判据原样保留。
+      config.setActionCount(0, 'dodgeCounterCount', team[2] === '1141' ? 6 : 11)
       const rr = calc.resourceResult.value!
       const ch = rr.characters.find(c => c.slot === 0)!
       const flow = (ch as unknown as { severianFlow?: { flowIncome: number; shadowHuntCount: number } }).severianFlow!

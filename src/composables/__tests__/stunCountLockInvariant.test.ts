@@ -47,7 +47,8 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { setupHarness } from '@/test/harness'
-import { setCalcOutputMemoEnabled, useResourceCalc } from '@/composables/useResourceCalc'
+import { useResourceCalc } from '@/composables/useResourceCalc'
+import { setCalcOutputMemoEnabled } from '@/composables/resourceCalc/calcOutputMemo'
 
 /**
  * 锁定夹具。`heavy` = 手填交互加码（弹 20 / 闪 30）⇒ 结构性溢出。

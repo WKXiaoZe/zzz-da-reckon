@@ -20,7 +20,8 @@
  */
 import { it, expect } from 'vitest'
 import { mockStaticFetch, newPinia, setupHarness } from '@/test/harness'
-import { setCalcOutputMemoEnabled, useResourceCalc } from '@/composables/useResourceCalc'
+import { useResourceCalc } from '@/composables/useResourceCalc'
+import { setCalcOutputMemoEnabled } from '@/composables/resourceCalc/calcOutputMemo'
 import { applyTeamToStore } from '@/composables/teamCompare'
 import { teamPresets } from '@/data/teamPresets'
 import { getAgentSpec } from '@/specs/registry'

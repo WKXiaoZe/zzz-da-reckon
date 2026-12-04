@@ -16,7 +16,8 @@
 import { describe, it, expect } from 'vitest'
 import { nextTick } from 'vue'
 import { setupHarness } from '@/test/harness'
-import { useResourceCalc, getCalcOutputMemoStats } from '@/composables/useResourceCalc'
+import { useResourceCalc } from '@/composables/useResourceCalc'
+import { getCalcOutputMemoStats } from '@/composables/resourceCalc/calcOutputMemo'
 import { teamPresets } from '@/data/teamPresets'
 import { applyTeamToStore } from '@/composables/teamCompare'
 
