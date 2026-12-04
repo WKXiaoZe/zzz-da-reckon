@@ -327,6 +327,6 @@ describe('全库命座可观察效果审计（candidate，完整轴）', () => {
     expect(targetedEvidence.size, '14条T/M必须各有独立定向夹具').toBe(14)
     expect(declarationKeys.size, 'I类声明键不得重复').toBe(intentionalZeroDeclarations.length)
     expect(targetedResolved + declaredIntentionalZero + unresolvedAfterDeclarations.length, '每条默认offender只能由一种证据闭合').toBe(offenders.length)
-    expect(unresolvedAfterDeclarations.map(o => o.agentId + ':C' + o.to), '珂蕾妲C2回能是实现缺口，不得登记为有意零').toEqual(['1101:C2'])
+    expect(unresolvedAfterDeclarations.map(o => o.agentId + ':C' + o.to), '所有默认零读数必须由定向实测或可证伪I声明闭合').toEqual([])
   })
 })

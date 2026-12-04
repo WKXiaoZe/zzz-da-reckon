@@ -8,12 +8,12 @@
  * - 额外能力白祇管理学：同属性/同阵营/命破/锋御队友激活；目标失衡后连携技伤害+35%×2层，
  *   按覆盖率折算为连携行 dmgBonus。
  * - 影画1 锤击节奏：衔接特定普攻后快速发动特殊技/强化特殊技失衡值+15%，按覆盖率近似。
+ * - 影画2 动能回收：强化特殊技命中回60能量（45秒一次），次数=min(实际强特次数,45秒机会上限)，走 bonusEnergy。
  * - 影画4 熔炉余温：消耗熔炉升温得充能（上限2），连携/终结每层充能伤害+18%，按层数滑块折算。
  * - 影画6 饱和爆破：强化特殊技/连携/终结引发爆炸命中时额外360%攻击力伤害，按三类招式次数
  *   之和生成合成执行行（damageMultiplierOverride，不伪造 catalog moveId）。
  *
  * 明确未建模：
- * - 影画2 动能回收：强化特殊技命中回60能量（45秒一次）无干净回能通道，未接入能量结算。
  * - 强化普攻的失衡+60%（伤害已建模）与消耗层数额外火伤75%/150%。
  *   （协同段 1101007/1101106/1101402 已由 data/moveVariants.ts 在本在队时替换，CC-405。）
  * - 熔炉升温/熔炉充能逐状态时序（仅保留资源展示口径）。
@@ -31,6 +31,8 @@ import { mechanicSettingReader } from '@/utils/mechanicSettingCfg'
 import type { CharacterResourceResult } from '@/types/resource'
 import { moduleExecRow, RECOVERY_OFF } from '@/mechanics/moduleExecRow'
 import { cinemaLevelOf } from '@/data/cinemaLevel'
+import { effectiveCombatTime } from '@/core/effectiveTime'
+import { cooldownTriggerCap } from '@/mechanics/cooldown'
 import { additionalAbilityActiveOf } from '@/core/additionalAbilityActive'
 
 const setting = mechanicSettingReader(() => koledaMechanic.settings)
@@ -39,6 +41,8 @@ export const KOLEDA_CORE_STUN = 60
 export const KOLEDA_ADDITIONAL_CHAIN_PER_STACK = 35
 export const KOLEDA_ADDITIONAL_CHAIN_MAX_STACKS = 2
 export const KOLEDA_C1_STUN = 15
+export const KOLEDA_C2_ENERGY = 60
+export const KOLEDA_C2_CD_SECONDS = 45
 export const KOLEDA_C4_DMG_PER_CHARGE = 18
 export const KOLEDA_C4_MAX_CHARGES = 2
 export const KOLEDA_C6_EXPLOSION_MULT = 360
@@ -48,9 +52,20 @@ export interface KoledaCycle {
   additionalActive: boolean
   additionalChainDmg: number
   c1StunBonus: number
+  c2Energy: number
   c4DmgBonus: number
   c6ExplosionCount: number
   note: string
+}
+
+// @fact agent:1101/影画2动能回收 口径: 回能次数=min(实际强特次数,cooldownTriggerCap(有效战斗时长,45))，首次机会不白等CD，每次60走bonusEnergy | 据 原文+既有cooldownTriggerCap@2026-12-05 | 验 src/mechanics/__tests__/koleda.test.ts#影画2 | 锚 src/mechanics/agents/koleda.ts#computeKoledaC2Energy | 信 高
+export function computeKoledaC2Energy(input: { cinemaLevel: number; battleTime: number; exSpecialCount: number }): number {
+  if (cinemaLevelOf(input.cinemaLevel) < 2) return 0
+  const triggers = Math.min(
+    Math.max(0, Math.floor(Number(input.exSpecialCount) || 0)),
+    cooldownTriggerCap(input.battleTime, KOLEDA_C2_CD_SECONDS),
+  )
+  return triggers * KOLEDA_C2_ENERGY
 }
 
 export function computeKoledaCycle(input: {
@@ -62,6 +77,7 @@ export function computeKoledaCycle(input: {
   exSpecialCount: number
   chainCount: number
   ultimateCount: number
+  battleTime?: number
 }): KoledaCycle {
   const cinemaLevel = cinemaLevelOf(input.cinemaLevel)
   return {
@@ -70,6 +86,7 @@ export function computeKoledaCycle(input: {
     additionalChainDmg: input.additionalActive
       ? KOLEDA_ADDITIONAL_CHAIN_PER_STACK * KOLEDA_ADDITIONAL_CHAIN_MAX_STACKS * clampRatio(input.chainStunCoverage)
       : 0,
+    c2Energy: computeKoledaC2Energy({ cinemaLevel, battleTime: input.battleTime ?? 0, exSpecialCount: input.exSpecialCount }),
     c1StunBonus: cinemaLevel >= 1 ? KOLEDA_C1_STUN * clampRatio(input.c1Coverage) : 0,
     c4DmgBonus: cinemaLevel >= 4
       ? KOLEDA_C4_DMG_PER_CHARGE * Math.max(0, Math.min(KOLEDA_C4_MAX_CHARGES, input.c4ChargeStacks))
@@ -77,7 +94,7 @@ export function computeKoledaCycle(input: {
     c6ExplosionCount: cinemaLevel >= 6
       ? whole(input.exSpecialCount) + whole(input.chainCount) + whole(input.ultimateCount)
       : 0,
-    note: '强化普攻失衡加成与影画2回能未建模；熔炉升温/充能仅资源展示口径。',
+    note: '强化普攻失衡加成未建模；影画2按实际强特次数与45秒机会上限回能；熔炉升温/充能仅资源展示口径。',
   }
 }
 
@@ -95,6 +112,7 @@ function cycleFromInput({ cfg, state }: Pick<AgentResourceInput, 'cfg' | 'state'
     exSpecialCount: state.exSpecialCount,
     chainCount: state.chainCountTotal,
     ultimateCount: state.ultimateCount,
+    battleTime: effectiveCombatTime(state, cfg),
   })
 }
 
@@ -128,6 +146,7 @@ function buildKoledaExecutions({ cfg, state, executions }: AgentResourceInput): 
 
 function patchKoledaExecutions({ cfg, state, executions }: AgentResourceInput): void {
   const cycle = cycleFromInput({ cfg, state })
+  cfg.koledaC2EnergyGift = cycle.c2Energy
   const exMoveId = cfg.exSpecialMoveId
   const chainMoveId = cfg.chainMoveId
   const ultMoveId = cfg.ultimateMoveId
@@ -167,6 +186,7 @@ function buildKoledaResourceSections({ result }: AgentResourceSectionsInput) {
       { label: '核心强特失衡', value: `+${KOLEDA_CORE_STUN}%`, detail: '强化特殊技失衡值提升' },
       { label: '影画1衔接失衡', value: `+${cycle.c1StunBonus}%`, detail: '特殊技/强特按覆盖率' },
       { label: '额外能力连携增伤', value: `+${cycle.additionalChainDmg}%`, detail: cycle.additionalActive ? '失衡后35%×2层' : '未激活' },
+      { label: '影画2动能回收', value: `${cycle.c2Energy} 能量`, detail: 'min(实际强特次数, 45秒机会上限) × 60；首次机会不白等CD' },
       { label: '影画4充能增伤', value: `+${cycle.c4DmgBonus}%`, detail: '连携/终结，每层18%上限2层' },
       { label: '影画6饱和爆破', value: `${cycle.c6ExplosionCount} 次`, detail: '360%攻击力火伤合成行' },
     ],
@@ -178,7 +198,7 @@ export const koledaMechanic: AgentMechanicModule = {
   id: 'agent:koleda',
   agentIds: [KOLEDA_ID],
   name: '珂蕾妲·爆破锤',
-  description: '强特失衡+60%、额外能力连携增伤、影画1/4/6；强化普攻与影画2回能未建模。',
+  description: '强特失衡+60%、额外能力连携增伤、影画1/2/4/6；强化普攻完整时序未建模。',
   settings: [
     { id: 'koleda.chainStunCoverage', label: '连携失衡增伤覆盖率', description: '额外能力连携技对失衡敌人+35%×2层的整局覆盖率', default: 1, min: 0, max: 1, step: 0.05, suffix: '%' },
     { id: 'koleda.c1Coverage', label: '影画1衔接覆盖率', description: '影画1特殊技/强特失衡值+15%的整局覆盖率', default: 1, min: 0, max: 1, step: 0.05, suffix: '%' },
@@ -187,6 +207,14 @@ export const koledaMechanic: AgentMechanicModule = {
   buildCharConfig: buildKoledaCharConfig,
   buildExecutions: buildKoledaExecutions,
   patchExecutions: patchKoledaExecutions,
+  bonusEnergy({ cfg }) {
+    return [{
+      key: 'koledaC2EnergyGift',
+      label: '影画2动能回收',
+      value: Math.max(0, Number(cfg.koledaC2EnergyGift) || 0),
+      detail: '强化特殊技命中回60能量；45秒机会上限与实际强特次数取较小者',
+    }]
+  },
   buildResourceResult: buildKoledaResourceResult,
   resourceSections: buildKoledaResourceSections,
 }
@@ -200,6 +228,8 @@ declare module '@/types/resource/config' {
   interface CharacterOperationConfig {
     /** 写入：cinemaLevel */
     koledaCinemaLevel?: number
+    /** 影画2回能总账：patchExecutions写、bonusEnergy读 */
+    koledaC2EnergyGift?: number
   }
 }
 

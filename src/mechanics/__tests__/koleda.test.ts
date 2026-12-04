@@ -5,9 +5,12 @@ import {
   KOLEDA_ADDITIONAL_CHAIN_MAX_STACKS,
   KOLEDA_ADDITIONAL_CHAIN_PER_STACK,
   KOLEDA_C1_STUN,
+  KOLEDA_C2_CD_SECONDS,
+  KOLEDA_C2_ENERGY,
   KOLEDA_C4_DMG_PER_CHARGE,
   KOLEDA_C6_EXPLOSION_MULT,
   KOLEDA_CORE_STUN,
+  computeKoledaC2Energy,
   computeKoledaCycle,
   koledaMechanic,
 } from '@/mechanics/agents/koleda'
@@ -52,9 +55,37 @@ describe('珂蕾妲（1101）总量', () => {
     expect(cycle({ cinemaLevel: 3 }).c4DmgBonus).toBe(0)
   })
 
+  it('影画2按实际强特次数与45秒机会上限回能，低命座和零强特为0', () => {
+    expect(KOLEDA_C2_CD_SECONDS).toBe(45)
+    expect(computeKoledaC2Energy({ cinemaLevel: 1, battleTime: 180, exSpecialCount: 10 })).toBe(0)
+    expect(computeKoledaC2Energy({ cinemaLevel: 2, battleTime: 180, exSpecialCount: 0 })).toBe(0)
+    expect(computeKoledaC2Energy({ cinemaLevel: 2, battleTime: 180, exSpecialCount: 2 })).toBe(2 * KOLEDA_C2_ENERGY)
+    expect(computeKoledaC2Energy({ cinemaLevel: 2, battleTime: 180, exSpecialCount: 10 })).toBe(4 * KOLEDA_C2_ENERGY)
+  })
+
   it('影画6爆炸次数=强特+连携+终结次数之和', () => {
     expect(cycle({ cinemaLevel: 6, exSpecialCount: 3, chainCount: 2, ultimateCount: 1 }).c6ExplosionCount).toBe(6)
     expect(cycle({ cinemaLevel: 5, exSpecialCount: 3 }).c6ExplosionCount).toBe(0)
+  })
+})
+
+describe('珂蕾妲生产能量管线', () => {
+  it('影画2回能从C1的0变为非零bonusEntries，并受180秒4次上限约束', async () => {
+    const { config } = await setup('1121', 1)
+    const calc = useResourceCalc()
+    const read = () => {
+      const row = calc.resourceResult.value!.characters.find(c => c.agentId === '1101')!
+      return {
+        bonus: row.energySource.bonusEntries.find(e => e.key === 'koledaC2EnergyGift')?.value ?? 0,
+        cycle: row.koledaCycle?.c2Energy ?? 0,
+      }
+    }
+    expect(read()).toEqual({ bonus: 0, cycle: 0 })
+    config.team[0].cinemaLevel = 2
+    const c2 = read()
+    expect(c2.bonus).toBeGreaterThan(0)
+    expect(c2.bonus).toBeLessThanOrEqual(4 * KOLEDA_C2_ENERGY)
+    expect(c2.cycle).toBe(c2.bonus)
   })
 })
 
