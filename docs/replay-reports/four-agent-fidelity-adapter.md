@@ -1,6 +1,35 @@
 # 四人拟真：真实 EX 命中适配与 B39 原门伤验
 
-## 结论
+## EX1/EX2 cast 窗口纠偏（2026-12-04 本轮）
+
+raw `data/raw/nanoka_missing/full/1671.json:970` 的 EX1 原文是「发动本招式时」给予全队暴伤并持续 30 秒、重复触发刷新；`:975` 的 EX2 原文同样「发动本招式时」获得并刷新这一 `[全队增益]`。因此 30 秒窗口与真实 hit 解耦，40 秒失衡易伤仍逐位沿用 EX1/EX2 真实 hit。
+
+| 语义 | 修正前 | raw 原文与本轮实现 |
+| --- | --- | --- |
+| 30s 全队/自身暴伤 | 只有 EX1 hit 开窗；EX2 明确关闭 | EX1/EX2 cast 均可开启并刷新；恰好 30s 有效，无需 hit |
+| 40s 失衡易伤 | EX1/EX2 hit 开启 | 逐位保留，仍只认 lastHitAt；cast 不冒充 hit |
+| 普通计算器 | 窗口资料 undefined 时满覆盖近似 | 不变；没有真实时间轴，不新增逐秒模拟 |
+| 完整空快照 | hit=[] 同时关闭两类增益 | hit/cast 均完整且均为 [] 才同时关闭；单类 [] 只关闭本类 |
+| 缺 cast | 尚无独立通道 | `sourceCastWindows=undefined`、`sourceCastWindowStatus=unavailable`、gap 明示；不填 0，不借 hit/attacker/skill 前缀伪造 |
+
+adapter 分别返回纯 `sourceHitWindows`、纯 `sourceCastWindows` 与送入 `computePanelPhases` 第七参数的 `sourcePanelWindows`。组合快照以 `hit-unavailable` / `cast-unavailable` 标记保留单类降级，不改动既有逐击资格门、B32/B36/B39 留出或全局修正系数。真实 cast 只从 `replay.casts[]` 的精确 moveId/time_s 及 agentId/sourceSlot 唯一映射派生；`axis.actionInstances` 不补造。
+
+### 本轮测试与 B39 原门
+
+- 指定六文件 `npm run test:scope -- ...`：6 个文件、87/87 通过；其中窗口与 adapter 为 34/34。
+- 实场只读探针：B39 `eligible=false`、`accepted=false`、`predictedDamage=null`、`damageAcceptance.allowed=false`、`hits=[]`、engine=0；failedGates=63 = environment 50 + observation 12 + implementation 1。相较前序 62 项，本次实际多出 `log.sha256`；未改写或跳过该门。
+- B39 `sourceCastWindowStatus=unavailable`、`sourceCastWindows=undefined`（报告以 null 展示），gap=`replay.casts 不可用：没有完整发动快照，不能按零发动处理`；没有新增 adapter inputGap。
+- 共享树 `npx vue-tsc -b`：0 个 `error TS`；干净父提交与仅含本轮 hunks 的隔离候选均为 31 个 `error TS`，新增 0。未跑 full/curve/check。
+
+<!-- B39_ORIGINAL_GATE_REJECTED_63 -->
+
+---
+
+## 前序真实 hit 适配记录（9165e3b9）
+
+以下至文末保留前序 hit 适配与当时 B39=62 的历史证据；当前 cast/hit 分工与本轮实场门结果以上节为准。
+
+### 结论
 
 本任务把 `calculator-replay.json` 中真实的 Secilia EX1（1671011）/EX2（1671012）**hit** 记录接成 `sourceHitWindows`，并由 `RunReplayAdapterResult.sourceHitWindows` 直接送入 `computePanelPhases` 第七参数。没有读取 cast、skillStarts 或 actionInstances 的起手时刻来制造命中。
 

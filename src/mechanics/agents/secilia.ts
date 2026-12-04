@@ -7,6 +7,8 @@ import type {
   AgentResourceSectionsInput,
   AgentTeamConfigInput,
   AgentTeamPanelEffectInput,
+  SourceCastWindow,
+  SourceHitEventWindow,
   SourceHitWindow,
 } from '../types'
 import type { CharacterResourceResult } from '@/types/resource/agentResources'
@@ -40,8 +42,8 @@ import { mechanicSettingReader } from '@/utils/mechanicSettingCfg'
  * ② **强化特殊技01 的「全队增益」**（`/skill/special/description/1/desc:7~8`）
  *    「全队角色获得[全队增益]：暴击伤害提升 `{CAL:0.18+AvatarSkillLevel(1)*0.01,100,2}`%，塞西莉亚额外 +15%。
  *    持续 30 秒，重复触发刷新。」Lv.12 ⇒ 全队 **30%**、她本人再 +**15%**。
- *    命中资料 unavailable 时保留满覆盖近似：强特 01 是她唯一的付费强特（60 能量/次），30 秒窗口被持续刷新；
- *    有真实命中快照时按 EX1 最近命中时刻门控。
+ *    EX2 原文（/skill/special/description/2/desc:5）同样「发动本招式时」获得并刷新这一全队增益。
+ *    cast 资料 unavailable 时保留普通计算器满覆盖近似；实战重放按 EX1/EX2 最近发动时刻门控，不要求 hit。
  *
  * ③ **额外能力·失衡易伤 25%**（`/passive/level/1671507/desc/1:3`，EX1/EX2 命中后 40 秒；
  *    命中资料 unavailable 时才按满覆盖近似）
@@ -79,7 +81,7 @@ import { mechanicSettingReader } from '@/utils/mechanicSettingCfg'
 
 const SECILIA_AGENT_ID = '1671'
 
-/** 强特 01：唯一的付费强特（60 能量），也是全队增益与追加攻击机会的唯一来源 */
+/** 强特 01：付费强特（60 能量），给予全队增益与追加攻击机会 */
 export const SECILIA_EX_MOVE_ID = '1671011'
 /** 强特 02：个人资源满 / 队友打进失衡后换入时发动，进入副歌状态 */
 export const SECILIA_EX2_MOVE_ID = '1671012'
@@ -94,11 +96,11 @@ export const SECILIA_CORE_TEAM_ATK = 400
 export const SECILIA_CORE_ATK_PER_CRIT_PCT = 24
 /** 核心被动 Lv.7：暴击率阈值（百分比） */
 export const SECILIA_CORE_CRIT_THRESHOLD = 50
-/** 强特 01 全队暴伤（Lv.12 = 0.18 + 12 × 0.01） */
+/** 强特 01/02 发动时全队暴伤（Lv.12 = 0.18 + 12 × 0.01） */
 export const SECILIA_TEAM_CRIT_DMG = 30
-/** 强特 01 自身额外暴伤（Lv.12 = 0.09 + 12 × 0.005） */
+/** 强特 01/02 发动时自身额外暴伤（Lv.12 = 0.09 + 12 × 0.005） */
 export const SECILIA_SELF_CRIT_DMG = 15
-/** EX1 真实命中刷新的全队暴伤窗口（秒） */
+/** EX1/EX2 真实发动刷新的全队暴伤窗口（秒） */
 export const SECILIA_EX1_CRIT_WINDOW_SECONDS = 30
 /** EX1/EX2 真实命中刷新的失衡易伤窗口（秒） */
 export const SECILIA_EX_STUN_WINDOW_SECONDS = 40
@@ -410,22 +412,36 @@ function applySeciliaPanel(_input: AgentPanelInput): void {
  * 目标 = **全队每个槽**（含塞西莉亚自己）。
  */
 function seciliaExWindowActive(
-  windows: readonly SourceHitWindow[] | undefined,
+  windows: readonly (SourceHitEventWindow | SourceCastWindow)[] | undefined,
   sourceSlot: number,
   moveIds: readonly string[],
   durationSeconds: number,
+  timeField: 'lastHitAt' | 'lastCastAt',
 ): boolean {
-  // unavailable 才保留旧满覆盖 approximate；已知 [] 在这里自然得到 false，不制造 EX 命中。
+  // 仅本类事件 unavailable 才保留旧满覆盖 approximate；已知 [] 自然得到 false。
   if (windows === undefined) return true
-  return windows.some(hit => {
-    if (hit.sourceSlot !== sourceSlot || !moveIds.includes(hit.moveId)) return false
-    if (!Number.isFinite(hit.lastHitAt) || !Number.isFinite(hit.currentCombatTime)) return false
-    const elapsed = hit.currentCombatTime - hit.lastHitAt
+  return windows.some(event => {
+    if (event.sourceSlot !== sourceSlot || !moveIds.includes(event.moveId)) return false
+    const eventAt = timeField === 'lastHitAt'
+      ? ('lastHitAt' in event ? event.lastHitAt : Number.NaN)
+      : ('lastCastAt' in event ? event.lastCastAt : Number.NaN)
+    if (!Number.isFinite(eventAt) || !Number.isFinite(event.currentCombatTime)) return false
+    const elapsed = event.currentCombatTime - eventAt
     return elapsed >= 0 && elapsed <= durationSeconds
   })
 }
 
-// @fact 1671/EX命中窗口面板门控 口径: sourceHitWindows=undefined 为 unavailable，保留EX1暴伤30s与EX1/EX2失衡易伤40s满覆盖approximate；[]为确认零EX命中并关闭两类增益；真实记录只认sourceSlot+moveId+lastHitAt/currentCombatTime，cast时点不得冒充 | 据 四人拟真阶段3兼容口径@2026-12-04 | 验 src/composables/__tests__/seciliaSourceHitWindows.test.ts | 锚 src/mechanics/agents/secilia.ts#applySeciliaTeamPanelEffects | 信 高
+function seciliaHitWindows(windows: readonly SourceHitWindow[] | undefined): readonly SourceHitEventWindow[] | undefined {
+  if (windows === undefined || windows.some(event => event.kind === 'hit-unavailable')) return undefined
+  return windows.filter((event): event is SourceHitEventWindow => 'lastHitAt' in event)
+}
+
+function seciliaCastWindows(windows: readonly SourceHitWindow[] | undefined): readonly SourceCastWindow[] | undefined {
+  if (windows === undefined || windows.some(event => event.kind === 'cast-unavailable')) return undefined
+  return windows.filter((event): event is SourceCastWindow => 'lastCastAt' in event)
+}
+
+// @fact 1671/EX发动与命中窗口面板门控 口径: EX1/EX2真实cast在发动时开启并刷新30s全队/自身暴伤，无需hit；EX1/EX2真实hit仍开启40s失衡易伤；单类unavailable仅保留该类满覆盖approximate，两类完整[]才关闭两类增益 | 据 raw1671:970/975发动本招式时原文@2026-12-04 | 验 src/composables/__tests__/seciliaSourceHitWindows.test.ts | 锚 src/mechanics/agents/secilia.ts#applySeciliaTeamPanelEffects | 信 确认
 function applySeciliaTeamPanelEffects({
   agent, panel, sourcePanels, slot, targetSlot, report, sourceHitWindows,
 }: AgentTeamPanelEffectInput): void {
@@ -435,15 +451,22 @@ function applySeciliaTeamPanelEffects({
   const atk = seciliaTeamAtkBonus(critRate)
   applyStat(panel, 'atkFlat', atk, 'flat')
   report?.({ stat: 'atkFlat', value: atk, mode: 'flat' })
-  const ex1Active = seciliaExWindowActive(sourceHitWindows, slot, [SECILIA_EX_MOVE_ID], SECILIA_EX1_CRIT_WINDOW_SECONDS)
+  const exCritActive = seciliaExWindowActive(
+    seciliaCastWindows(sourceHitWindows),
+    slot,
+    [SECILIA_EX_MOVE_ID, SECILIA_EX2_MOVE_ID],
+    SECILIA_EX1_CRIT_WINDOW_SECONDS,
+    'lastCastAt',
+  )
   const exStunActive = seciliaExWindowActive(
-    sourceHitWindows,
+    seciliaHitWindows(sourceHitWindows),
     slot,
     [SECILIA_EX_MOVE_ID, SECILIA_EX2_MOVE_ID],
     SECILIA_EX_STUN_WINDOW_SECONDS,
+    'lastHitAt',
   )
-  // ② 强特 01 命中后 30 秒全队暴伤（她本人再 +15%）；EX2 不开启这条暴伤。
-  if (ex1Active) {
+  // ② EX1/EX2 发动时开启并刷新 30 秒全队暴伤（她本人再 +15%），不要求命中。
+  if (exCritActive) {
     const critDmg = SECILIA_TEAM_CRIT_DMG
     applyStat(panel, 'critDmg', critDmg, 'flat')
     report?.({ stat: 'critDmg', value: critDmg, mode: 'flat' })
@@ -455,7 +478,7 @@ function applySeciliaTeamPanelEffects({
   }
   // ⚠ 自身额外暴伤只落在**她自己的槽**：`agent` 是来源角色（这里恒为塞西莉亚），
   //    目标槽靠 `targetSlot === slot`（槽位号 ≠ 下标，别用下标比较）。
-  if (ex1Active && targetSlot === slot) {
+  if (exCritActive && targetSlot === slot) {
     applyStat(panel, 'critDmg', SECILIA_SELF_CRIT_DMG, 'flat')
     report?.({ stat: 'critDmg', value: SECILIA_SELF_CRIT_DMG, mode: 'flat' })
   }

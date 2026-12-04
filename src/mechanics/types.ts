@@ -133,9 +133,11 @@ export interface AgentPanelInput {
  *   `input.team.find(m => m.slot === input.targetSlot)` 取目标成员，**禁** `team[targetSlot]`。
  * - 目标槽为空槽时**不会被派发**（编排层跳过空槽）；`targetAgent` 为 `null` 的成员不会出现。
  */
-/** 面板阶段的一次真实命中窗口快照；lastHitAt 是命中时刻，不得以 cast/起手时刻代替。 */
-export interface SourceHitWindow {
-  /** 命中来源角色槽位号（不是压缩数组下标） */
+/** 面板阶段的一次真实命中窗口；lastHitAt 只来自实际 hit，不得以 cast/起手时刻代替。 */
+export interface SourceHitEventWindow {
+  /** 缺省 kind 是 hit，保留既有直接注入方；cast/unavailable 必须显式标记。 */
+  readonly kind?: 'hit'
+  /** 事件来源角色槽位号（不是压缩数组下标） */
   readonly sourceSlot: number
   /** 实际造成命中的招式 */
   readonly moveId: string
@@ -144,6 +146,27 @@ export interface SourceHitWindow {
   /** 与 lastHitAt 同一战斗时钟的当前时刻（秒） */
   readonly currentCombatTime: number
 }
+
+/** 面板阶段的一次真实发动窗口；lastCastAt 只来自实际 cast，与 hit 时点严格分列。 */
+export interface SourceCastWindow {
+  readonly kind: 'cast'
+  readonly sourceSlot: number
+  readonly moveId: string
+  readonly lastCastAt: number
+  readonly currentCombatTime: number
+}
+
+/** 单类事件不可用；只降级该类窗口，不把另一类完整快照改成 unavailable。 */
+export interface SourceWindowUnavailable {
+  readonly kind: 'hit-unavailable' | 'cast-unavailable'
+  readonly sourceSlot: number
+}
+
+/**
+ * computePanelPhases 第七参数的稳定载荷：真实 hit、真实 cast 或单类 unavailable 标记。
+ * 名称沿用已发布接口；[] 表示两类快照均完整且确认零事件，undefined 表示两类均 unavailable。
+ */
+export type SourceHitWindow = SourceHitEventWindow | SourceCastWindow | SourceWindowUnavailable
 
 export interface AgentTeamPanelEffectInput {
   /** **来源**角色所在槽位（= 本模块自己那份 cfg 的槽位） */
@@ -180,8 +203,8 @@ export interface AgentTeamPanelEffectInput {
   /** 已解析的机制滑块值（同 `AgentPanelInput.settings`） */
   settings: Readonly<Record<string, number>>
   /**
-   * 本来源槽的真实命中窗口快照。`undefined` = unavailable（没有可核实的命中资料，模块可保留明确标注的旧近似）；
-   * `[]` = 已取得完整快照且确认没有命中，必须按零命中门控，不能回落成满覆盖。
+   * 本来源槽的真实 hit/cast 面板快照；两类 unavailable 标记互不影响。
+   * `undefined` = 两类均 unavailable；`[]` = 两类均取得完整快照且确认零事件。
    */
   sourceHitWindows?: readonly SourceHitWindow[]
 }

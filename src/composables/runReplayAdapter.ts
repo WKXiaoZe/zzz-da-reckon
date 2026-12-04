@@ -3,7 +3,7 @@ import type { CharacterConfig, ConfigModel, EnemyConfig, GlobalBuffRow } from '@
 import type { Catalog, DriveDiscConfig, PanelValues } from '@/types/catalog'
 import { STANDARD_ENEMY_DEBUFF_ELEMENTS } from '@/utils/damageElements'
 import type { ResistanceTable } from '@/utils/enemyDebuffStats'
-import type { SourceHitWindow } from '@/mechanics/types'
+import type { SourceCastWindow, SourceHitEventWindow, SourceHitWindow } from '@/mechanics/types'
 import { SECILIA_EX2_MOVE_ID, SECILIA_EX_MOVE_ID } from '@/mechanics/agents/secilia'
 
 /** calculator-replay/1 的证据来源；null 是未知，不是 calculator 默认值。 */
@@ -125,6 +125,18 @@ export interface ReplayHitRecord {
   readonly time_s?: number | null
 }
 
+export interface ReplayCastRecord {
+  /** 明确身份外键；不得从 attacker/member 或 moveId 前缀反推。 */
+  readonly agentId?: string | number | null
+  readonly sourceSlot?: number | null
+  readonly moveId?: string | number | null
+  readonly calculatorMoveId?: string | number | null
+  readonly skill_id?: string | number | null
+  readonly time_s?: number | null
+  /** 仅原样输入字段；适配器刻意不读取它定位 cast。 */
+  readonly attacker?: string | null
+}
+
 export interface CalculatorReplayPackage {
   format?: string
   team?: ReadonlyArray<{
@@ -135,8 +147,8 @@ export interface CalculatorReplayPackage {
   }> | null
   /** calculator-replay 的完整 hit 快照；缺此字段是 unavailable，不是确认零命中。 */
   hits?: readonly ReplayHitRecord[] | null
-  /** casts/actionInstances 只作其他诊断，绝不提供 sourceHitWindows 的命中时刻。 */
-  casts?: ReadonlyArray<Record<string, unknown>> | null
+  /** 完整 cast 快照；只提供 lastCastAt，绝不提供 sourceHitWindows 的命中时刻。 */
+  casts?: readonly ReplayCastRecord[] | null
   enemy?: {
     observed?: { defReductionPerRow?: ReplayDefReductionRow[] }
     [key: string]: unknown
@@ -169,10 +181,16 @@ export interface RunReplayAdapterResult {
   team: ReplayCharacterConfig[]
   discEffectCoverages: Record<string, number>
   defReductionPerRow: ReplayDefReductionRow[]
-  /** 直接传给 computePanelPhases 第七参数；undefined 与完整快照 [] 严格分态。 */
-  readonly sourceHitWindows: readonly SourceHitWindow[] | undefined
+  /** 纯真实 hit 快照；undefined=unavailable，[]=完整快照确认零 EX hit。 */
+  readonly sourceHitWindows: readonly SourceHitEventWindow[] | undefined
   readonly sourceHitWindowStatus: 'complete' | 'unavailable'
   readonly sourceHitWindowGap: string | null
+  /** 纯真实 cast 快照；缺 cast 观测绝不填 0，也不借用 hit 时点。 */
+  readonly sourceCastWindows: readonly SourceCastWindow[] | undefined
+  readonly sourceCastWindowStatus: 'complete' | 'unavailable'
+  readonly sourceCastWindowGap: string | null
+  /** 直接传给 computePanelPhases 第七参数的 hit/cast 组合快照。 */
+  readonly sourcePanelWindows: readonly SourceHitWindow[] | undefined
   provenance: ReplayProvenanceDiagnostic[]
   inputGaps: string[]
 }
@@ -239,7 +257,7 @@ export function deriveRunReplaySourceHitWindows(
     if (Number.isInteger(hit.sourceSlot) && hit.sourceSlot !== slot) return null
     return slot
   }
-  const latest = new Map<string, SourceHitWindow>()
+  const latest = new Map<string, SourceHitEventWindow>()
   for (const [index, hit] of hits.entries()) {
     const rawMoveId = hit.moveId ?? hit.calculatorMoveId ?? hit.skill_id
     const moveId = rawMoveId === null || rawMoveId === undefined ? '' : String(rawMoveId)
@@ -262,6 +280,88 @@ export function deriveRunReplaySourceHitWindows(
   return { sourceHitWindows, sourceHitWindowStatus: 'complete', sourceHitWindowGap: null }
 }
 
+export type ReplaySourceCastWindowEvidence = Pick<RunReplayAdapterResult, 'sourceCastWindows' | 'sourceCastWindowStatus' | 'sourceCastWindowGap'>
+
+function unavailableSourceCastWindows(gap: string): ReplaySourceCastWindowEvidence {
+  return { sourceCastWindows: undefined, sourceCastWindowStatus: 'unavailable', sourceCastWindowGap: gap }
+}
+
+// @fact engine:replay/EX发动窗口适配 口径: 仅replay.casts真实EX1/EX2行提供lastCastAt；agentId/sourceSlot须唯一映射当前队伍，attacker与skill前缀不得冒充身份；完整零EX=[]；缺cast=undefined/unavailable | 据 raw1671:970/975发动本招式时原文@2026-12-04 | 验 src/composables/__tests__/runReplayAdapter.test.ts | 锚 src/composables/runReplayAdapter.ts#deriveRunReplaySourceCastWindows | 信 确认
+/** 聚合当前战斗时刻以前、每个来源槽与招式的最后一次真实 EX 发动。 */
+export function deriveRunReplaySourceCastWindows(
+  team: readonly ReplayCharacterConfig[],
+  replay?: CalculatorReplayPackage,
+  currentCombatTime?: number,
+): ReplaySourceCastWindowEvidence {
+  const casts = replay?.casts
+  if (!Array.isArray(casts)) return unavailableSourceCastWindows('replay.casts 不可用：没有完整发动快照，不能按零发动处理')
+  const sourceTeam = team.filter(row => String(row.agentId).length > 0)
+  if (Array.isArray(replay?.team)) {
+    const replayAgentIds = new Set(replay.team.map(row => String(row.agentId ?? '')))
+    const missing = sourceTeam.filter(row => !replayAgentIds.has(String(row.agentId))).map(row => String(row.agentId))
+    if (missing.length) return unavailableSourceCastWindows('replay.team 缺当前角色 ' + missing.join('/') + '：可能经过角色过滤，不能把 casts 空/缺行当确认零发动')
+  }
+  const now = currentCombatTime ?? replay?.meta?.durationSeconds ?? undefined
+  if (now !== undefined && (!Number.isFinite(now) || now < 0)) {
+    return unavailableSourceCastWindows('currentCombatTime 必须是非负有限秒数，且与 casts.time_s 使用同一战斗时钟')
+  }
+  const slotByAgent = new Map(sourceTeam.map(row => [String(row.agentId), row.slot]))
+  const agentBySlot = new Map(sourceTeam.map(row => [row.slot, String(row.agentId)]))
+  const resolveSourceSlot = (cast: ReplayCastRecord): number | null => {
+    const identities = new Set<string>()
+    const agentId = cast.agentId === null || cast.agentId === undefined ? '' : String(cast.agentId).trim()
+    if (agentId) identities.add(agentId)
+    if (Number.isInteger(cast.sourceSlot)) {
+      const mapped = agentBySlot.get(cast.sourceSlot!)
+      if (!mapped) return null
+      identities.add(mapped)
+    }
+    if (identities.size !== 1) return null
+    const slot = slotByAgent.get([...identities][0])
+    if (slot === undefined) return null
+    if (Number.isInteger(cast.sourceSlot) && cast.sourceSlot !== slot) return null
+    return slot
+  }
+  const latest = new Map<string, SourceCastWindow>()
+  for (const [index, cast] of casts.entries()) {
+    const rawMoveId = cast.moveId ?? cast.calculatorMoveId ?? cast.skill_id
+    const moveId = rawMoveId === null || rawMoveId === undefined ? '' : String(rawMoveId)
+    if (!SOURCE_PANEL_HIT_MOVE_IDS.has(moveId)) continue
+    if (now === undefined) return unavailableSourceCastWindows('replay.meta.durationSeconds/currentCombatTime 不可用：EX cast 无法形成同一时钟窗口')
+    const lastCastAt = cast.time_s
+    if (typeof lastCastAt !== 'number' || !Number.isFinite(lastCastAt)) {
+      return unavailableSourceCastWindows('replay.casts[' + index + '] ' + moveId + ' 缺有效 time_s；不得用 hit/资源扣费时刻代替')
+    }
+    if (lastCastAt > now) continue
+    const sourceSlot = resolveSourceSlot(cast)
+    if (sourceSlot === null) {
+      return unavailableSourceCastWindows('replay.casts[' + index + '] ' + moveId + ' 的 agentId/sourceSlot 不能唯一定位当前 CharacterConfig；attacker 与 skill 前缀不补身份')
+    }
+    const key = sourceSlot + ':' + moveId
+    const previous = latest.get(key)
+    if (!previous || lastCastAt > previous.lastCastAt) latest.set(key, { kind: 'cast', sourceSlot, moveId, lastCastAt, currentCombatTime: now })
+  }
+  const sourceCastWindows = [...latest.values()].sort((a, b) => a.sourceSlot - b.sourceSlot || a.moveId.localeCompare(b.moveId))
+  return { sourceCastWindows, sourceCastWindowStatus: 'complete', sourceCastWindowGap: null }
+}
+
+/** 第七参数沿用稳定通道；单类 unavailable 用显式标记，绝不改写另一类完整快照。 */
+function combineRunReplaySourcePanelWindows(
+  team: readonly ReplayCharacterConfig[],
+  hits: ReplaySourceHitWindowEvidence,
+  casts: ReplaySourceCastWindowEvidence,
+): readonly SourceHitWindow[] | undefined {
+  if (hits.sourceHitWindowStatus === 'unavailable' && casts.sourceCastWindowStatus === 'unavailable') return undefined
+  const slots = team.filter(row => String(row.agentId).length > 0).map(row => row.slot)
+  const windows: SourceHitWindow[] = []
+  if (hits.sourceHitWindowStatus === 'unavailable') {
+    for (const sourceSlot of slots) windows.push({ kind: 'hit-unavailable', sourceSlot })
+  } else windows.push(...(hits.sourceHitWindows ?? []))
+  if (casts.sourceCastWindowStatus === 'unavailable') {
+    for (const sourceSlot of slots) windows.push({ kind: 'cast-unavailable', sourceSlot })
+  } else windows.push(...(casts.sourceCastWindows ?? []))
+  return windows
+}
 export class RunReplayModeledRejectionError extends Error {
   readonly issues: ReplayProvenanceDiagnostic[]
 
@@ -509,6 +609,8 @@ export function adaptRunReplay(config: CalculatorConfigPackage, replay?: Calcula
   consumeAnomalyBlocks(enemy, config.EnemyConfig, provenance, inputGaps)
   const discEffectCoverages = normalizeCoverageMap(config.discEffectCoverages)
   const sourceHitWindowEvidence = deriveRunReplaySourceHitWindows(team, replay, currentCombatTime)
+  const sourceCastWindowEvidence = deriveRunReplaySourceCastWindows(team, replay, currentCombatTime)
+  const sourcePanelWindows = combineRunReplaySourcePanelWindows(team, sourceHitWindowEvidence, sourceCastWindowEvidence)
   if (team.some(row => row.skillLevels || row.skillLevelsByType)) {
     inputGaps.push('skillLevels/skillLevelsByType：当前计算器无逐技能等级配置通道；已保留快照，未声称被引擎消费')
   }
@@ -524,6 +626,8 @@ export function adaptRunReplay(config: CalculatorConfigPackage, replay?: Calcula
     discEffectCoverages,
     defReductionPerRow: replay?.enemy?.observed?.defReductionPerRow?.map(row => ({ ...row })) ?? [],
     ...sourceHitWindowEvidence,
+    ...sourceCastWindowEvidence,
+    sourcePanelWindows,
     provenance,
     inputGaps,
   }
