@@ -21,7 +21,7 @@ describe('耀嘉音 1311011 动作时间补录后的生产复算', () => {
   })
 
   // 当前实现虽实测 daze ratio=0.5，但固定倍数根因未验证；不把该读数固化为正确口径。
-  it.todo('查清 1311011 daze ratio=0.5 的固定倍数根因后，再钉独立正确值')
+  it.todo('1311011 daze=0.5 固定倍数待查：核对分子/分母是否同招同层（整招 vs 单段）；见 data-gachabase-diff-buckets-2026-12-05.md')
 
   it('生产资源管线生成闪反执行行，totalTime=0.88×count', async () => {
     await setupHarness([{ agentId: '1311', dodgeCounterCount: 1 }, '', ''])
