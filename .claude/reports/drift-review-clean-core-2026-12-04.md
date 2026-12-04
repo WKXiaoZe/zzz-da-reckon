@@ -86,3 +86,80 @@ $ node scripts/zc.mjs drift
 ```
 
 未 commit/push；未改锚文件或其他文件；未跑 verify/check/full/curve/长测试。
+
+## 盖章形式唯一约定（总工补记）
+
+- 允许：仅在原“据”链尾部追加 `·复核@YYYY-MM-DD`。
+- 禁止：盖章时改口径正文、改验、改锚、改信或删除历史复核日期；需要这些变化时必须归入“需改写/需删”另审，不能伪装成盖章。
+
+## 总工独立复核六条（不是转述工人结论）
+
+| 条目 | 变化类别 | 锚点改了什么，为什么口径仍成立 |
+| --- | --- | --- |
+| 时间线截断/合轴吸收位置 | 返回结构新增1行透传 | 仅把 `skillLevelsByType` 附到结果；截断调用、`necessaryTime + basicAttackTime − giftTimeThisSlot` 上限与调用顺序逐字未变。 |
+| 收敛环停点规范化 | 邻近状态写回删除7行 | 删除的是 `battleWindow/timePressureSeconds` 写回；`st=from → runInnerLoop → st=inner.end` 和 clean/停点选择未变，`runFoldLoop` 调用方集合及 resource.ts 默认冷种子路径未变。 |
+| 资源账本/截断·展示次数 | 返回结构新增1行透传 | 与第1条是同一个 `skillLevelsByType` 新增；executed 仍按截断后 executions 汇总并与资源允许值取 min，原资源允许字段未覆盖。 |
+| findChainAttack/多段连携 | 可选签名扩展 + 新增调用方 | 新增 `options.moveId` 只在 chain category 内选变体，缺省路径仍走 `findChainAttackMove`，两条路径都仍由 `channelMetricsOf` 给整段时长/喧响；新增 roundInputs 调用没有另造第二套融合倍率。 |
+| agent:1111/影画3-5 | 调用方2→3 + 常量提取 | 通用函数从 panelPhases 迁到 core，4/2/0 映射提取后数值不变；百暴校正规成为第三个调用方，但仍由同一函数写 skillLevelBonus，安东仍无第二写者，适用面扩大而非双计。 |
+| replay:训练木桩敌方base | 新增实现，无旧锚可退化 | 基线根本没有该函数；当前实现直接复用 `trainingDummy.ts` 的木桩基础值，指纹不匹配/缺字段返回 false，无内联复制；引入后代码差异仅另一个导出。 |
+
+独立结论：6条维持“已盖章”，无需改写0、需删0；其中第4、5条确有签名/调用面变化，不能按纯format处理，但口径核心与单一写者仍成立。
+
+## 本批未处理的高风险条目（按锚改动量降序）
+
+快照时 `driftQueue`=52。变化行优先用 `anchorCode` 的符号级 diff（symbol）；取不到旧/新符号才退回整文件 diff（file），两种口径不混作精确行数比较。WIP 后数字为当时租约 lane；“未认领”表示有未提交改动但当时无租约，不等于可归因给本线。
+
+| 变化行 | 测量 | 事实 | 位置 | 锚 | 谁动过 |
+| ---: | --- | --- | --- | --- | --- |
+| 929 (+929/-0) | file | engine:replay/enemy-anomaly | src/composables/runReplayAdapter.ts:645 | src/composables/runReplayAdapter.ts#consumeAnomalyBlocks | WIP:未认领；70bffb0c kaua5678；688e315b kaua5678 |
+| 875 (+2/-873) | symbol | engine:伤害池/跨实例记忆 | src/composables/useResourceCalc.ts:1238 | src/composables/useResourceCalc.ts#createResourceCalc | WIP:a335987a；e3c35a39 kaua5678；0c61b80c kaua5678 |
+| 750 (+259/-491) | file | engine:polar_disorder/伤害 | src/core/anomalyPool/helpers.ts:1024 | src/core/anomalyPool/helpers.ts#calcPolarDisorderDamage | 3aa54f06 kaua5678；a2ba6887 kaua5678 |
+| 137 (+104/-33) | symbol | 1581·特殊虚耀 | docs/GAME_TERM_TO_CODE_FIELD.md:293 | src/mechanics/agents/remielle.ts#extraAnomalyRows | WIP:未认领；e1e3f2b7 kaua5678；b3371650 kaua5678 |
+| 137 (+104/-33) | symbol | agent:1581/特殊虚耀×2.5独立乘区 | src/mechanics/__tests__/remielle.test.ts:163 | src/mechanics/agents/remielle.ts#extraAnomalyRows | WIP:未认领；e1e3f2b7 kaua5678；b3371650 kaua5678 |
+| 127 (+110/-17) | symbol | engine:额外强特计划/逐招合轴 | src/core/resource/helpers.ts:546 | src/core/resource/rowBuild.ts#buildExecutions | WIP:未认领 |
+| 127 (+110/-17) | symbol | engine:time/回避支援 | src/core/resource/rowBuild.ts:485 | src/core/resource/rowBuild.ts#buildExecutions | WIP:未认领；205621b0 kaua5678 |
+| 95 (+92/-3) | symbol | engine:anomaly/紊乱·失衡易伤 | src/composables/resourceCalc/damagePoolAnomaly.ts:193 | src/composables/resourceCalc/damagePoolAnomaly.ts#emitAnomalyRows | WIP:bb9d6149；f55fd39c kaua5678；7d468080 kaua5678 |
+| 95 (+92/-3) | symbol | engine:anomaly/标准异常行·失衡易伤 | src/composables/resourceCalc/damagePoolAnomaly.ts:411 | src/composables/resourceCalc/damagePoolAnomaly.ts#emitAnomalyRows | WIP:bb9d6149；f55fd39c kaua5678；7d468080 kaua5678 |
+| 91 (+75/-16) | file | reconcile:仪玄C2/1371027 | scripts/derive-axis-from-log.mjs:38 | scripts/derive-axis-from-log.mjs#calculatorMoveAlias | WIP:未认领 |
+| 81 (+47/-34) | file | agent:1431/归尘合轴 | src/mechanics/agents/yeshuguang.ts:475 | src/mechanics/agents/yeshuguang.ts#guichenComboAlignRatioOf | WIP:未认领 |
+| 80 (+64/-16) | file | agent:1581/C2相变时流自主攻击频率 | src/mechanics/agents/remielle.ts:1260 | src/mechanics/agents/remielle.ts#REMIELLE_C2_PHASE_FLOW_FREQUENCY_MULT | WIP:未认领 |
+| 66 (+53/-13) | symbol | reconcile:日志/倍率行调用 | scripts/derive-axis-from-log.mjs:210 | scripts/derive-axis-from-log.mjs#deriveAxis | WIP:未认领 |
+| 64 (+57/-7) | symbol | engine:zc/收工落盘 | scripts/zc.mjs:1386 | scripts/zc.mjs#verbDone | WIP:未认领 |
+| 63 (+40/-23) | symbol | engine:banyue/怒相不动点 | src/mechanics/agents/banyue.ts:504 | src/mechanics/agents/banyue.ts#computeBanyueRageCycle | WIP:未认领 |
+| 57 (+44/-13) | symbol | agent:1581/耀变·失衡易伤 | src/mechanics/agents/remielle.ts:1110 | src/mechanics/agents/remielle.ts#remielleMechanic | WIP:未认领 |
+| 53 (+46/-7) | symbol | agent:1391/震煞返还默认上限 | src/mechanics/agents/specPanelBuffs.ts:1054 | src/mechanics/agents/specPanelBuffs.ts#computeJufufuCycle | WIP:未认领 |
+| 53 (+46/-7) | symbol | agent:1391/虎威默认实战CD | src/mechanics/agents/specPanelBuffs.ts:1088 | src/mechanics/agents/specPanelBuffs.ts#computeJufufuCycle | WIP:未认领 |
+| 53 (+46/-7) | symbol | agent:1391/虎威后台CD | src/mechanics/agents/specPanelBuffs.ts:476 | src/mechanics/agents/specPanelBuffs.ts#computeJufufuCycle | WIP:未认领 |
+| 53 (+46/-7) | symbol | agent:1391/威势失衡返还 | src/mechanics/agents/specPanelBuffs.ts:635 | src/mechanics/agents/specPanelBuffs.ts#computeJufufuCycle | WIP:未认领 |
+| 53 (+46/-7) | symbol | agent:1391/自动后台震煞失衡覆盖 | src/mechanics/agents/specPanelBuffs.ts:817 | src/mechanics/agents/specPanelBuffs.ts#computeJufufuCycle | WIP:未认领 |
+| 34 (+30/-4) | symbol | engine:抽卡规划/dc-lns | src/composables/pullPlannerLns.ts:50 | src/composables/pullPlannerLns.ts#improveWithLns | bbd18500 kaua5678；034f6246 kaua5678 |
+| 33 (+24/-9) | symbol | engine:失衡次数不动点 | src/composables/resourceCalc/ultimatePromote.ts:288 | src/composables/resourceCalc/ultimatePromote.ts#promoteFixpoint | WIP:57cb1b82 |
+| 32 (+25/-7) | symbol | engine:damage/executionFixedDamageMultiplier | src/composables/resourceCalc/damagePoolDirect.ts:167 | src/composables/resourceCalc/damagePoolDirect.ts#emitCharDirectRows | WIP:未认领；70bffb0c kaua5678 |
+| 30 (+20/-10) | symbol | 1641·燔焰标度 | docs/GAME_TERM_TO_CODE_FIELD.md:311 | src/mechanics/agents/phoenix.ts#phoenixEmberIncome | WIP:未认领；8bf82171 kaua5678；f179a1d3 kaua5678 |
+| 23 (+13/-10) | symbol | 风化状态 | docs/GAME_TERM_TO_CODE_FIELD.md:305 | src/core/anomalyPool/helpers.ts#calcCoverage | 3aa54f06 kaua5678；a2ba6887 kaua5678 |
+| 22 (+9/-13) | symbol | engine:damage/受暴伤区归属 | src/core/damage.ts:614 | src/core/damage.ts#calcAnomalyDamage | WIP:未认领 |
+| 22 (+17/-5) | symbol | agent:1411/甜度预算 | src/mechanics/agents/yuzuha.ts:70 | src/mechanics/agents/yuzuha.ts#computeYuzuhaMechanic | WIP:未认领 |
+| 19 (+15/-4) | symbol | agent:1411/十人十色快支目标 | src/mechanics/agents/yuzuha.ts:166 | src/mechanics/agents/yuzuha.ts#buildYuzuhaTeamConfig | WIP:未认领 |
+| 17 (+14/-3) | symbol | agent:1481/强特计划估时 | src/mechanics/agents/liuyin.ts:277 | src/mechanics/agents/liuyin.ts#liuyinExSpecialTime | a22ecc6e kaua5678；09417fbd kaua5678 |
+| 16 (+15/-1) | symbol | panelPhases:元素异常时长字段 | src/composables/resourceCalc/panelPhases.ts:785 | src/composables/resourceCalc/panelPhases.ts#computePanelPhases | WIP:未认领；ae3872d4 kaua5678 |
+| 16 (+15/-1) | symbol | panelPhases:侵染区归属 | src/composables/resourceCalc/panelPhases.ts:807 | src/composables/resourceCalc/panelPhases.ts#computePanelPhases | WIP:未认领；ae3872d4 kaua5678 |
+| 14 (+11/-3) | symbol | engine:executionDamageMultiplierScale | src/composables/resourceCalc/helpers.ts:453 | src/composables/resourceCalc/helpers.ts#enrichExecutionPlan | WIP:57cb1b82；93c84f7f kaua5678；70bffb0c kaua5678 |
+| 12 (+6/-6) | symbol | agent:1581/耀变异常暴击区 | src/mechanics/agents/remielle.ts:417 | src/mechanics/agents/remielle.ts#calcVoidflareDamage | WIP:未认领；e1e3f2b7 kaua5678；b3371650 kaua5678 |
+| 12 (+6/-6) | symbol | agent:1311/震音音簇 | src/mechanics/agents/yaojiayin.ts:114 | src/mechanics/agents/yaojiayin.ts#computeYaojiayinTremolos | WIP:未认领 |
+| 9 (+8/-1) | symbol | ui:轴对比/小数动作次数 | src/composables/axisSequenceComparison.ts:715 | src/composables/axisSequenceComparison.ts#compareAxisSequences | WIP:未认领 |
+| 6 (+6/-0) | symbol | agent:1431/自动选轴 | src/mechanics/agents/yeshuguang.ts:128 | src/mechanics/agents/yeshuguang.ts#yeshuguangMechanic | WIP:未认领 |
+| 5 (+3/-2) | symbol | agent:1431/短轴资源 | src/mechanics/agents/yeshuguang.ts:189 | src/mechanics/agents/yeshuguang.ts#computeYeshuguangCycle | WIP:未认领；2f168d59 kaua5678；6eca9a77 kaua5678 |
+| 5 (+3/-2) | symbol | agent:1431/轮数实数化 | src/mechanics/agents/yeshuguang.ts:190 | src/mechanics/agents/yeshuguang.ts#computeYeshuguangCycle | WIP:未认领；2f168d59 kaua5678；6eca9a77 kaua5678 |
+| 5 (+3/-2) | symbol | agent:1431/终局整数化 | src/mechanics/agents/yeshuguang.ts:191 | src/mechanics/agents/yeshuguang.ts#computeYeshuguangCycle | WIP:未认领；2f168d59 kaua5678；6eca9a77 kaua5678 |
+| 4 (+1/-3) | symbol | agent:1631/影画6苍风影猎固定倍率 | src/mechanics/agents/severian.ts:72 | src/mechanics/agents/severian.ts#buildSeverianExecutions | WIP:未认领 |
+| 3 (+2/-1) | symbol | agent:1581/相变时流间歇攻击 | src/mechanics/agents/remielle.ts:1258 | src/mechanics/agents/remielle.ts#remielleRadiantTurnRows | WIP:未认领；e1e3f2b7 kaua5678 |
+| 2 (+1/-1) | symbol | engine:属性乘区/抗性与易伤 | src/core/statZones.ts:155 | src/core/statZones.ts#STAT_ZONES | WIP:未认领 |
+| 2 (+1/-1) | symbol | engine:属性乘区/能量喧响 | src/core/statZones.ts:157 | src/core/statZones.ts#STAT_ZONES | WIP:未认领 |
+| 2 (+1/-1) | symbol | engine:属性乘区/异常积蓄 | src/core/statZones.ts:159 | src/core/statZones.ts#STAT_ZONES | WIP:未认领 |
+| 2 (+1/-1) | symbol | engine:属性乘区/父子从属 | src/core/statZones.ts:161 | src/core/statZones.ts#STAT_ZONES | WIP:未认领 |
+| 2 (+1/-1) | symbol | engine:moveFusion/月上海棠 | src/data/moveFusions.ts:253 | src/data/moveFusions.ts#QINGYI_EX_MOONLIT | 09417fbd kaua5678 |
+| 2 (+1/-1) | symbol | agent:1471/轴内连段块能耗 | src/mechanics/agents/banyue.ts:1615 | src/mechanics/agents/banyue.ts#banyueMechanic | WIP:未认领 |
+| 0 (+0/-0) | file | reality:灼烧DoT/跨度诊断 | scripts/dot-tick-reconcile.mjs:31 | scripts/dot-tick-reconcile.mjs#analyzeBurnTickModel | WIP:未认领 |
+| 0 (+0/-0) | file | engine:zc/候选源码隔离 | scripts/lib/zc-report-gates.mjs:138 | scripts/lib/zc-report-gates.mjs#candidateImportProblems | WIP:未认领 |
+| 0 (+0/-0) | file | engine:zc/候选生产晋升门 | scripts/lib/zc-report-gates.mjs:195 | scripts/lib/zc-report-gates.mjs#evaluateDoneGate | WIP:未认领 |
+| 0 (+0/-0) | file | ui:菲柚丹/随点可编辑轴 | src/data/feiyoudanAxisPresets.ts:7 | src/data/feiyoudanAxisPresets.ts#FEIYOUDAN_AXIS_PRESETS | WIP:未认领 |
