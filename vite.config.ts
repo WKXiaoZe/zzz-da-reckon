@@ -94,6 +94,8 @@ export default defineConfig({
     port: 3000,
     open: true,
   },
+  // Worker 构造点已全部显式 type:'module'；角色 ensure 的动态分块要求 ES 输出（IIFE 不支持分块）。
+  worker: { format: 'es' },
   build: {
     target: 'es2022',
     chunkSizeWarningLimit: 1000,
@@ -122,10 +124,9 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],
-    // R6 C1（2026-09-27）：core 只依赖 `@/mechanics/registry`（查询接口），不再按值 import `@/mechanics`
-    // 目录入口（它 import 全部角色模块 ⇒ core → index → agents/* → core 模块环）。注册副作用
-    // 由应用入口 `src/main.ts` 与这里的 setupFiles 负责——测试进程与浏览器入口看到同一张注册表。
-    setupFiles: ['./src/mechanics/index.ts'],
+    // R6 C1：core 只依赖 `@/mechanics/registry` 纯查询叶子；测试在导入用例前 await 全量异步装配，
+    // 生产则由 calculatorStartup / 换队门只 ensure 当前队，两种入口共享同一份 ensure 实现。
+    setupFiles: ['./src/mechanics/testSetup.ts'],
     // 重负载集成用例（全库 pass / 权重分配搜索 / 难度变体）在本机满套件并发下 30~80s：
     // 默认 30s 会让它们随机超时（测的是机器负载，不是断言）。**真正的性能判据**是
     // 「单位工作量 ÷ 同进程机器速度标尺」的比值（见 `charIncrementInt.test.ts`；

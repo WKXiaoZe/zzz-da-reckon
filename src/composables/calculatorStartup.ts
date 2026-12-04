@@ -4,6 +4,7 @@ import { useConfigStore } from '@/stores/config'
 import { defaultRowFusionRules } from '@/logicEditor/defaults'
 import { setActiveRowFusionRules } from '@/logicEditor/fusion'
 import { installTeamAwareBuildRecommendation } from '@/composables/teamAwareRecommendation'
+import { ensureAgentMechanics } from '@/mechanics'
 
 /**
  * 计算器启动入口：完整加载后才开放编辑；错误可见，start() 同时也是显式重试。
@@ -40,7 +41,16 @@ export function useCalculatorStartup() {
         if (!catalog.buildRecsLoaded) failures.push(`配装推荐加载失败：${catalog.buildRecsError ?? '尚未就绪'}`)
         if (failures.length) throw new Error(failures.join('；'))
 
+        // setAgent / 配装推荐本身也读 spec 与机制设置，必须在默认队装配前就绪；
+        // 尚未编辑的空队先按目录前 3 人预测，恢复队直接取现有槽位。
+        const restoredIds = config.team.map(member => member.agentId).filter(Boolean)
+        const prospectiveIds = restoredIds.length > 0
+          ? restoredIds
+          : catalog.displayAgents.filter(agent => !agent.hidden).slice(0, 3).map(agent => agent.id)
+        await ensureAgentMechanics(prospectiveIds)
         config.initDefaultTeam()
+        // initDefaultTeam 可能保留用户现场；以最终队伍再确认一次（缓存命中时即时 no-op）。
+        await ensureAgentMechanics(config.team.map(member => member.agentId))
         status.value = 'ready'
         return true
       } catch (cause: unknown) {

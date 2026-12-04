@@ -31,24 +31,24 @@
     </nav>
 
     <!-- 内容区域 -->
-    <div class="calc-content" :data-startup-status="startupStatus">
-      <n-spin :show="startupStatus === 'loading'">
-        <template v-if="startupStatus === 'error'">
+    <div class="calc-content" :data-startup-status="contentStatus">
+      <n-spin :show="contentStatus === 'loading'">
+        <template v-if="contentStatus === 'error'">
           <n-alert type="error" title="启动数据加载失败" style="margin: 20px">
-            <p>{{ startupError }}</p>
+            <p>{{ contentError }}</p>
             <p>依赖未就绪，暂不开放编辑和完整计算。重试不会覆盖已有配置。</p>
-            <n-button type="primary" size="small" @click="start">重试加载</n-button>
+            <n-button type="primary" size="small" @click="retry">重试加载</n-button>
           </n-alert>
         </template>
 
-        <template v-else-if="startupStatus === 'ready'">
+        <template v-else-if="contentStatus === 'ready'">
           <component :is="currentPage" />
         </template>
 
         <template v-else>
           <div class="loading-placeholder">
             <n-spin size="small" />
-            <span>正在加载目录、队友 Buff 和配装推荐…</span>
+            <span>正在加载目录、队友 Buff、配装推荐与角色机制…</span>
           </div>
         </template>
       </n-spin>
@@ -60,26 +60,62 @@
       每次调用新建一整套 computed 图，r705 事故实测让页面每次状态变化整条管线跑两遍（重队 430–506ms）。
       引擎级最贵的 calcOutput 自 r707 起跨实例共享记忆化 ⇒ 这里多出的实例不额外求值外层不动点。
     -->
-    <RecordWindow v-if="startupStatus === 'ready'" :calc="calc" :hp="enemyHp" />
+    <RecordWindow v-if="contentStatus === 'ready'" :calc="calc" :hp="enemyHp" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, watch, defineAsyncComponent, h, type AsyncComponentLoader, type Component } from 'vue'
+import { computed, onMounted, ref, watch, defineAsyncComponent, h, type AsyncComponentLoader, type Component } from 'vue'
 import { NSpin, NAlert, NButton, NTabs, NTabPane } from 'naive-ui'
 import { useUiStore } from '@/stores/ui'
 import { useConfigStore } from '@/stores/config'
 import { useResourceCalc } from '@/composables/useResourceCalc'
 import { useTimeWeightAutoAllocation } from '@/composables/timeWeightAllocation'
 import { useCalculatorStartup } from '@/composables/calculatorStartup'
+import { ensureAgentMechanics } from '@/mechanics'
 import AppHeader from '@/components/AppHeader.vue'
 import RecordWindow from '@/components/RecordWindow.vue'
-// 默认页保持 eager（首屏即时渲染）；其余页面懒加载按需拆 chunk，降低首包 JS（原全量打进 index ~1.6MB）。
-import TeamConfigPage from '@/views/TeamConfigPage.vue'
 
 const uiStore = useUiStore()
 const configStore = useConfigStore()
 const { status: startupStatus, error: startupError, start } = useCalculatorStartup()
+
+// 换队是同步 store 写入、角色代码是异步取码：先用 sync watch 关内容门，再 await 当前队。
+// revision 丢弃慢请求的旧完成态，快速连续换队时只有最后一队能把页面重新打开。
+const mechanicsStatus = ref<'loading' | 'ready' | 'error'>('loading')
+const mechanicsError = ref<string | null>(null)
+let mechanicsRevision = 0
+async function ensureCurrentTeamMechanics(): Promise<boolean> {
+  const revision = ++mechanicsRevision
+  mechanicsStatus.value = 'loading'
+  mechanicsError.value = null
+  try {
+    await ensureAgentMechanics(configStore.team.map(member => member.agentId))
+    if (revision === mechanicsRevision) mechanicsStatus.value = 'ready'
+    return true
+  } catch (cause: unknown) {
+    if (revision === mechanicsRevision) {
+      mechanicsStatus.value = 'error'
+      mechanicsError.value = cause instanceof Error ? cause.message : '角色机制加载失败，请重试'
+    }
+    return false
+  }
+}
+watch(
+  () => configStore.team.map(member => member.agentId),
+  () => { void ensureCurrentTeamMechanics() },
+  { immediate: true, flush: 'sync' },
+)
+
+const contentStatus = computed<'loading' | 'ready' | 'error'>(() => {
+  if (startupStatus.value === 'error' || mechanicsStatus.value === 'error') return 'error'
+  if (startupStatus.value === 'ready' && mechanicsStatus.value === 'ready') return 'ready'
+  return 'loading'
+})
+const contentError = computed(() => mechanicsError.value ?? startupError.value)
+async function retry(): Promise<void> {
+  await Promise.all([start(), ensureCurrentTeamMechanics()])
+}
 
 /**
  * 应用级资源计算实例：记录小窗的读数来源（经 props 传给小窗）。
@@ -105,6 +141,9 @@ const PageLoading = {
 
 const lazyPage = (loader: AsyncComponentLoader<Component>) =>
   defineAsyncComponent({ loader, loadingComponent: PageLoading, delay: 120 })
+
+// 默认页也复用既有异步门（不是重做 14 个已懒页面）：启动 ensure 与默认页代码可并行取。
+const TeamConfigPage = lazyPage(() => import('@/views/TeamConfigPage.vue'))
 
 const pageMap: Record<string, Component> = {
   team: TeamConfigPage,

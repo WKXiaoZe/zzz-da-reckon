@@ -43,6 +43,10 @@ import type { BossPreset, BossPresetPhase } from '@/types/bossPreset'
 import type { TeamPreset } from '@/types/teamPreset'
 import type { RowFusionRule } from '@/logicEditor/types'
 import type { SweepInteractionKey } from '@/composables/interactionSweep'
+import { ensureAllAgentMechanics } from '@/mechanics/ensure'
+
+// Worker 不继承主线程注册表；在挂 onmessage 前完成全量装配。
+await ensureAllAgentMechanics()
 
 /** 一次二维面运行的全部输入（**必须全是 structuredClone 可传的纯数据**） */
 export interface SurfaceRunRequest {

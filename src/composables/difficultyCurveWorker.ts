@@ -52,6 +52,10 @@ import { setActiveRowFusionRules } from '@/logicEditor/fusion'
 import {
   environmentOptions, type CurveRunRequest, type CurveWorkerMessage, type CurveWorkerRequest,
 } from '@/composables/difficultyCurveRunner'
+import { ensureAllAgentMechanics } from '@/mechanics/ensure'
+
+// Worker 不继承主线程注册表；在挂 onmessage 前完成全量装配。
+await ensureAllAgentMechanics()
 
 /** 类型化的 postMessage（`self` 在 DOM lib 里是 Window & typeof globalThis，需收窄到 worker 侧） */
 const ctx = self as unknown as {

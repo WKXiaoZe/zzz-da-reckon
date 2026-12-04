@@ -2,6 +2,10 @@
 import '@/mechanics'
 import { runFreeCompareWorkerRequest } from '@/composables/freeCompare/runner'
 import type { FreeCompareWorkerMessage, FreeCompareWorkerRequest } from '@/workers/freeCompareProtocol'
+import { ensureAllAgentMechanics } from '@/mechanics/ensure'
+
+// Worker 不继承主线程注册表；在挂 onmessage 前完成全量装配。
+await ensureAllAgentMechanics()
 
 const ctx = self as unknown as {
   postMessage(message: FreeCompareWorkerMessage): void

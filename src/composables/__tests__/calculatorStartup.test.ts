@@ -177,6 +177,22 @@ describe('calculator startup flow', () => {
     expect(fetchMock).toHaveBeenCalledTimes(4)
   })
 
+  it('在 ready 前 ensure 当前队，并把角色加载失败转成可重试错误', async () => {
+    const ensure = await import('@/mechanics/ensure')
+    const config = useConfigStore()
+    const { useCalculatorStartup } = await import('@/composables/calculatorStartup')
+    const spy = vi.spyOn(ensure, 'ensureAgentMechanics')
+    const startup = useCalculatorStartup()
+    expect(await startup.start()).toBe(true)
+    expect(spy).toHaveBeenCalledWith(config.team.map(member => member.agentId))
+
+    const second = useCalculatorStartup()
+    spy.mockRejectedValueOnce(new Error('mechanics chunk failed'))
+    expect(await second.start()).toBe(false)
+    expect(second.status.value).toBe('error')
+    expect(second.error.value).toContain('mechanics chunk failed')
+    expect(await second.start()).toBe(true)
+  })
   it('retries a catalog failure and initializes a still untouched team after success', async () => {
     const { useCalculatorStartup } = await import('@/composables/calculatorStartup')
     const config = useConfigStore()

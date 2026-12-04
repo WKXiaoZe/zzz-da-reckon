@@ -166,6 +166,7 @@ export function specAdjustables(spec: AgentMechanicSpec): MechanicSetting[] {
 }
 
 let adjustableById: Map<string, MechanicSetting> | undefined
+let adjustableByIdSpecCount = -1
 /**
  * 手写模块自己算 spec 资源时按 id 读 `adjustable` 比例（洛克茜风能 / 风眼、橘福福威势；r753 CC-536）：
  * 默认值与区间都取 spec 声明，与解释器同一读法；id 未在 spec 声明 ⇒ 抛错。
@@ -176,9 +177,13 @@ export function specAdjustableRate(cfg: unknown, id: string): number {
   // 同名，glob 序（`<id>v1.json` 排 `<id>.json` 后）会让冻结定义**覆盖**正主——洛克茜/橘福福这类
   // 手写模块按 id 解析就会拿到旧版区间。代价（已知边界）：beta 副本模块若也走本函数，解析到的是
   // 正主当前定义；仅当两版改过该滑块区间/缺省才有差异，且用户值仍来自各自槽位 cfg。
-  adjustableById ??= new Map(
-    agentSpecs.filter(spec => !spec.beta).flatMap(spec => specAdjustables(spec)).map(adjustable => [adjustable.id, adjustable]),
-  )
+  // spec 按需后，首次调用不保证全量已装载；装载数变化时重建，避免晚加载角色永久漏键。
+  if (!adjustableById || adjustableByIdSpecCount !== agentSpecs.length) {
+    adjustableById = new Map(
+      agentSpecs.filter(spec => !spec.beta).flatMap(spec => specAdjustables(spec)).map(adjustable => [adjustable.id, adjustable]),
+    )
+    adjustableByIdSpecCount = agentSpecs.length
+  }
   const adjustable = adjustableById.get(id)
   if (!adjustable) throw new Error(`[specAdjustableRate] ${id} 未在 spec 声明`)
   return adjustableRate(cfg, adjustable)
