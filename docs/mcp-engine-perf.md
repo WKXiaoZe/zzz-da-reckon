@@ -18,9 +18,9 @@
   改前跑一次存 A、改后跑 B，**0 差异才算等价**；A 自身重跑 0 差异（dump 确定）。
 - **profile**：`.zc/perf/engine.perf.ts`（`PERF_PROFILE=1`，带调用者归因）。
 - **纯度探针**：先量「重复」是否真是重复，再做记忆（例：`feasibleRows` 同参数重复 35%、行 0 次不同、结果 0 次被改写）。
-- 仓内测试：`calcOutputMemo`（记忆开/关 A/B 逐位）+ timeGolden / `landingPointUniqueness`（同输入落点唯一）。
-- **全角色护栏** `src/core/__tests__/allAgentsGuards.test.ts`：catalog 枚举全部角色（新角色零配置纳入）× 命座 0/6 × 交互加码，
-  验 ① 同配置重算幂等 ② 行物化快路径开/关逐位相同。**dump 只覆盖预设里出现的角色**（首例：1551 不在任何预设，漏检），新快路径一律接进这里。
+- 仓内测试：`calcOutputMemo`（记忆开/关 A/B 逐位）+ `npm run test:optin` 显式快照 + `landingPointUniqueness`（同输入落点唯一）。
+- **全角色诊断** `npm run test:agent-diagnostics` → `src/core/__tests__/allAgentsGuards.test.ts`：catalog 全角色 × 命座 0/6 × 交互加码，验①重算幂等、②行物化快路径开/关逐位相同。
+- **历史无关** 独立在 `src/core/__tests__/agentHistoryGuards.test.ts`：默认 `npm run test:agent-history` 按变更角色运行；`npm run test:agent-history:full` 显式覆盖全 catalog，角色在三个槽位各出场一次。
 
 ## 已落地手段与前提（前提失效 = 静默错值）
 
@@ -51,7 +51,7 @@
   1. 编译期：`AgentSkillTransformInput.panel/charResult`、`AgentDamageResolutionInput.exec`、`ReleaseModifierInput.panels` 是 `DeepReadonly`，写入 = tsc 红。
   2. 运行期（仅测试）：`resourceCalc/freezeCached.ts` 深冻结 `panels` 与 `calcOutput`，写入即抛错、栈指肇事行；生产构建里被 tree-shake 掉。
      首跑抓到橘福福 `panel.impact += 50`（面板页冲击取决于资源计算有没有先跑过），已迁 `applyPanel`；`__xxxApplied` 防重入标记全部删除。
-  3. 结果：`allAgentsGuards` ③ 历史无关：B→A 与全新直达 A 比面板 / rr / 伤害 / 配置，每个角色在三个槽位各出场一次，外加随机命座/潜能/音擎。
+  3. 结果：`allAgentsGuards` ③ 历史无关独立于全角色慢护栏：`npm run test:agent-history` 只跑变更角色（角色模块/spec 的 agentId）；`npm run test:agent-history:full` 显式跑全部角色，每个角色在三槽位各出场一次。
      变异验证：把 buff 同步改成「只开不关」⇒ 62 队里红 11+ 队。
 - 行上的伤害定向（`skillDamageTarget`）覆盖用模块字段 `skillDamageTargetOverrides` 声明，由 `enrichExecutionPlan` 统一应用，赠行也应用。
   在钩子里写会被 enrich 的推断值静默冲掉；transform 里写则是改缓存（零号·安比即此，已迁，逐位等价）。
