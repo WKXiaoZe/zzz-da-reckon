@@ -101,7 +101,8 @@ describe('倍率表系数演算：角色纵向系数', () => {
   // 落到 0.7419673736。旧的 1.4778 是 energyCost=null 导致 expected 偏小、ratio 虚大，不是真实失衡能力。
   it('击破仅双峰异向时切换强化群：整体削弱或两群同向仍走原口径', () => {
     expectNear(coefOf('1571', 'daze'), 0.741967, 0.001, '诺姆：耗能补齐后回到默认干净类型中位数（旧 1.4778 是缺耗能假象）')
-    expectNear(coefOf('1621', 'daze'), 1.0, 0.001, '洛克茜：强化群中位数落回噪声带')
+    // 2026-12-04：1621023 无耗能强特改按普攻式后，强化群 daze 中位数 = 1.0113874826。
+    expectNear(coefOf('1621', 'daze'), 1.0113874826, 0.001, '洛克茜：无耗能强特按普攻式后的强化群中位数')
     expectNear(coefOf('1361', 'daze'), 0.8613, 0.001, '扳机：普攻与强特一起削弱，不是双峰异向')
     expectNear(coefOf('1511', 'daze'), 1.0, 0.001, '南宫羽：站场普攻未削弱，不切换')
   })
@@ -743,6 +744,29 @@ describe('倍率表系数演算：强化特殊技（逐段评估，不参与纵�
     expect(Array.isArray(flagged)).toBe(true)
   })
 
+  it('叶瞬光无耗能强特按普攻公式兜底；有耗能的定风波仍按强特公式', () => {
+    for (const [moveId, t] of [['1431018', 1.967], ['1431019', 2.533]] as const) {
+      const move = report.moves.find((m) => m.moveId === moveId)
+      expect(move?.energy).toBeNull()
+      const expected: Record<string, number> = {
+        daze: 100 * t * LEVEL1_TO_LEVEL12.daze * 1.1,
+        decibel_recovery: 27.5 * t,
+        anomaly_buildup: 100 * t,
+        ether_purify: 100 * t,
+      }
+      for (const [rowId, value] of Object.entries(expected)) {
+        const cell = move?.cells.find((c) => c.rowId === rowId)
+        expect(cell?.expected, `${moveId} ${rowId} 应使用普攻标准式`).toBeCloseTo(value, 8)
+      }
+      expectNear(move?.cells.find((c) => c.rowId === 'daze')?.ratio ?? NaN, 0.5, 0.01, `${moveId} 失衡系数`)
+      expectNear(move?.cells.find((c) => c.rowId === 'decibel_recovery')?.ratio ?? NaN, 0.8, 0.01, `${moveId} 喧响系数`)
+      expectNear(move?.cells.find((c) => c.rowId === 'anomaly_buildup')?.ratio ?? NaN, 1, 0.01, `${moveId} 积蓄系数`)
+    }
+    const energized = report.moves.find((m) => m.moveId === '1431016')
+    expect(energized?.energy).toEqual({ value: 60, kind: 'energy' })
+    expect(energized?.cells.find((c) => c.rowId === 'daze')?.ratio).toBeCloseTo(0.5000962289, 8)
+  })
+
   it('闪能质量×1.2：般岳「山摇」(闪能20) 比值 ≈ 手算值', () => {
     // 手算：伤害 (5.55835×20×1.2 + 140×0.65)×2×1.1×0.8(命破) = 394.94 → 342.9/394.94 ≈ 0.868
     //       喧响 (1.909×20×1.2 + 41.25×0.65) = 72.63 → 53.5425/72.63 ≈ 0.737
@@ -832,17 +856,18 @@ describe('倍率表系数演算：强化特殊技（逐段评估，不参与纵�
     }
   })
 
-  it('锋御锐能：克拉蕾(1611) 不登记——60 锐能是[猩红铭刻]的门禁，e 项恒 0', () => {
-    // 她的三列速率量实测是特殊技基线（失衡 1.0014 / 喧响 1.1000=她自己系数 / 积蓄 0.9998）；
-    // 按强特式评估（本页口径）就是 0.77/0.73/0.74——不是 bug，是「锐能不产生奖励倍率」。
+  it('锋御锐能：克拉蕾(1611) 不登记锐能耗能，无耗能强特按普攻式兜底', () => {
+    // 60 锐能只是[猩红铭刻]门禁，不产生强特能量奖励；2026-12-04 起整行按普攻式。
+    // 实测归位：失衡 1.0014 / 喧响 1.1000（她自己的系数）/ 积蓄 0.9998；旧强特式 e=0 为 0.77/0.73/0.74。
     const move = report.moves.find((m) => m.moveId === '1611010')
     expect(move, '克拉蕾强特应在演算结果中').toBeDefined()
     expect(move!.energy).toBeNull()
     expect(move!.flags).toContain('锐能=门禁(不进公式)')
+    expect(move!.flags).toContain('无耗能·按普攻式兜底')
     const ratioOf = (rowId: string) => move!.cells.find((c) => c.rowId === rowId)?.ratio ?? NaN
-    expectNear(ratioOf('daze'), 0.77, 0.015, '克拉蕾 失衡（强特式 e=0）')
-    expectNear(ratioOf('decibel_recovery'), 0.733, 0.015, '克拉蕾 喧响（强特式 e=0）')
-    expectNear(ratioOf('anomaly_buildup'), 0.741, 0.015, '克拉蕾 积蓄（强特式 e=0）')
+    expectNear(ratioOf('daze'), 1.0014, 0.005, '克拉蕾 失衡（普攻式）')
+    expectNear(ratioOf('decibel_recovery'), 1.1, 0.005, '克拉蕾 喧响（普攻式）')
+    expectNear(ratioOf('anomaly_buildup'), 0.9998, 0.005, '克拉蕾 积蓄（普攻式）')
   })
 
   it('普罗米娅「处刑式·重霜/坠霜」= 40 能量奖励：按强特公式带 40 能量评估（用户口径）', () => {

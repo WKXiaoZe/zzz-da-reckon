@@ -4,6 +4,7 @@
  * 口径：社区「1 级技能 A 级角色标准倍率表」+ 本仓库已验证的换算系数。
  * 模型：实际录入值(Lv12) = 标准式(const + perT×t [+ perE×e]) × 等级系数 × 稀有度系数 × 角色系数
  *   - t = move.actionTime（秒）；e = 强化特殊技耗能（EX_PER_SECOND_ENERGY 定点优先，否则取 energyCost 首个非持续项）
+ *   - 强特解析不到耗能时，整行换用 basic 普攻式兜底（不是强特式 e=0）；实现锚点 multiplierCoefficients#evaluateUnit
  *   - 等级系数：伤害×2、失衡×1.5（1级表→12级表，同源引用 core/skillLevel.ts 的 LEVEL1_TO_LEVEL12）
  *   - 稀有度系数：限定S 1.1 / 常驻S 1.05 / A 1.0，只乘伤害与失衡两列；命破职业伤害另×0.8
  *   - 角色系数 = 实际 / 期望，即本体系要推导的目标（如爱丽丝失衡 0.9、伊德海莉喧响 ~0.5）

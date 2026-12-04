@@ -160,7 +160,7 @@ export interface EnergyCostInfo {
  * 解析耗能：EX_PER_SECOND_ENERGY 定点招式优先；其余取首个非持续（无 /s、/sec 后缀）项的数值前缀。
  *
  * catalog 没有锋御的能量键（锐能不是能量），实测同价的角色由 `EX_SHARPNESS_ENERGY` 定点补登；
- * 没有登记 → 返回 null（= e 项为 0，例如克拉蕾 1611010 的锐能强特，她走特殊技基线）。
+ * 没有登记 → 返回 null；强特在 evaluateUnit 中改按普攻基础式兜底，不再按强特式 e=0。
  */
 export function parseEnergyCost(move: SkillMove): EnergyCostInfo | null {
   const perSecond = EX_PER_SECOND_ENERGY[move.id]
@@ -215,7 +215,7 @@ function collectUnits(agent: Agent, skills: AgentSkills): RawUnit[] {
       if (moveType === 'other') continue
       const energy = parseEnergyCost(move)
       const flags: string[] = []
-      if (moveType === 'exSpecial' && energy == null) flags.push('缺耗能标注')
+      if (moveType === 'exSpecial' && energy == null) flags.push('缺耗能标注', '无耗能·按普攻式兜底')
       if (moveType === 'exSpecial' && energy?.kind === 'flashEnergy') flags.push('闪能消耗(质量×1.2)')
       if (moveType === 'exSpecial' && energy?.kind === 'sharpness') flags.push(`锐能按能量计价(${energy.value}/发)`)
       if (moveType === 'exSpecial' && energy == null && SHARPNESS_GATED_MOVES.has(move.id)) {
@@ -388,7 +388,9 @@ export interface MoveEval {
 function evaluateUnit(unit: RawUnit): MoveEval {
   const cells: MoveCellEval[] = []
   const equivalentEnergy = equivalentEnergyOfMove(unit.moveType, unit.moveId)
-  const table = unit.moveType === 'other' ? undefined : standardTableForMove(unit.moveType, unit.moveId)
+  // @fact ui:倍率系数/强特无耗能兜底 口径: exSpecial 解析不到真实耗能时，整行标准式换成 basic（130/100/3.6/27.5/100/100 的 const+perT），不再沿用 exSpecial 且默认 e=0；有能量/闪能/锐能的招式仍走原强特公式 | 据 用户@2026-12-04「如果没耗能就用普攻公式兜底，因为不是所有强特都是能量驱动」 | 验 src/composables/__tests__/multiplierCoefficients.test.ts | 锚 src/composables/multiplierCoefficients.ts#evaluateUnit | 信 确认
+  const formulaMoveType = unit.moveType === 'exSpecial' && unit.energy == null ? 'basic' : unit.moveType
+  const table = formulaMoveType === 'other' ? undefined : standardTableForMove(formulaMoveType, unit.moveId)
   const timeScale = unit.moveType === 'other' ? 1 : MOVE_TYPE_TIME_SCALE[unit.moveType] ?? 1
   const t = unit.t != null && unit.t > MIN_ACTION_TIME ? unit.t * timeScale : null
   for (const rowId of COEFFICIENT_ROW_IDS) {
