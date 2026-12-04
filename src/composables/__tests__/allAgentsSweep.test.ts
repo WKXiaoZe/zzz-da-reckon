@@ -1,5 +1,5 @@
 /**
- * 全角色不变量 sweep（全角色 × 命座 0/3/4/5/6，每档一次全管线计算）。
+ * 全角色不变量 sweep（全角色 × 命座 0/1/2/3/4/5/6，每档一次全管线计算）。
  *
  * 把 AGENT_RECORDING_SOP §3.5 的人工「命座提升率自检」与单角色冒烟不能覆盖的
  * 全局性回归关进测试笼子。每条断言对应一类历史事故：
@@ -28,10 +28,11 @@ for (const skills of catalogData.agentSkills ?? []) {
   }
 }
 
-// 五档均检查时间不溢出 / moveId 有效 / 次数非负 / 伤害有限 / 三层收敛，并记录全队伤害。
+// 七档均检查时间不溢出 / moveId 有效 / 次数非负 / 伤害有限 / 三层收敛，并记录全队伤害。
 // 通用技能等级 +2 的行为回归由本文件逐角色断言：C3 > C0、C5 > C4；
-// C6 > C0 则对声明已实现命座的角色单独断言。timeGolden 是 opt-in 数值快照，不是默认防线。
-const CINEMA_LEVELS = [0, 3, 4, 5, 6] as const
+// C6 > C0 则对声明已实现命座的角色单独断言；六个相邻步另查伤害非降（允许无效果级相等）。
+// timeGolden 是 opt-in 数值快照，不是默认防线。
+const CINEMA_LEVELS = [0, 1, 2, 3, 4, 5, 6] as const
 
 /** 逐 (角色, 命座) 记录全队伤害，供末尾的「命座必须有效果」不变量比对（零额外算力）。 */
 const damageByAgentCinema = new Map<string, number>()
@@ -120,6 +121,30 @@ describe(`全角色不变量 sweep（${agentIds.length} 角色 × 命座 ${CINEM
         d5,
         `${agentId} 通用技能等级 +2 未提高伤害：C4=${d4}，C5=${d5}，C5-C4=${(d5! - d4!).toFixed(3)}`,
       ).toBeGreaterThan(d4!)
+    })
+    it(agentId + ' 命座逐级：C0→C6 全队伤害必须非降', () => {
+      const missing: string[] = []
+      const offenders: string[] = []
+      for (let to = 1; to <= 6; to++) {
+        const before = damageByAgentCinema.get(agentId + ':' + (to - 1))
+        const after = damageByAgentCinema.get(agentId + ':' + to)
+        if (before == null || after == null) {
+          missing.push('C' + (to - 1) + '→C' + to)
+          continue
+        }
+        if (after < before) {
+          const delta = after - before
+          const pct = before > 0 ? (delta / before) * 100 : Number.NaN
+          offenders.push(
+            'C' + (to - 1) + '→C' + to + '：' + before + ' → ' + after + '（Δ=' + delta + '，' + pct.toFixed(6) + '%）',
+          )
+        }
+      }
+      expect(missing, agentId + ' 缺少逐级伤害采样：' + missing.join(', ')).toHaveLength(0)
+      expect(
+        offenders,
+        agentId + ' 命座升级导致全队伤害下降：' + offenders.join('；'),
+      ).toHaveLength(0)
     })
   }
 
