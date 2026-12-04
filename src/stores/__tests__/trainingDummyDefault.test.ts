@@ -10,7 +10,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { setupHarness, TRAINING_DUMMY_ENEMY } from '@/test/harness'
-import { BUILDUP_CAP_TABLE } from '@/core/anomalyPool/helpers'
+import { BUILDUP_CAP_TABLE } from '@/core/anomalyPool/scenarioRows'
 import { SHIELD_BREAK_GIFT } from '@/core/resource/resourceIncome'
 
 /** 用户附图「Free Training Mode」的原始数字（**不读被测对象的常量**，逐项手抄） */

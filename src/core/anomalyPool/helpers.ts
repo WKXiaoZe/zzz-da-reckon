@@ -52,88 +52,19 @@ import { expectedCritMultiplier } from '@/data/critMultiplier'
 import { LEVEL_MULT_60, defenseMultiplierDetail, resistanceMultiplierDetail } from '../damageMultipliers'
 import { enemyResReductionOf, selfResIgnoreOf } from '@/core/resistanceChannels'
 import { ANOMALY_DECIBEL_BONUS, DISORDER_DECIBEL_BONUS, TURBULENCE_DECIBEL_BONUS } from '@/data/anomalyDecibelBonuses'
-import { ANOMALY_TICK, DISORDER_BASE_MULTIPLIER } from './scenarioRows'
+import {
+  ANOMALY_DURATION, ANOMALY_TICK, BUILDUP_CAP_TABLE, BUILDUP_THRESHOLD_TABLE, DISORDER_BASE_MULTIPLIER, MAX_CAP_INDEX,
+} from './scenarioRows'
+// 临时兼容转出：仅绕开 convergence.ts / roundInputs.ts（并行 WIP）与 aggregateDot.ts（未跟踪他人文件）。
+// 退出条件：上述 owner 落定并把 import 直指 scenarioRows 后，删除本行；clean 消费方不得再走 helpers。
+export { ANOMALY_DURATION, BUILDUP_THRESHOLD_TABLE } from './scenarioRows'
 
-// ============ 积蓄上限表（原有，保持不变） ============
-
-/**
- * 积蓄上限表（基础值 × 累计系数 × 元素特殊系数）
- *
- * 数据来源：啵啵獭异常学 + 用户整理的「不同属性积蓄上限.txt」
- * 实际使用时需乘以用户输入的 boss系数 和 危局异常系数
- *
- * 累计系数计算方式：每管 floor(上一管 × 1.02)
- *   - 冰火电以太起始 3000
- *   - 物理起始 3600（3000 × 1.2）
- *   - 风第1管 1500（50%），第2管 2700（90%），第3管起同冰火电
- */
-export const BUILDUP_CAP_TABLE: Record<string, number[]> = {
-  // 冰/火/电/以太：正常积蓄
-  ice:      [3000, 3060, 3121, 3183, 3246, 3310, 3376, 3443, 3511, 3581],
-  fire:     [3000, 3060, 3121, 3183, 3246, 3310, 3376, 3443, 3511, 3581],
-  electric: [3000, 3060, 3121, 3183, 3246, 3310, 3376, 3443, 3511, 3581],
-  ether:    [3000, 3060, 3121, 3183, 3246, 3310, 3376, 3443, 3511, 3581],
-  // 物理：始终多20%
-  physical: [3600, 3672, 3745, 3819, 3895, 3972, 4051, 4132, 4214, 4298],
-  // 风：第1管50%，第2管90%，第3管起同冰火电
-  wind:     [1500, 2700, 3121, 3183, 3246, 3310, 3376, 3443, 3511, 3581],
-}
-
-/** 最大累计系数档位（第10管起不再增加，index 0-9） */
-const MAX_CAP_INDEX = 9
-
-/**
- * 累积积蓄阈值表（前缀和）
- *
- * 预计算达到第 N+1 管所需的总积蓄值：
- *   threshold[0] = cap[0]               → 达到第1管需要这么多积蓄
- *   threshold[1] = cap[0] + cap[1]      → 达到第2管需要这么多
- *   threshold[N] = Σ cap[0..N]          → 达到第N+1管
- *
- * 计算时只需比较 totalBuildUp >= threshold[N] × boss系数 × 危局系数
- */
-export const BUILDUP_THRESHOLD_TABLE: Record<string, number[]> = {}
-
-for (const [element, caps] of Object.entries(BUILDUP_CAP_TABLE)) {
-  const thresholds: number[] = []
-  let sum = 0
-  for (const cap of caps) {
-    sum += cap
-    thresholds.push(sum)
-  }
-  BUILDUP_THRESHOLD_TABLE[element] = thresholds
-}
-
-// ============ 异常默认持续时间表（新增） ============
-
-/**
- * 异常默认持续时间表（秒）
- *
- * 数据来源：啵啵獭异常学 - 各属性异常的默认DoT持续时间
- * - 物理（畏缩）：10秒
- * - 火（灼烧）：10秒
- * - 冰（霜寒）：10秒
- * - 电（感电）：10秒
- * - 以太（侵蚀）：10秒
- * - 风（风化）：30秒（不被覆盖，T可吃满）
- * - 烈霜（frostfire）：冰属性特殊变体，20秒
- */
-export const ANOMALY_DURATION: Record<string, number> = {
-  physical:  10,  // 畏缩，10秒
-  fire:      10,  // 灼烧，10秒
-  ice:       10,  // 霜寒，10秒
-  electric:  10,  // 感电，10秒
-  ether:     10,  // 侵蚀，10秒
-  wind:      30,  // 风化，30秒
-  frostfire: 20,  // 烈霜，冰属性特殊变体，20秒
-}
+// ============ 异常按跳计价（紊乱 / 乱流 / DoT 共用） ============
 
 /** 元素的默认异常持续时间（秒）：变种按基础元素取，表里没有的元素按 10 秒（兜底只写在这里） */
 export function defaultAnomalyDuration(element: string): number {
   return ANOMALY_DURATION[getBaseElement(element)] ?? 10
 }
-
-// ============ 异常按跳计价（紊乱 / 乱流 / DoT 共用） ============
 
 export interface AnomalyTickProfile {
   tickCount: number

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { ANOMALY_DURATION, standardDot } from '@/core/anomalyPool/helpers'
+import { ANOMALY_DURATION } from '@/core/anomalyPool/scenarioRows'
+import { standardDot } from '@/core/anomalyPool/helpers'
 import { standardDotTickTimes, standardDotTicksByExplicitLifecycle } from '@/core/anomalyPool/dotInstances'
 import type { ExplicitAnomalyLifecycleEvent } from '@/types/resource'
 

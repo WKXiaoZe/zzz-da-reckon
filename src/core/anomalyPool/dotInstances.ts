@@ -1,4 +1,5 @@
-import { ANOMALY_DURATION, standardDot } from './helpers'
+import { ANOMALY_DURATION } from './scenarioRows'
+import { standardDot } from './helpers'
 import { resolveExplicitAnomalyLifecycle, type ExplicitAnomalyLifecycleOptions } from './explicitEvents'
 import type { ExplicitAnomalyLifecycleEvent } from '@/types/resource'
 
