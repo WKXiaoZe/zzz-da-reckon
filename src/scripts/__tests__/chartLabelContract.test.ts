@@ -1,3 +1,8 @@
+/**
+ * 词汇：结构不可及 = 标注仅进入 Canvas 像素，DOM 没有逐标注节点；本契约只覆盖 SVG 结构。
+ * SVG 契约管存在性/归属/kind 枚举，不管文字值或合法但标错的 kind。
+ * 五个 Canvas 的 fillText 静态盘点若漂移，覆盖声明即过期，必须重新枚举；不冒充像素判据。
+ */
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -167,5 +172,43 @@ describe('P0-3a chart label source contract', () => {
     expect(mutated).not.toBe(source)
     expect(auditChartSource(mutated).issues.join('\n')).toContain('unclassified <text>')
     expect(auditChartSource(source).issues).toEqual([])
+  })
+
+  it.each([
+    { kind: 'reference', expected: 9 },
+    { kind: 'tooltip', expected: 3 },
+  ] as const)('negative fixture: deleting every $kind marker gives exactly one issue per label', ({ kind, expected }) => {
+    let removed = 0
+    const issues: string[] = []
+    for (const { file } of expectedFiles) {
+      const source = readChart(file)
+      expect(auditChartSource(source, file).issues).toEqual([])
+      const marker = new RegExp(`\\s*data-chart-label\\s+data-chart-label-kind="${kind}"`, 'g')
+      const mutated = source.replace(marker, () => { removed += 1; return '' })
+      issues.push(...auditChartSource(mutated, file).issues)
+    }
+    expect(removed).toBe(expected)
+    expect(issues).toHaveLength(expected)
+    expect(new Set(issues)).toEqual(new Set(['unclassified <text>: expected data-chart-label or data-chart-axis']))
+  })
+
+  it('locks the five structurally-inaccessible Canvas inventories and their expiry trigger', () => {
+    const expected = new Map([
+      ['src/components/charts/DifficultyCurve3DChart.vue', 10],
+      ['src/components/charts/ResponseSurface3D.vue', 5],
+      ['src/components/charts/FreeCompare3DChart.vue', 7],
+      ['src/components/charts/InteractionSurface3D.vue', 5],
+      ['src/components/charts/TeamDamage3DChart.vue', 2],
+    ])
+    let total = 0
+    for (const [file, count] of expected) {
+      const source = readChart(file)
+      expect(source).toContain('<canvas')
+      expect(source).not.toContain('<text')
+      const actual = (source.match(/\bctx\.fillText\(/g) ?? []).length
+      expect(actual, file).toBe(count)
+      total += actual
+    }
+    expect(total).toBe(29)
   })
 })
