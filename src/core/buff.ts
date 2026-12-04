@@ -780,7 +780,7 @@ export function collectAllBuffs(
  *   ⚠ 与 `sourceStat: 'potentialLevel'`（把档位当 `x`，1381 零号·安比先例）不冲突：那条只用一轴。
  */
 function evalFormulaExpression(expression: string, x: number, s: number, p: number): number {
-  // 沙箱（白名单 + helper 名单）走 `utils/formulaSandbox`（CC-504，与难度公式同一份）；不合法 / 抛错 ⇒ 0，
+  // 沙箱（递归下降解析 + helper 名单）走 `utils/formulaSandbox`（CC-504，与难度公式同一份）；不合法 / 抛错 ⇒ 0，
   // 合法结果原样返回（历史行为：不对非有限做兜底，由下游 `Number()` / 乘区处理）。
   const r = evalSandboxedFormula(expression, { x, s, p })
   return r.ok ? r.value : 0

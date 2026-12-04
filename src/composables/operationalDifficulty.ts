@@ -29,8 +29,8 @@ export interface DifficultyWeights {
    *
    * 键 = 交互类型（`INTERACTION_WEIGHTS` 的键）；值 = 公式字符串，缺省用该类型的默认公式。
    *
-   * **可用变量**（与 `core/buff.ts#evalFormulaExpression` 同款沙箱：字符白名单 +
-   * `clamp/floor/max/min`）：
+   * **可用变量**（与 `core/buff.ts#evalFormulaExpression` 同款递归下降沙箱；固定 helper =
+   * `clamp/floor/max/min/pow/abs/sqrt`）：
    *  · `c` = 该项**次数**
    *  · `w` = 该项**权重**
    *  · `r` = **非失衡占比**（0..1，已钳到 ≥ `NON_STUN_RATIO_FLOOR`）
@@ -165,14 +165,13 @@ function completeInteractionList(interactions: InteractionItem[], team: (string 
 
 /**
  * 难度公式求值器（逐交互类型，用户可自编）——沙箱与 `core/buff.ts#evalFormulaExpression` **同一份代码**
- * `utils/formulaSandbox.ts#evalSandboxedFormula`（CC-504）：字符白名单 + 仅注入
- * `clamp/floor/max/min/pow/abs/sqrt`（`pow` 必须有：JS 无幂运算符 `^`，见默认公式注释）。
+ * `utils/formulaSandbox.ts#evalSandboxedFormula`（CC-504）：递归下降解析十进制/科学计数、
+ * 显式变量、固定 helper、四则与幂；属性访问、语句和动态代码不在文法内。
  *
- * 为什么用白名单 + `Function` 而不是引第三方表达式库（规则 12 阶梯 ③）：
- *  · 仓库已有同款先例（`core/buff.ts` 的 spec `formula` 通道，服务几十个角色的录入），
- *    引库会多一个依赖且与既有口径分裂；
- *  · 白名单已挡住属性访问（`.` 后跟字母是允许的，但无对象可及）、模板串、注释等逃逸面；
- *    公式来自**用户自己的浏览器本地配置**（localStorage），不是远端输入。
+ * 为什么用内置小解析器而不是引第三方表达式库（规则 12 阶梯 ③）：
+ *  · 与 `core/buff.ts` 的 spec `formula` 通道共用一份实现，不新增依赖、不分裂口径；
+ *  · 旧字符白名单 + `Function` 曾允许经属性与 constructor 逃逸，现由文法直接拒绝；
+ *  · 公式虽来自浏览器本地配置（localStorage），也不应取得全局对象或执行语句。
  *
  * 变量（契约，改签名即改口径）：
  *  · `c` = 该项次数
