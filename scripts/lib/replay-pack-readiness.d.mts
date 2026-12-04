@@ -41,6 +41,19 @@ export interface ReplayBodySizeEvidence {
   affectedRows: number | null
   openGaps: Array<Record<string, unknown>>
 }
+export interface ReplayCountEvidence {
+  hits: number | null
+  totalDamage: number | null
+  actions: number | null
+  casts: number | null
+  openGaps: number | null
+}
+export interface ReplayPackSlotAlignment {
+  status: 'observed' | 'unavailable'
+  checked: number | null
+  mismatches: string[] | null
+  proxies: Array<{ instanceId: string; agentId: string; slot: number | null }> | null
+}
 export interface ReplayPackReadinessRow {
   path: string
   teamIds: string[] | null
@@ -57,6 +70,8 @@ export interface ReplayPackReadinessRow {
   }
   inputGaps: string[] | null
   actionAssociations: ReplayActionAssociations | null
+  replayCounts: ReplayCountEvidence
+  packSlotAlignment: ReplayPackSlotAlignment
   saveEvidence: Record<string, unknown> | null
   owner: ReplayOwnerEvidence
   provenance: {

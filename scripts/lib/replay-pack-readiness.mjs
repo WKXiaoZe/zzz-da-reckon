@@ -19,6 +19,28 @@ const OLD_ROOTS = ['replay-pack-probe', 'replay-p0-association/after', 'replay-p
 const OLD_BATTLES = ['B27', 'B42', 'B35', 'B32']
 const B41_SUFFIX = 'replay-pvy-b41/pack/calculator-config.json'
 const B43_SUFFIX = 'replay-p0-followup/after/B43/pack/calculator-config.json'
+const X51_BATTLES = [
+  {
+    battle: 'B41',
+    suffix: 'replay-final-x51/B41/pack/calculator-config.json',
+    hits: 2456,
+    totalDamage: 271269657,
+    actions: 182,
+    casts: 178,
+    openGaps: 25,
+    proxies: ['ex-Vivian-1', 'ex-Vivian-2', 'ex-Vivian-3', 'ex-Vivian-6'],
+  },
+  {
+    battle: 'B38',
+    suffix: 'replay-final-x51/B38/pack/calculator-config.json',
+    hits: 2441,
+    totalDamage: 260398886,
+    actions: 172,
+    casts: 166,
+    openGaps: 26,
+    proxies: null,
+  },
+]
 
 function isRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
@@ -212,6 +234,64 @@ function ownerEvidence(replay, adapterResult) {
   }
 }
 
+function replayCountEvidence(replay) {
+  const actions = Array.isArray(replay?.axis?.actionInstances) ? replay.axis.actionInstances : null
+  const byOwner = isRecord(replay?.summary?.byOwner) ? Object.values(replay.summary.byOwner) : null
+  let hits = Array.isArray(replay?.hits) ? replay.hits.length : null
+  if (hits === null && byOwner && byOwner.every(row => isRecord(row) && typeof row.hits === 'number')) {
+    hits = byOwner.reduce((sum, row) => sum + row.hits, 0)
+  }
+  return {
+    hits,
+    totalDamage: typeof replay?.summary?.totalDamage === 'number' ? replay.summary.totalDamage : null,
+    actions: actions ? actions.length : null,
+    casts: actions ? actions.filter(row => row?.countUnit === 'castInstance').length : null,
+    openGaps: Array.isArray(replay?.openGaps) ? replay.openGaps.length : null,
+  }
+}
+
+/** 仅核包内 team/config/actions 的 agentId Join；raw teamOrder 由独立审计核对，不在此伪造。 */
+function packSlotAlignmentEvidence(config, replay) {
+  const configTeam = Array.isArray(config?.CharacterConfig) ? config.CharacterConfig : null
+  const replayTeam = Array.isArray(replay?.team) ? replay.team : null
+  const actions = Array.isArray(replay?.axis?.actionInstances) ? replay.axis.actionInstances : null
+  if (!configTeam || !replayTeam || !actions) {
+    return { status: UNAVAILABLE, checked: null, mismatches: null, proxies: null }
+  }
+  const mismatches = []
+  const expected = new Map()
+  for (const row of replayTeam) {
+    const agentId = String(row?.agentId)
+    if (expected.has(agentId)) mismatches.push('replay.team duplicate agentId=' + agentId)
+    expected.set(agentId, row?.slot)
+  }
+  const configSeen = new Set()
+  for (const row of configTeam) {
+    const agentId = String(row?.agentId)
+    if (configSeen.has(agentId)) mismatches.push('CharacterConfig duplicate agentId=' + agentId)
+    configSeen.add(agentId)
+    if (!expected.has(agentId)) mismatches.push('CharacterConfig agentId=' + agentId + ' missing from replay.team')
+    else if (expected.get(agentId) !== row?.slot) mismatches.push('CharacterConfig agentId=' + agentId + ' slot mismatch')
+  }
+  for (const agentId of expected.keys()) {
+    if (!configSeen.has(agentId)) mismatches.push('replay.team agentId=' + agentId + ' missing from CharacterConfig')
+  }
+  let checked = replayTeam.length + configTeam.length
+  for (const row of actions) {
+    if (row?.identityStatus !== 'resolved') continue
+    checked += 1
+    const agentId = String(row?.agentId)
+    if (!expected.has(agentId)) mismatches.push(String(row?.instanceId) + ' agentId=' + agentId + ' missing from replay.team')
+    else if (expected.get(agentId) !== row?.slot) mismatches.push(String(row?.instanceId) + ' slot mismatch')
+  }
+  const proxies = actions.filter(row => String(row?.instanceId ?? '').startsWith('ex-Vivian-')).map(row => ({
+    instanceId: String(row.instanceId),
+    agentId: String(row.agentId),
+    slot: typeof row.slot === 'number' ? row.slot : null,
+  }))
+  return { status: 'observed', checked, mismatches, proxies }
+}
+
 function modeledRejectionPaths(error) {
   if (!Array.isArray(error?.issues)) return []
   return error.issues.filter(issue => issue?.source === 'modeled').map(issue => canonicalPath(issue.path))
@@ -280,11 +360,18 @@ export function inspectReplayPack(configPath, options) {
     },
     inputGaps: Array.isArray(adapterResult?.inputGaps) ? [...adapterResult.inputGaps] : null,
     actionAssociations,
+    replayCounts: replayCountEvidence(replay),
+    packSlotAlignment: packSlotAlignmentEvidence(config, replay),
     saveEvidence: isRecord(saveRead.value?.source?.evidence) ? saveRead.value.source.evidence : null,
     owner: ownerEvidence(replay, adapterResult),
     provenance: collectProvenance(config, replay, adapterResult),
     bodySize: bodySizeEvidence(config, replay, strict.rejectionPaths),
   }
+}
+
+function x51BattleForPath(path) {
+  const normalized = posix(path).replace(/^\.zc\//, '')
+  return X51_BATTLES.find(row => normalized === row.suffix) ?? null
 }
 
 function oldBattleForPath(path) {
@@ -315,6 +402,57 @@ export function evaluateKnownStopGates(rows, options = {}) {
       gates.push(gate('B41.slotConflict', row.path, slotPass ? 'passed' : 'blocked',
         slotPass ? '仅具名放行 bodySize 后仍暴露 slot 冲突：' + slotError : 'B41 必须在诊断中继续暴露 slot 冲突，禁止改槽绕过'))
     }
+    const x51 = x51BattleForPath(row.path)
+    if (x51) {
+      const prefix = 'X51.' + x51.battle
+      const bodyPass = row.strictRejectionPaths.some(isBodySizePath)
+        && row.bodySize.source === 'modeled'
+        && row.bodySize.value === 'large'
+        && row.bodySize.affectedRows === x51.hits
+      gates.push(gate(prefix + '.bodySize', row.path, bodyPass ? 'passed' : 'blocked',
+        bodyPass ? 'x51 新包 bodySize=large/modeled 仍按 ' + x51.hits + ' hits 严格拒绝' : 'x51 新包必须保留 large/modeled bodySize 严格拒绝与 affectedRows=hits'))
+
+      const alignment = row.packSlotAlignment
+      const associations = row.actionAssociations
+      const proxyPass = !x51.proxies || (alignment.proxies?.length === x51.proxies.length
+        && x51.proxies.every(id => alignment.proxies?.some(row => row.instanceId === id && row.agentId === '1331' && row.slot === 1)))
+      const teamPass = row.diagnostic.attempted
+        && row.diagnostic.stage === 'complete'
+        && row.diagnostic.error === null
+        && alignment.status === 'observed'
+        && alignment.checked === 6 + x51.actions
+        && alignment.mismatches?.length === 0
+        && JSON.stringify(row.teamIds) === JSON.stringify(['1541', '1331', '1411'])
+        && associations?.resolved === x51.actions
+        && proxyPass
+      gates.push(gate(prefix + '.teamOrder', row.path, teamPass ? 'passed' : 'blocked',
+        teamPass
+          ? 'x51 新包包内 team/config/' + x51.actions + ' actions 已按 agentId 对齐，bodySize-only 诊断无 slot 冲突'
+          : 'x51 新包必须包内 slot 对齐、bodySize-only 诊断 complete 且无 slot 冲突；raw 对齐另由独立审计核对'))
+
+      const savePass = row.saveEvidence?.status === 'bracketed-identical' && row.saveEvidence?.consistentWithBattle === true
+      gates.push(gate(prefix + '.save', row.path, savePass ? 'passed' : 'blocked',
+        savePass
+          ? 'x51 ' + x51.battle + ' save=bracketed-identical / consistentWithBattle=true' + (x51.battle === 'B38' ? '（新存档证据，非 teamOrder 补丁效果）' : '')
+          : 'x51 ' + x51.battle + ' 必须有 bracketed-identical 且 consistentWithBattle=true 的新 save 证据'))
+
+      const counts = row.replayCounts
+      const countsPass = counts.hits === x51.hits
+        && counts.totalDamage === x51.totalDamage
+        && counts.actions === x51.actions
+        && counts.casts === x51.casts
+        && counts.openGaps === x51.openGaps
+        && associations?.total === x51.actions
+        && associations?.resolved === x51.actions
+        && associations?.countUnitExplicit === x51.actions
+        && associations?.timeBasisExplicit === x51.actions
+        && associations?.castMoveIdPresent === x51.casts
+        && associations?.fullActionBounds === x51.casts
+      gates.push(gate(prefix + '.counts', row.path, countsPass ? 'passed' : 'blocked',
+        countsPass
+          ? 'hits=' + x51.hits + ' totalDamage=' + x51.totalDamage + ' actions=' + x51.actions + ' casts=' + x51.casts + ' openGaps=' + x51.openGaps
+          : 'x51 ' + x51.battle + ' hits/总伤/action/cast/openGaps 或关联计数不符合实包'))
+    }
     if (normalized === B43_SUFFIX) {
       const modeledGap = row.bodySize.openGaps.some(gap => String(gap.kind ?? '').includes('modeled'))
       const pass = row.bodySize.source === 'derived'
@@ -337,6 +475,7 @@ export function evaluateKnownStopGates(rows, options = {}) {
       'B41.bodySize',
       'B41.slotConflict',
       'B43.derivedBodySize',
+      ...X51_BATTLES.flatMap(row => ['bodySize', 'teamOrder', 'save', 'counts'].map(gate => 'X51.' + row.battle + '.' + gate)),
       ...OLD_ROOTS.flatMap(root => OLD_BATTLES.map(battle => 'oldBodySize:' + root + '/' + battle)),
     ]
     for (const key of required) {
