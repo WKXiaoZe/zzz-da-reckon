@@ -5,6 +5,8 @@
  *
  * 复用 analyzeCinemaUplift 的实际相邻帧差分，不根据 spec 文案推测生效。
  * attributeFastPath=false：每条都走完整轴，避免静态快路掩盖生产机制未接入。
+ * promotion_blocked 是技术停止门，不是 24 个已证实 bug；未证明 ≠ 已证伪。
+ * 能用生产代码修复的真实缺口必须退 U 并修复，不得登记成 I 豁免；只有机制上不可能影响或有明确饱和口径的零读数才可登记 I。
  * 本文件只保证审计覆盖完整并输出 unimplemented；停止门未闭合前不晋升为生产硬门。
  */
 import { readFileSync } from 'node:fs'
