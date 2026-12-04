@@ -22,9 +22,21 @@
 import { readFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { slotMapOf } from './extract-battle-fixture.mjs'
+import { getCinemaSkillLevelBonus, getSkillLevelCoef } from '../src/core/skillLevel.ts'
 
 const ROOT = process.env.COMBAT_LOG_ROOT || '/mnt/f/3.2/Combat Logs'
 const STUN_GAP = 10
+const CALCULATOR_MOVE_ALIASES = {
+  '1371': {
+    '1371027': { moveId: '1371_fufa_po', damageMvPctPerRowCall: 1200 },
+  },
+}
+
+// @fact reconcile:仪玄C2/1371027 口径: 仅1371名下的原始派生行映射到既有合成机制1371_fufa_po，每个完整rowCall为1200%；原始moveId保留作溯源，不得全局套同数字id | 据 逆向x21五组派生链与逐击证据@2026-12-02 | 验 src/scripts/__tests__/deriveAxisFromLog.test.ts | 锚 scripts/derive-axis-from-log.mjs#calculatorMoveAlias | 信 高 | ⟳复核: 新日志版本或 descriptor/派生链变化时重查1371027归属及1200%总量 | 到期 2027-01-31
+export function calculatorMoveAlias(agentId, moveId) {
+  return CALCULATOR_MOVE_ALIASES[String(agentId)]?.[String(moveId)] ?? null
+}
+
 function decode(T) {
   const col = {}
   T.columns.forEach((c, i) => (col[c] = i))
@@ -73,17 +85,30 @@ export function deriveAxis(dir) {
   // startingStats 给槽位，build 给代理人身份；交集可避免把邦布数字 skill_id 当角色 moveId。
   // 没有 build 时不猜哪些 startingStats 是代理人，因此不会生成角色轴。
   const buildMembers = new Set()
+  const buildAgentByMember = new Map()
+  const buildCinemaByMember = new Map()
   if (j.build?.columns) {
     const B = decode(j.build)
-    for (const row of B.rows) buildMembers.add(String(B.get(row, 'member') ?? '').trim().toLowerCase())
+    for (const row of B.rows) {
+      const member = String(B.get(row, 'member') ?? '').trim().toLowerCase()
+      buildMembers.add(member)
+      buildAgentByMember.set(member, String(B.get(row, 'agent_id') ?? ''))
+      const rawCinema = B.get(row, 'cinema_level')
+      const cinema = Number(rawCinema)
+      buildCinemaByMember.set(member, rawCinema === null || rawCinema === undefined || rawCinema === '' || !Number.isFinite(cinema) ? null : cinema)
+    }
   }
   const slots = slotMapOf(j)
   const normalizedSlots = new Map()
+  const agentIdBySlot = new Map()
+  const cinemaBySlot = new Map()
   const slotOf = {}
   for (const [name, slot] of slots) {
     const key = name.trim().toLowerCase()
     if (!buildMembers.has(key)) continue
     normalizedSlots.set(key, slot)
+    agentIdBySlot.set(slot, buildAgentByMember.get(key))
+    cinemaBySlot.set(slot, buildCinemaByMember.get(key) ?? null)
     slotOf[name] = slot
   }
 
@@ -125,8 +150,14 @@ export function deriveAxis(dir) {
     const attackerSlot = slotOf[r.attacker] ?? normalizedSlots.get(r.attacker.trim().toLowerCase())
     if (attackerSlot === undefined) continue
     if (!/^[0-9]{7}$/.test(r.skillId)) continue
-    let o = per.get(r.skillId)
-    if (!o) { o = { slot: attackerSlot, hits: 0, rowCalls: 0, mvSum: 0, perWindow: windows.map(() => []) }; per.set(r.skillId, o) }
+    const alias = calculatorMoveAlias(agentIdBySlot.get(attackerSlot), r.skillId)
+    const moveKey = alias?.moveId ?? r.skillId
+    let o = per.get(moveKey)
+    if (!o) {
+      o = { slot: attackerSlot, cinemaLevel: cinemaBySlot.get(attackerSlot) ?? null, hits: 0, rowCalls: 0, mvSum: 0, perWindow: windows.map(() => []), alias }
+      if (alias) o.sourceMoveIds = [r.skillId]
+      per.set(moveKey, o)
+    }
     o.hits++
     o.rowCalls += r.rowCall
     o.mvSum += r.damageMv
@@ -139,11 +170,25 @@ export function deriveAxis(dir) {
   // 失败通常意味着技能等级/形态映射错、日志字段缺失或把多行倍率误并成一行；此时不许静默按 hit 计数。
   const catalogRows = damageRowsByMove()
   for (const [moveId, o] of per) {
-    const implied = o.mvSum / o.rowCalls
+    if (!(o.rowCalls > 0)) throw new Error(`${moveId}: only hit_split=0 supplemental damage; no base multiplier-row calls`)
+    const observedImplied = o.mvSum / o.rowCalls
+    // @fact reconcile:日志damage_mv/C3-C5 口径: damage_mv_pct含当局技能等级；build.cinema_level可观测时先除getSkillLevelCoef再匹配Lv12 catalog，缺命座只许直接匹配、不得猜C0 | 据 Battle3/1651010=238.3752与Battle38/1541017=1964.8002均≈Lv12×26/22@2026-12-03 | 验 src/scripts/__tests__/deriveAxisFromLog.test.ts | 锚 scripts/derive-axis-from-log.mjs#deriveAxis + src/core/skillLevel.ts#getCinemaSkillLevelBonus | 信 高
+    const skillBonus = o.cinemaLevel === null ? null : getCinemaSkillLevelBonus(o.cinemaLevel)
+    const skillDamageCoef = skillBonus === null ? 1 : getSkillLevelCoef(skillBonus).damageCoef
+    const implied = observedImplied / skillDamageCoef
+    if (o.alias) {
+      if (Math.abs(observedImplied - o.alias.damageMvPctPerRowCall) > 1e-6) {
+        throw new Error(`${moveId}: alias damage_mv_pct/rowCall=${observedImplied.toFixed(4)} != ${o.alias.damageMvPctPerRowCall}`)
+      }
+      if (Math.abs(o.rowCalls - Math.round(o.rowCalls)) > 1e-6) {
+        throw new Error(`${moveId}: incomplete alias rowCalls=${o.rowCalls.toFixed(6)}; refusing to round residual damage into a full rowCall`)
+      }
+      continue
+    }
     const candidates = catalogRows.get(moveId) ?? []
     const matched = candidates.find(value => Math.abs(value - implied) / implied <= 0.002)
     if (!matched) {
-      throw new Error(`${moveId}: damage_mv_pct/hit_split=${implied.toFixed(4)} does not match catalog [${candidates.join(', ')}]`)
+      throw new Error(`${moveId}: damage_mv_pct/hit_split=${observedImplied.toFixed(4)} / skillCoef=${skillDamageCoef.toFixed(6)} => ${implied.toFixed(4)} does not match catalog [${candidates.join(', ')}]`)
     }
     o.catalogDamageMultiplier = matched
   }
@@ -160,6 +205,7 @@ export function deriveAxis(dir) {
       actions.push({
         slot: o.slot,
         moveId,
+        ...(o.sourceMoveIds ? { sourceMoveIds: [...o.sourceMoveIds] } : {}),
         hitCount: hits.length,
         rowCalls: Math.round(rowCalls * 1000) / 1000,
         countFrac: Math.round((rowCalls / o.rowCalls) * 1000) / 1000,
@@ -176,6 +222,7 @@ export function deriveAxis(dir) {
     moves: [...per.entries()].map(([moveId, o]) => ({
       slot: o.slot,
       moveId,
+      ...(o.sourceMoveIds ? { sourceMoveIds: [...o.sourceMoveIds] } : {}),
       hitCount: o.hits,
       rowCalls: Math.round(o.rowCalls * 1000) / 1000,
       catalogDamageMultiplier: o.catalogDamageMultiplier,

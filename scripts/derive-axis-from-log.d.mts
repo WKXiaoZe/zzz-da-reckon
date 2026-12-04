@@ -11,6 +11,8 @@
 export interface DerivedAxisAction {
   slot: number
   moveId: string
+  /** 合成机制对应的原始日志 moveId；无别名时省略，原始 id 不被覆盖 */
+  sourceMoveIds?: string[]
   /** 本窗正伤日志行数（不是施放次数，也不是倍率行调用数） */
   hitCount: number
   /** 本窗 Σhit_split：完整伤害倍率行调用数；允许为非整数，不补未兑现倍率 */
@@ -24,12 +26,14 @@ export interface DerivedAxisAction {
 export interface DerivedMoveRowCalls {
   slot: number
   moveId: string
+  /** 合成机制对应的原始日志 moveId；无别名时省略 */
+  sourceMoveIds?: string[]
   /** 整场正伤日志行数 */
   hitCount: number
   /** 整场完整伤害倍率行调用数 = Σhit_split */
   rowCalls: number
-  /** damage_mv_pct/hit_split 经容差校验后匹配到的 catalog 伤害倍率 */
-  catalogDamageMultiplier: number
+  /** damage_mv_pct/hit_split 经容差校验后匹配到的 catalog 伤害倍率；合成机制走别名证据，无 catalog 单行 */
+  catalogDamageMultiplier?: number
 }
 
 export interface DerivedAxisWindow {
@@ -51,4 +55,14 @@ export interface DerivedAxisBattle {
  * 前置：`combat-log.json` + `combat-log-countdown-per-hit.json`（后者缺失直接抛错——
  * 墙钟活跃轴口径已作废，不允许用它推轴时刻）。
  */
+export interface CalculatorMoveAlias {
+  moveId: string
+  damageMvPctPerRowCall: number
+}
+
+export declare function calculatorMoveAlias(
+  agentId: string | number | null | undefined,
+  moveId: string | number | null | undefined,
+): CalculatorMoveAlias | null
+
 export declare function deriveAxis(dir: string): DerivedAxisBattle

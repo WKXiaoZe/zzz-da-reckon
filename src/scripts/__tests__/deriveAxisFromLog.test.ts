@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { deriveAxis } from '../../../scripts/derive-axis-from-log.mjs'
@@ -7,9 +7,11 @@ import type { DerivedAxisBattle } from '../../../scripts/derive-axis-from-log.mj
 
 const ROOT = process.env.COMBAT_LOG_ROOT || '/mnt/f/3.2/Combat Logs'
 const B43 = ROOT + '/2026-11-28/Battle 43'
+const B32 = ROOT + '/2026-11-27/Battle 32'
 /** 无倒计时侧车的历史场只用于验证拒绝分支；当前能力以 --inventory 实测为准。 */
 const NO_SIDECAR = ROOT + '/2026-11-10/Battle 1'
 const hasB43 = existsSync(B43 + '/combat-log.json') && existsSync(B43 + '/combat-log-countdown-per-hit.json')
+const hasB32 = existsSync(B32 + '/combat-log.json') && existsSync(B32 + '/combat-log-countdown-per-hit.json')
 const hasNoSidecar = existsSync(NO_SIDECAR + '/combat-log.json')
 
 /**
@@ -104,12 +106,26 @@ describe.skipIf(!hasB43)('derive-axis-from-log · 口径锁', () => {
   })
 })
 
+describe.skipIf(!hasB32)('derive-axis-from-log · B32 仪玄 C2 真实派生行', () => {
+  it('1371027 = 全场 5 次 / 65 hit；四窗各 1 次，第五组保留在窗外', () => {
+    const a = deriveAxis(B32)
+    const move = a.moves.find(x => x.moveId === '1371_fufa_po')
+    expect(move).toMatchObject({ sourceMoveIds: ['1371027'], hitCount: 65, rowCalls: 5 })
+    const actions = a.axes.flatMap(window => window.actions).filter(x => x.moveId === '1371_fufa_po')
+    expect(actions).toHaveLength(4)
+    expect(actions.map(x => x.hitCount)).toEqual([13, 13, 13, 13])
+    expect(actions.map(x => x.rowCalls)).toEqual([1, 1, 1, 1])
+    expect(actions.map(x => x.countFrac)).toEqual([0.2, 0.2, 0.2, 0.2])
+    expect(actions.every(x => x.sourceMoveIds?.[0] === '1371027')).toBe(true)
+  })
+})
+
 describe('derive-axis-from-log · 通用槽位与时钟（便携合成日志）', () => {
   function synthetic(clock: string) {
     const dir = mkdtempSync(join(tmpdir(), 'zzz-derive-axis-'))
     writeFileSync(join(dir, 'combat-log.json'), JSON.stringify({
-      startingStats: [{ member: 'Yuzuha' }, { member: 'Remielle' }],
-      build: { columns: ['member', 'agent_id'], rows: [['yuzuha', 1411], ['remielle', 1581]] },
+      startingStats: [{ member: 'Yuzuha' }, { member: 'Remielle' }, { member: 'Yixuan' }],
+      build: { columns: ['member', 'agent_id', 'cinema_level'], rows: [['yixuan', 1371, 2], ['yuzuha', 1411, 0], ['remielle', 1581, 0]] },
       hits: { columns: ['damage', 'stun_multiplier', 'skill_id', 'hit_split', 'damage_mv_pct', 'attacker'], rows: [[100, 1.5, '1561012', 1, 789.8, 'Remielle']] },
     }))
     writeFileSync(join(dir, 'combat-log-countdown-per-hit.json'), JSON.stringify({ clock, countdown_s: [180] }))
@@ -122,6 +138,73 @@ describe('derive-axis-from-log · 通用槽位与时钟（便携合成日志）'
       const a = deriveAxis(dir)
       expect(a.moves).toHaveLength(1)
       expect(a.moves[0]).toMatchObject({ slot: 1, moveId: '1561012', rowCalls: 1 })
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+  })
+
+  it('1371027 仅映射仪玄既有 C2 合成机制；C3 不再重复除技能系数', () => {
+    const rows = [
+      ...Array.from({ length: 10 }, () => [100, 1.5, '1371027', 0.08, 96, 'Yixuan']),
+      ...Array.from({ length: 2 }, () => [100, 1.5, '1371027', 0.05, 60, 'Yixuan']),
+      [100, 1.5, '1371027', 0.10, 120, 'Yixuan'],
+    ]
+    const dir = synthetic('countdown-estimated')
+    try {
+      const log = JSON.parse(readFileSync(join(dir, 'combat-log.json'), 'utf8'))
+      log.startingStats = [{ member: 'Yixuan' }]
+      log.build.rows = [['yixuan', 1371, 3]]
+      log.hits.rows = rows
+      writeFileSync(join(dir, 'combat-log.json'), JSON.stringify(log))
+      writeFileSync(join(dir, 'combat-log-countdown-per-hit.json'), JSON.stringify({ clock: 'countdown-estimated', countdown_s: rows.map(() => 180) }))
+      const a = deriveAxis(dir)
+      expect(a.moves).toHaveLength(1)
+      expect(a.moves[0]).toMatchObject({ slot: 0, moveId: '1371_fufa_po', sourceMoveIds: ['1371027'], hitCount: 13, rowCalls: 1 })
+      expect(a.axes[0].actions[0]).toMatchObject({ moveId: '1371_fufa_po', sourceMoveIds: ['1371027'], rowCalls: 1 })
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+  })
+
+  it('1371027 残缺簇与非整数 rowCalls 均拒绝升格', () => {
+    const dir = synthetic('countdown-estimated')
+    try {
+      const log = JSON.parse(readFileSync(join(dir, 'combat-log.json'), 'utf8'))
+      log.startingStats = [{ member: 'Yixuan' }]
+      log.build.rows = [['yixuan', 1371, 2]]
+      const rows = [
+        ...Array.from({ length: 10 }, () => [100, 1.5, '1371027', 0.08, 96, 'Yixuan']),
+        ...Array.from({ length: 2 }, () => [100, 1.5, '1371027', 0.05, 60, 'Yixuan']),
+      ]
+      expect(rows.reduce((sum, row) => sum + Number(row[3]), 0)).toBeCloseTo(0.90, 6)
+      expect(rows.reduce((sum, row) => sum + Number(row[4]), 0)).toBe(1080)
+      log.hits.rows = rows
+      writeFileSync(join(dir, 'combat-log.json'), JSON.stringify(log))
+      writeFileSync(join(dir, 'combat-log-countdown-per-hit.json'), JSON.stringify({ clock: 'countdown-estimated', countdown_s: rows.map(() => 180) }))
+      expect(() => deriveAxis(dir)).toThrow(/incomplete.*rowCalls/i)
+
+      log.hits.rows = [[100, 1.5, '1371027', 1, 1200, 'Yixuan'], [100, 1.5, '1371027', 0.5, 600, 'Yixuan']]
+      writeFileSync(join(dir, 'combat-log.json'), JSON.stringify(log))
+      writeFileSync(join(dir, 'combat-log-countdown-per-hit.json'), JSON.stringify({ clock: 'countdown-estimated', countdown_s: [180, 180] }))
+      expect(() => deriveAxis(dir)).toThrow(/incomplete.*rowCalls/i)
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+  })
+
+  it('1371027 在非仪玄 owner 下不享有别名', () => {
+    const dir = synthetic('countdown-estimated')
+    try {
+      const log = JSON.parse(readFileSync(join(dir, 'combat-log.json'), 'utf8'))
+      log.hits.rows = [[100, 1.5, '1371027', 1, 1200, 'Remielle']]
+      writeFileSync(join(dir, 'combat-log.json'), JSON.stringify(log))
+      expect(() => deriveAxis(dir)).toThrow(/1371027.*does not match catalog/)
+    } finally { rmSync(dir, { recursive: true, force: true }) }
+  })
+
+  it('普通 C6 日志倍率仍先还原 Lv16 再匹配 Lv12 catalog', () => {
+    const dir = synthetic('countdown-estimated')
+    try {
+      const log = JSON.parse(readFileSync(join(dir, 'combat-log.json'), 'utf8'))
+      log.startingStats = [{ member: 'Kafka' }]
+      log.build.rows = [['kafka', 1651, 6]]
+      log.hits.rows = [[100, 1.5, '1651010', 1, 201.6 * 26 / 22, 'Kafka']]
+      writeFileSync(join(dir, 'combat-log.json'), JSON.stringify(log))
+      expect(deriveAxis(dir).moves[0]).toMatchObject({ moveId: '1651010', rowCalls: 1, catalogDamageMultiplier: 201.6 })
     } finally { rmSync(dir, { recursive: true, force: true }) }
   })
 
