@@ -19,6 +19,7 @@ import { findInteractionTopUpSlot, getAgentMechanic, teamMechanicSlots } from '@
 import { calcAnomalyPoolDamage } from '@/core/anomalyPool'
 import { nonWindInAxisFractionOf } from '@/core/anomalyPool/axisFraction'
 import { buildDamagePoolRows, type DamagePoolContext } from './resourceCalc/damagePool'
+import { buildMoveReleaseLedger } from './resourceCalc/moveReleaseLedger'
 // R14 订正（2026-10-19）：非轴不再自动估算易伤，改为用户自填贡献率 φ
 import { DEFAULT_NO_AXIS_VULN_SHARE, NO_AXIS_VULN_SHARE_SETTING } from './resourceCalc/noAxisVulnShare'
 import { freezeCached } from './resourceCalc/freezeCached'
@@ -1466,6 +1467,39 @@ function createResourceCalcSingle(
     return buildDamagePoolRows(damagePoolContext.value)
   })
 
+  /** 招式释放/物化账本：与生产伤害池读取同一份最终执行行，observed 复刻由诊断适配器显式构建。 */
+  const moveReleaseLedger = computed(() => {
+    const adjusted = adjustedResourceResult.value
+    if (!adjusted) return null
+    const resistances = Object.fromEntries(
+      Object.entries(configStore.enemy.damageResistances)
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([element, value]) => [element, { status: 'known' as const, value, source: 'config.enemy.damageResistances.' + element }]),
+    )
+    return buildMoveReleaseLedger({
+      mode: 'predicted',
+      resource: adjusted,
+      damageRows: damagePoolRows.value,
+      configEvidence: {
+        cinemas: adjusted.characters.map(char => ({
+          slot: char.slot,
+          agentId: char.agentId,
+          level: {
+            status: 'known',
+            value: configStore.team.find(cfg => cfg?.agentId === char.agentId)?.cinemaLevel ?? 0,
+            source: 'config.team.cinemaLevel',
+          },
+        })),
+        resistances,
+        sources: {
+          releases: 'adjustedResourceResult.characters[].executions',
+          truncation: 'adjustedResourceResult.truncationCuts',
+          damage: 'damagePoolRows (same snapshot as teamTotalDamage)',
+        },
+      },
+    })
+  })
+
   /**
    * **换面板重算用的上下文**（命座提升率「面板口径分解」的唯一入口，用户 2026-11-05 裁决）。
    *
@@ -1631,6 +1665,8 @@ const attributeLedger = computed(() => {
     anomalyPoolResult,
     specialActionBonus,
     damagePoolRows,
+    /** 释放次数×单发属性区；只读诊断，不回写资源求解。 */
+    moveReleaseLedger,
     /**
      * 伤害池上下文快照（面板 / 执行计划 / 失衡覆盖率 / 异常池 / 轴的**同一份**入参）。
      * 命座提升率面板口径（`computeCinemaPanelBreakdown`）拿它在同一快照上换面板重算，

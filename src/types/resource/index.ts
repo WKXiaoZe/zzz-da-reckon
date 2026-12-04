@@ -13,6 +13,7 @@ export type * from './execution'
 export type * from './pools'
 export type * from './team'
 export type * from './time'
+export type * from './moveReleaseLedger'
 
 // 唯一的运行时导出（类型面里夹带的一个判定函数）：值导出不能用 `export type *`，单列一行。
 export { isFrontlineExecution, frontlineRowSeconds, execMatchesMove, basicSummarySeconds } from './execution'
