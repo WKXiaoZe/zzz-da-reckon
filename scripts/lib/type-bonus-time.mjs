@@ -110,3 +110,68 @@ export function actionTimeFromPurify({ etherPurify = 0, anomalyBuildup = 0 } = {
   if (bonus <= 0) return null
   return Math.round((etherPurify - bonus) / 100 * 10000) / 10000
 }
+
+/** moveId → 用户核对的 actionTime（秒）。仅用于公式不可推导的秽盾偏移；同步与审计共享，禁止另抄。 */
+export const USER_TIME_OVERRIDES = Object.freeze({
+  // 佩洛伊斯四终结技：真实时间 = 积蓄/100（2026-08 用户核对）。
+  1551015: 2.4329, 1551014: 1.1503, 1551013: 3.0663, 1551016: 2.2836,
+  // 可琳/妮可闪避反击：150 秽盾奖励分散成 75+100t，时间 = 积蓄/100。
+  1061015: 0.6581, 1061016: 0.6581, 1031205: 0.3164, 1031206: 0.3164,
+  // 妮可终结技两段奖励 200/300；奥菲丝两段奖励 300/200，均按用户核对值。
+  1031304: 0.36, 1031305: 0.54, 1301015: 0.27, 1301016: 0.18,
+  // 照终结技两段共享 500 加成并拆成 400+100；2026-09-11 用户口径 = 积蓄/100。
+  1341014: 1.4666, 1341023: 0.367,
+})
+
+/** 伊德海莉蓄力下砸：角色模块明确按 ether_purify/200 重录，不能套普通 /100。 */
+const MOVE_TIME_DIVISOR_OVERRIDES = Object.freeze({ 1051007: 200 })
+/** 卢西娅终结技撞击子段由 moveFusions 合并计时，null⇒0；补 raw 0.65 会与 1451017 重复占时。 */
+const NON_INDEPENDENT_TIME_MOVE_IDS = new Set(['1451024'])
+
+/**
+ * catalog/raw 共用的动作时间分派器。输入均为 catalog 刻度（秽盾/积蓄不是爬虫原始整数）。
+ * fallback=false 供 patch 使用：推不出可靠特例时保持原值；同步/审计默认走旧名字公式兜底。
+ */
+export function resolveMoveActionTime(move = {}, { fallback = true } = {}) {
+  const moveId = String(move.id ?? '')
+  const override = USER_TIME_OVERRIDES[moveId]
+  if (override != null) return { value: override, reason: '用户核对覆盖' }
+  if (NON_INDEPENDENT_TIME_MOVE_IDS.has(moveId)) return { value: 0, reason: '融合子段不独立占时' }
+  const etherPurify = Number.isFinite(move.etherPurify) ? move.etherPurify : 0
+  const divisor = MOVE_TIME_DIVISOR_OVERRIDES[moveId]
+  if (divisor != null && etherPurify > 0) {
+    return { value: Math.round(etherPurify / divisor * 10000) / 10000, reason: '特殊秽盾除数 ' + divisor }
+  }
+  const anomalyBuildup = Number.isFinite(move.anomalyBuildup) ? move.anomalyBuildup : 0
+  const byData = inferTypeBonusFromRows({ etherPurify, anomalyBuildup })
+  const byName = inferTypeBonusFromName(move)
+  if (byData > 0 && byName > 0 && byData !== byName) {
+    console.warn('⚠ ' + moveId + ' ' + (move.name?.zhCN ?? '') + ': 数据加成 ' + byData + ' 与名字加成 ' + byName + ' 冲突，按数据修正')
+  }
+  const bonus = byData > 0 ? byData : byName
+  const counterBase = counterAssistEtherBase(move)
+  if (counterBase > 0 && etherPurify > counterBase) {
+    return { value: Math.round((etherPurify - counterBase) / 100 * 10000) / 10000,
+      reason: '反制支援基数 ' + counterBase }
+  }
+  if (bonus > 0 && etherPurify > 0 && anomalyBuildup > 0 && Math.abs(etherPurify - anomalyBuildup) <= TYPE_BONUS_TOLERANCE) {
+    return { value: Math.round(anomalyBuildup / 100 * 10000) / 10000, reason: '加成缺失：积蓄/100' }
+  }
+  if (bonus > 0 && etherPurify > 0 && anomalyBuildup <= 0 && etherPurify <= bonus) {
+    return { value: Math.round(etherPurify * 10) / 1000, reason: '无加成无积蓄：秽盾/100' }
+  }
+  if (bonus > 0 && etherPurify > 0 && anomalyBuildup > 0
+      && Math.abs(etherPurify - anomalyBuildup - bonus) <= TYPE_BONUS_TOLERANCE) {
+    return { value: actionTimeFromPurify({ etherPurify, anomalyBuildup }), reason: '数据类型加成折减' }
+  }
+  if (!fallback) return { value: null, reason: '无可靠推导' }
+  // 与旧 nanoka-move-rows#actionTime 相同的名字兜底；数据特例已在上方优先处理。
+  let value = etherPurify > 0 ? etherPurify / 100 : 0
+  const zh = move.name?.zhCN ?? ''
+  if (counterBase > 0) value -= counterBase / 100
+  else if (/闪避反击/.test(zh)) value -= TYPE_BONUS.dodgeCounter / 100
+  else if (/招架支援/.test(zh)) value -= TYPE_BONUS.defensiveAssist / 100
+  else if (/(终极技|终结技)/.test(zh) && !/入场/.test(zh)) value -= TYPE_BONUS.ultimate / 100
+  if (value <= 0) value = etherPurify > 0 ? etherPurify / 100 : 0
+  return { value: Math.round(value * 1000) / 1000, reason: '名字公式兜底' }
+}

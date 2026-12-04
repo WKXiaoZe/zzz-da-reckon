@@ -151,8 +151,8 @@ for (const id of ids) {
     }
     if (!energyOnly) {
       // 反制支援系先扣定点基数 300；传 moveId 供专属追击段（1611030 琢形）定点识别
-      const nextTime = held.includes('actionTime') ? m.actionTime : actionTime(d.ether, m.name?.zhCN ?? '', m.id)
-      if (m.actionTime !== nextTime) {
+      const nextTime = held.includes('actionTime') ? m.actionTime : actionTime(d.ether, m.name?.zhCN ?? '', m.id, d.anomaly)
+      if ((m.actionTime ?? 0) !== nextTime) {
         diffs.push(`${moveId} actionTime: ${m.actionTime} → ${nextTime}`)
         m.actionTime = nextTime
       }

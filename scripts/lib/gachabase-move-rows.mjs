@@ -103,7 +103,7 @@ export function auditGachabaseAgent({ agentId, skills, gachabase }) {
     }
     if (typeof raw.ether_purify === 'number') {
       compared++
-      const expected = actionTime(raw.ether_purify, move.name?.zhCN ?? '', String(move.id))
+      const expected = actionTime(raw.ether_purify, move.name?.zhCN ?? '', String(move.id), (raw.anomaly_buildup ?? 0) / 100)
       const actual = move.actionTime ?? 0
       if (Math.abs(actual - expected) > 0.0005) {
         const ratio = expected === 0 ? (actual === 0 ? 1 : Infinity) : actual / expected

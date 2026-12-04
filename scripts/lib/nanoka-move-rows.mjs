@@ -16,7 +16,7 @@
  *   「每秒能量消耗」归费用边界后的首个主动作。后续互斥弹头不重复标费；整链评估由 FIXED_RECORD_UNITS 表达。
  */
 import { remapTemplateMoveId } from './move-elements.mjs'
-import { counterAssistEtherBase } from './type-bonus-time.mjs'
+import { resolveMoveActionTime } from './type-bonus-time.mjs'
 
 /** 招式分类的抓取顺序（与 catalog 的 skillType 同口径） */
 export const MOVE_CATS = ['basic', 'dodge', 'special', 'chain', 'assist']
@@ -34,8 +34,8 @@ export function stripPrefix(s) {
 export const remapMoveId = remapTemplateMoveId
 
 /**
- * 秽盾口径 = `import-nanoka-missing.actionTime`（输入为爬虫刻度 ether = raw/100）：
- * 秽盾 = 动作时间 × 100 + 类型加成（闪反 +1.5 / 弹刀 +2.5 / 终结 +5）→ 按中文名识别类型折减。
+ * 动作时间统一走 `type-bonus-time#resolveMoveActionTime`：用户覆盖、融合子段、特殊除数、
+ * 秽盾−积蓄数据推导优先，普通招式才按中文名折减类型加成。第四参数 anomalyBuildup 已为 catalog 刻度。
  *
  * ⚠ **反制支援系（Counter Assist）先扣定点基数 300**（`type-bonus-time.mjs#counterAssistEtherBase`）：
  * 它不属于 {150,250,500} 那套类型加成，数据也反推不出来（积蓄不参与那个恒等式），
@@ -43,20 +43,16 @@ export const remapMoveId = remapTemplateMoveId
  * ——倍率表上会看到反制支援的时间「直接用秽盾/100 在算」。
  * @param {number} etherRaw 秽盾原始值（爬虫刻度 ×100）
  * @param {string} zhName 招式中文名（判类型用）
- * @param {string} [moveId] 招式 id（反制支援专属追击段的定点识别用）
+ * @param {string} [moveId] 招式 id（用户覆盖、特殊除数与反制支援定点识别用）
+ * @param {number} [anomalyBuildup] 异常积蓄（catalog 刻度，不是原始整数）
  */
-export function actionTime(etherRaw, zhName, moveId = '') {
-  const ether = etherRaw / 100
-  let t = ether > 0 ? ether / 100 : 0
-  const counterBase = counterAssistEtherBase({ id: moveId, name: { zhCN: zhName } })
-  if (counterBase > 0) t -= counterBase / 100
-  else if (/闪避反击/.test(zhName)) t -= 1.5
-  else if (/招架支援/.test(zhName)) t -= 2.5
-  // 「终结技：入场」是入场动作不是喧响终结，不吃 -5 加成折减
-  else if (/(终极技|终结技)/.test(zhName) && !/入场/.test(zhName)) t -= 5
-  // actionTimeSanity 全库口径：秽盾 ≤ 类型加成（beta 数据终结技常见）→ 未含加成，时间 = ether/100，禁止钳位 0.001
-  if (t <= 0) t = ether > 0 ? ether / 100 : 0
-  return Math.round(t * 1000) / 1000
+export function actionTime(etherRaw, zhName, moveId = '', anomalyBuildup = 0) {
+  return resolveMoveActionTime({
+    id: moveId,
+    name: { zhCN: zhName },
+    etherPurify: etherRaw / 100,
+    anomalyBuildup,
+  }).value
 }
 
 /**

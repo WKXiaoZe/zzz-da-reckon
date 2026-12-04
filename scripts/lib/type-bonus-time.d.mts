@@ -8,3 +8,12 @@ export declare function counterAssistEtherBase(move?: { id?: string; name?: { zh
 export declare function inferTypeBonusFromRows(rows?: { etherPurify?: number; anomalyBuildup?: number }): number
 export declare function inferTypeBonusFromName(move?: { zhCN?: string; en?: string; timeType?: string }): number
 export declare function actionTimeFromPurify(rows?: { etherPurify?: number; anomalyBuildup?: number }): number | null
+export declare const USER_TIME_OVERRIDES: Readonly<Record<string, number>>
+export interface MoveActionTimeResolution { value: number | null; reason: string }
+export declare function resolveMoveActionTime(move?: {
+  id?: string
+  name?: { zhCN?: string; en?: string }
+  timeType?: string
+  etherPurify?: number
+  anomalyBuildup?: number
+}, options?: { fallback?: boolean }): MoveActionTimeResolution

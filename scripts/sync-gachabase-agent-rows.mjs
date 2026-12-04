@@ -75,7 +75,7 @@ for (const agentId of ids) {
     }
     // 动作时间随秽盾同步（ether_purify 是唯一来源）
     if (typeof src.ether_purify === 'number') {
-      const next = actionTime(src.ether_purify, move.name?.zhCN ?? '', String(move.id))
+      const next = actionTime(src.ether_purify, move.name?.zhCN ?? '', String(move.id), (src.anomaly_buildup ?? 0) / 100)
       if (Math.abs((move.actionTime ?? 0) - next) > 0.0005) {
         move.actionTime = next
         changed++
