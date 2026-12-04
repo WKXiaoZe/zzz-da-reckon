@@ -1,7 +1,6 @@
 /**
- * @zc-candidate jufufu-spin-default-timeline
  *
- * Explicit contact intervals for the Jufufu spin candidate.
+ * Production diagnostic: explicit contact intervals for Jufufu spin hits.
  * The caller owns the contact schedule and either exact hit timestamps or an
  * aggregate count per interval. This module deliberately has no CD inference,
  * enemy-contact inference, resource generation, or realReplay imports.

@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { setupHarness } from '@/test/harness'
-import { buildLuciaDreamSongTimeline, isLuciaDreamSongActiveAt, luciaDreamSongExpiryWindow } from '@/mechanics/agents/luciaDreamSongTimeline'
+import { buildLuciaDreamSongTimeline, isLuciaDreamSongActiveAt, luciaDreamSongExpiryWindow } from '@/mechanics/timelines/luciaDreamSongTimeline'
 
 beforeAll(async () => { await setupHarness([]) })
 

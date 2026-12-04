@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { setupHarness } from '@/test/harness'
-import { buildJufufuSpinTimeline } from '@/mechanics/agents/jufufuSpinTimeline'
+import { buildJufufuSpinTimeline } from '@/mechanics/timelines/jufufuSpinTimeline'
 
 beforeAll(async () => { await setupHarness([]) })
 

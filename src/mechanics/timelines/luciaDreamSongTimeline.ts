@@ -1,6 +1,5 @@
 /**
- * @zc-candidate lucia-dream-song-default-timeline
- * Explicit trigger-driven 12 s windows for Lucia's Dream Song.
+ * Production diagnostic: explicit trigger-driven 12 s windows for Lucia's Dream Song.
  * No trigger timestamps are inferred from aggregate counts or replay data.
  */
 
