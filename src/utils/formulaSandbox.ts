@@ -1,40 +1,168 @@
 /**
  * 用户 / spec 公式字符串的**唯一**沙箱求值器（CC-504，r686）。
  *
- * 此前两份：`core/buff.ts#evalFormulaExpression`（spec `formula` 通道，变量 x/s/p）与
- * `composables/teamCompare.ts#evalDifficultyFormula`（难度公式，变量 c/w/r/k），注释互指「同款沙箱」——
- * 字符白名单、`Function` 注入方式、helper 名单各抄一份，谁加了 `pow` 另一边不知道。
+ * 受限递归下降文法：十进制/科学计数数字、显式 own-key 变量、固定 helper 调用、
+ * 括号、逗号、四则与一元正负。标识符只允许 `[A-Za-z_][A-Za-z0-9_]*`；
+ * 属性访问、方法调用、其他语句与后缀垃圾均不在文法内，必须消费完整输入。
  *
- * 口径：
- *  - 白名单 `[0-9+\-*\/().,\s_a-zA-Z]`：挡住属性访问以外的逃逸面（反引号 / `=` / `[]` / `;` / 引号都不许）；
- *    `.` 后跟字母虽放行，但沙箱里没有任何对象可及（只有数字入参与 helper 函数）。
  *  - helper 统一为 `clamp / floor / max / min / pow / abs / sqrt`（`pow` 必须有：JS 无 `^`）。
  *  - 不合法 / 求值抛错 ⇒ `ok: false`；合法 ⇒ 原样返回结果（可能非有限），**是否接受非有限由调用方定**
  *    （buff 通道历史上原样返回，难度公式历史上退化为 `c*w`）。
  */
 const HELPERS = {
-  clamp: (v: number, min: number, max: number) => Math.min(Math.max(v, min), max),
-  floor: Math.floor,
-  max: Math.max,
-  min: Math.min,
-  pow: Math.pow,
-  abs: Math.abs,
-  sqrt: Math.sqrt,
+  clamp: (args: readonly number[]) => Math.min(
+    Math.max(args[0] ?? NaN, args[1] ?? NaN),
+    args[2] ?? NaN,
+  ),
+  floor: (args: readonly number[]) => Math.floor(args[0] ?? NaN),
+  max: (args: readonly number[]) => Math.max(...args),
+  min: (args: readonly number[]) => Math.min(...args),
+  pow: (args: readonly number[]) => Math.pow(args[0] ?? NaN, args[1] ?? NaN),
+  abs: (args: readonly number[]) => Math.abs(args[0] ?? NaN),
+  sqrt: (args: readonly number[]) => Math.sqrt(args[0] ?? NaN),
 } as const
-const HELPER_NAMES = Object.keys(HELPERS)
-const HELPER_FNS = Object.values(HELPERS)
-const SAFE_EXPRESSION = /^[0-9+\-*/().,\s_a-zA-Z]+$/
+
+type HelperName = keyof typeof HELPERS
+
+const NUMBER_LITERAL = /(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/y
+const IDENTIFIER = /[A-Za-z_][A-Za-z0-9_]*/y
+const FORBIDDEN_IDENTIFIERS: ReadonlySet<string> = new Set([
+  'constructor', 'prototype', '__proto__', 'name', 'toString', 'valueOf', 'slice', 'call', 'apply',
+])
+
+function isHelperName(name: string): name is HelperName {
+  return Object.hasOwn(HELPERS, name)
+}
+
+class FormulaParser {
+  private pos = 0
+
+  constructor(
+    private readonly input: string,
+    private readonly vars: Readonly<Record<string, number>>,
+  ) {}
+
+  parse(): number {
+    const value = this.parseExpression()
+    this.skipWhitespace()
+    if (this.pos !== this.input.length) this.fail()
+    return value
+  }
+
+  private parseExpression(): number {
+    let value = this.parseTerm()
+    while (true) {
+      this.skipWhitespace()
+      const op = this.input[this.pos]
+      if (op !== '+' && op !== '-') break
+      if (this.input[this.pos + 1] === op) this.fail()
+      this.pos += 1
+      const right = this.parseTerm()
+      value = op === '+' ? value + right : value - right
+    }
+    return value
+  }
+
+  private parseTerm(): number {
+    let value = this.parseUnary()
+    while (true) {
+      this.skipWhitespace()
+      const op = this.input[this.pos]
+      if (op !== '*' && op !== '/') break
+      this.pos += 1
+      const right = this.parseUnary()
+      value = op === '*' ? value * right : value / right
+    }
+    return value
+  }
+
+  private parseUnary(): number {
+    this.skipWhitespace()
+    const op = this.input[this.pos]
+    if (op !== '+' && op !== '-') return this.parsePrimary()
+    if (this.input[this.pos + 1] === op) this.fail()
+    this.pos += 1
+    const value = this.parseUnary()
+    return op === '-' ? -value : +value
+  }
+
+  private parsePrimary(): number {
+    this.skipWhitespace()
+    if (this.input[this.pos] === '(') {
+      this.pos += 1
+      const value = this.parseExpression()
+      this.skipWhitespace()
+      if (this.input[this.pos] !== ')') this.fail()
+      this.pos += 1
+      return value
+    }
+
+    const number = this.match(NUMBER_LITERAL)
+    if (number !== null) {
+      this.pos += number.length
+      return Number(number)
+    }
+
+    const name = this.match(IDENTIFIER)
+    if (name === null) this.fail()
+    this.pos += name.length
+    this.skipWhitespace()
+    if (this.input[this.pos] === '(') {
+      if (!isHelperName(name)) this.fail()
+      return this.parseHelperCall(name)
+    }
+    if (FORBIDDEN_IDENTIFIERS.has(name) || isHelperName(name) || !Object.hasOwn(this.vars, name)) this.fail()
+    return this.vars[name]
+  }
+
+  private parseHelperCall(name: HelperName): number {
+    this.pos += 1
+    const args: number[] = []
+    this.skipWhitespace()
+    if (this.input[this.pos] === ')') {
+      this.pos += 1
+      return HELPERS[name](args)
+    }
+
+    while (true) {
+      args.push(this.parseExpression())
+      this.skipWhitespace()
+      if (this.input[this.pos] === ')') {
+        this.pos += 1
+        return HELPERS[name](args)
+      }
+      if (this.input[this.pos] !== ',') this.fail()
+      this.pos += 1
+      this.skipWhitespace()
+      // JS 调用允许一个末尾逗号；空参数槽仍由下一轮解析拒绝。
+      if (this.input[this.pos] === ')') {
+        this.pos += 1
+        return HELPERS[name](args)
+      }
+    }
+  }
+
+  private match(pattern: RegExp): string | null {
+    pattern.lastIndex = this.pos
+    return pattern.exec(this.input)?.[0] ?? null
+  }
+
+  private skipWhitespace(): void {
+    while (this.pos < this.input.length && /\s/.test(this.input[this.pos])) this.pos += 1
+  }
+
+  private fail(): never {
+    throw new SyntaxError('Invalid sandbox formula')
+  }
+}
 
 export type SandboxResult = { ok: true; value: number } | { ok: false }
 
 export function evalSandboxedFormula(expression: string, vars: Readonly<Record<string, number>>): SandboxResult {
   const expr = expression.trim()
-  if (expr === '' || !SAFE_EXPRESSION.test(expr)) return { ok: false }
+  if (expr === '') return { ok: false }
   try {
-    const value = Function(...Object.keys(vars), ...HELPER_NAMES, `return (${expr})`)(
-      ...Object.values(vars), ...HELPER_FNS,
-    ) as number
-    return { ok: true, value }
+    return { ok: true, value: new FormulaParser(expr, vars).parse() }
   } catch {
     return { ok: false }
   }
