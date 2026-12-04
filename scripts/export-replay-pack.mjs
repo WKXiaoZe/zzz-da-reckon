@@ -76,7 +76,7 @@ function enemyMaxDaze(rawLog) {
   return numericScalar(table?.max_daze)
 }
 
-// @fact replay:训练木桩敌方base 口径: hp/defense/max_daze指纹命中时，EnemyConfig.stunVuln/stunValue取trainingDummy.ts外部表；上游modal有效易伤与首窗start只进observed，不作base | 据 实战B27/B31/B33/B34@2026-12-02 + 木桩表 | 验 src/scripts/__tests__/exportReplayPack.test.ts | 锚 scripts/export-replay-pack.mjs#normalizeTrainingDummyEnemyBase | 信 高
+// @fact replay:训练木桩敌方base 口径: hp/defense/max_daze指纹命中时，EnemyConfig.stunVuln/stunValue取trainingDummy.ts外部表；上游modal有效易伤与首窗start只进observed，不作base | 据 实战B27/B31/B33/B34@2026-12-02 + 木桩表·复核@2026-12-04 | 验 src/scripts/__tests__/exportReplayPack.test.ts | 锚 scripts/export-replay-pack.mjs#normalizeTrainingDummyEnemyBase | 信 高
 export function normalizeTrainingDummyEnemyBase(config, replay, rawLog) {
   const enemy = config?.EnemyConfig
   const replayEnemy = replay?.enemy
