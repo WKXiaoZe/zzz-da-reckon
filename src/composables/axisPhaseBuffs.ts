@@ -34,10 +34,6 @@ export function isAxisPhaseBuffEligible(
     && buff.effects.every(effect => DAMAGE_ONLY_BUFF_STATS.has(effect.stat))
 }
 
-export function emptyAxisPhaseBuffSelections(): AxisPhaseBuffSelections {
-  return { before: [], inside: [], after: [] }
-}
-
 export function normalizeAxisPhaseBuffSelections(
   value: Partial<AxisPhaseBuffSelections> | null | undefined,
   allowedIds?: readonly string[],

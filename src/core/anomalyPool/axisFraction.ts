@@ -143,21 +143,6 @@ export function disorderInAxisSplitOf(
 }
 
 /**
- * 紊乱的轴内次数占比（= Σ 轴内 / Σ 事件数）。池里没有紊乱 ⇒ 0。
- * 非轴没有逐窗状态机 ⇒ 调用方不要走这里（回落 `stunCoverage`）。
- */
-export function disorderInAxisFractionOf(
-  boss: { disorders: readonly AxisDisorderPointLike[] } | null | undefined,
-  windowAlloc: readonly number[] | null | undefined,
-  items: ReadonlyArray<{ element: string; events: number }>,
-): number {
-  const cap = items.reduce((s, it) => s + Math.max(0, Math.floor(it.events)), 0)
-  if (cap <= 0) return 0
-  const inside = disorderInAxisSplitOf(boss, windowAlloc, items).reduce((a, b) => a + b, 0)
-  return Math.max(0, Math.min(1, inside / cap))
-}
-
-/**
  * **招式载体的轴内占比**（极性紊乱 / 掣电等「某个招式每次带一发」的伴随事件）：
  * `轴内单位 / 该招式的整场施放次数`，夹到 [0, 1]。
  *
