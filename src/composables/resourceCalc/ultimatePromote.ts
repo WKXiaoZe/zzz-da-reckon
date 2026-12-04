@@ -7,9 +7,10 @@
  * 有界必收敛（MAX_PROMOTE_ITER 轮兜底）。倍率表全走目标队友执行计划自然调用。
  */
 import { calcStunPool, continuousStunCount, withStunCount } from '@/core/stunPool'
+import { chainCountTotalOf } from '@/core/chainCount'
 import { effectiveBattleTime, stunWindowDuration, stunWindowFraction } from '@/core/effectiveTime'
 import type { StunSkillExecution } from '@/core/stunPool'
-import { findUltimate, findChainAttack, fusedGroupActionTime } from '@/core/resource/moveLookup'
+import { findUltimate, findChainAttack, fusedGroupActionTime, chainMoveIdsOf } from '@/core/resource/moveLookup'
 import { fusedRowReader, findMoveById, fusedRowValue, getRowValue } from '@/data/moveTableQueries'
 import { supplyTargetTeamSlot } from '@/core/resource/crossAgentSupply'
 import type { PromoteHugInput } from '@/mechanics/types'
@@ -32,6 +33,12 @@ export interface UltimatePromoteParams {
   goodReviewTotal: number
   targetSlot: number
   chainMoveId: string
+  /** 含状态变体的全部 Chain ID；缺省保持单 ID 旧路径。 */
+  chainMoveIds?: readonly string[]
+  /** rowBuild 已按当窗赠链净扣时，失衡池不得再减一次。 */
+  chainSupplyManaged?: boolean
+  /** 实测逐次序列显式给出的总次数，优先于毛供给 × 窗数。 */
+  chainCountTotalOverride?: number
   ultimateMoveId: string
   chainCountPerStun: number
   ultDaze: number
@@ -223,6 +230,7 @@ export function buildPromoteParams(
   const targetSlot = providerCfg ? supplyTargetTeamSlot(providerCfg, configs.map(c => c.slot)) : -1
   const targetAgentId = configStore.team[targetSlot]?.agentId ?? ''
   const targetChar = rr.characters.find(c => c.slot === targetSlot)
+  const targetCfg = configs.find(c => c.slot === targetSlot)
   const targetSkills = targetAgentId ? catalogStore.agentSkillsByAgentMap.get(targetAgentId) : undefined
   const ult = targetSkills ? findUltimate(targetSkills, fusedRowReader) : null
   const ultMove = ult?.moveId ? findMoveById(targetSkills, ult.moveId) : null
@@ -235,6 +243,9 @@ export function buildPromoteParams(
     goodReviewTotal: gift.goodReviewTotal,
     targetSlot,
     chainMoveId: chain?.moveId ?? '',
+    chainMoveIds: targetCfg ? chainMoveIdsOf(targetCfg) : [chain?.moveId ?? ''],
+    chainSupplyManaged: targetCfg?.chainGiftTotal !== undefined || targetCfg?.chainGiftByWindow !== undefined,
+    chainCountTotalOverride: targetCfg?.chainCountTotalOverride,
     ultimateMoveId: ult?.moveId ?? '',
     chainCountPerStun: targetChar?.chainCountPerStun ?? 0,
     ultDaze,
@@ -262,7 +273,7 @@ function adjustStunExecs(
     if (e.slot === p.targetSlot && e.moveId === p.ultimateMoveId) {
       if (promote > 0) { out.push({ ...e, count: e.count + promote }); ultPushed = true }
       else out.push(e)
-    } else if (e.slot === p.targetSlot && e.moveId === p.chainMoveId) {
+    } else if (e.slot === p.targetSlot && (p.chainMoveIds ?? [p.chainMoveId]).includes(e.moveId)) {
       // 无轴兜底：60转大消耗连携窗口 → 连携 daze 减 hug60；有轴：连携与60转大独立列出，不互相改写
       if (subtractChain && hug60 > 0) out.push({ ...e, count: Math.max(0, e.count - hug60) })
       else out.push(e)
@@ -347,15 +358,20 @@ export function promoteFixpoint(
       hug60 = axisHug?.hug60 ?? 0
       hug90 = axisHug?.hug90 ?? 0
     } else if (p) {
-      const chainExecCount = baseExecs.find(e => e.slot === p.targetSlot && e.moveId === p.chainMoveId)?.count ?? 0
-      const targetChainTotal = Math.min(p.chainCountPerStun * stunCount, chainExecCount)
+      const chainMoveIds = p.chainMoveIds ?? [p.chainMoveId]
+      const chainExecCount = baseExecs.reduce((sum, e) => sum + (e.slot === p.targetSlot && chainMoveIds.includes(e.moveId) ? e.count : 0), 0)
+      const grossChainTotal = chainCountTotalOf({
+        chainCountTotalOverride: p.chainCountTotalOverride,
+        chainCountPerStun: p.chainCountPerStun,
+      }, stunCount)
+      const targetChainTotal = p.chainSupplyManaged ? grossChainTotal : Math.min(grossChainTotal, chainExecCount)
       const hug = promoteHugCountsOf(configStore)?.({ goodReviewTotal: p.goodReviewTotal, stunCount, targetChainCountTotal: targetChainTotal })
         ?? { hug60: 0, hug90: 0 }  // p 非空 ⇒ 必有提供者；兜底仅防提供者未实现该能力
       hug60 = hug.hug60
       hug90 = hug.hug90
     }
     promote = hug60 + hug90
-    const execs = p && promote > 0 ? adjustStunExecs(baseExecs, p, hug60, promote, !axisMode) : baseExecs
+    const execs = p && promote > 0 ? adjustStunExecs(baseExecs, p, hug60, promote, !axisMode && !p.chainSupplyManaged) : baseExecs
     finalExecs = execs
     if (axisMode && inAxisFractionProvider && !locked) {
       // CC-469′b（r652）：轴模式**不用**下面的自由闭式（它按 x=N·W/eff 扣全部 gross，而池在轴模式按逐招份额 +

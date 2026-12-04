@@ -60,6 +60,10 @@ export interface IterationState {
   ultimateCount: number
   /** 本轮计划连携次数；先按配置参与资源池迭代，后续可由失衡池二阶段回填 */
   chainCountTotal: number
+  /** 逐失衡 Chain 净次数；仅供状态变体逐次物化，非变体角色不写入。 */
+  chainOpportunityCounts?: readonly number[]
+  /** 逐失衡被琉音转大替换的 Chain 数；与 chainOpportunityCounts 同索引。 */
+  chainGiftCounts?: readonly number[]
   /** 总能量 */
   totalEnergy: number
   /** 驱动本次迭代次数的能量源快照（2026-09-03：展示与驱动同源——装配直接复用，

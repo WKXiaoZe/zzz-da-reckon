@@ -5,11 +5,12 @@
  * 上一位角色的快速支援→替换为该队友本人的连携技）。本文件不认角色：次数 / 招式名后缀 / 说明文案都由能力返回。
  * 引擎侧时间预留走 crossAgentSupply 的 `gift-chain:chain` 通道（core/resource/helpers.ts 的 chainGift*），两者须同源。
  */
-import { findChainAttack } from '@/core/resource/moveLookup'
+import { allocateChainEventCounts, findChainAttack } from '@/core/resource/moveLookup'
 import { fusedRowReader, findMoveById, fusedRowValue, getRowValue } from '@/data/moveTableQueries'
 import { supplyTargetTeamSlot } from '@/core/resource/crossAgentSupply'
 import type { CharacterOperationConfig, TeamResourceResult } from '@/types/resource'
 import type { ConfigModel } from '@/stores/config'
+import type { SkillMove } from '@/types/catalog'
 import type { useCatalogStore } from '@/stores/catalog'
 import { getAgentMechanic } from '@/mechanics'
 import { buildGiftRow } from '@/core/resource/giftRows'
@@ -19,6 +20,34 @@ import { buildGiftRow } from '@/core/resource/giftRows'
  * 同一函数、同一份 cfg；`configs` = `resourceConfig.characters`，CC-294）。
  * 诺姆 C4 的 +200 不可分享喧响不在这里（资源池 calcDecibelSource 已计入）。
  */
+export function resolveChainGiftState(
+  targetCfg: CharacterOperationConfig | undefined,
+  eventIndex: number,
+  lastChainMoveId?: string,
+  selectedStates?: readonly string[],
+): string {
+  const selected = selectedStates?.[eventIndex]
+  if (selected) return selected
+  const explicit = targetCfg?.chainEventStates?.[eventIndex]
+  if (explicit) return explicit
+  for (const [state, info] of Object.entries(targetCfg?.chainVariants ?? {})) {
+    if (info.moveId === lastChainMoveId) return state
+  }
+  return 'default'
+}
+
+/** 赠链与普通物化共用同一份变体表和 chain category 查找。 */
+export function resolveChainGiftAttack(
+  targetSkills: Parameters<typeof findChainAttack>[0],
+  targetCfg: CharacterOperationConfig | undefined,
+  eventIndex: number,
+  lastChainMoveId?: string,
+) {
+  const state = resolveChainGiftState(targetCfg, eventIndex, lastChainMoveId)
+  const moveId = targetCfg?.chainVariants?.[state]?.moveId
+  return findChainAttack(targetSkills, fusedRowReader, moveId ? { moveId } : {})
+}
+
 export function applyChainGift(
   base: TeamResourceResult,
   configStore: ConfigModel,
@@ -59,17 +88,41 @@ export function applyChainGift(
   // 缺倍率则伤害池按 damageMultiplier≤0 跳过、失衡池无 baseDaze——带上后伤害/失衡才进池）
   const targetAgentId = configStore.team[targetSlot]?.agentId ?? ''
   const targetSkills = catalogStore.agentSkillsByAgentMap.get(targetAgentId)
-  const chainInfo = targetSkills ? findChainAttack(targetSkills, fusedRowReader) : null
-  if (!chainInfo) return base
-  const giftedMove = findMoveById(targetSkills, chainInfo.moveId)
-  // 赠送的是「一次完整连携」：多段招式（登记融合组，如雅 春临 #1~#3）必须取整段倍率，
-  // 否则赠送行只算了第一段（377.6% vs 1258.3%）——与倍率侧同一口径（用户 2026-09-11）。
-  const fusedOf = (rowId: string) =>
-    fusedRowValue(targetSkills, chainInfo.moveId, rowId)
-    ?? getRowValue(giftedMove, rowId) // CC-239：单段回落也吃逻辑编辑器行规则（与 fusedRowValue 分段取值、helpers 主执行同源）
-  const giftedDamage = fusedOf('damage')
-  const giftedDaze = fusedOf('daze')
-  const giftedAnomaly = fusedOf('anomaly_buildup')
+  if (!targetSkills) return base
+  const targetCfg = configs.find(c => c.slot === targetSlot)
+  const targetResult = base.characters.find(c => c.slot === targetSlot)
+  const stunChains = targetResult?.executions.filter(e => e.source === 'stun' && !e.chainGift && e.count > 0) ?? []
+  const lastChainMoveId = stunChains[stunChains.length - 1]?.moveId
+  const firstEventIndex = Math.max(0, Math.ceil(targetResult?.chainCountTotal ?? 0))
+  const allocations = allocateChainEventCounts(hatCount, index =>
+    resolveChainGiftState(targetCfg, firstEventIndex + index, lastChainMoveId, targetResult?.chainEventStates))
+  const giftPlans: Array<{
+    chainInfo: NonNullable<ReturnType<typeof findChainAttack>>
+    giftedMove: SkillMove | null
+    count: number
+    damage: number
+    daze: number
+    anomaly: number
+  }> = []
+  for (const allocation of allocations) {
+    const moveId = targetCfg?.chainVariants?.[allocation.state]?.moveId
+    const chainInfo = findChainAttack(targetSkills, fusedRowReader, moveId ? { moveId } : {})
+    if (!chainInfo) return base
+    const giftedMove = findMoveById(targetSkills, chainInfo.moveId)
+    // 赠送的是「一次完整连携」：多段招式必须取整段倍率，与主执行同一 fusedRowReader。
+    const fusedOf = (rowId: string) =>
+      fusedRowValue(targetSkills, chainInfo.moveId, rowId)
+      ?? getRowValue(giftedMove, rowId)
+    giftPlans.push({
+      chainInfo,
+      giftedMove,
+      count: allocation.count,
+      damage: fusedOf('damage'),
+      daze: fusedOf('daze'),
+      anomaly: fusedOf('anomaly_buildup'),
+    })
+  }
+  if (giftPlans.length === 0) return base
 
   return {
     ...base,
@@ -82,22 +135,26 @@ export function applyChainGift(
       // CC-336：按 `e.chainGift` 精确定位诺姆赠链占位行（避免同槽存在琉音 `source === 'gift'` 赠大行时误覆写），
       // 统一经 `buildGiftRow` 构造行字段，消除补丁与兜底追加两套 13 字段重复。
       const giftIdx = char.executions.findIndex(e => Boolean(e.chainGift))
-      const giftRow = buildGiftRow({
-        moveId: chainInfo.moveId,
-        moveName: `${giftedMove?.name.zhCN || '连携技'}（${gift.label}）`,
-        count: hatCount,
-        actionTime: chainInfo.actionTime,
-        comboAlignRatio: chainInfo.comboAlignRatio,
-        decibelRecovery: chainInfo.decibelRecovery,
-        damageMultiplier: giftedDamage,
-        dazeMultiplier: giftedDaze,
-        anomalyBuildUp: giftedAnomaly,
+      const giftRows = giftPlans.map(plan => buildGiftRow({
+        moveId: plan.chainInfo.moveId,
+        moveName: `${plan.giftedMove?.name.zhCN || '连携技'}（${gift.label}）`,
+        count: plan.count,
+        actionTime: plan.chainInfo.actionTime,
+        comboAlignRatio: plan.chainInfo.comboAlignRatio,
+        decibelRecovery: plan.chainInfo.decibelRecovery,
+        damageMultiplier: plan.damage,
+        dazeMultiplier: plan.daze,
+        anomalyBuildUp: plan.anomaly,
         skillTableNote: gift.note,
         chainGift: true,
-      })
-      const executions = giftIdx >= 0
-        ? char.executions.map((e, i) => (i === giftIdx ? { ...e, ...giftRow } : e))
-        : [...char.executions, giftRow]
+      }))
+      const withoutGifts = char.executions.filter(e => !e.chainGift)
+      const insertAt = giftIdx < 0 ? withoutGifts.length : char.executions.slice(0, giftIdx).filter(e => !e.chainGift).length
+      const executions = [
+        ...withoutGifts.slice(0, insertAt),
+        ...giftRows,
+        ...withoutGifts.slice(insertAt),
+      ]
       return {
         ...char,
         chainCountTotal: char.chainCountTotal + hatCount,

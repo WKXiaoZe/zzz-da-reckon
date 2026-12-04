@@ -725,6 +725,10 @@ export interface AgentMechanicModule {
   applyTeamConfig?(input: AgentTeamConfigInput): void
   /** 向招式执行计划追加专属动作 */
   buildExecutions?(input: AgentResourceInput): void
+  /** 每次 Chain 的触发前状态；仅在 cfg.chainVariants 声明对应变体时消费。 */
+  chainAttackStateForEvent?(input: AgentResourceInput & { readonly eventIndex: number }): string | null
+  /** realReplay 按原始 actionInstances 顺序还原逐 Chain 状态；无对应机制的角色缺省。 */
+  chainAttackStatesFromReplay?(actionInstances: readonly Record<string, unknown>[]): readonly string[]
   /**
    * **物化相位写入**（阶段1 第二刀，2026-09-09）：模块产行后由**引擎**在物化调用点显式落相位状态
    * （如格莉丝「本轮平A池留给下一轮 estimate」、叶瞬光 cycle 缓存）。

@@ -239,6 +239,7 @@ function applyLiuyinPanel({ agent, cinemaLevel, panel, outOfCombatPanel, setting
 }
 
 function buildLiuyinCharConfig({ slot, cinemaLevel, team, skills, cfg, getRowValue }: AgentCharConfigInput): void {
+  cfg.chainCountPerStun = 0
   const prevSetting = cfgNum(cfg, 'liuyin.previousTeammateSlot')
   cfg.liuyinCinemaLevel = cinemaLevel
   cfg.liuyinPureFarewellCount = 0

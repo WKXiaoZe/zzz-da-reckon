@@ -184,6 +184,8 @@ export interface CharacterResourceResult {
   chainCountTotal: number
   /** **实打连携次数**（= `min(chainCountTotal, 物化连携行)`）；口径见 `executedExSpecialCount` */
   executedChainCountTotal: number
+  /** rowBuild 同一逐次选择结果，供 chainGift 赠送行复用；普通角色缺省。 */
+  chainEventStates?: readonly string[]
   // --- 招式执行计划 ---
   executions: SkillExecution[]
   /** 异常事件执行计划：特殊虚耀/异放/极性紊乱等事件单独展示 */

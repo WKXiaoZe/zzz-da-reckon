@@ -8,7 +8,7 @@
  *
  * 依赖方向：本文件**不得** import `core/resource.ts`（防循环依赖）；只依赖类型与 `data/moveFusions`。
  */
-import type { ExSpecialCostType } from '@/types/resource'
+import type { CharacterOperationConfig, ExSpecialCostType } from '@/types/resource'
 import { findUltimateMove, findChainAttackMove } from '@/data/chainMoveKind'
 import { isNumberedBasicSegment } from '@/data/basicSegment'
 import { moveFusionByMoveId } from '@/data/moveFusions'
@@ -234,8 +234,15 @@ export function channelMetricsOf(
  *  结果页同屏显示「1258.3% / 单次 0.515s」两套口径即为该错配（坑 31）。
  */
 // 口径声明 `engine:findChainAttack/多段连携` 随 re-export 壳留在 `core/resource.ts`，锚改指本函数。
-export function findChainAttack(agentSkills: MoveTableLike, rowValue: RowValueReader = rawRowReader): ChannelMoveInfo | null {
-  const chainMove = findChainAttackMove(agentSkills) // CC-319 / CC-499：单一事实源
+export function findChainAttack(
+  agentSkills: MoveTableLike,
+  rowValue: RowValueReader = rawRowReader,
+  options: { readonly moveId?: string } = {},
+): ChannelMoveInfo | null {
+  // 显式变体仍只按 chain category + moveId 查，不用名称/倍率猜测；缺省保持原首条 Chain 行为。
+  const chainMove = options.moveId
+    ? agentSkills.categories.find(c => c.id === 'chain')?.moves.find(m => m.id === options.moveId)
+    : findChainAttackMove(agentSkills) // CC-319 / CC-499：单一事实源
   if (!chainMove) return null
 
   const { actionTime, decibelRecovery } = channelMetricsOf(agentSkills, chainMove, rowValue)
@@ -246,6 +253,72 @@ export function findChainAttack(agentSkills: MoveTableLike, rowValue: RowValueRe
     decibelRecovery,
     comboAlignRatio: chainMove.comboAlignRatio ?? 0,
   }
+}
+
+export type ChainOrderedEvent =
+  | { readonly kind: 'state'; readonly state: string | null }
+  | { readonly kind: 'chain' }
+
+/**
+ * 把已有出招顺序转成每次 Chain 的触发前状态。state=null 表示回到普通状态；
+ * 本函数不推断进/退场招式，也不限制同一状态内的 Chain 次数。
+ */
+export function chainStatesFromOrderedEvents(
+  events: readonly ChainOrderedEvent[],
+  initialState = 'default',
+): string[] {
+  let state = initialState
+  const result: string[] = []
+  for (const event of events) {
+    if (event.kind === 'state') state = event.state ?? 'default'
+    else result.push(state)
+  }
+  return result
+}
+
+export type ChainEventStateResolver = (eventIndex: number) => string | null | undefined
+
+/** 普通/状态变体 Chain 的同一逐次选择口；显式实测序列优先，缺省状态不会改变普通角色。 */
+export function resolveChainEventStates(
+  total: number,
+  cfg: Pick<CharacterOperationConfig, 'chainVariants' | 'chainEventStates'>,
+  predictedState?: ChainEventStateResolver,
+): readonly string[] | undefined {
+  const variants = cfg.chainVariants
+  if (!variants || !(total > 0)) return undefined
+  return Array.from({ length: Math.ceil(total) }, (_, eventIndex) => {
+    const explicit = cfg.chainEventStates?.[eventIndex]
+    const state = explicit ?? predictedState?.(eventIndex) ?? 'default'
+    return variants[state] ? state : 'default'
+  })
+}
+
+export function chainMoveIdsOf(cfg: Pick<CharacterOperationConfig, 'chainMoveId' | 'chainVariants'>): readonly string[] {
+  return [...new Set([
+    cfg.chainMoveId,
+    ...Object.values(cfg.chainVariants ?? {}).map(variant => variant.moveId),
+  ].filter(Boolean))]
+}
+
+export interface ChainEventAllocation {
+  readonly state: string
+  readonly count: number
+}
+
+/** 逐次分配聚合计数；迭代期最后一次可为小数，按状态归集后仍严格守恒。 */
+export function allocateChainEventCounts(
+  chainCountTotal: number,
+  stateAt: (eventIndex: number) => string,
+): ChainEventAllocation[] {
+  const total = Number.isFinite(chainCountTotal) ? Math.max(0, chainCountTotal) : 0
+  const counts = new Map<string, number>()
+  for (let index = 0; index < Math.ceil(total); index++) {
+    const count = Math.min(1, total - index)
+    if (count <= 0) continue
+    const state = stateAt(index)
+    counts.set(state, (counts.get(state) ?? 0) + count)
+  }
+  return [...counts].map(([state, count]) => ({ state, count }))
 }
 
 /** 从倍率表提取轻弹刀（Defensive Assist #1）信息

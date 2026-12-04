@@ -24,6 +24,7 @@ import { calcEnergySource, calcRawDecibelParts, calcDecibelSource } from './reso
 import { calcTimeAllocation } from './timeOccupation'
 import { exSpecialShortfallOf } from './helpers'
 import { buildAnomalyEventExecutions } from './rowBuild'
+import { chainMoveIdsOf, resolveChainEventStates } from './moveLookup'
 import { calcCrossAgentEnergy } from './crossAgentEnergy'
 import { truncateExecutionsToFrontline } from './timeTruncation'
 import { buildGiftRow } from './giftRows'
@@ -53,6 +54,7 @@ export function assembleSlot(ctx: AssembleSlotContext, cfg: CharacterOperationCo
   const curtainTriggers = curtain.triggers
   const state = states[i]
   const chainCountTotal = state.chainCountTotal
+  const mechanic = getAgentMechanic(cfg.agentId)
 
   // 装配期写回：依赖帷幕提供者**最终**终结技次数的派生量由模块能力写回本槽 cfg（供喧响/展示共用精确值；
   // 当前实现 = 外部回血按提供者终结技次数折算 + 卢西娅 C4 帷幕三写回）。回血源复用帷幕提供者槽
@@ -129,6 +131,9 @@ export function assembleSlot(ctx: AssembleSlotContext, cfg: CharacterOperationCo
   // CC-198：patchExecutions 派发前的行快照（额外强特行等只有 patch 钩子看得到）
   const prePatchExecutions: SkillExecution[] = []
   const builtExecutions = buildExecutionsWithPhase(cfg, state, chainCountTotal, teammateFrontlineSeconds, preModuleExecutions, prePatchExecutions)
+  const chainEventStates = resolveChainEventStates(chainCountTotal, cfg,
+    eventIndex => mechanic?.chainAttackStateForEvent?.({ cfg, state, executions: builtExecutions, teamFrontlineSeconds: teammateFrontlineSeconds, eventIndex }))
+  const chainMoveIds = new Set(chainMoveIdsOf(cfg))
   // 本槽赠送行时间（诺姆赠链 / 琉音赠大）：账本已含（necessary 预留），但行不在 builtExecutions 里
   // ——截断上限先扣掉它，装配后再追加的赠送行才与账本守恒（见上方 giftTimeOfSlot 注释）。
   const giftTimeThisSlot = giftTimeOfSlot(i)
@@ -227,7 +232,8 @@ export function assembleSlot(ctx: AssembleSlotContext, cfg: CharacterOperationCo
    */
   const executedExSpecialCount = Math.min(state.exSpecialCount, keptSpecial)
   const executedUltimateCount = Math.min(state.ultimateCount, keptCountOf(cfg.ultimateMoveId))
-  const executedChainCountTotal = Math.min(chainCountTotal, keptCountOf(cfg.chainMoveId))
+  const keptChainCount = [...chainMoveIds].reduce((sum, moveId) => sum + keptCountOf(moveId), 0)
+  const executedChainCountTotal = Math.min(chainCountTotal, keptChainCount)
 
   const mechanicResult = getAgentMechanic(cfg.agentId)?.buildResourceResult?.({
     cfg,
@@ -261,6 +267,7 @@ export function assembleSlot(ctx: AssembleSlotContext, cfg: CharacterOperationCo
     chainCountPerStun: cfg.chainCountPerStun,
     chainCountTotal,
     executedChainCountTotal,
+    ...(chainEventStates ? { chainEventStates } : {}),
     executions,
     anomalyEventExecutions,
     totalStunBuildUp: 0, // 后续由 damage.ts 补充

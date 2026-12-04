@@ -39,7 +39,7 @@ import {
 } from './rowAccounting'
 import { axisOverlapBySlot } from './timeOccupation'
 import { withFeasibleRowsMemo } from './rowBuild'
-import { chainCountTotalOf } from '@/core/chainCount'
+import { chainCountTotalOf, planChainOpportunityWindows } from '@/core/chainCount'
 
 // ============ 单次迭代 ============
 
@@ -924,7 +924,14 @@ function iterateBody(
 
     // 连携次数（与第一个循环同一读取口 CC-505）：每次失衡连携次数 × 失衡次数
     // 失衡轴模式用 chainCountTotalOverride（各轴按窗口数加权后的最终连携次数）
-    const chainCount = chainCountTotalOf(cfg, countStunOf(globalCfg))
+    const chainStunCount = countStunOf(globalCfg)
+    const chainCount = chainCountTotalOf(cfg, chainStunCount)
+    const chainWindowPlan = cfg.chainVariants && cfg.chainCountTotalOverride === undefined
+      ? planChainOpportunityWindows(chainStunCount, cfg.chainCountPerStun, {
+        giftTotal: cfg.chainGiftTotal,
+        giftByWindow: cfg.chainGiftByWindow,
+      })
+      : null
 
     const frontlineTime = necessary + basicAttackTime
     const backstageTime = Math.max(0, totalTime - frontlineTime)
@@ -942,6 +949,10 @@ function iterateBody(
       exSpecialCount: storedEx,
       ultimateCount,
       chainCountTotal: chainCount,
+      ...(chainWindowPlan ? {
+        chainOpportunityCounts: chainWindowPlan.counts,
+        chainGiftCounts: chainWindowPlan.map(window => window.gift),
+      } : {}),
       totalEnergy: energies[i],
       energySource: energySnapshots[i],
       totalDecibel: decibels[i],

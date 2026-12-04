@@ -14,6 +14,7 @@ import type {
 import { getAgentMechanic } from '@/mechanics/registry'
 import { effectiveBattleTime } from '@/core/effectiveTime'
 import { resolveExtraExCount } from '@/data/exSpecialPlans'
+import { allocateChainEventCounts, resolveChainEventStates } from './moveLookup'
 import { EVADE_ASSIST_ACTION_TIME_SECONDS, EVADE_ASSIST_MOVE_ID } from '@/data/resourceDefaults'
 import {
   applyExecutionUtilization, applyEventUtilization, extraNecessaryActionOf,
@@ -292,26 +293,48 @@ export function buildExecutions(
     })
   }
 
-  // 连携（始终生成，即使次数为 0 也进执行计划，供失衡轴动作池放置）
+  // 连携（始终生成，即使次数为 0 也进执行计划，供失衡轴动作池放置）。
+  // 有状态变体时逐次读取触发前状态，再按 moveId 归集；缺省路径逐位保持原单行行为。
   {
-    const car = cfg.chainComboAlignRatio
-    executions.push({
+    const defaultInfo = {
       moveId: cfg.chainMoveId,
-      moveName: '连携技（Chain Attack）',
-      category: 'chain',
-      count: chainCountTotal,
       actionTime: cfg.chainActionTime,
-      comboAlignRatio: car,
-      comboAlignSource: 'setting',
-      totalTime: chainCountTotal * cfg.chainActionTime,
-      totalComboAlignTime: chainCountTotal * cfg.chainActionTime * car,
-      energyConsume: 0,
-      totalEnergyConsume: 0,
       decibelRecovery: cfg.chainDecibelRecovery,
-      totalDecibelRecovery: chainCountTotal * cfg.chainDecibelRecovery,
-      source: 'stun',
-      timeBucket: 'necessary',
-    })
+      comboAlignRatio: cfg.chainComboAlignRatio,
+    }
+    const variants = cfg.chainVariants
+    const hasVariants = !!variants && Object.keys(variants).length > 0
+    const mechanic = hasVariants ? getAgentMechanic(cfg.agentId) : undefined
+    const chainEventStates = resolveChainEventStates(chainCountTotal, cfg,
+      eventIndex => mechanic?.chainAttackStateForEvent?.({ cfg, state, executions, teamFrontlineSeconds, eventIndex }))
+    const allocations = chainEventStates
+      ? allocateChainEventCounts(chainCountTotal, eventIndex => chainEventStates[eventIndex] ?? 'default')
+      : [{ state: 'default', count: chainCountTotal }]
+    if (hasVariants && !allocations.some(row => row.state === 'default')) {
+      allocations.push({ state: 'default', count: 0 })
+    }
+    for (const allocation of allocations) {
+      const info = hasVariants ? variants[allocation.state] ?? defaultInfo : defaultInfo
+      const count = allocation.count
+      const car = info.comboAlignRatio
+      executions.push({
+        moveId: info.moveId,
+        moveName: '连携技（Chain Attack）',
+        category: 'chain',
+        count,
+        actionTime: info.actionTime,
+        comboAlignRatio: car,
+        comboAlignSource: 'setting',
+        totalTime: count * info.actionTime,
+        totalComboAlignTime: count * info.actionTime * car,
+        energyConsume: 0,
+        totalEnergyConsume: 0,
+        decibelRecovery: info.decibelRecovery,
+        totalDecibelRecovery: count * info.decibelRecovery,
+        source: 'stun',
+        timeBucket: 'necessary',
+      })
+    }
   }
 
   // 角色机制模块追加专属动作，如维琳娜风华/广域气旋。

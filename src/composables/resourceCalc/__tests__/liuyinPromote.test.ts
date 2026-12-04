@@ -63,4 +63,29 @@ describe('promoteFixpoint 非轴：连续不动点（不再返回 2-循环里的
     ).pool
     expect(pool!.stunCount).toBe(2)
   })
+
+  it('supply-managed 的叶 Chain 用毛供给开窗，普通/明心净行均只扣一次', async () => {
+    const { config } = await setupHarness([{ agentId: '1431' }, { agentId: '1481' }, { agentId: '1491' }])
+    config.setEnemy({ stunValue: 1000, stunTime: 12, battleTime: 180, invincibleTime: 0 })
+    const panels = [0, 1, 2].map(() => ({ ...emptyPanel(), impact: 100 }))
+    const execs = ['1431024', '1431026'].map(moveId => ({
+      moveId, moveName: moveId, slot: 0, count: 1, baseDaze: 100, element: 'physical', skillType: 'chain',
+    }))
+    const result = promoteFixpoint(execs, 0, {
+      goodReviewTotal: 150,
+      targetSlot: 0,
+      chainMoveId: '1431024',
+      chainMoveIds: ['1431024', '1431026'],
+      chainSupplyManaged: true,
+      ultimateMoveId: '1431025',
+      chainCountPerStun: 2,
+      ultDaze: 0,
+      ultElement: 'physical',
+    }, null, false, { configStore: config, panels }, undefined, 0, 2)
+    expect(result.hug60).toBe(2)
+    const counts = Object.fromEntries(result.pool.contributions
+      .filter(row => row.moveId === '1431024' || row.moveId === '1431026')
+      .map(row => [row.moveId, row.count]))
+    expect(counts).toEqual({ '1431024': 1, '1431026': 1 })
+  })
 })

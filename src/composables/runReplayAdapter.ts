@@ -5,6 +5,7 @@ import { STANDARD_ENEMY_DEBUFF_ELEMENTS } from '@/utils/damageElements'
 import type { ResistanceTable } from '@/utils/enemyDebuffStats'
 import type { SourceCastWindow, SourceHitEventWindow, SourceHitWindow } from '@/mechanics/types'
 import { SECILIA_EX2_MOVE_ID, SECILIA_EX_MOVE_ID } from '@/mechanics/agents/secilia'
+import { getAgentMechanic } from '@/mechanics/registry'
 
 /** calculator-replay/1 的证据来源；null 是未知，不是 calculator 默认值。 */
 export type ReplayProvenanceSource = 'observed' | 'derived' | 'modeled' | 'external' | 'unknown'
@@ -575,6 +576,26 @@ function consumeAnomalyBlocks(
  * 唯一映射入口。config 提供 calculator 形状与 nullPolicy；replay 仅补充 provenance 和 per-row 证据。
  * 任何 rejectOnModeled 命中都会整体拒绝，不提供“换成默认值继续”的旁路。
  */
+/** 只注入实测 Chain 逐次证据；不消费敌人/面板等 modeled 字段，也不绕过完整适配的拒绝门。 */
+export function applyRunReplayChainEvidence(
+  replay: CalculatorReplayPackage | undefined,
+  team: Array<{
+    agentId: string
+    chainEventStates?: readonly string[]
+    chainCountTotalOverride?: number
+  }>,
+): void {
+  const actions = replay?.axis?.actionInstances ?? []
+  for (const member of team) {
+    const states = getAgentMechanic(member.agentId)?.chainAttackStatesFromReplay?.(actions)
+    if (states?.length) {
+      member.chainEventStates = [...states]
+      // 实测复刻的总次数与逐次状态是同一证据；不能让预测失衡/赠链供给截掉已发生的 Chain。
+      member.chainCountTotalOverride = states.length
+    }
+  }
+}
+
 export function adaptRunReplay(config: CalculatorConfigPackage, replay?: CalculatorReplayPackage, currentCombatTime?: number): RunReplayAdapterResult {
   if (config.format && config.format !== 'calculator-config/1') throw new Error(`不支持的 calculator config 格式：${config.format}`)
   if (config.replayFormat && config.replayFormat !== 'calculator-replay/1') throw new Error(`不支持的 replay 格式：${config.replayFormat}`)
@@ -623,6 +644,9 @@ export function adaptRunReplay(config: CalculatorConfigPackage, replay?: Calcula
   if (enemy.defReduction?.deliverAs === 'perRow' && !replay?.enemy?.observed?.defReductionPerRow) {
     inputGaps.push(`${enemy.defReduction.perRowPath ?? 'enemy.observed.defReductionPerRow'}：未提供 perRow 数据，未塌缩成常数`)
   }
+
+  // 逐 Chain 状态只消费原始 actionInstances 顺序，不从聚合 actionCounts / 总伤反推。
+  applyRunReplayChainEvidence(replay, team)
 
   return {
     enemy,

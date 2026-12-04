@@ -147,6 +147,18 @@ export interface CharacterOperationConfig {
   ultimateDecibelRecovery: number
   /** 连携技 move id */
   chainMoveId: string
+  /** 可选状态变体；缺省/空表保持单一路径。状态只描述触发瞬间，不含角色判断。 */
+  chainVariants?: Readonly<Record<string, {
+    readonly moveId: string
+    readonly actionTime: number
+    readonly decibelRecovery: number
+    readonly comboAlignRatio: number
+  }>>
+  /** 已有逐次出招顺序提供的触发前状态；不足的下标由模块能力按既有顺序补。 */
+  chainEventStates?: readonly string[]
+  /** 琉音转大等替换供给；仅在实际来源存在时写入，按每窗供给下限 0 扣减。 */
+  chainGiftTotal?: number
+  chainGiftByWindow?: readonly number[]
   /** 连携技 actionTime */
   chainActionTime: number
   /** 连携技单次喧响回复 */

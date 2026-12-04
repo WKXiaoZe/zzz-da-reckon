@@ -76,6 +76,10 @@ export interface CharacterConfig {
   yixuanPerfectBlockCount?: number  // 仪玄·完美格挡次数（#2 赠送 + 回10闪能/次；≤0=自动=弹刀次数全完美，≥1 手填）
   yixuanExtremeAssistCount?: number  // 仪玄·极限支援换场次数（落雷 225% 贯穿力 + 5闪能/次；缺省 -1 = 自动取队友弹刀和上限）
   chainCountPerStun: number  // 每次失衡的连携次数（per-character；setAgent 预填 ASSIST_ACTION_BASELINE.chainPerStun = 1，CC-264）
+  /** 实测复刻按 actionInstances 顺序得到的逐 Chain 触发前状态。 */
+  chainEventStates?: readonly string[]
+  /** 实测复刻逐次序列的总次数覆盖；仅由 replay 证据注入。 */
+  chainCountTotalOverride?: number
   basicAttackTimeWeight: number // 平A时间分配权重（0=不分配平A时间）
   /** replay 提供的各技能类型实际总等级（含 C3/C5）；缺省保持 catalog Lv12 + 命座推导。 */
   skillLevelsByType?: Readonly<Record<string, number>>

@@ -41,6 +41,7 @@ import { mechanicSettingReader } from '@/utils/mechanicSettingCfg'
 import { findMoveById as findMove, getRowValue as rowVal } from '@/data/moveTableQueries'
 import { cinemaLevelOf } from '@/data/cinemaLevel'
 import { additionalAbilityActiveOf } from '@/core/additionalAbilityActive'
+import { chainStatesFromOrderedEvents, type ChainOrderedEvent } from '@/core/resource/moveLookup'
 
 const cfgNum = mechanicSettingReader(() => yeshuguangMechanic.settings)
 export const YESHUGUANG_ID = '1431'
@@ -48,6 +49,8 @@ export const YESHUGUANG_ID = '1431'
 const MOVE = {
   entryUlt: '1431025',
   entryAssist: '1431028',
+  normalChain: '1431024',
+  mingChain: '1431026',
   mie1: '1431013',
   ji: '1431009',
   fuyao: '1431017',
@@ -416,7 +419,48 @@ function resolveCycle(cfg: CharacterOperationConfig, state: {
   })
 }
 
-function buildCharConfig({ skills, cinemaLevel, cfg }: AgentCharConfigInput): void {
+// @fact agent:1431/逐Chain状态 口径: 逐云/琉音转大在具体失衡窗 Chain 前进明心境，同窗后续 Chain 不限次数；归尘/斩妄退出后 Chain 回普通，照影入口仍按既有 Chain 后顺序；realReplay 以 actionInstances 顺序覆盖 | 据 用户@2026-12-05 | 验 src/composables/__tests__/chainMingxinState.test.ts | 锚 src/mechanics/agents/yeshuguang.ts#predictYeshuguangChainStates | 信 确认
+export function predictYeshuguangChainStates(input: {
+  readonly chainCounts: readonly number[]
+  readonly giftCounts?: readonly number[]
+  readonly decibelForms: number
+}): string[] {
+  let remainingForms = Math.max(0, input.decibelForms)
+  const states: string[] = []
+  for (let windowIndex = 0; windowIndex < input.chainCounts.length; windowIndex++) {
+    // 既有物化顺序是逐云终结技 → 当前窗 Chain → 归尘/斩妄；每窗至多消费一次逐云入口。
+    const ownEntry = Math.min(1, remainingForms)
+    remainingForms = Math.max(0, remainingForms - ownEntry)
+    const state = ownEntry > 0 || (input.giftCounts?.[windowIndex] ?? 0) > 0 ? 'mingxin' : 'default'
+    for (let event = 0; event < Math.ceil(Math.max(0, input.chainCounts[windowIndex] ?? 0)); event++) states.push(state)
+  }
+  return states
+}
+
+export function yeshuguangChainStatesFromReplay(actions: readonly Record<string, unknown>[]): string[] {
+  const events: ChainOrderedEvent[] = []
+  for (const action of actions) {
+    const actionAgentId = String(action.agentId ?? '')
+    // 老包可能缺 agentId；此时仅由下方已知 Ye moveId 承接，绝不按英文 owner 名猜归属。
+    if (actionAgentId && actionAgentId !== YESHUGUANG_ID) continue
+    const moveId = String(action.castMoveId ?? action.moveId ?? '')
+    if (moveId === MOVE.entryUlt || moveId === MOVE.entryAssist) events.push({ kind: 'state', state: 'mingxin' })
+    else if (moveId === MOVE.guichen || moveId === MOVE.zhanwang) events.push({ kind: 'state', state: null })
+    else if (moveId === MOVE.normalChain || moveId === MOVE.mingChain) {
+      // 先记录 Chain 触发前状态，再用该 Chain 自身的实际形态补足缺失的入口证据。
+      events.push({ kind: 'chain' }, { kind: 'state', state: moveId === MOVE.mingChain ? 'mingxin' : null })
+    }
+  }
+  return chainStatesFromOrderedEvents(events)
+}
+
+function buildCharConfig({ skills, cinemaLevel, cfg, char }: AgentCharConfigInput): void {
+  cfg.chainCountPerStun = 2
+  cfg.chainGiftTotal = cfg.yeshuguangGiftUltCount ?? 0
+  if (char?.chainEventStates) {
+    cfg.chainEventStates = [...char.chainEventStates]
+    cfg.chainCountTotalOverride = char.chainCountTotalOverride ?? char.chainEventStates.length
+  }
   const cinema = cinemaLevelOf(cinemaLevel)
   cfg.yeshuguangCinemaLevel = cinema
   // 自动选轴：初始打满（full），estimateExSpecialTime 按超支信号逐级退化。
@@ -438,6 +482,23 @@ function buildCharConfig({ skills, cinemaLevel, cfg }: AgentCharConfigInput): vo
   cfg.ultimateMoveId = MOVE.entryUlt
   const ult = findMove(skills, MOVE.entryUlt)
   if (ult) cfg.ultimateActionTime = ult.actionTime ?? cfg.ultimateActionTime
+  const mingxinChain = findMove(skills, MOVE.mingChain)
+  cfg.chainVariants = {
+    default: {
+      moveId: cfg.chainMoveId,
+      actionTime: cfg.chainActionTime,
+      decibelRecovery: cfg.chainDecibelRecovery,
+      comboAlignRatio: cfg.chainComboAlignRatio,
+    },
+    ...(mingxinChain ? {
+      mingxin: {
+        moveId: MOVE.mingChain,
+        actionTime: mingxinChain.actionTime ?? 0,
+        decibelRecovery: rowVal(mingxinChain, 'decibel_recovery'),
+        comboAlignRatio: mingxinChain.comboAlignRatio ?? 0,
+      },
+    } : {}),
+  }
 
   const dmg: Record<string, number> = {}
   const times: Record<string, number> = {}
@@ -819,13 +880,22 @@ export const yeshuguangMechanic: AgentMechanicModule = {
     )
   },
   buildCharConfig,
+  // 逐次外部顺序由 cfg.chainEventStates 优先覆盖；同一境内事件数不设上限。
+  chainAttackStateForEvent: ({ cfg, state, eventIndex }) => predictYeshuguangChainStates({
+    chainCounts: state.chainOpportunityCounts ?? [state.chainCountTotal],
+    giftCounts: state.chainGiftCounts ?? [Math.min(state.chainCountTotal, cfg.chainGiftTotal ?? 0)],
+    decibelForms: resolveCycle(cfg, state).decibelForms,
+  })[eventIndex] ?? 'default',
+  chainAttackStatesFromReplay: yeshuguangChainStatesFromReplay,
   /**
    * converge 阶段：注入上一轮「琉音转大赠送的叶瞬光逐云次数」（跨轮反馈）。
    * 2026-09-15 arch 棘轮第 2 批自 `convergence.ts` 的 `merged.agentId === '1431'` 分支搬入（规则 6）。
    */
   applyTeamConfig: ({ cfg, phase, threads }: AgentTeamConfigInput) => {
     if (phase !== 'converge' || !threads) return
-    ;cfg.yeshuguangGiftUltCount = (threads.moduleFeedback.yeshuguangGiftUlt ?? 0)
+    const giftUlt = threads.moduleFeedback.yeshuguangGiftUlt ?? 0
+    ;cfg.yeshuguangGiftUltCount = giftUlt
+    ;cfg.chainGiftTotal = giftUlt
   },
   /**
    * 终局整数重推（规则 6 引擎落点，2026-09-25 CC-6c）：明心境轮数实数化收尾。
