@@ -111,9 +111,11 @@ function emptyDamage(status: MoveReleaseDamageEvidence['mapping']['status'], kin
     damageCount: null,
     totalDamage: status === 'nonDamage' ? 0 : null,
     perReleaseDamage: status === 'nonDamage' ? 0 : null,
+    perSecondDamage: null,
     perHitDamage: null,
     multiplierPct: null,
     attributeRegion: null,
+    attributeRegionBasis: status === 'nonDamage' ? 'release' : 'unknown',
     formulaEvidence: [],
     gaps: [],
   }
@@ -199,9 +201,9 @@ function predictedBook(
   }
 }
 
-/** 与 damagePoolDirect 的 skip 同源：dup 序号只在真正进入直伤池的行里递增。 */
+/** 与 damagePoolDirect 的 skip 同源：dup 序号只在真正进入直伤池的行里递增；平A秒均行 count=0 也结算。 */
 function damageEligibleExecution(row: SkillExecution): boolean {
-  return row.count > 0 && ((row.damageMultiplier ?? 0) > 0 || (row.fixedDamageMultiplier ?? 0) > 0)
+  return (row.damageMultiplier ?? 0) > 0 && (row.count > 0 || row.totalTime > 0)
 }
 
 function countUnitOf(row: SkillExecution): MoveReleaseCountUnit {
@@ -233,14 +235,17 @@ function mapDamage(rows: RoutedDamage[], entry: MoveReleaseEntry, exec: SkillExe
   const multiplierPct = exec.damageMultiplier != null && exec.damageMultiplier > 0
     ? exec.damageMultiplier
     : multipliers.size === 1 ? [...multipliers][0]! : null
-  const perReleaseDamage = exec.count > 0 ? totalDamage / exec.count : null
+  const perSecond = exec.count <= 0 && exec.totalTime > 0
+  const perReleaseDamage = !perSecond && exec.count > 0 ? totalDamage / exec.count : null
+  const perSecondDamage = perSecond ? totalDamage / exec.totalTime : null
+  const unitDamage = perSecond ? perSecondDamage : perReleaseDamage
   const allHitCountsKnown = rows.length > 0 && rows.every(item => item.row.hitCount != null && item.row.hitCount > 0)
   const hitCount = allHitCountsKnown ? rows.reduce((sum, item) => sum + item.row.hitCount!, 0) : null
   const kind = rows.some(item => item.kind === 'module-extra-direct')
     ? 'module-extra-direct'
     : entry.variant === 'gift' ? 'gift' : 'generic-direct'
   const gaps: string[] = []
-  if (!close(damageCount, exec.count)) gaps.push('damage-pool-count-unit-differs-from-release-count')
+  if (!close(damageCount, perSecond ? 1 : exec.count)) gaps.push('damage-pool-count-unit-differs-from-release-count')
   if (multiplierPct == null) gaps.push('attribute-region-multiplier-unknown')
   if (rows.some(item => !item.row.formula)) gaps.push('engine-formula-evidence-missing')
   return {
@@ -249,9 +254,11 @@ function mapDamage(rows: RoutedDamage[], entry: MoveReleaseEntry, exec: SkillExe
     damageCount,
     totalDamage,
     perReleaseDamage,
+    perSecondDamage,
     perHitDamage: hitCount != null && hitCount > 0 ? totalDamage / hitCount : null,
     multiplierPct,
-    attributeRegion: perReleaseDamage != null && multiplierPct != null ? perReleaseDamage / (multiplierPct / 100) : null,
+    attributeRegion: unitDamage != null && multiplierPct != null ? unitDamage / (multiplierPct / 100) : null,
+    attributeRegionBasis: perSecond ? 'second' : perReleaseDamage != null ? 'release' : 'unknown',
     formulaEvidence: rows.map(item => item.row.formula).filter((value): value is string => !!value),
     gaps,
   }
@@ -537,7 +544,7 @@ export function buildMoveReleaseLedger(input: BuildMoveReleaseLedgerInput): Move
       if (mapped.length > 0) {
         entry.damage = mapDamage(mapped, entry, row)
         entry.gaps.push(...entry.damage.gaps)
-        if (entry.damage.damageCount != null && !close(entry.damage.damageCount, row.count)) {
+        if (entry.damage.damageCount != null && !close(entry.damage.damageCount, row.count <= 0 && row.totalTime > 0 ? 1 : row.count)) {
           violations.push({ code: 'DAMAGE_COUNT_MISMATCH', releaseId, message: releaseId + ': damage-pool count differs from release count; units require audit' })
         }
       } else {

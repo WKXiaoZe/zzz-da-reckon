@@ -152,6 +152,20 @@ describe('MoveReleaseLedger', () => {
     expect(ledger.unmappedDamageRowIds).toEqual([])
   })
 
+  it('maps per-second basic rows and derives the attribute region per second, not per release', () => {
+    const row = exec('basic_attack', 0, { totalTime: 4, totalComboAlignTime: 1, damageMultiplier: 50 })
+    const ledger = buildMoveReleaseLedger({
+      mode: 'predicted',
+      resource: resource([row]),
+      damageRows: [damage('direct-0-basic_attack', 'basic_attack', 1, 400)],
+    })
+    expect(ledger.entries[0]).toMatchObject({
+      countUnit: 'second',
+      damage: { perSecondDamage: 100, perReleaseDamage: null, attributeRegion: 200, attributeRegionBasis: 'second' },
+    })
+    expect(ledger.unmappedDamageRowIds).toEqual([])
+  })
+
   it('retains a truncation-only entry when the final execution was removed at after=0', () => {
     const ledger = buildMoveReleaseLedger({
       mode: 'predicted',

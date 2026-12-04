@@ -82,11 +82,14 @@ export interface MoveReleaseDamageEvidence {
   totalDamage: number | null
   /** 每次释放伤害；分母只取 release/fusedRelease，不取 hit/cast 代理。 */
   perReleaseDamage: number | null
+  /** 秒均平A专用；release 行保持 null。 */
+  perSecondDamage: number | null
   /** 只有输入显式提供逐 hit 证据时非 null。 */
   perHitDamage: number | null
   multiplierPct: number | null
   /** 有倍率行：totalDamage / (damageCount × multiplierPct/100)；无倍率时 unknown(null)。 */
   attributeRegion: number | null
+  attributeRegionBasis: 'release' | 'second' | 'unknown'
   /** 引擎 calcDirectDamage 的原始公式；不是账本重算的第二套公式。 */
   formulaEvidence: string[]
   gaps: string[]
