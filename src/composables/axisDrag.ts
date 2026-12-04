@@ -13,11 +13,6 @@
  * - **上界不设**（拖到窗口外就看它真的在外面；夹了用户会以为「拖不动」是坏了）。
  */
 
-/** 一个动作块拖拽所需的最小信息（不绑定具体类型，两页的 action 都能直接传） */
-export interface AxisDragBlock {
-  readonly startTime?: number
-}
-
 /**
  * 按像素位移算新起点（秒，已取整到 0.1s）。
  *

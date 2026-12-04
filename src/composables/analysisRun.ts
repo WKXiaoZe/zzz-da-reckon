@@ -141,8 +141,6 @@ export interface PositionCompareAnalysisRun {
 
 export type ComparisonAnalysisRun = FreeCompareAnalysisRun | PositionCompareAnalysisRun
 export type AnyAnalysisRun = AnalysisRun | ComparisonAnalysisRun
-export type AnalysisRunKind = AnyAnalysisRun['kind']
-
 export interface AnalysisRunFile {
   schemaVersion: number
   kind: 'analysis-runs'
