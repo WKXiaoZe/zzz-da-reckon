@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { mockStaticFetch, newPinia } from '@/test/harness'
+import { mockStaticFetch, newPinia, setupHarness } from '@/test/harness'
 import { useCatalogStore } from '@/stores/catalog'
 import { useConfigStore } from '@/stores/config'
 import { computePanelPhases } from '@/composables/resourceCalc/panelPhases'
+import { useResourceCalc } from '@/composables/useResourceCalc'
 import { qianxiaMechanic, QIANXIA_GAZE_MARK_MOVE_IDS } from '@/mechanics/agents/qianxia'
 
 const baseConfig = {
@@ -189,4 +190,24 @@ describe('千夏猫的凝视触发与磨爪器（2026-08-31 建模）', () => {
     expect(mk(4)).toBe(4) // 手动 4 < 供给
     expect(mk(20)).toBe(10) // 手动 20 > 供给 → min 封顶 10
   })
+})
+
+describe('千夏 × 叶帷幕失衡易伤（B33 回归锁）', () => {
+  it('木桩基础1.5 + 千夏核心30 = 1.8，不能重复叠加成2.1', async () => {
+    const { config: store } = await setupHarness([
+      { agentId: '1431', cinemaLevel: 2 },
+      { agentId: '1491', cinemaLevel: 0 },
+      { agentId: '1341', cinemaLevel: 0 },
+    ], { productionBasicWeights: true, recommendedBuild: true })
+    store.setEnemy({ stunVuln: 1.5 })
+    store.setMechanicSetting('yeshuguang.formAxis', 0)
+    const calc = useResourceCalc()
+    const panel = calc.panels.value.find(character => character.slot === 0) as any
+    const mie = calc.damagePoolRows.value.find(row => row.agentId === '1431' && row.moveId === '1431013' && row.count > 0)
+    expect(panel.stunDmgMultiplierBonus).toBe(30)
+    expect(panel.veilStunVulnBase).toBe(1.5)
+    expect(panel.veilStunCapMult).toBe(2.1)
+    expect(mie?.stunAppliedMult).toBe(1.8)
+    expect(calc.teamTotalDamage.value).toBeGreaterThan(0)
+  }, 120_000)
 })
