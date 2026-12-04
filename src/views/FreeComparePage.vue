@@ -377,42 +377,15 @@
             <td>{{ formatLongValue(r.value) }}</td>
           </tr>
         </ChartTable>
-        <div v-else-if="viewMode === 'line'" class="fc-plot-wrap">
-          <svg :viewBox="`0 0 ${svgW} ${svgH}`" class="fc-svg">
-            <g v-for="(y, i) in yGrid" :key="'g' + i">
-              <line :x1="padL" :x2="svgW - padR" :y1="y" :y2="y" class="grid-line" />
-              <text :x="padL - 8" :y="y + 3" class="axis-label" text-anchor="end">{{ yLabel(i) }}</text>
-            </g>
-            <g v-for="(lv, i) in result.levels" :key="'x' + i">
-              <text :x="levelX(i)" :y="svgH - 8" class="axis-label x-label" text-anchor="middle">{{ lv.label }}</text>
-            </g>
-            <polyline
-              v-for="s in visibleLines" :key="s.id" :points="s.points" class="fc-line"
-              :style="{ stroke: colorOf(s.id) }"
-              :stroke-dasharray="s.buffTitle ? '6 4' : undefined"
-            />
-            <template v-for="s in visibleLines" :key="'p' + s.id">
-              <circle
-                v-for="(p, i) in s.pts"
-                :key="i"
-                :cx="p.x" :cy="p.y" r="4"
-                :fill="colorOf(s.id)"
-                class="trend-point"
-              >
-                <title>{{ s.label }} · {{ result.levels[i]?.label }}：{{ p.text }}</title>
-              </circle>
-            </template>
-            <text
-              v-for="lab in stepLabels"
-              :key="lab.key"
-              :x="lab.x"
-              :y="lab.y"
-              text-anchor="middle"
-              class="fc-step-label"
-              :style="{ fill: lab.color }"
-            >{{ lab.text }}</text>
-          </svg>
-        </div>
+        <FreeCompareLineChart
+          v-else-if="viewMode === 'line'"
+          :levels="result.levels"
+          :series="visibleSeries"
+          :format="formatValue"
+          :higher-better="resultDef.higherBetter"
+          :show-step-gain="showStepGain"
+          :step-label-all="stepLabelAll"
+        />
         <SliceGridChart
           v-else-if="viewMode === 'grid'"
           :levels="result.levels"
@@ -580,6 +553,7 @@ import { useCatalogStore } from '@/stores/catalog'
 import { useConfigStore } from '@/stores/config'
 import SliceGridChart from '@/components/charts/SliceGridChart.vue'
 import FreeCompare3DChart from '@/components/charts/FreeCompare3DChart.vue'
+import FreeCompareLineChart from '@/components/charts/FreeCompareLineChart.vue'
 import ChartLegend from '@/components/charts/ChartLegend.vue'
 import FreeCompareTable from '@/components/FreeCompareTable.vue'
 import FreeCompareLevelDelta from '@/components/FreeCompareLevelDelta.vue'
@@ -641,8 +615,6 @@ import {
   stepGainsOf,
   type AnalysisView,
 } from '@/composables/freeCompare/views'
-import { scGridStartOf, scYGridOf, scYOf, scYRangeOf, scYStepOf } from '@/composables/versionChartGeometry'
-import { layoutStepLabels } from '@/composables/charts/stepLabelLayout'
 import type { BossPreset, PhaseView } from '@/types/bossPreset'
 import { withTrainingDummy } from '@/data/trainingDummy'
 
@@ -1242,12 +1214,6 @@ function abort() {
 }
 
 // ---------- 图 ----------
-const svgW = 900
-const svgH = 340
-const padL = 74
-const padR = 24
-const padT = 18
-const plotH = 250
 
 const legend = useSeriesFilter(() => (result.value?.series ?? []).map(s => ({ id: s.id, name: s.label })))
 const legendItems = computed(() => seriesItemsOf(result.value))
@@ -1271,30 +1237,6 @@ const baselineOptions = computed(() => baselineOptionsOf(result.value))
 const deltaPanels = computed(() => result.value
   ? deltaPanelsOf(result.value, baselineEntityId.value, visibleIds.value)
   : [])
-
-/** 纵轴范围：只看可见系列（隐藏必须退出派生量，否则筛选看着没生效）；几何复用 versionChartGeometry（CC-427） */
-const yRange = computed(() =>
-  scYRangeOf(
-    visibleSeries.value
-      .flatMap(s => s.values)
-      .filter((v): v is number => v !== null && Number.isFinite(v)),
-  ),
-)
-const plotBox = { padT, plotH }
-const yGrid = computed(() => scYGridOf(yRange.value, plotBox))
-function yOf(v: number): number {
-  return scYOf(v, yRange.value, plotBox)
-}
-function yLabel(i: number): string {
-  const step = scYStepOf(yRange.value)
-  const v = scGridStartOf(yRange.value, step) + i * step
-  return formatValue(v)
-}
-function levelX(i: number): number {
-  const n = result.value?.levels.length ?? 0
-  if (n <= 1) return padL + (svgW - padL - padR) / 2
-  return padL + (i / (n - 1)) * (svgW - padL - padR)
-}
 
 /**
  * 结果所属指标的定义。CC-204：表格 / 折线 / 纵轴的格式化此前读下拉框当前值 `metricId`——对比完再切指标，
@@ -1369,54 +1311,6 @@ const series3d = computed(() => {
       label: s.label,
       values: r.slices.map(sl => sl.series.find(x => x.id === s.id)?.values ?? []),
     }))
-})
-
-const visibleLines = computed(() => visibleSeries.value.map(s => {
-  const pts = s.values.map((v, i) => ({
-    x: levelX(i),
-    y: v === null ? yOf(yRange.value.min) : yOf(v),
-    text: v === null ? '—' : formatValue(v),
-  }))
-  return { id: s.id, label: s.label, buffTitle: s.buffTitle, pts, points: pts.map(p => `${p.x},${p.y}`).join(' ') }
-}))
-
-/**
- * 逐档提升标注（2026-10-27）：默认**三条线都标**（用户：「一个 x 轴只显示了一个提升幅度，
- * 把三个人全显示」）；关掉「三线都标」则退化为每档最优一条。
- *
- * 同一 x 上三条线的标签按点 y 从上到下排，相邻至少隔 13px（10px 字 + 3px 间隙）——
- * 只做**垂直避让**：同一 x 的标签共用圆心 x，水平必然重叠，垂直错开即可读；
- * 标签贴线时用 `--chart-halo` 描边（UI_THEME_GUIDE §4）。
- */
-const stepLabels = computed(() => {
-  const r = result.value
-  if (!r || !showStepGain.value || r.levels.length < 2) return []
-  const gains = stepGainsOf(visibleSeries.value, r.levels.length)
-  const best = bestStepIndexByLevel(gains, resultDef.value.higherBetter)
-  const out: Array<{ key: string; x: number; y: number; text: string; color: string }> = []
-  for (let i = 1; i < r.levels.length; i++) {
-    // 垂直避让算法单源在 composables/charts/stepLabelLayout（纯函数 + 单测，别的折线图可复用）
-    const opts = { level: i, topBound: padT + 30, format: formatSignedDeltaPercent }
-    if (stepLabelAll.value) {
-      const points: Array<{ id: string; x: number; y: number; gain: number; color: string }> = []
-      visibleSeries.value.forEach((s, si) => {
-        const p = visibleLines.value[si]?.pts[i]
-        const g = gains[si]?.[i]
-        if (!p || g == null) return
-        points.push({ id: s.id, x: p.x, y: p.y, gain: g, color: colorOf(s.id) })
-      })
-      out.push(...layoutStepLabels(points, opts))
-      continue
-    }
-    const si = best[i]
-    if (si < 0) continue
-    const s = visibleSeries.value[si]
-    const p = visibleLines.value[si]?.pts[i]
-    const g = gains[si]?.[i]
-    if (!s || !p || g == null) continue
-    out.push(...layoutStepLabels([{ id: s.id, x: p.x, y: p.y, gain: g, color: colorOf(s.id) }], opts))
-  }
-  return out
 })
 
 /** 图下逐档矩阵的一格 / 一行（具名类型；判据 27 禁止用类型字面量断言造空数组） */
@@ -1719,41 +1613,6 @@ onMounted(async () => {
   padding: 1px 7px;
   border: 1px solid var(--line);
   border-radius: 3px;
-}
-.fc-plot-wrap {
-  width: 100%;
-  overflow-x: auto;
-}
-.fc-svg {
-  width: 100%;
-  min-width: 620px;
-  display: block;
-}
-.grid-line {
-  stroke: var(--line);
-  stroke-width: 1;
-}
-.axis-label {
-  font-size: 11px;
-  fill: var(--fg-3);
-}
-.fc-line {
-  fill: none;
-  stroke-width: 2;
-}
-.trend-point {
-  stroke: var(--line-strong);
-  stroke-width: 1;
-}
-/* 逐档提升标注：压在折线上，用主题光晕保证双主题都可读（UI_THEME_GUIDE §4） */
-.fc-step-label {
-  font-size: 10px;
-  font-weight: 600;
-  paint-order: stroke;
-  stroke: var(--chart-halo);
-  stroke-width: 3px;
-  stroke-linejoin: round;
-  pointer-events: none;
 }
 .fc-toolbar {
   display: flex;

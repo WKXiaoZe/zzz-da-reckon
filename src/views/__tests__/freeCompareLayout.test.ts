@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 const pageSource = readFileSync(new URL('../FreeComparePage.vue', import.meta.url), 'utf8')
+const lineChartSource = readFileSync(new URL('../../components/charts/FreeCompareLineChart.vue', import.meta.url), 'utf8')
 const sectionStart = pageSource.indexOf('<!-- ===== x / y ===== -->')
 const sectionEnd = pageSource.indexOf('<!-- ===== 高级条件', sectionStart)
 const axisSection = pageSource.slice(sectionStart, sectionEnd)
@@ -47,5 +48,43 @@ describe('FreeComparePage 轴与指标布局', () => {
     expect(pageSource).toMatch(/\.axis-controls-grid\s*\{[^}]*display:\s*grid/)
     expect(pageSource).toMatch(/\.axis-controls-grid \.ctl-hint\s*\{[^}]*flex:\s*none;[^}]*min-width:\s*0;/s)
     expect(pageSource).toMatch(/\.axis-explanations\s*\{[^}]*display:\s*grid/)
+  })
+})
+
+describe('FreeComparePage 折线视角接缝', () => {
+  it('页面只声明结果投影与显示开关，不再保留 SVG 几何', () => {
+    expect(pageSource).toContain("import FreeCompareLineChart from '@/components/charts/FreeCompareLineChart.vue'")
+    const start = pageSource.indexOf('<FreeCompareLineChart')
+    const declaration = pageSource.slice(start, pageSource.indexOf('/>', start) + 2)
+    expect(start).toBeGreaterThan(-1)
+    for (const binding of [
+      'v-else-if="viewMode === \'line\'"',
+      ':levels="result.levels"',
+      ':series="visibleSeries"',
+      ':format="formatValue"',
+      ':higher-better="resultDef.higherBetter"',
+      ':show-step-gain="showStepGain"',
+      ':step-label-all="stepLabelAll"',
+    ]) expect(declaration).toContain(binding)
+    expect(pageSource).not.toContain('<svg :viewBox=')
+    expect(pageSource).not.toContain('const visibleLines = computed')
+    expect(pageSource).not.toContain('const stepLabels = computed')
+  })
+
+  it('折线模块承接原坐标、线型、点标题与逐档标注实现', () => {
+    for (const snippet of [
+      '<svg :viewBox=',
+      'const yRange = computed',
+      'const visibleLines = computed',
+      'const stepLabels = computed',
+      'scYRangeOf(',
+      'scYGridOf(',
+      'scYOf(',
+      ':stroke-dasharray="s.buffTitle ? \'6 4\' : undefined"',
+      '{{ s.label }} · {{ levels[i]?.label }}：{{ p.text }}',
+      'layoutStepLabels(points, opts)',
+      'bestStepIndexByLevel(gains, props.higherBetter)',
+      'return props.format(v)',
+    ]) expect(lineChartSource).toContain(snippet)
   })
 })
