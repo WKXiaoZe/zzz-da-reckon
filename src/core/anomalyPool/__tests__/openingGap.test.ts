@@ -16,7 +16,8 @@
  * 口径：**只减不增**（覆盖率先天 ≤ 1，扣空窗不补），且夹在 [0, totalTime]。
  */
 import { describe, expect, it } from 'vitest'
-import { calcCoverage, disorderRemainingTime, dotTicksAfterOpeningGap } from '@/core/anomalyPool/helpers'
+import { calcCoverage, dotTicksAfterOpeningGap } from '@/core/anomalyPool/helpers'
+import { disorderRemainingTime } from '@/core/anomalyPool/eventWindows'
 import { calcDisorderDamage } from '@/core/anomalyPool/damageSummary'
 import { emptyPanel } from '@/core/panel'
 

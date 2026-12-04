@@ -13,10 +13,11 @@ import { emptyPanel, panelAt } from '../panel'
 import { resolveExplicitAnomalyLifecycle } from './explicitEvents'
 import { resolveAnomalyCorrosion } from './corrosion'
 import { TURBULENCE_BASE_MULTIPLIER } from './scenarioRows'
+import { disorderRemainingTime } from './eventWindows'
 import {
   anomalyTickProfile, calcAnomalyCritExpect, calcAnomalyMass,
   calcDisorderEventSettlement, calcDisorderSettlement, calcEnemySideMultiplier,
-  disorderRemainingTime, getAnomalyDuration, getMainApplierSlot,
+  getAnomalyDuration, getMainApplierSlot,
   planDisorderEvents, remainingTickMultiplier, round,
   type DisorderElementInput,
 } from './helpers'
