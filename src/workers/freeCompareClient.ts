@@ -25,9 +25,13 @@ export interface FreeCompareWorkerLike {
 }
 
 export function createFreeCompareWorker(): FreeCompareWorkerLike | null {
+  console.log('[DEBUG-FREECOMPARE] ' + JSON.stringify({ stage: 'client-factory-enter', epochMs: Date.now() }))
   try {
-    return new Worker(new URL('./freeCompare.worker.ts', import.meta.url), { type: 'module' }) as unknown as FreeCompareWorkerLike
-  } catch {
+    const worker = new Worker(new URL('./freeCompare.worker.ts', import.meta.url), { type: 'module' }) as unknown as FreeCompareWorkerLike
+    console.log('[DEBUG-FREECOMPARE] ' + JSON.stringify({ stage: 'client-worker-created', epochMs: Date.now() }))
+    return worker
+  } catch (error) {
+    console.log('[DEBUG-FREECOMPARE] ' + JSON.stringify({ stage: 'client-worker-create-error', epochMs: Date.now(), message: String((error as Error)?.message ?? error) }))
     return null
   }
 }
@@ -83,11 +87,14 @@ export function createFreeCompareWorkerClient(
   }
 
   function run(payload: FreeCompareWorkerPayload, hooks: FreeCompareWorkerHooks = {}): Promise<FreeCompareResult> {
+    console.log('[DEBUG-FREECOMPARE] ' + JSON.stringify({ stage: 'client-run-enter', epochMs: Date.now() }))
     if (disposed) return Promise.reject(abortError())
     stopActive()
     const worker = factory()
+    console.log('[DEBUG-FREECOMPARE] ' + JSON.stringify({ stage: 'client-factory-return', epochMs: Date.now(), created: worker !== null }))
     if (!worker) return Promise.reject(new Error('当前环境无法创建自由对比 Worker'))
     const runId = ++nextRunId
+    console.log('[DEBUG-FREECOMPARE] ' + JSON.stringify({ stage: 'client-run-id', epochMs: Date.now(), runId }))
 
     return new Promise<FreeCompareResult>((resolve, reject) => {
       let settled = false
@@ -104,6 +111,7 @@ export function createFreeCompareWorkerClient(
       }
       const fail = (error: unknown) => {
         if (settled) return
+        console.log('[DEBUG-FREECOMPARE] ' + JSON.stringify({ stage: 'client-reject', epochMs: Date.now(), runId, message: error instanceof Error ? error.message : String(error) }))
         settled = true
         cleanup()
         reject(error)
@@ -111,6 +119,7 @@ export function createFreeCompareWorkerClient(
       const onAbort = () => fail(abortError())
 
       worker.onmessage = event => {
+        console.log('[DEBUG-FREECOMPARE] ' + JSON.stringify({ stage: 'client-onmessage', epochMs: Date.now(), runId, type: event.data?.type ?? null, messageRunId: event.data?.runId ?? null }))
         if (settled || active !== entry) return
         const message = event.data
         if (message.runId !== runId) return
@@ -123,13 +132,21 @@ export function createFreeCompareWorkerClient(
         }
         if (message.type === 'error') { fail(new Error(message.error)); return }
         settled = true
+        console.log('[DEBUG-FREECOMPARE] ' + JSON.stringify({ stage: 'client-resolve', epochMs: Date.now(), runId }))
         cleanup()
         resolve(message.result)
       }
-      worker.onerror = event => fail(workerError(event))
-      worker.onmessageerror = event => fail(workerError(event))
+      worker.onerror = event => {
+        console.log('[DEBUG-FREECOMPARE] ' + JSON.stringify({ stage: 'client-onerror', epochMs: Date.now(), runId, message: workerError(event).message }))
+        fail(workerError(event))
+      }
+      worker.onmessageerror = event => {
+        console.log('[DEBUG-FREECOMPARE] ' + JSON.stringify({ stage: 'client-onmessageerror', epochMs: Date.now(), runId }))
+        fail(workerError(event))
+      }
       if (hooks.signal?.aborted) { onAbort(); return }
       hooks.signal?.addEventListener('abort', onAbort, { once: true })
+      console.log('[DEBUG-FREECOMPARE] ' + JSON.stringify({ stage: 'client-post-before', epochMs: Date.now(), runId, payload: { requestKeys: Object.keys(payload), optionKeys: Object.keys(payload.options ?? {}) } }))
       try { worker.postMessage({ type: 'run', runId, request: freeCompareToCloneable(payload) }) }
       catch (error) { fail(error) }
     })
