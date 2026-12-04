@@ -57,7 +57,7 @@
  * `setCalcOutputMemoEnabled(false)`（测试对拍用）会**连本层一起关**并清空——对拍要的是 HEAD 的「真求值」口径，
  * 只关外层的话本层仍会把上次结果还回来，判据就退化成恒等式。要单独量本层（命中率 / 2,0,0）用
  * `setFillCacheEnabled(true)` 在外层关掉之后再打开它。
- * 计数经 `useResourceCalc#getCalcOutputMemoStats().fill` 对外；`candidates` = 真正跑过的**候选**求值次数
+ * 计数经 `resourceCalc/calcOutputMemo#getCalcOutputMemoStats().fill` 对外；`candidates` = 真正跑过的**候选**求值次数
  * ——「同一配置连续求值 3 次 = 2,0,0」这条判据数的就是它。
  */
 import type { CalcRoundResult } from './roundResult'
