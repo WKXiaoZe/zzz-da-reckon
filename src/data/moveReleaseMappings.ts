@@ -23,6 +23,23 @@ function genericOccurrence(row: MoveReleaseDamageRow): number | null {
   return match ? Number(match[1] ?? 0) : null
 }
 
+export interface MoveReleaseDamageEventRoute {
+  causeMoveIds: string[]
+  reason: string
+}
+
+/** 无独立按钮释放的附伤事件：身份与触发源显式登记，count 不冒充 release。 */
+export function routeMoveReleaseDamageEvent(row: MoveReleaseDamageRow): MoveReleaseDamageEventRoute | null {
+  if (row.agentId !== '1481') return null
+  if (/^liuyin-ex-direct-\d+$/.test(row.id)) {
+    return { causeMoveIds: ['1481011', '1481012', '1481013'], reason: '1481-additional-ability-previous-teammate-ex' }
+  }
+  if (row.id === 'liuyin-c6-echo') {
+    return { causeMoveIds: ['1481017'], reason: '1481-c6-echo-attached-to-promoted-ultimate' }
+  }
+  return null
+}
+
 export function routeMoveReleaseDamage(row: MoveReleaseDamageRow): MoveReleaseDamageRoute | null {
   if (row.moveId) {
     return { moveId: row.moveId, kind: 'generic-direct', occurrence: genericOccurrence(row) }

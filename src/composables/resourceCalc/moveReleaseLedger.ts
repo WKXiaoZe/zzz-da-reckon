@@ -19,7 +19,7 @@ import type {
 } from '@/types/resource'
 import { moveFusionByMoveId } from '@/data/moveFusions'
 import { EXTRA_EX_PLANS } from '@/data/exSpecialPlans'
-import { EX_SPECIAL_RESOURCE_MOVES, routeMoveReleaseDamage } from '@/data/moveReleaseMappings'
+import { EX_SPECIAL_RESOURCE_MOVES, routeMoveReleaseDamage, routeMoveReleaseDamageEvent } from '@/data/moveReleaseMappings'
 
 export type { MoveReleaseDamageRow } from '@/types/resource'
 
@@ -58,6 +58,8 @@ export interface ObservedMoveRelease {
   moveId: string | null
   /** 日志原始 skill id；与 moveId 分开保留。 */
   rawSkillId?: string | null
+  /** 无真实 moveId 时的独立事件身份；不得借此伪造招式或释放次数。 */
+  eventId?: string
   /** 唯一 releaseId 可跨重复 moveId 精确关联。 */
   releaseId?: string
   /** 原始观测数及其单位；hit/rowCall 不会进入 counts.final。 */
@@ -316,6 +318,7 @@ function observedEvidence(observed: ObservedMoveRelease) {
   const hitCount = observed.hitCount ?? (observed.countUnit === 'hit' ? observed.count : null)
   return {
     source: observed.source,
+    eventId: observed.eventId ?? null,
     rawSkillId: observed.rawSkillId ?? (observed.moveId == null ? null : observed.moveId),
     count: observed.count,
     countUnit: observed.countUnit,
@@ -349,6 +352,7 @@ function attachObserved(entries: MoveReleaseEntry[], input: BuildMoveReleaseLedg
         agentId: observed.agentId,
         moveId: observed.moveId,
         rawSkillId: observed.rawSkillId ?? null,
+        eventId: observed.eventId ?? null,
         count: observed.count,
         damage: observed.damage,
         source: observed.source,
@@ -359,7 +363,9 @@ function attachObserved(entries: MoveReleaseEntry[], input: BuildMoveReleaseLedg
     if (candidates.length === 0) {
       const counts = unknownBook('observed:no-engine-resource')
       counts.final = observedFinal(observed)
-      const releaseId = observed.releaseId ?? ('observed:' + observedIndex + ':' + (observed.moveId ?? 'null-skill-id'))
+      const releaseId = observed.releaseId ?? (observed.eventId
+        ? 'observed-event:' + observed.eventId + ':' + observedIndex
+        : 'observed:' + observedIndex + ':' + (observed.moveId ?? 'null-skill-id'))
       entries.push({
         releaseId,
         releaseKind: 'observedOnly',
@@ -372,9 +378,9 @@ function attachObserved(entries: MoveReleaseEntry[], input: BuildMoveReleaseLedg
         counts,
         fusion: null,
         time: { source: 'observed:no-engine-execution', actionSeconds: null, grossSeconds: null, creditSeconds: null, creditBasis: 'unknown', truncatedRatio: null },
-        damage: emptyDamage('unknown', 'observed-only', 'missing-engine-execution'),
+        damage: emptyDamage('unknown', 'observed-only', observed.eventId ?? 'missing-engine-execution'),
         observed: observedEvidence(observed),
-        gaps: ['missing-engine-execution'],
+        gaps: observed.eventId ? ['missing-engine-execution', 'unresolved-source-effect'] : ['missing-engine-execution'],
       })
       continue
     }
@@ -440,12 +446,14 @@ export function buildMoveReleaseLedger(input: BuildMoveReleaseLedgerInput): Move
   }
 
   // 截断到 0 的最终行会被 timeTruncation 移除；cuts 仍是被砍招式的唯一物化证据。
-  for (const cut of input.resource.truncationCuts ?? []) {
+  for (const [cutIndex, cut] of (input.resource.truncationCuts ?? []).entries()) {
     if (cut.countBefore <= 0 || cut.countAfter !== 0) continue
     const hasFinal = entries.some(entry => entry.releaseKind === 'execution' && entry.slot === cut.slot && entry.moveId === cut.moveId)
     if (hasFinal) continue
     const char = input.resource.characters.find(item => item.slot === cut.slot)
-    const releaseId = moveReleaseId(cut.slot, cut.moveId, 0) + ':truncated-to-zero'
+    const releaseId = moveReleaseId(cut.slot, cut.moveId, 0) + ':truncated-to-zero:' + cutIndex
+    if (releaseIds.has(releaseId)) violations.push({ code: 'DUPLICATE_RELEASE_ID', releaseId, message: 'duplicate truncation-only release issuance' })
+    releaseIds.add(releaseId)
     const predicted = unknownBook('predicted:truncation-only-resource-unknown')
     predicted.beforeTruncation = known(cut.countBefore, 'predicted:truncationCuts')
     predicted.final = known(0, 'predicted:truncationCuts:countAfter')
@@ -503,6 +511,38 @@ export function buildMoveReleaseLedger(input: BuildMoveReleaseLedgerInput): Move
     if (candidates.length > 1) {
       violations.push({ code: 'DAMAGE_MAPPING_AMBIGUOUS', damageRowId: row.id, message: row.id + ': multiple releases; occurrence/lineage required' })
       unmappedDamageRowIds.push(row.id)
+      continue
+    }
+    const eventRoute = routeMoveReleaseDamageEvent(row)
+    if (eventRoute) {
+      const attributeRegion = row.count > 0 && row.multiplierPct != null && row.multiplierPct > 0
+        ? row.totalDamage / (row.count * row.multiplierPct / 100)
+        : null
+      damageEvents.push({
+        releaseId: 'damage-event:' + row.id,
+        releaseKind: 'damageEvent',
+        slot: row.slot,
+        agentId: row.agentId,
+        moveId: null,
+        variant: 'module',
+        resourceKey: null,
+        countUnit: 'unknown',
+        counts: unknownBook('predicted:attached-damage-not-a-button-release'),
+        fusion: null,
+        time: { source: eventRoute.reason, actionSeconds: null, grossSeconds: null, creditSeconds: null, creditBasis: 'unknown', truncatedRatio: null },
+        damage: {
+          ...emptyDamage('mapped', 'module-extra-direct', eventRoute.reason + ';causes=' + eventRoute.causeMoveIds.join(',')),
+          damageRowIds: [row.id],
+          damageCount: row.count,
+          totalDamage: row.totalDamage,
+          multiplierPct: row.multiplierPct ?? null,
+          attributeRegion,
+          attributeRegionBasis: attributeRegion == null ? 'unknown' : 'damageEvent',
+          formulaEvidence: row.formula ? [row.formula] : [],
+        },
+        gaps: [],
+      })
+      consumedDamageIds.add(row.id)
       continue
     }
     if (row.type === '直伤' || row.moveId) {

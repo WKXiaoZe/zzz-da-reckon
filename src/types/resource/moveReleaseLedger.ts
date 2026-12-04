@@ -89,7 +89,7 @@ export interface MoveReleaseDamageEvidence {
   multiplierPct: number | null
   /** 有倍率行：totalDamage / (damageCount × multiplierPct/100)；无倍率时 unknown(null)。 */
   attributeRegion: number | null
-  attributeRegionBasis: 'release' | 'second' | 'unknown'
+  attributeRegionBasis: 'release' | 'second' | 'damageEvent' | 'unknown'
   /** 引擎 calcDirectDamage 的原始公式；不是账本重算的第二套公式。 */
   formulaEvidence: string[]
   gaps: string[]
@@ -97,6 +97,8 @@ export interface MoveReleaseDamageEvidence {
 
 export interface MoveReleaseObservedEvidence {
   source: string
+  /** 无真实 moveId 的独立观测事件身份，例如 ye_unmapped_added_attack。 */
+  eventId: string | null
   rawSkillId: string | null
   count: number | null
   countUnit: MoveReleaseCountUnit
@@ -181,6 +183,7 @@ export interface MoveReleaseLedger {
     agentId: string | null
     moveId: string | null
     rawSkillId: string | null
+    eventId: string | null
     count: number | null
     damage: number | null
     source: string

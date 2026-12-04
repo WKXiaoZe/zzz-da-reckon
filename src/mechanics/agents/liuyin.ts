@@ -674,6 +674,8 @@ export const liuyinMechanic: AgentMechanicModule = {
         if (count <= 0 || mult(moveId) <= 0) return
         rows.push({
           id: `liuyin-ex-${moveId}-${tag}`,
+          // 专用重放与通用 direct 使用同一个真实招式身份；探针/释放账本不再反解 id 或按 name 归并。
+          moveId,
           slot,
           agentId: charResult.agentId,
           name,

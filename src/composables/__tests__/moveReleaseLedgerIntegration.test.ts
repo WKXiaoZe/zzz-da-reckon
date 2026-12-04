@@ -26,6 +26,11 @@ describe('useResourceCalc.moveReleaseLedger 生产接缝', () => {
         + calc.damagePoolRows.value.filter(row => ledger!.unmappedDamageRowIds.includes(row.id)).reduce((sum, row) => sum + row.totalDamage, 0)
       expect(mappedDamage).toBeCloseTo(ledger!.totalDamageReadout, 6)
       expect(JSON.stringify(ledger)).not.toContain('undefined')
+      const liuyinReplayRows = calc.damagePoolRows.value.filter(row => /^liuyin-ex-148101[123]-(?:stun|nonstun)$/.test(row.id))
+      expect(liuyinReplayRows.length).toBeGreaterThan(0)
+      expect(liuyinReplayRows.every(row => /^148101[123]$/.test(row.moveId ?? ''))).toBe(true)
+      const liuyinAttached = ledger!.damageEvents.find(entry => entry.releaseId === 'damage-event:liuyin-ex-direct-0')
+      expect(liuyinAttached?.damage.mapping.status).toBe('mapped')
     }
   }, 180_000)
 })

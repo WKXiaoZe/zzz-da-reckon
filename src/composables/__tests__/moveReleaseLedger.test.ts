@@ -185,6 +185,22 @@ describe('MoveReleaseLedger', () => {
     expect(ledger.invariantViolations).toEqual([])
   })
 
+  it('never reissues a fusion/release id for duplicate truncation evidence', () => {
+    const cuts = [
+      { slot: 0, moveId: '1491007', countBefore: 2, countAfter: 0 },
+      { slot: 0, moveId: '1491007', countBefore: 1, countAfter: 0 },
+    ]
+    const ledger = buildMoveReleaseLedger({
+      mode: 'predicted',
+      resource: { ...resource([], { agentId: '1491' }), truncationCuts: cuts },
+      damageRows: [],
+    })
+    expect(ledger.entries).toHaveLength(2)
+    expect(new Set(ledger.entries.map(entry => entry.releaseId)).size).toBe(2)
+    expect(new Set(ledger.entries.map(entry => entry.fusion?.id)).size).toBe(2)
+    expect(ledger.invariantViolations).toEqual([])
+  })
+
   it('does not turn observed hit counts into button releases', () => {
     const ledger = buildMoveReleaseLedger({
       mode: 'observed',
@@ -254,6 +270,57 @@ describe('MoveReleaseLedger', () => {
     })
     expect(declared.entries[0]!.damage.mapping).toMatchObject({ status: 'nonDamage', reason: 'test:utility-only-release' })
     expect(declared.invariantViolations).toEqual([])
+  })
+
+  it('registers liuyin attached damage as an explicit event, not an unmapped zero or button release', () => {
+    const ledger = buildMoveReleaseLedger({
+      mode: 'predicted',
+      resource: resource([]),
+      damageRows: [damage('liuyin-ex-direct-0', undefined, 26, 5200, { multiplierPct: 130 })],
+    })
+    expect(ledger.unmappedDamageRowIds).toEqual([])
+    expect(ledger.damageEvents).toHaveLength(1)
+    expect(ledger.damageEvents[0]).toMatchObject({
+      moveId: null,
+      countUnit: 'unknown',
+      counts: { final: { value: null } },
+      damage: {
+        mapping: { status: 'mapped', reason: '1481-additional-ability-previous-teammate-ex;causes=1481011,1481012,1481013' },
+        totalDamage: 5200,
+        perReleaseDamage: null,
+        attributeRegion: 5200 / (26 * 130 / 100),
+        attributeRegionBasis: 'damageEvent',
+      },
+    })
+    expect(ledger.invariantViolations).toEqual([])
+  })
+
+  it('keeps Ye unresolved AddedAttackDelta as an independent observed event', () => {
+    const ledger = buildMoveReleaseLedger({
+      mode: 'observed',
+      resource: resource([exec('1431013', 3)], { agentId: '1431' }),
+      damageRows: [],
+      nonDamageReasons: { '1431013': 'test:avoid-unrelated-mapping-gap' },
+      observedReleases: [{
+        slot: 0,
+        agentId: '1431',
+        moveId: null,
+        rawSkillId: null,
+        eventId: 'ye_unmapped_added_attack',
+        count: 105,
+        countUnit: 'rowCall',
+        damage: 8121899,
+        source: 'B43.AddedAttackDelta=6390.7998;hit_split=0;adjacent=1431013/1431033',
+      }],
+    })
+    const event = ledger.entries.find(entry => entry.observed?.eventId === 'ye_unmapped_added_attack')
+    expect(event).toMatchObject({
+      moveId: null,
+      counts: { final: { value: null } },
+      observed: { rawSkillId: null, count: 105, damage: 8121899, perReleaseDamage: null },
+      gaps: ['missing-engine-execution', 'unresolved-source-effect'],
+    })
+    expect(ledger.entries.find(entry => entry.moveId === '1431013')?.observed).toBeUndefined()
   })
 
   it('keeps unbound direct damage visible and never merges a null moveId by name', () => {
