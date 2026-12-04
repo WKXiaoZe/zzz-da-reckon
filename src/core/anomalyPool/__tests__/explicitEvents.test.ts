@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calcDisorderDamage } from '@/core/anomalyPool/helpers'
+import { calcDisorderDamage } from '@/core/anomalyPool/damageSummary'
 import { calcAnomalyPoolDamage } from '@/core/anomalyPool'
 import { resolveExplicitAnomalyLifecycle } from '@/core/anomalyPool/explicitEvents'
 import { emptyPanel } from '@/core/panel'

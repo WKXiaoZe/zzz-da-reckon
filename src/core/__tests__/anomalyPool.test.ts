@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { calcAnomalyPool, calcAnomalyPoolDamage } from '@/core/anomalyPool'
 import { velinaMechanic } from '@/mechanics/agents/velina'
-import { calcCoverage, calcTurbulenceDamage, getAnomalyDuration, type AnomalyPoolInput } from '@/core/anomalyPool/helpers'
+import { calcCoverage, getAnomalyDuration, type AnomalyPoolInput } from '@/core/anomalyPool/helpers'
+import { calcTurbulenceDamage } from '@/core/anomalyPool/damageSummary'
 import { emptyPanel } from '@/core/panel'
 
 describe('calcCoverage', () => {

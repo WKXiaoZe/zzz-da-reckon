@@ -30,7 +30,8 @@ describe('planDisorderEvents（CC-487）', () => {
     expect(calcPerSlotDisorderTriggers([E('fire', 1, 0)], 7, 3)).toEqual([0, 0, 0])
   })
   it('源码锁：触发者扫描只在 planDisorderEvents 里出现一次', () => {
-    const src = readFileSync('src/core/anomalyPool/helpers.ts', 'utf8')
+    const src = ['src/core/anomalyPool/helpers.ts', 'src/core/anomalyPool/damageSummary.ts']
+      .map(file => readFileSync(file, 'utf8')).join('\n')
     expect(src.match(/bestTriggerCount = -1/g)?.length).toBe(1)
     expect(src.match(/eventsPerElement = Math\.floor\(disorderCount/g)?.length).toBe(1)
     expect(src.match(/planDisorderEvents\(elements, disorderCount\)/g)?.length).toBe(2)

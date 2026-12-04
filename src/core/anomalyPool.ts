@@ -14,7 +14,8 @@ import { resolveAnomalyCorrosion, resolveAnomalyCorrosionEvents } from './anomal
 
 import { panelAt, emptyPanel } from './panel'
 import { TURBULENCE_CD_SECONDS } from './anomalyPool/scenarioRows'
-import { ANOMALY_DURATION, distributeIntegerByWeight, calcPerSlotAnomalyTriggers, calcPerSlotDisorderTriggers, calcPerSlotAnomalyOwnDecibel, calcPerHitBuildUp, simulateTriggerCount, round, getAnomalyDuration, getMainApplierSlot, calcCoverage, calcDisorderDamage, calcTurbulenceDamage, calcCoweringDot, planDisorderEvents, disorderRemainingFraction, defaultAnomalyDuration, windCoverageRateOf } from './anomalyPool/helpers'
+import { calcDisorderDamage, calcTurbulenceDamage, calcCoweringDot } from './anomalyPool/damageSummary'
+import { ANOMALY_DURATION, distributeIntegerByWeight, calcPerSlotAnomalyTriggers, calcPerSlotDisorderTriggers, calcPerSlotAnomalyOwnDecibel, calcPerHitBuildUp, simulateTriggerCount, round, getAnomalyDuration, getMainApplierSlot, calcCoverage, planDisorderEvents, disorderRemainingFraction, defaultAnomalyDuration, windCoverageRateOf } from './anomalyPool/helpers'
 import { enemyResistanceOf } from '@/utils/elementStatKeys'
 import type { AnomalyPoolInput } from './anomalyPool/helpers'
 import { withCompanionShare } from '@/data/decibelCompanion'
