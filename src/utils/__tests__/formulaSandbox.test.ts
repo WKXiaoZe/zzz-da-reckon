@@ -83,6 +83,34 @@ describe('evalSandboxedFormula（CC-504）', () => {
     }
   })
 
+  it('指数运算：右结合、优先级、变量/helper 与非有限结果保持 JS 语义', () => {
+    expectValue('2**3', 8)
+    expectValue('2**3**2', 512)
+    expectValue('2**2**3', 256)
+    expectValue('2**-2', 0.25)
+    expectValue('2**+2', 4)
+    expectValue('(-2)**2', 4)
+    expectValue('-(2**2)', -4)
+    expectValue('2**(3 + 1)', 16)
+    expectValue('2*3**2', 18)
+    expectValue('2**3*4', 32)
+    expectValue('x**k', 9, { x: 3, k: 2 })
+    expectValue('pow(2, 3)**2', 64)
+    expectValue('sqrt(2**4)', 4)
+    expectValue('2**1024', Infinity)
+    expectNaN('(-1)**0.5')
+  })
+
+  it('指数运算：一元左操作数须加括号，^、*** 与后缀垃圾拒绝', () => {
+    const invalid = [
+      '-2**2', '+2**2', '2***3', '2****3', '2**', '**2',
+      '2^3', '2**3^2', '2**3 4', 'x**=2', '2**++2', '2**--2',
+    ]
+    for (const expression of invalid) {
+      expect(evalSandboxedFormula(expression, { x: 2 }), expression).toEqual({ ok: false })
+    }
+  })
+
   it('helper 全集、max/min 可变参数、末尾逗号与 JS 异常参数语义', () => {
     expectValue('max(1, 7, 3) + min(4, 2, 8) + abs(-3) + sqrt(9)', 15)
     expectValue('max()', -Infinity)
@@ -150,7 +178,7 @@ describe('evalSandboxedFormula（CC-504）', () => {
     expect(evalSandboxedFormula('window', { x: 1 }).ok).toBe(false)
     const invalid = [
       'x garbage', '1 2', '1)', '(1', '()', '(1,2)', '2(3)', '(2)(3)',
-      'max 1', 'max(1 2)', '1+', '*1', '1**2', '1%2', '1===1', '1?2:3',
+      'max 1', 'max(1 2)', '1+', '*1', '1^2', '1%2', '1===1', '1?2:3',
     ]
     for (const expression of invalid) {
       expect(evalSandboxedFormula(expression, { x: 1 }), expression).toEqual({ ok: false })

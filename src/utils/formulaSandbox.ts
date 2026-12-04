@@ -2,10 +2,10 @@
  * 用户 / spec 公式字符串的**唯一**沙箱求值器（CC-504，r686）。
  *
  * 受限递归下降文法：十进制/科学计数数字、显式 own-key 变量、固定 helper 调用、
- * 括号、逗号、四则与一元正负。标识符只允许 `[A-Za-z_][A-Za-z0-9_]*`；
+ * 括号、逗号、四则、右结合指数与一元正负。标识符只允许 `[A-Za-z_][A-Za-z0-9_]*`；
  * 属性访问、方法调用、其他语句与后缀垃圾均不在文法内，必须消费完整输入。
  *
- *  - helper 统一为 `clamp / floor / max / min / pow / abs / sqrt`（`pow` 必须有：JS 无 `^`）。
+ *  - helper 统一为 `clamp / floor / max / min / pow / abs / sqrt`（`pow` 与 `**` 均表示幂；`^` 不在文法）。
  *  - 不合法 / 求值抛错 ⇒ `ok: false`；合法 ⇒ 原样返回结果（可能非有限），**是否接受非有限由调用方定**
  *    （buff 通道历史上原样返回，难度公式历史上退化为 `c*w`）。
  */
@@ -76,14 +76,30 @@ class FormulaParser {
     return value
   }
 
-  private parseUnary(): number {
+  private parseUnary(allowExponent = true): number {
     this.skipWhitespace()
     const op = this.input[this.pos]
-    if (op !== '+' && op !== '-') return this.parsePrimary()
-    if (this.input[this.pos + 1] === op) this.fail()
-    this.pos += 1
-    const value = this.parseUnary()
-    return op === '-' ? -value : +value
+    if (op === '+' || op === '-') {
+      if (this.input[this.pos + 1] === op) this.fail()
+      this.pos += 1
+      const value = this.parseUnary(false)
+      return op === '-' ? -value : +value
+    }
+    if (allowExponent) return this.parseExponent()
+
+    const value = this.parsePrimary()
+    this.skipWhitespace()
+    // JS 不允许未加括号的一元表达式直接作为 ** 的左操作数。
+    if (this.input.startsWith('**', this.pos)) this.fail()
+    return value
+  }
+
+  private parseExponent(): number {
+    const left = this.parsePrimary()
+    this.skipWhitespace()
+    if (!this.input.startsWith('**', this.pos)) return left
+    this.pos += 2
+    return left ** this.parseUnary()
   }
 
   private parsePrimary(): number {
