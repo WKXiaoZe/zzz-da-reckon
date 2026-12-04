@@ -4,13 +4,16 @@ import { GLOBAL_CSS, ROOT } from './config.mjs'
 import {
   extractAppFontFamily,
   extractBlock,
+  extractDeclarationRegions,
   extractFlatPairs,
   extractStyleBlocks,
+  findFontSizes,
   findVarRefs,
   normalizeFontStack,
   parseGlobalTokens,
   resolveTokenRaw,
   sameValue,
+  stripComments,
   stripJsComments,
 } from './text.mjs'
 import { contrastRatio, flatten, parseColor, resolveTokenColor } from './color.mjs'
@@ -23,6 +26,9 @@ import {
   VAR_TOTAL_BASELINE,
   WA_REF_BASELINE,
 } from './baselines.mjs'
+import { finalizeTokenCheckCoverage } from './coverage.mjs'
+
+export { finalizeTokenCheckCoverage }
 
 // ---------------------------------------------------------------- 判据
 
@@ -203,12 +209,21 @@ export function runAllChecks(root = ROOT, options = {}) {
   const results = []
   const cssPath = join(root, GLOBAL_CSS)
   if (!existsSync(cssPath)) {
-    return { results: [{ name: `global.css 存在`, ok: false, kind: 'semantic', blocking: true, severity: 'error', detail: [`  ✗ 找不到 ${GLOBAL_CSS}`] }], ok: false }
+    const results = finalizeTokenCheckCoverage([{ name: `global.css 存在`, ok: false, kind: 'semantic', blocking: true, severity: 'error', detail: [`  ✗ 找不到 ${GLOBAL_CSS}`] }])
+    return { results, ok: false }
   }
   const css = readFileSync(cssPath, 'utf8')
   const { root: darkTokens, light: lightTokens } = parseGlobalTokens(css)
   const allTokens = new Set([...darkTokens.keys(), ...lightTokens.keys()])
   const scanned = scanVueFiles(root, FONT_SCALE)
+  // font-size 的覆盖面是全部字号声明，不是离群违规数；与 scanVueFiles 使用同一声明区口径。
+  const fontSizeTotal = scanned.reduce((total, f) => {
+    const source = readFileSync(join(root, f.path), 'utf8')
+    const css = f.path.endsWith('.css')
+      ? stripComments(source)
+      : extractStyleBlocks(source, { root, filePath: f.path }).map(b => b.content).join('\n')
+    return total + findFontSizes(extractDeclarationRegions(css).join('\n')).length
+  }, 0)
 
   // ---- 1. tokens-defined ----
   const undefinedRefs = new Set()
@@ -229,6 +244,7 @@ export function runAllChecks(root = ROOT, options = {}) {
     name: `tokens-defined (规则 11: var() 引用必须在 ${GLOBAL_CSS} 有定义) ${allTokens.size} 个令牌`,
     ok: undefinedRefs.size === 0,
     detail: [...undefinedRefs].sort().map(s => `  ✗ 未定义令牌：${s} → 在 global.css 双主题各补一份，或改回已存在的令牌`),
+    coverage: { unit: 'var-refs', actual: varTotal, source: '[...scanned, ...scannedComposables].flatMap(f => f.varRefs).length' },
   })
 
   // ---- 2. theme-parity（只约束「与主题相关」的令牌）----
@@ -253,6 +269,7 @@ export function runAllChecks(root = ROOT, options = {}) {
       ...onlyDark.map(k => `  ✗ 只定义在 :root：${k} → 明亮模式漏色，在 html.light 补一份`),
       ...onlyLight.map(k => `  ✗ 只定义在 html.light：${k} → 夜间模式漏色，在 :root 补一份`),
     ],
+    coverage: { unit: 'token-map', actual: themeKeys.size, source: 'themeKeys.size' },
   })
 
   // ---- 3. hardcoded-color 当前债务计数（非门禁） ----
@@ -282,6 +299,7 @@ export function runAllChecks(root = ROOT, options = {}) {
     name: `hardcoded-color inventory (当前债务计数，非门禁) 合计 ${colorSum}`,
     ok: colorOk,
     detail: colorDetail,
+    coverage: { unit: 'css-values', actual: colorSum, source: 'scanned.filter(f => !HARDCODED_WHITELIST.includes(f.path)).reduce((s, f) => s + f.hardcoded, 0)' },
   })
 
   // ---- 4. font-size 当前债务计数（非门禁） ----
@@ -303,16 +321,19 @@ export function runAllChecks(root = ROOT, options = {}) {
     name: `font-size inventory (当前债务计数，非门禁) 离群合计 ${fontSum}`,
     ok: fontOk,
     detail: fontDetail,
+    coverage: { unit: 'css-values', actual: fontSizeTotal, source: 'scanned.reduce((n, f) => n + findFontSizes(extractDeclarationRegions(cssOf(f)).join("\\n")).length, 0)' },
   })
 
   // ---- 5. contrast ----
   const contrastDetail = []
+  let contrastPairs = 0
   const checkPairs = (tokens, label) => {
     const bgSolid = resolveTokenColor(tokens, '--app-panel', resolveTokenColor(tokens, '--app-bg', null) ?? { r: 255, g: 255, b: 255, a: 1 })
       ?? resolveTokenColor(tokens, '--app-bg', null)
     if (!bgSolid) { contrastDetail.push(`  ✗ [${label}] 无法解析 --app-panel/--app-bg`); return }
     for (const name of CONTRAST_TEXT_PAIRS) {
       if (!tokens.has(name)) continue // 令牌尚未引入（B2 之前），跳过而非误报
+      contrastPairs++
       const fg = resolveTokenColor(tokens, name, bgSolid)
       if (!fg) { contrastDetail.push(`  ✗ [${label}] 无法解析 ${name}`); continue }
       const ratio = contrastRatio(fg, bgSolid)
@@ -322,6 +343,7 @@ export function runAllChecks(root = ROOT, options = {}) {
     }
     for (const name of CONTRAST_CHART_PAIRS) {
       if (!tokens.has(name)) continue
+      contrastPairs++
       const fg = resolveTokenColor(tokens, name, bgSolid)
       if (!fg) { contrastDetail.push(`  ✗ [${label}] 无法解析 ${name}`); continue }
       const ratio = contrastRatio(fg, bgSolid)
@@ -332,6 +354,7 @@ export function runAllChecks(root = ROOT, options = {}) {
     // 额外对（App.vue 显式写死的前景/背景覆盖，见 CONTRAST_EXTRA_PAIRS）
     for (const p of CONTRAST_EXTRA_PAIRS) {
       if (!tokens.has(p.fg) || !tokens.has(p.bg)) continue
+      contrastPairs++
       const bg = resolveTokenColor(tokens, p.bg, resolveTokenColor(tokens, '--app-bg', null) ?? bgSolid)
       const fg = resolveTokenColor(tokens, p.fg, bg)
       if (!bg || !fg) { contrastDetail.push(`  ✗ [${label}] 无法解析 ${p.fg} / ${p.bg}`); continue }
@@ -349,6 +372,7 @@ export function runAllChecks(root = ROOT, options = {}) {
     const appSrc = readFileSync(join(root, 'src/App.vue'), 'utf8')
     const m = appSrc.match(/lightCommon[^=]*=\s*\{[\s\S]*?primaryColor\s*:\s*['"]([^'"]+)['"]/)
     if (m) {
+      contrastPairs++
       const pc = parseColor(m[1])
       if (pc) {
         const ratio = contrastRatio({ r: 255, g: 255, b: 255, a: 1 }, pc)
@@ -365,6 +389,7 @@ export function runAllChecks(root = ROOT, options = {}) {
     name: `contrast (WCAG AA 正文 ≥${CONTRAST_TEXT_MIN} / 图表 ≥${CONTRAST_CHART_MIN})`,
     ok: contrastDetail.length === 0,
     detail: contrastDetail,
+    coverage: { unit: 'style-pairs', actual: contrastPairs, source: 'dark/light × (present CONTRAST_TEXT_PAIRS + CONTRAST_CHART_PAIRS + CONTRAST_EXTRA_PAIRS) + lightCommon.primaryColor' },
   })
 
   // ---- 6. alias 当前债务计数（非门禁） ----
@@ -376,6 +401,7 @@ export function runAllChecks(root = ROOT, options = {}) {
     name: `alias inventory (当前债务计数，非门禁) wa=${waRefs} var=${varTotal}`,
     ok: aliasDetail.length === 0,
     detail: aliasDetail,
+    coverage: { unit: 'var-refs', actual: varTotal, source: '[...scanned, ...scannedComposables].flatMap(f => f.varRefs).length' },
   })
 
   // ---- 7. font-stack-parity ----
@@ -385,8 +411,10 @@ export function runAllChecks(root = ROOT, options = {}) {
   const fontStackDetail = []
   const cssFont = darkTokens.get('--app-font-sans') ?? null
   const cssFontLight = lightTokens.get('--app-font-sans') ?? null
+  let fontStackCandidateCount = Number(cssFont !== null) + Number(cssFontLight !== null)
   try {
     const appFont = extractAppFontFamily(readFileSync(join(root, 'src/App.vue'), 'utf8'))
+    fontStackCandidateCount += Number(appFont !== null)
     if (cssFont === null) {
       fontStackDetail.push(`  ✗ global.css 缺少 --app-font-sans → 在 :root 与 html.light 各补一份`)
     }
@@ -405,6 +433,7 @@ export function runAllChecks(root = ROOT, options = {}) {
     name: `font-stack-parity (规则 11: 字体栈单一事实源 global.css ↔ App.vue)`,
     ok: fontStackDetail.length === 0,
     detail: fontStackDetail,
+    coverage: { unit: 'css-values', actual: fontStackCandidateCount, source: '[darkTokens --app-font-sans, lightTokens --app-font-sans, App.vue common.fontFamily].filter(present).length' },
   })
 
   // ---- 8. naive-token-reuse ----
@@ -439,6 +468,7 @@ export function runAllChecks(root = ROOT, options = {}) {
     name: `naive-token-reuse (规则 11: App.vue 表面色必须取自 global.css 令牌) ${checked}/${NAIVE_TOKEN_MAP.length} 对齐`,
     ok: reuseDetail.length === 0 && checked === NAIVE_TOKEN_MAP.length,
     detail: reuseDetail,
+    coverage: { unit: 'token-map', actual: NAIVE_TOKEN_MAP.length, source: 'NAIVE_TOKEN_MAP.length' },
   })
 
   // ---- 9. scene-contrast（3D 自绘 Canvas 场景）----
@@ -449,6 +479,7 @@ export function runAllChecks(root = ROOT, options = {}) {
   // 而**场景内**实测塌到 1.01:1。⇒ 判据 5 的覆盖面**结构上到不了**这里，必须显式补。
   // 算法：把半透明场景底的**两端**（内圈/外圈）分别压到 --app-bg 上取实色，再算各墨色的对比度。
   const sceneDetail = []
+  let scenePairs = 0
   /**
    * 每个墨色**实际坐在哪个表面上** —— 不能一律当成"坐在三种表面上"。
    * 为什么必须分（首版实测的教训）：HUD/图例文字坐在 `--scene-panel` 浮层上（自带底色），
@@ -498,6 +529,7 @@ export function runAllChecks(root = ROOT, options = {}) {
       for (const p of SCENE_INK_PAIRS) {
         if (!p.on.includes(s.kind)) continue
         if (!tokens.has(p.label)) continue
+        scenePairs++
         const fgRaw = resolveTokenColor(tokens, p.label, null)
         if (!fgRaw) { sceneDetail.push(`  ✗ [${label}] 无法解析 ${p.label}`); continue }
         const fg = fgRaw.a < 1 ? flatten(fgRaw, s.bg) : fgRaw
@@ -517,6 +549,7 @@ export function runAllChecks(root = ROOT, options = {}) {
     name: `scene-contrast (3D 自绘场景的底/墨成对: 正文 ≥${CONTRAST_TEXT_MIN} / 刻度标记 ≥${CONTRAST_CHART_MIN})`,
     ok: sceneDetail.length === 0,
     detail: sceneDetail,
+    coverage: { unit: 'style-pairs', actual: scenePairs, source: 'checkScene(dark/light): resolved surfaces × present SCENE_INK_PAIRS matching surface.kind' },
   })
 
   // ---- 10. scene-ink-closure（**形状面**，与判据 9 成对）----
@@ -526,6 +559,7 @@ export function runAllChecks(root = ROOT, options = {}) {
   // ⇒ 本判据钉**结构**：3D 自绘场景选择器里的 var() 引用必须落在场景令牌白名单内。
   // 白名单 = 场景底/墨/浮层/轴标/标记 + 语义色 + 结构色（--line 等，均无色值、委托 --wa-*）。
   const closureDetail = []
+  let sceneRefs = 0
   /**
    * 场景选择器前缀 → 该规则内允许出现的令牌。
    * ⚠ `--wa-*` **一律不在白名单**：它按页面底调，在自绘场景里语义就是错的（实测亮色档 1.01:1）。
@@ -555,6 +589,7 @@ export function runAllChecks(root = ROOT, options = {}) {
       if (!SCENE_SELECTOR_PREFIXES.some(p => selector.includes(p))) continue
       for (const name of findVarRefs(m[2])) {
         if (name.startsWith('--n-')) continue // Naive UI 自身变量
+        sceneRefs++
         if (!SCENE_TOKEN_ALLOW.has(name)) {
           closureDetail.push(
             `  ✗ ${file} 场景选择器「${selector.split('\n').pop().trim()}」引用了 ${name}`
@@ -568,6 +603,7 @@ export function runAllChecks(root = ROOT, options = {}) {
     // 不剥就把自己的文档判成违规（实测首版正是如此，2 条假红）。
     const scriptBody = stripJsComments((src.match(/<script[^>]*>([\s\S]*?)<\/script>/) ?? [])[1] ?? '')
     for (const m of scriptBody.matchAll(/ctx\.(?:fill|stroke)Style\s*=\s*['"`]var\(/g)) {
+      sceneRefs++
       closureDetail.push(`  ✗ ${file} 第 ${scriptBody.slice(0, m.index).split('\n').length} 行：Canvas 赋值 'var(...)' 会被静默忽略 → 用 utils/canvasTheme.ts 的 readThemeVar()/themeReader() 读回真实色值`)
     }
     // Canvas 侧「不得拿页面墨（--wa-* / --fg-*）当场景墨」：CC-348 起由类型保证，不再正则扫——
@@ -579,6 +615,7 @@ export function runAllChecks(root = ROOT, options = {}) {
     name: `scene-ink-closure (3D 场景只用 --scene-* 墨: 场景选择器的 var() + Canvas 取色)`,
     ok: closureDetail.length === 0,
     detail: closureDetail,
+    coverage: { unit: 'var-refs', actual: sceneRefs, source: 'scene selector findVarRefs(non --n-*) + Canvas ctx fill/strokeStyle var() assignments' },
   })
 
   // ---- 11. tinted-contrast（自带底色贴片）----
@@ -592,6 +629,7 @@ export function runAllChecks(root = ROOT, options = {}) {
   // ⚠ 与判据 9 的分表面纪律一致：只对**同一条规则内**的 bg/color 成对断言（不跨规则猜堆叠），
   //   避免"宁可错杀"的假红（R31 教训：假红比漏报更伤——后来者会不信任判据）。
   const tintedDetail = []
+  let tintedPairs = 0
   /** 解析一个 CSS 值 → 颜色（支持 var() 跟随 + 渐变取所有色标；半透明压到 under 上） */
   const resolveCssValue = (tokens, value, under) => {
     const one = (v) => {
@@ -658,6 +696,7 @@ export function runAllChecks(root = ROOT, options = {}) {
         if (!bgs.length) continue // 底解析不了（如数据色 var() 组合）⇒ 跳过而非误报
         const fgs = resolveCssValue(tokens, fgv, null)
         if (!fgs.length) continue
+        tintedPairs += bgs.length * fgs.length
         // 墨若半透明，压到**它自己那条规则的底**上（不是页面底）
         const ratios = []
         for (const bg of bgs) {
@@ -704,6 +743,7 @@ export function runAllChecks(root = ROOT, options = {}) {
     name: `tinted-contrast (自带底色贴片的墨: chip/表头/inset 行 ≥${CONTRAST_TEXT_MIN})`,
     ok: tintedDetail.length === 0,
     detail: tintedDetail,
+    coverage: { unit: 'style-pairs', actual: tintedPairs, source: 'checkTinted(dark/light): resolvable background values × resolvable foreground values per rule' },
   })
 
   // ---- 12. tinted-ink-closure（**形状面**，与判据 11 成对）----
@@ -723,6 +763,7 @@ export function runAllChecks(root = ROOT, options = {}) {
   //   ⚠ 与判据 9/10 的关系：判据 11 已覆盖「对比度」，本条只覆盖「**为什么**它不会跟着主题变」，
   //     两条缺一不可（注入 A/B 实测见 scripts/check-tokens.d.mts 与交接文档）。
   const tintedClosure = []
+  let tintedDeclarations = 0
   /**
    * 形状面的**唯一豁免**（键 = `file::selector`）。
    * 为什么必须开口子（2026-09-18 round 31-a2 实测）：`.rs3d-color-spectrum` 是 3D 曲面的
@@ -771,6 +812,7 @@ export function runAllChecks(root = ROOT, options = {}) {
       for (const d of body.matchAll(/([a-z-]+)\s*:\s*([^;]+)/g)) {
         const prop = d[1]
         if (!/(color|background|fill|stroke|shadow|border)/.test(prop)) continue
+        tintedDeclarations++
         for (const lit of colorLiterals(d[2])) {
           const c = parseColor(lit)
           if (!c) continue
@@ -790,6 +832,7 @@ export function runAllChecks(root = ROOT, options = {}) {
     name: `tinted-ink-closure (贴片不得手抄主题令牌值: 抄了就冻在单主题)`,
     ok: tintedClosure.length === 0,
     detail: tintedClosure,
+    coverage: { unit: 'css-values', actual: tintedDeclarations, source: 'all non-exempt scanned rule declarations whose property matches color|background|fill|stroke|shadow|border' },
   })
 
   // ---- 13. input-contrast（输入框有自己的表面）----
@@ -803,6 +846,7 @@ export function runAllChecks(root = ROOT, options = {}) {
   // 算法：按每个主题的 **enabled/disabled × over-card/over-page** 四种真实组合取最差。
   // ⚠ 表面色从 NAIVE_TOKEN_MAP 取（不另读 App.vue）——单一事实源，判据 8 已保证它与令牌同值。
   const inputDetail = []
+  let inputPairs = 0
   const inputSurfaceOf = (tokens, block, key, under) => {
     const entry = NAIVE_TOKEN_MAP.find(([b, k]) => b === block && k === key)
     if (!entry) return null
@@ -828,6 +872,7 @@ export function runAllChecks(root = ROOT, options = {}) {
     for (const s of surfaces) {
       for (const p of INPUT_INK_PAIRS) {
         if (!tokens.has(p.label)) continue
+        inputPairs++
         const fgRaw = resolveTokenColor(tokens, p.label, null)
         if (!fgRaw) { inputDetail.push(`  ✗ [${label}] 无法解析 ${p.label}`); continue }
         const fg = fgRaw.a < 1 ? flatten(fgRaw, s.bg) : fgRaw
@@ -847,6 +892,7 @@ export function runAllChecks(root = ROOT, options = {}) {
     name: `input-contrast (输入框自带表面的墨: 占位符/禁用值 ≥${CONTRAST_TEXT_MIN})`,
     ok: inputDetail.length === 0,
     detail: inputDetail,
+    coverage: { unit: 'style-pairs', actual: inputPairs, source: 'checkInputs(dark/light): resolved input surfaces × present INPUT_INK_PAIRS' },
   })
 
   // ---- 14. halo-contrast（描边光晕：墨坐在墨上）----
@@ -858,6 +904,7 @@ export function runAllChecks(root = ROOT, options = {}) {
   // 算法：对每条含 `paint-order: stroke` 的规则的 fill/stroke 求对比（两侧各算一遍，
   // 因为 fill 可能内联给），fill 解析不到时跳过（数据色内联，由形状面兜）。
   const haloDetail = []
+  let haloPairs = 0
   const checkHalo = (tokens, label) => {
     const pageBg = resolveTokenColor(tokens, '--app-bg', null) ?? { r: 255, g: 255, b: 255, a: 1 }
     const panel = resolveTokenColor(tokens, '--app-panel', pageBg) ?? pageBg
@@ -878,6 +925,7 @@ export function runAllChecks(root = ROOT, options = {}) {
         if (!fillM) continue // fill 由内联/继承给（数据色）⇒ 由形状面 halo-ink-closure 管
         const fillRaw = resolveCssValue(tokens, fillM[1].trim(), panel)[0]
         if (!fillRaw) continue
+        haloPairs++
         const ratio = contrastRatio(fillRaw, strokeRaw)
         if (ratio < HALO_MIN) {
           haloDetail.push(
@@ -894,6 +942,7 @@ export function runAllChecks(root = ROOT, options = {}) {
     name: `halo-contrast (描边光晕必须与字形分离: fill vs stroke ≥${HALO_MIN})`,
     ok: haloDetail.length === 0,
     detail: haloDetail,
+    coverage: { unit: 'halo-pairs', actual: haloPairs, source: 'checkHalo(dark/light): paint-order stroke rules with resolvable fill and stroke' },
   })
 
   // ---- 15. halo-ink-closure（**形状面**，与判据 14 成对）----
@@ -903,6 +952,7 @@ export function runAllChecks(root = ROOT, options = {}) {
   // 写死 = 该规则不跟随主题；fill 若跟随主题 ⇒ 亮色档必然同向塌陷。
   // ⇒ 本判据钉**结构**：光晕规则里不得出现**手抄主题令牌值**的字面量（豁免表除外）。
   const haloClosure = []
+  let haloStrokes = 0
   /**
    * 主题相关令牌：双主题值**不同** ⇒ 抄成字面量就会冻在单主题。值 → 令牌名。
    * ⚠ 这里**不套 `--(c-|app-|scene-)` 前缀**（判据 12 那套）：光晕令牌是 `--chart-halo`，
@@ -929,6 +979,7 @@ export function runAllChecks(root = ROOT, options = {}) {
       if (HALO_LITERAL_ALLOW_SET.has(`${f.path}::${selector}`)) continue
       const strokeM = body.match(/(?:^|;)\s*stroke\s*:\s*([^;]+)/)
       if (!strokeM) continue
+      haloStrokes++
       const sv = strokeM[1].trim()
       if (/^var\(/.test(sv)) continue // 走令牌 = 正确写法
       for (const lit of colorLiterals(sv)) {
@@ -948,9 +999,10 @@ export function runAllChecks(root = ROOT, options = {}) {
     name: `halo-ink-closure (光晕不得手抄主题令牌值: 抄了就冻在单主题)`,
     ok: haloClosure.length === 0,
     detail: haloClosure,
+    coverage: { unit: 'css-values', actual: haloStrokes, source: 'all non-exempt paint-order stroke declarations, including var() strokes' },
   })
 
-  const governed = applyTokenCheckPolicy(results, options)
+  const governed = finalizeTokenCheckCoverage(applyTokenCheckPolicy(results, options))
   return {
     results: governed,
     ok: governed.every(r => !r.blocking || r.ok),

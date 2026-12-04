@@ -165,7 +165,15 @@ const invokedAsCli = process.argv[1] && import.meta.url === pathToFileURL(realpa
 
 if (invokedAsCli) {
   if (isReport) {
-    const { stats } = runAllChecks()
+    const { results, stats } = runAllChecks()
+    console.log('=== 判据覆盖（actual 来自真实扫描集合，不是 violations）===')
+    for (const r of results) {
+      console.log(`${r.ok ? 'ok' : '✗'} ${r.name} · coverage unit=${r.coverage?.unit ?? '<missing>'} actual=${r.coverage?.actual ?? '<missing>'}`)
+    }
+    const passed = results.filter(r => r.ok).length
+    console.log(`判据结果：${passed}/${results.length} ok`)
+    if (passed !== results.length) process.exitCode = 1
+    console.log('')
     const rows = stats.scanned
       .filter(f => f.hardcoded > 0 || f.fontOutliers.length > 0)
       .map(f => ({ path: f.path, hardcoded: f.hardcoded, fontOutliers: f.fontOutliers.length }))
