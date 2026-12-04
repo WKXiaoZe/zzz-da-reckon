@@ -30,6 +30,7 @@
 4. `git diff --check -- src/composables/__tests__/cinemaUpliftAllAgentsAudit.test.ts docs/proposals/engine-cinema-observability-2026-12-04.md`：exit 0。
 5. candidate 报告第一行 STATUS: done；元数据 mode=candidate。offender=0 才可考虑 candidate_ready；offender>0 则 promotion_blocked，并登记 blocked stopGate，不能写 production_ready。
 6. 入口档位：全库审计不挂默认提交前路径；日常 `test:scope` 只跑触达文件，全库留在用户明确要求的 full/verify 或显式审计入口。原样晋升约30s，定向夹具预计35–55s，禁止无差别扩成66×级×多夹具。
+7. 定向夹具一条只判一个 agentId×级别：每条写清让何条件成立、条件不成立时哪个读数为零、本次实际非零通道。汇总分别以 `offenders`（默认场景）、`targetedResolved`（同键实测闭合）、`remainingAfterTargeted` 输出，禁止一个夹具批量抵扣多条。
 
 ## 4. 报告必须包含什么
 
