@@ -418,7 +418,7 @@ function transformVelinaSkillExecutions(input: AgentSkillTransformInput): void {
     panel,
     cinemaLevel,
     team,
-    dazeCoef,
+    dazeCoefForMoveId,
     stunExecs,
     anomalyExecs,
     getRowValue,
@@ -457,7 +457,7 @@ function transformVelinaSkillExecutions(input: AgentSkillTransformInput): void {
         moveName,
         slot,
         count,
-        baseDaze: daze * dazeCoef * velinaDazeMult,
+        baseDaze: daze * dazeCoefForMoveId(exec.moveId) * velinaDazeMult,
         element: foundElement,
         skillType: normalizeResourceSkillType(foundMove, exec.moveId),
       })

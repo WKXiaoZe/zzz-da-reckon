@@ -636,6 +636,8 @@ export interface AgentSkillTransformInput {
   potentialLevel: number
   team: ReadonlyTeam
   dazeCoef: number
+  /** 按 moveId 解析执行行实际技能等级的失衡系数；未显式配置等级时回退旧 dazeCoef。 */
+  dazeCoefForMoveId: (moveId: string) => number
   stunExecs: StunSkillExecution[]
   anomalyExecs: AnomalySkillExecution[]
   getRowValue: (move: SkillMove | null | undefined, rowId: string) => number

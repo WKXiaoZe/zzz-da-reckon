@@ -484,7 +484,7 @@ function injectTriggerDuanliStun({
   slot,
   agent,
   charResult,
-  dazeCoef,
+  dazeCoefForMoveId,
   stunExecs,
   normalizeResourceSkillType,
 }: AgentSkillTransformInput): void {
@@ -495,7 +495,7 @@ function injectTriggerDuanliStun({
     moveName: '断离（影画4）',
     slot,
     count: cycle.c4DuanliCount,
-    baseDaze: TRIGGER_C4_DAZE_MULTIPLIER * dazeCoef,
+    baseDaze: TRIGGER_C4_DAZE_MULTIPLIER * dazeCoefForMoveId(TRIGGER_DUANLI_MOVE_ID),
     element: agent?.damageElement ?? 'electric',
     skillType: normalizeResourceSkillType(null, TRIGGER_DUANLI_MOVE_ID),
   })

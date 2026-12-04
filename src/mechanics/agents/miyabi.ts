@@ -451,7 +451,7 @@ function transformMiyabiSkillExecutions(input: AgentSkillTransformInput): void {
     panel,
     cinemaLevel,
     team: _team,
-    dazeCoef,
+    dazeCoefForMoveId,
     stunExecs,
     anomalyExecs,
     getRowValue,
@@ -479,7 +479,7 @@ function transformMiyabiSkillExecutions(input: AgentSkillTransformInput): void {
         moveName,
         slot,
         count,
-        baseDaze: daze * dazeCoef,
+        baseDaze: daze * dazeCoefForMoveId(exec.moveId),
         element,
         skillType: normalizeResourceSkillType(foundMove, exec.moveId),
       })

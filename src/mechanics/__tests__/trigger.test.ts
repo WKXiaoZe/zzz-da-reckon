@@ -401,6 +401,7 @@ describe('「扳机」执行计划与失衡池', () => {
       cinemaLevel: 4,
       team: [],
       dazeCoef: 1,
+      dazeCoefForMoveId: () => 1,
       stunExecs,
       anomalyExecs: [],
       getRowValue: () => 0,

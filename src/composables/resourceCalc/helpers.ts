@@ -751,7 +751,7 @@ export function extractSkillExecutions(
   const replacesSkillExecutionExtraction = mechanic?.replaceSkillExecutionExtraction === true
   const team = buildMechanicTeamMembers(configStore, catalogStore)
   const anomalyUtilizationRate = configStore.getAnomalyUtilizationRate(slot)
-  /** 通用提取按行读取显式实际等级；未配置时回退旧面板系数。 */
+  /** 通用与自定义提取共用同一行级系数；合成行只在失衡侧读等级，不写回 exec.skillLevel 影响伤害。 */
   const dazeCoefForMoveId = (moveId: string): number => {
     const exec = charResult.executions.find(row => row.moveId === moveId)
     if (!exec) return dazeCoef
@@ -881,6 +881,7 @@ export function extractSkillExecutions(
       potentialLevel: effectivePotentialLevelOf(charCfg?.potentialLevel, charCfg?.potentialEnabled),
       team,
       dazeCoef,
+      dazeCoefForMoveId,
       stunExecs,
       anomalyExecs,
       getRowValue,
