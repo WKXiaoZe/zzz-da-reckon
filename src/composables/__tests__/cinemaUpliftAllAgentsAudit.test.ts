@@ -40,6 +40,74 @@ interface Offender {
 const rowsByAgent = new Map<string, CinemaUpliftRow>()
 const initialStunByAgent = new Map<string, number>()
 
+interface IntentionalZeroDeclaration {
+  agentId: string
+  to: number
+  fields: string[]
+  reason: string
+  falsifiedIf: string
+}
+
+const intentionalZeroDeclarations: IntentionalZeroDeclaration[] = [
+  {
+    agentId: '1031', to: 4, fields: ['changedFields', 'breakdown.newRowCount', 'gainPct'],
+    reason: '该资源在妮可C4下不可能影响伤害，因为仅扩大能量场直径3米，当前引擎没有范围命中判定，倍率与执行次数均不变',
+    falsifiedIf: '若出现范围导致的命中数变化，或声明字段任一非零，则本声明被证伪',
+  },
+  {
+    agentId: '1131', to: 1, fields: ['changedFields', 'gainPct'],
+    reason: '该资源在苍角C1默认满覆盖轴下不可能影响伤害，因为刃旗与团膳增益已全程覆盖，延长8秒没有新的生效窗口',
+    falsifiedIf: '若出现增益失效窗口或覆盖率小于1时的面板/伤害差分，则本声明被证伪',
+  },
+  {
+    agentId: '1141', to: 4, fields: ['changedFields', 'breakdown.newRowCount', 'gainPct'],
+    reason: '该资源在莱卡恩C4下不可能影响伤害，因为只提供受击护盾与抗打断，不给出招倍率、面板或执行次数',
+    falsifiedIf: '若出现护盾以外的进攻面板、执行行或伤害变化，则本声明被证伪',
+  },
+  {
+    agentId: '1421', to: 4, fields: ['changedFields', 'breakdown.newRowCount', 'gainPct'],
+    reason: '该资源在潘引壶C4下不可能影响伤害，因为只提高治疗量并提供储粮代偿回复，不改变进攻面板或招式',
+    falsifiedIf: '若出现治疗量以外的进攻面板、执行行或伤害变化，则本声明被证伪',
+  },
+  {
+    agentId: '1041', to: 4, fields: ['changedFields', 'breakdown.newRowCount', 'gainPct'],
+    reason: '该资源在11号C4下不可能影响伤害，因为火力镇压期间只提供抗打断、受伤降低与无敌，不改变出招倍率',
+    falsifiedIf: '若出现防御效果以外的进攻面板、执行行或伤害变化，则本声明被证伪',
+  },
+  {
+    agentId: '1111', to: 2, fields: ['changedFields', 'breakdown.newRowCount', 'gainPct'],
+    reason: '该资源在安东C2下不可能影响伤害，因为进入爆发状态只获得或刷新护盾，不提供进攻属性',
+    falsifiedIf: '若出现护盾以外的进攻面板、执行行或伤害变化，则本声明被证伪',
+  },
+  {
+    agentId: '1121', to: 1, fields: ['changedFields', 'breakdown.newRowCount', 'gainPct'],
+    reason: '该资源在本C1下不可能影响伤害，因为格挡成功只降低攻击者造成的伤害，不改变本的出招或进攻面板',
+    falsifiedIf: '若出现受伤降低以外的进攻面板、执行行或伤害变化，则本声明被证伪',
+  },
+  {
+    agentId: '1271', to: 1, fields: ['changedFields', 'gainPct'],
+    reason: '该资源在赛斯C1默认shieldCoverage=1下不可能影响伤害，因为护盾量不影响出招，守望者异常精通在盾失效前已满覆盖',
+    falsifiedIf: '若出现shieldCoverage小于1的失效窗口内异常精通或伤害差分，则本声明被证伪',
+  },
+  {
+    agentId: '1281', to: 6, fields: ['breakdown.newRowCount', 'gainPct'],
+    reason: '该资源在派派C6默认秒接下砸且动力恒满轴下不可能影响伤害，因为动力持续12秒已不断档，引擎转持续上限也不是下砸的约束',
+    falsifiedIf: '若出现C5因持续上限提前下砸、C6新增旋转命中或动力断档后的伤害差分，则本声明被证伪',
+  },
+]
+
+describe('I类有意零声明（必须能写出反例）', () => {
+  for (const declaration of intentionalZeroDeclarations) {
+    const key = declaration.agentId + ':C' + declaration.to
+    it(key + ' 粒度化字段与证伪条件', () => {
+      expect(declaration.fields.length).toBeGreaterThan(0)
+      expect(declaration.reason).toContain('不可能影响伤害，因为')
+      expect(declaration.falsifiedIf).toMatch(/^若出现/);
+      expect(declaration.falsifiedIf).toContain('则本声明被证伪')
+    })
+  }
+})
+
 const targetedEvidence = new Map<string, string>()
 
 type TargetedEntry = CinemaUpliftRow['entries'][number]
@@ -228,6 +296,11 @@ describe('全库命座可观察效果审计（candidate，完整轴）', () => {
       }
     }
 
+    const targetedResolved = offenders.filter(o => targetedEvidence.has(o.agentId + ':C' + o.to)).length
+    const remainingAfterTargeted = offenders.filter(o => !targetedEvidence.has(o.agentId + ':C' + o.to))
+    const declarationKeys = new Set(intentionalZeroDeclarations.map(d => d.agentId + ':C' + d.to))
+    const declaredIntentionalZero = remainingAfterTargeted.filter(o => declarationKeys.has(o.agentId + ':C' + o.to)).length
+    const unresolvedAfterDeclarations = remainingAfterTargeted.filter(o => !declarationKeys.has(o.agentId + ':C' + o.to))
     const summary = {
       agents: agentIds.length,
       entries,
@@ -237,9 +310,13 @@ describe('全库命座可观察效果审计（candidate，完整轴）', () => {
       missingAgents,
       offenders: offenders.length,
       targetedFixtures: targetedEvidence.size,
-      targetedResolved: offenders.filter(o => targetedEvidence.has(o.agentId + ':C' + o.to)).length,
-      remainingAfterTargeted: offenders.filter(o => !targetedEvidence.has(o.agentId + ':C' + o.to)).length,
+      targetedResolved,
+      remainingAfterTargeted: remainingAfterTargeted.length,
+      declaredIntentionalZero,
+      remainingAfterDeclarations: unresolvedAfterDeclarations.length,
     }
+    console.log('CINEMA_INTENTIONAL_ZERO_DECLARATIONS ' + JSON.stringify(intentionalZeroDeclarations.map(d => ({ key: d.agentId + ':C' + d.to, fields: d.fields, reason: d.reason, falsifiedIf: d.falsifiedIf }))))
+    console.log('CINEMA_OBSERVABILITY_UNRESOLVED ' + JSON.stringify(unresolvedAfterDeclarations))
     console.log('CINEMA_OBSERVABILITY_AUDIT ' + JSON.stringify(summary))
     console.log('CINEMA_OBSERVABILITY_OFFENDERS ' + JSON.stringify(offenders))
 
@@ -248,5 +325,8 @@ describe('全库命座可观察效果审计（candidate，完整轴）', () => {
     expect(implemented, 'implemented* 采样数必须等于状态表声明数').toBe(expectedImplemented)
     expect(invalid, '必须完整轴且数值有限').toHaveLength(0)
     expect(targetedEvidence.size, '14条T/M必须各有独立定向夹具').toBe(14)
+    expect(declarationKeys.size, 'I类声明键不得重复').toBe(intentionalZeroDeclarations.length)
+    expect(targetedResolved + declaredIntentionalZero + unresolvedAfterDeclarations.length, '每条默认offender只能由一种证据闭合').toBe(offenders.length)
+    expect(unresolvedAfterDeclarations.map(o => o.agentId + ':C' + o.to), '珂蕾妲C2回能是实现缺口，不得登记为有意零').toEqual(['1101:C2'])
   })
 })
