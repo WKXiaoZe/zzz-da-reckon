@@ -112,6 +112,8 @@ export interface CinemaUpliftEntry {
    * 未传 `readMetrics` 时为空数组（既有调用方与既有测试零改动）。
    */
   metrics: CinemaUpliftMetric[]
+  /** 角色私有 specResources 的逐字段实际差分；独立于页面固定指标栏，资源变化同样算生效。 */
+  specResourceChanges: CinemaSpecResourceChange[]
   /**
    * **三分区分解**（用户 2026-11-05 裁决）：资源型 / 执行级 / 属性型三段，由引擎三反事实算出
    * （`cinemaUpliftBreakdown#computeCinemaBreakdown`）。同一份分解也决定 `warn`——见该模块头注释。
@@ -447,6 +449,26 @@ export interface CinemaUpliftMetric {
   pct: number
 }
 
+export interface CinemaSpecResourceSample {
+  slot: number
+  agentId: string
+  resourceId: string
+  resourceName: string
+  field: string
+  value: number
+}
+
+export interface CinemaSpecResourceChange {
+  slot: number
+  agentId: string
+  resourceId: string
+  resourceName: string
+  field: string
+  before: number
+  after: number
+  delta: number
+}
+
 export interface CinemaMetricSource {
   characters: CharacterResourceResult[] | null | undefined
   stunPool: StunPoolResult | null | undefined
@@ -494,6 +516,60 @@ export function buildCinemaMetrics(
   })
 }
 
+/** 私有资源不进页面固定指标栏；键含槽位/角色/资源/字段，避免同名资源串槽。 */
+export function collectSpecResourceSamples(
+  characters: CharacterResourceResult[] | null | undefined,
+): Record<string, CinemaSpecResourceSample> {
+  const out: Record<string, CinemaSpecResourceSample> = {}
+  for (const c of characters ?? []) {
+    for (const resource of Object.values(c.specResources ?? {})) {
+      const base = { slot: c.slot, agentId: c.agentId, resourceId: resource.id, resourceName: resource.name }
+      const add = (field: string, value: number) => {
+        out[c.slot + ':' + c.agentId + ':' + resource.id + ':' + field] = { ...base, field, value }
+      }
+      if (resource.maxValue !== null) add('maxValue', resource.maxValue)
+      add('initialValue', resource.initialValue)
+      add('totalGain', resource.totalGain)
+      add('total', resource.total)
+      add('remaining', resource.remaining)
+      add('bonusCount', resource.bonusCount)
+      for (const [field, value] of Object.entries(resource.gains)) add('gains.' + field, value)
+      for (const [field, value] of Object.entries(resource.spendCounts)) add('spendCounts.' + field, value)
+      for (const [field, value] of Object.entries(resource.spendCosts)) add('spendCosts.' + field, value)
+    }
+  }
+  return out
+}
+
+export function buildCinemaSpecResourceChanges(
+  before: Record<string, CinemaSpecResourceSample> | null | undefined,
+  after: Record<string, CinemaSpecResourceSample> | null | undefined,
+): CinemaSpecResourceChange[] {
+  const changes: CinemaSpecResourceChange[] = []
+  const keys = [...new Set([...Object.keys(before ?? {}), ...Object.keys(after ?? {})])].sort()
+  for (const key of keys) {
+    const b = before?.[key]
+    const a = after?.[key]
+    const sample = a ?? b
+    if (!sample) continue
+    const beforeValue = b?.value ?? 0
+    const afterValue = a?.value ?? 0
+    const delta = afterValue - beforeValue
+    if (!Number.isFinite(delta) || Math.abs(delta) <= 1e-9) continue
+    changes.push({
+      slot: sample.slot,
+      agentId: sample.agentId,
+      resourceId: sample.resourceId,
+      resourceName: sample.resourceName,
+      field: sample.field,
+      before: beforeValue,
+      after: afterValue,
+      delta,
+    })
+  }
+  return changes
+}
+
 /**
  * 连续失衡侧读数——**类型即副词条侧那一份**（`SubstatContinuousOutput`，规则 11：同形不许各写一份）。
  *
@@ -509,6 +585,8 @@ export interface SceneReading {
   own: number
   ult: number
   metrics: Record<string, number> | null
+  /** 私有资源逐字段快照；仅分析器差分使用，不改变固定指标栏。 */
+  specResources?: Record<string, CinemaSpecResourceSample>
   /**
    * 本帧**交付的末窗截短 δ**（秒，0 = 末窗完整）。
    *
@@ -585,6 +663,7 @@ export function readCinemaScene(calc: ResourceCalc, slot = -1): SceneReading {
       stunPool: calc.stunPoolResult.value,
       anomalyPool: calc.anomalyPoolResult.value,
     }),
+    specResources: collectSpecResourceSamples(characters),
     // δ 的单一算式（引擎真扣的那个量）：装配溢出与攒条截短取大、上限一窗
     clip: rr ? deliveredStunWindowClip(rr, windowDuration, continuityTruncEnabled()) : 0,
     coverage: calc.stunCoverage.value,
@@ -949,6 +1028,8 @@ export async function analyzeCinemaUplift(
         ? buildCinemaContinuous({ frozen: before, current: after, freeBefore, freeAfter, gainPct, freeformGainPct })
         : null
       const metrics = buildCinemaMetrics(before.metrics, after.metrics)
+      const specResourceChanges = buildCinemaSpecResourceChanges(before.specResources, after.specResources)
+      const specResourceMoved = specResourceChanges.length > 0
       // 三态判定：面板字段变化 → ok；无面板变化但伤害移动（|gain| ≥ ε，含负号）→ execLevel
       // ——伤害发生符号变化本身就是执行/资源级生效的证据（如卢西娅C4帷幕喧响挤占时间预算，
       // 命座定案 2026-08：预算极紧时可为轻微负增益），不是死数据；零移动才是未接入。
@@ -989,7 +1070,7 @@ export async function analyzeCinemaUplift(
       const continuousMoved = Math.abs(continuous?.gainPct ?? 0) >= UPLIFT_EPSILON_PCT
       const warn: CinemaUpliftEntry['warn'] = attrChannelMoved
         ? 'ok'
-        : Math.abs(gainPct) >= UPLIFT_EPSILON_PCT || continuousMoved || metricMoved || breakdown.components.length > 0
+        : Math.abs(gainPct) >= UPLIFT_EPSILON_PCT || continuousMoved || metricMoved || specResourceMoved || breakdown.components.length > 0
           ? 'execLevel' // 面板无变化但伤害 / 资源 / 执行级有移动：资源型或执行级效果
           : 'unimplemented' // 无字段无伤害无资源移动：效果可能未接进计算
       // 前沿扩展（opt-in，见 AnalyzeCinemaUpliftOptions#frontier）：前一级的前沿按槽复用 ⇒ 每级只扫 1 条
@@ -1009,6 +1090,7 @@ export async function analyzeCinemaUplift(
         changedFields,
         warn,
         metrics,
+        specResourceChanges,
         breakdown: {
           resourcePct: breakdown.resourcePct,
           execPct: breakdown.execPct,

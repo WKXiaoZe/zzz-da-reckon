@@ -348,3 +348,31 @@ describe('R1 附加指标栏（失衡值/积蓄/喧响/能量）', () => {
     }
   })
 })
+
+describe('specResources 私有资源实际差分', () => {
+  it('真斗 C6：固定指标与伤害均不变，私有资源变化仍判 execLevel', async () => {
+    await setupHarness([{ agentId: '1441', cinemaLevel: 0 }])
+    const calc = useResourceCalc()
+    const targetStunCount = calc.stunPoolResult.value?.stunCount ?? 4
+    const rows = await withAnalysisScenario(scenario => analyzeCinemaUplift(scenario, {
+      targetStunCount,
+      slots: [0],
+      maxLevel: 6,
+      frontier: false,
+      freeform: false,
+      attributeFastPath: false,
+    }))
+    const c6 = rows[0].entries[5]
+    expect(c6.changedFields).toHaveLength(0)
+    expect(c6.metrics.every(m => Math.abs(m.delta) <= 1e-6)).toBe(true)
+    expect(c6.breakdown.tier).toBe('NONE')
+    expect(c6.gainPct).toBe(0)
+    expect(c6.specResourceChanges.some(c =>
+      c.resourceId === 'zhendou_heartfire' && c.field === 'gains.zhendou_c6_heartfire_gain' && c.after > 0,
+    )).toBe(true)
+    expect(c6.specResourceChanges.some(c =>
+      c.resourceId === 'zhendou_remnant_flame' && c.field === 'gains.zhendou_c6_remnant_gain' && c.after > 0,
+    )).toBe(true)
+    expect(c6.warn).toBe('execLevel')
+  })
+})

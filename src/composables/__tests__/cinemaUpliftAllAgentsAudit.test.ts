@@ -68,6 +68,7 @@ describe('全库命座可观察效果审计（candidate，完整轴）', () => {
     let entries = 0
     let implemented = 0
     let expectedImplemented = 0
+    let specResourceMoved = 0
 
     for (const agentId of agentIds) {
       for (const c of constellations[agentId]?.cinemas ?? []) {
@@ -81,6 +82,7 @@ describe('全库命座可观察效果审计（candidate，完整轴）', () => {
         if (!Number.isFinite(entry.gainPct)) invalid.push(agentId + ':C' + entry.to + ':gainPct')
         if (!declaresImplemented(agentId, entry.to)) continue
         implemented++
+        if ((entry.specResourceChanges ?? []).length > 0) specResourceMoved++
         if (entry.warn !== 'unimplemented') continue
         offenders.push({
           agentId,
@@ -102,6 +104,7 @@ describe('全库命座可观察效果审计（candidate，完整轴）', () => {
       entries,
       implemented,
       expectedImplemented,
+      specResourceMoved,
       missingAgents,
       offenders: offenders.length,
     }
