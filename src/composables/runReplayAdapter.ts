@@ -3,6 +3,8 @@ import type { CharacterConfig, ConfigModel, EnemyConfig, GlobalBuffRow } from '@
 import type { Catalog, DriveDiscConfig, PanelValues } from '@/types/catalog'
 import { STANDARD_ENEMY_DEBUFF_ELEMENTS } from '@/utils/damageElements'
 import type { ResistanceTable } from '@/utils/enemyDebuffStats'
+import type { SourceHitWindow } from '@/mechanics/types'
+import { SECILIA_EX2_MOVE_ID, SECILIA_EX_MOVE_ID } from '@/mechanics/agents/secilia'
 
 /** calculator-replay/1 的证据来源；null 是未知，不是 calculator 默认值。 */
 export type ReplayProvenanceSource = 'observed' | 'derived' | 'modeled' | 'external' | 'unknown'
@@ -113,14 +115,38 @@ export interface CalculatorConfigPackage {
   nullPolicy?: ReplayNullPolicy
 }
 
+export interface ReplayHitRecord {
+  readonly damage_owner_id?: string | number | null
+  readonly attacker?: string | null
+  readonly sourceSlot?: number | null
+  readonly moveId?: string | number | null
+  readonly calculatorMoveId?: string | number | null
+  readonly skill_id?: string | number | null
+  readonly time_s?: number | null
+}
+
 export interface CalculatorReplayPackage {
   format?: string
+  team?: ReadonlyArray<{
+    readonly slot?: number | null
+    readonly agentId?: string | number | null
+    readonly member?: string | null
+    readonly name?: string | null
+  }> | null
+  /** calculator-replay 的完整 hit 快照；缺此字段是 unavailable，不是确认零命中。 */
+  hits?: readonly ReplayHitRecord[] | null
+  /** casts/actionInstances 只作其他诊断，绝不提供 sourceHitWindows 的命中时刻。 */
+  casts?: ReadonlyArray<Record<string, unknown>> | null
   enemy?: {
     observed?: { defReductionPerRow?: ReplayDefReductionRow[] }
     [key: string]: unknown
   }
-  meta?: { provenance?: { derived?: string[]; modeled?: string[] } }
+  meta?: {
+    readonly durationSeconds?: number | null
+    provenance?: { derived?: string[]; modeled?: string[] }
+  }
   openGaps?: Array<Record<string, unknown>>
+  axis?: { actionInstances?: Array<Record<string, unknown>> }
 }
 
 export interface ReplayProvenanceDiagnostic {
@@ -143,8 +169,97 @@ export interface RunReplayAdapterResult {
   team: ReplayCharacterConfig[]
   discEffectCoverages: Record<string, number>
   defReductionPerRow: ReplayDefReductionRow[]
+  /** 直接传给 computePanelPhases 第七参数；undefined 与完整快照 [] 严格分态。 */
+  readonly sourceHitWindows: readonly SourceHitWindow[] | undefined
+  readonly sourceHitWindowStatus: 'complete' | 'unavailable'
+  readonly sourceHitWindowGap: string | null
   provenance: ReplayProvenanceDiagnostic[]
   inputGaps: string[]
+}
+
+export type ReplaySourceHitWindowEvidence = Pick<RunReplayAdapterResult, 'sourceHitWindows' | 'sourceHitWindowStatus' | 'sourceHitWindowGap'>
+
+function unavailableSourceHitWindows(gap: string): ReplaySourceHitWindowEvidence {
+  return { sourceHitWindows: undefined, sourceHitWindowStatus: 'unavailable', sourceHitWindowGap: gap }
+}
+
+const SOURCE_PANEL_HIT_MOVE_IDS = new Set([SECILIA_EX_MOVE_ID, SECILIA_EX2_MOVE_ID])
+const normalizeReplayMember = (value: unknown) => String(value ?? '').trim().toLowerCase()
+
+// @fact engine:replay/EX命中窗口适配 口径: 仅replay.hits真实EX1/EX2行提供lastHitAt；owner/精确attacker-member/sourceSlot须唯一映射当前队伍，否则unavailable；完整零EX=[]；casts不起窗 | 据 四人拟真实EX命中适配任务@2026-12-04 | 验 src/composables/__tests__/runReplayAdapter.test.ts | 锚 src/composables/runReplayAdapter.ts#deriveRunReplaySourceHitWindows | 信 高
+/** 聚合当前战斗时刻以前、每个来源槽与招式的最后一次真实 EX 命中。 */
+export function deriveRunReplaySourceHitWindows(
+  team: readonly ReplayCharacterConfig[],
+  replay?: CalculatorReplayPackage,
+  currentCombatTime?: number,
+): ReplaySourceHitWindowEvidence {
+  const hits = replay?.hits
+  if (!Array.isArray(hits)) return unavailableSourceHitWindows('replay.hits 不可用：没有完整命中快照，不能按零命中处理')
+  const sourceTeam = team.filter(row => String(row.agentId).length > 0)
+  if (Array.isArray(replay?.team)) {
+    const replayAgentIds = new Set(replay.team.map(row => String(row.agentId ?? '')))
+    const missing = sourceTeam.filter(row => !replayAgentIds.has(String(row.agentId))).map(row => String(row.agentId))
+    if (missing.length) return unavailableSourceHitWindows('replay.team 缺当前角色 ' + missing.join('/') + '：可能经过角色过滤，不能把 hits 空/缺行当确认零命中')
+  }
+  const now = currentCombatTime ?? replay?.meta?.durationSeconds ?? undefined
+  if (now !== undefined && (!Number.isFinite(now) || now < 0)) {
+    return unavailableSourceHitWindows('currentCombatTime 必须是非负有限秒数，且与 hits.time_s 使用同一战斗时钟')
+  }
+  const slotByAgent = new Map(sourceTeam.map(row => [String(row.agentId), row.slot]))
+  const agentBySlot = new Map(sourceTeam.map(row => [row.slot, String(row.agentId)]))
+  const agentByAlias = new Map<string, string | null>()
+  for (const row of replay?.team ?? []) {
+    const agentId = row.agentId === null || row.agentId === undefined ? '' : String(row.agentId)
+    if (!agentId) continue
+    for (const field of ['member', 'name'] as const) {
+      const alias = normalizeReplayMember(row[field])
+      if (!alias) continue
+      if (!agentByAlias.has(alias)) agentByAlias.set(alias, agentId)
+      else if (agentByAlias.get(alias) !== agentId) agentByAlias.set(alias, null)
+    }
+  }
+  const resolveSourceSlot = (hit: ReplayHitRecord): number | null => {
+    const identities = new Set<string>()
+    const owner = hit.damage_owner_id === null || hit.damage_owner_id === undefined ? '' : String(hit.damage_owner_id).trim()
+    if (owner) identities.add(owner)
+    const alias = normalizeReplayMember(hit.attacker)
+    if (alias && agentByAlias.has(alias)) {
+      const mapped = agentByAlias.get(alias)
+      if (mapped) identities.add(mapped)
+      else return null
+    }
+    if (Number.isInteger(hit.sourceSlot)) {
+      const mapped = agentBySlot.get(hit.sourceSlot!)
+      if (!mapped) return null
+      identities.add(mapped)
+    }
+    if (identities.size !== 1) return null
+    const slot = slotByAgent.get([...identities][0])
+    if (slot === undefined) return null
+    if (Number.isInteger(hit.sourceSlot) && hit.sourceSlot !== slot) return null
+    return slot
+  }
+  const latest = new Map<string, SourceHitWindow>()
+  for (const [index, hit] of hits.entries()) {
+    const rawMoveId = hit.moveId ?? hit.calculatorMoveId ?? hit.skill_id
+    const moveId = rawMoveId === null || rawMoveId === undefined ? '' : String(rawMoveId)
+    if (!SOURCE_PANEL_HIT_MOVE_IDS.has(moveId)) continue
+    if (now === undefined) return unavailableSourceHitWindows('replay.meta.durationSeconds/currentCombatTime 不可用：EX hit 无法形成同一时钟窗口')
+    const lastHitAt = hit.time_s
+    if (typeof lastHitAt !== 'number' || !Number.isFinite(lastHitAt)) {
+      return unavailableSourceHitWindows('replay.hits[' + index + '] ' + moveId + ' 缺有效 time_s；不得用 cast/起手时刻代替')
+    }
+    if (lastHitAt > now) continue
+    const sourceSlot = resolveSourceSlot(hit)
+    if (sourceSlot === null) {
+      return unavailableSourceHitWindows('replay.hits[' + index + '] ' + moveId + ' 的 owner/精确 attacker-member/sourceSlot 不能唯一定位当前 CharacterConfig；保持 unavailable，不按角色过滤成 []')
+    }
+    const key = sourceSlot + ':' + moveId
+    const previous = latest.get(key)
+    if (!previous || lastHitAt > previous.lastHitAt) latest.set(key, { sourceSlot, moveId, lastHitAt, currentCombatTime: now })
+  }
+  const sourceHitWindows = [...latest.values()].sort((a, b) => a.sourceSlot - b.sourceSlot || a.moveId.localeCompare(b.moveId))
+  return { sourceHitWindows, sourceHitWindowStatus: 'complete', sourceHitWindowGap: null }
 }
 
 export class RunReplayModeledRejectionError extends Error {
@@ -360,7 +475,7 @@ function consumeAnomalyBlocks(
  * 唯一映射入口。config 提供 calculator 形状与 nullPolicy；replay 仅补充 provenance 和 per-row 证据。
  * 任何 rejectOnModeled 命中都会整体拒绝，不提供“换成默认值继续”的旁路。
  */
-export function adaptRunReplay(config: CalculatorConfigPackage, replay?: CalculatorReplayPackage): RunReplayAdapterResult {
+export function adaptRunReplay(config: CalculatorConfigPackage, replay?: CalculatorReplayPackage, currentCombatTime?: number): RunReplayAdapterResult {
   if (config.format && config.format !== 'calculator-config/1') throw new Error(`不支持的 calculator config 格式：${config.format}`)
   if (config.replayFormat && config.replayFormat !== 'calculator-replay/1') throw new Error(`不支持的 replay 格式：${config.replayFormat}`)
   if (replay?.format && replay.format !== 'calculator-replay/1') throw new Error(`不支持的 replay 格式：${replay.format}`)
@@ -393,6 +508,7 @@ export function adaptRunReplay(config: CalculatorConfigPackage, replay?: Calcula
   const inputGaps: string[] = []
   consumeAnomalyBlocks(enemy, config.EnemyConfig, provenance, inputGaps)
   const discEffectCoverages = normalizeCoverageMap(config.discEffectCoverages)
+  const sourceHitWindowEvidence = deriveRunReplaySourceHitWindows(team, replay, currentCombatTime)
   if (team.some(row => row.skillLevels || row.skillLevelsByType)) {
     inputGaps.push('skillLevels/skillLevelsByType：当前计算器无逐技能等级配置通道；已保留快照，未声称被引擎消费')
   }
@@ -407,6 +523,7 @@ export function adaptRunReplay(config: CalculatorConfigPackage, replay?: Calcula
     team,
     discEffectCoverages,
     defReductionPerRow: replay?.enemy?.observed?.defReductionPerRow?.map(row => ({ ...row })) ?? [],
+    ...sourceHitWindowEvidence,
     provenance,
     inputGaps,
   }

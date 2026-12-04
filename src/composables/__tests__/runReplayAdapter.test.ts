@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { setupHarness, TRAINING_DUMMY_ENEMY } from '@/test/harness'
 import { useResourceCalc } from '@/composables/useResourceCalc'
+import { computePanelPhases } from '@/composables/resourceCalc/panelPhases'
+import {
+  SECILIA_ADDITIONAL_STUN_VULN,
+  SECILIA_EX2_MOVE_ID,
+  SECILIA_EX_MOVE_ID,
+  SECILIA_SELF_CRIT_DMG,
+  SECILIA_TEAM_CRIT_DMG,
+} from '@/mechanics/agents/secilia'
 import { extractSkillExecutions } from '@/composables/resourceCalc/helpers'
 import {
   adaptRunReplay,
@@ -506,4 +514,110 @@ describe('runReplayAdapter catalog 与引擎集成', () => {
     store.setAgent(0, '1611')
     expect(store.team[0].skillLevelsByType).toBeUndefined()
   }, 90_000)
+})
+
+describe('runReplayAdapter 真实 EX hit → 1671 面板门控', () => {
+  async function fixture() {
+    const { config: store, catalog } = await setupHarness([{ agentId: '1081' }, { agentId: '1671' }])
+    const pkg = config()
+    pkg.CharacterConfig = JSON.parse(JSON.stringify(store.team)) as ReplayCharacterInput[]
+    const replay: CalculatorReplayPackage = {
+      format: 'calculator-replay/1',
+      meta: { durationSeconds: 100, provenance: { derived: [], modeled: [] } },
+      team: [
+        { slot: 0, agentId: '1081', member: 'Anby' },
+        { slot: 1, agentId: '1671', member: 'Secilia d7b40' },
+      ],
+    }
+    const read = (adapted: ReturnType<typeof adaptRunReplay>) => {
+      const phases = computePanelPhases(1, store, catalog, undefined, undefined, undefined, adapted.sourceHitWindows)!
+      return {
+        critDmg: phases.inCombat.critDmg - phases.outOfCombat.critDmg,
+        stun: phases.inCombat.stunDmgMultiplierBonus - phases.outOfCombat.stunDmgMultiplierBonus,
+      }
+    }
+    return { pkg, replay, read }
+  }
+
+  const exHit = (moveId: string, time_s: number, owner: string | null = '1671') => ({
+    moveId, time_s, damage_owner_id: owner, attacker: 'Secilia d7b40',
+  })
+  const ex1Approximate = {
+    critDmg: SECILIA_TEAM_CRIT_DMG + SECILIA_SELF_CRIT_DMG,
+    stun: SECILIA_ADDITIONAL_STUN_VULN,
+  }
+  const closed = { critDmg: 0, stun: 0 }
+
+  it('hits 不可用保留明确 approximate；完整空快照=[]，cast/起手不能冒充命中', async () => {
+    const { pkg, replay, read } = await fixture()
+    const unavailable = adaptRunReplay(pkg, replay, 130)
+    expect(unavailable.sourceHitWindowStatus).toBe('unavailable')
+    expect(unavailable.sourceHitWindows).toBeUndefined()
+    expect(unavailable.sourceHitWindowGap).toContain('没有完整命中快照')
+    expect(read(unavailable)).toEqual(ex1Approximate)
+    const empty = adaptRunReplay(pkg, {
+      ...replay,
+      hits: [],
+      casts: [{ moveId: SECILIA_EX_MOVE_ID, time_s: 129 }],
+      axis: { actionInstances: [{ castMoveId: 1671011, start_s: 129, end_s: 129.5 }] },
+    }, 130)
+    expect(empty.sourceHitWindowStatus).toBe('complete')
+    expect(empty.sourceHitWindows).toEqual([])
+    expect(read(empty)).toEqual(closed)
+  }, 120_000)
+
+  it('EX1 多段只取最后 hit，30s 暴伤与40s易伤逐边界关闭；更晚 cast 不续窗', async () => {
+    const { pkg, replay, read } = await fixture()
+    const withEx1 = {
+      ...replay,
+      hits: [exHit(SECILIA_EX_MOVE_ID, 90), exHit(SECILIA_EX_MOVE_ID, 100)],
+      casts: [{ moveId: SECILIA_EX_MOVE_ID, time_s: 129 }],
+      axis: { actionInstances: [{ castMoveId: 1671011, start_s: 129, end_s: 129.5 }] },
+    }
+    for (const now of [129.999, 130]) {
+      const adapted = adaptRunReplay(pkg, withEx1, now)
+      expect(adapted.sourceHitWindows).toEqual([{ sourceSlot: 1, moveId: SECILIA_EX_MOVE_ID, lastHitAt: 100, currentCombatTime: now }])
+      expect(read(adapted)).toEqual(ex1Approximate)
+    }
+    expect(read(adaptRunReplay(pkg, withEx1, 130.001))).toEqual({ critDmg: 0, stun: SECILIA_ADDITIONAL_STUN_VULN })
+    expect(read(adaptRunReplay(pkg, withEx1, 140))).toEqual({ critDmg: 0, stun: SECILIA_ADDITIONAL_STUN_VULN })
+    expect(read(adaptRunReplay(pkg, withEx1, 140.001))).toEqual(closed)
+  }, 120_000)
+
+  it('EX2 只开40s易伤，不开30s暴伤；未来 hit 不提前开窗', async () => {
+    const { pkg, replay, read } = await fixture()
+    const withEx2 = { ...replay, hits: [exHit(SECILIA_EX2_MOVE_ID, 100)] }
+    for (const now of [130, 140]) {
+      expect(read(adaptRunReplay(pkg, withEx2, now))).toEqual({ critDmg: 0, stun: SECILIA_ADDITIONAL_STUN_VULN })
+    }
+    expect(read(adaptRunReplay(pkg, withEx2, 140.001))).toEqual(closed)
+    expect(adaptRunReplay(pkg, withEx2, 99.999).sourceHitWindows).toEqual([])
+    expect(read(adaptRunReplay(pkg, withEx2, 99.999))).toEqual(closed)
+  }, 120_000)
+
+  it('EX 来源不能唯一映射或角色被过滤时保持 unavailable；精确 attacker-member 可用', async () => {
+    const { pkg, replay, read } = await fixture()
+    const unresolved = adaptRunReplay(pkg, { ...replay, team: [{ agentId: '1081' }, { agentId: '1671' }], hits: [exHit(SECILIA_EX_MOVE_ID, 100, null)] }, 130)
+    expect(unresolved.sourceHitWindowStatus).toBe('unavailable')
+    expect(unresolved.sourceHitWindows).toBeUndefined()
+    expect(unresolved.sourceHitWindowGap).toContain('不能唯一定位')
+    expect(read(unresolved)).toEqual(ex1Approximate)
+    const exactAlias = adaptRunReplay(pkg, {
+      ...replay,
+      team: [{ slot: 0, agentId: '1081', member: 'Anby' }, { slot: 1, agentId: '1671', member: 'Secilia d7b40' }],
+      hits: [exHit(SECILIA_EX_MOVE_ID, 100, null)],
+    }, 130)
+    expect(exactAlias.sourceHitWindows).toEqual([{ sourceSlot: 1, moveId: SECILIA_EX_MOVE_ID, lastHitAt: 100, currentCombatTime: 130 }])
+    expect(read(exactAlias)).toEqual(ex1Approximate)
+    const filteredPkg = structuredClone(pkg)
+    filteredPkg.CharacterConfig = filteredPkg.CharacterConfig.filter(row => row.agentId !== '1671')
+    const filtered = adaptRunReplay(filteredPkg, { ...replay, hits: [exHit(SECILIA_EX_MOVE_ID, 100)] }, 130)
+    expect(filtered.sourceHitWindowStatus).toBe('unavailable')
+    expect(filtered.sourceHitWindows).toBeUndefined()
+    expect(filtered.sourceHitWindows).not.toEqual([])
+    const filteredReplay = adaptRunReplay(pkg, { ...replay, team: [{ slot: 0, agentId: '1081', member: 'Anby' }], hits: [] }, 130)
+    expect(filteredReplay.sourceHitWindowStatus).toBe('unavailable')
+    expect(filteredReplay.sourceHitWindows).toBeUndefined()
+    expect(filteredReplay.sourceHitWindowGap).toContain('角色过滤')
+  }, 120_000)
 })
