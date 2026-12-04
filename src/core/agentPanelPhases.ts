@@ -23,6 +23,7 @@ import type { Agent, PanelValues } from '@/types/catalog'
 import { getAgentMechanic } from '@/mechanics/registry'
 import type { AgentPanelInput, MechanicTeamMember } from '@/mechanics/types'
 import type { SourcePanelsBySlot } from './sourcePanels'
+import { getCinemaSkillLevelBonus } from './skillLevel'
 
 /**
  * 角色 `combatBuffs` 是否已自带 3/5 命技能等级提升（避免通用规则重复叠加）。
@@ -37,7 +38,7 @@ export function agentHasCinemaSkillLevelBuff(agent: Agent | undefined): boolean 
 /** 3/5 命技能等级 +2/+4 的通用规则（单一事实源；`computePanelPhases` 与基线面板共用）。 */
 export function applyDefaultCinemaSkillLevelBonus(panel: PanelValues, agent: Agent | undefined, cinema: number): void {
   if (!agentHasCinemaSkillLevelBuff(agent)) {
-    panel.skillLevelBonus = panel.skillLevelBonus + (cinema >= 5 ? 4 : cinema >= 3 ? 2 : 0)
+    panel.skillLevelBonus = panel.skillLevelBonus + getCinemaSkillLevelBonus(cinema)
   }
 }
 
