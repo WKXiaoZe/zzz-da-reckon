@@ -52,17 +52,18 @@
     <svg
       :viewBox="`0 0 ${svgW} ${scSvgH}`"
       class="timeline-svg"
+      data-chart-root="slot-compare"
       @mousemove="onScMove"
       @mouseleave="scHover = -1"
     >
       <g v-for="(y, i) in scYGrid" :key="'scg' + i">
         <line :x1="padL" :x2="svgW - padR" :y1="y" :y2="y" class="grid-line" />
-        <text :x="padL - 8" :y="y + 3" class="axis-label" text-anchor="end">{{ scYLabel(i) }}</text>
+        <text data-chart-axis="y-tick" :x="padL - 8" :y="y + 3" class="axis-label" text-anchor="end">{{ scYLabel(i) }}</text>
       </g>
       <!-- X 轴版本刻度 -->
       <g v-for="t in chart3XTicks" :key="'scx' + t.index">
         <line :x1="chart3X(t.index)" :y1="padT" :x2="chart3X(t.index)" :y2="padT + plotH" style="stroke: var(--fill-hover)" />
-        <text :x="chart3X(t.index)" :y="scSvgH - 8" class="axis-label x-label" text-anchor="middle">{{ t.label }}</text>
+        <text data-chart-axis="x-tick" :x="chart3X(t.index)" :y="scSvgH - 8" class="axis-label x-label" text-anchor="middle">{{ t.label }}</text>
       </g>
       <!-- 两条对比折线（图例可显隐；纵轴只按剩下的线缩放） -->
       <polyline v-if="scLegend.isVisible('A')" :points="scLineA" class="sc-line sc-line-a" />

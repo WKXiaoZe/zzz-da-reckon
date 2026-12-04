@@ -12,13 +12,14 @@
       @keydown.enter="emit('select', panel.id)"
     >
       <div class="sg-panel-title">{{ panel.label }}</div>
-      <svg :viewBox="viewBox" class="sg-svg" role="img" :aria-label="panel.label">
+      <svg :viewBox="viewBox" class="sg-svg" role="img" :aria-label="panel.label" data-chart-root="slice-grid-panel">
         <g v-for="(y, i) in yGrid" :key="'g' + i">
           <line :x1="padL" :x2="W - padR" :y1="y" :y2="y" class="sg-grid-line" />
-          <text :x="padL - 6" :y="y + 3" class="sg-axis-label" text-anchor="end">{{ yLabel(i) }}</text>
+          <text data-chart-axis="y-tick" :x="padL - 6" :y="y + 3" class="sg-axis-label" text-anchor="end">{{ yLabel(i) }}</text>
         </g>
         <g v-for="(lv, i) in levels" :key="'x' + i">
           <text
+            data-chart-axis="x-tick"
             :x="levelX(i)"
             :y="H - 8"
             class="sg-axis-label"

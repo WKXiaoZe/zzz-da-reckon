@@ -2,23 +2,23 @@
     <!-- 散点图 -->
     <n-card v-if="points.length > 0" size="small" :bordered="true" class="chart-card">
       <div class="chart-area">
-        <svg :viewBox="viewBox" class="compare-svg">
+        <svg :viewBox="viewBox" class="compare-svg" data-chart-root="scatter">
           <!-- 网格 + y 刻度（SVG 颜色统一 class + 主题变量，var() 在 presentation attribute 上不可靠） -->
           <line v-for="(y, i) in yTicks" :key="'g' + i" :x1="padL" :y1="y" :x2="padL + plotW" :y2="y" class="chart-grid" />
-          <text v-for="(y, i) in yTicks" :key="'yt' + i" :x="padL - 6" :y="y + 4" text-anchor="end" class="chart-tick" font-size="10">{{ fmt(yLabel(i), 0) }}%</text>
+          <text data-chart-axis="y-tick" v-for="(y, i) in yTicks" :key="'yt' + i" :x="padL - 6" :y="y + 4" text-anchor="end" class="chart-tick" font-size="10">{{ fmt(yLabel(i), 0) }}%</text>
           <line v-for="(x, i) in xTickPositions" :key="'xg' + i" :x1="x" :y1="padT" :x2="x" :y2="padT + plotH" class="chart-grid-x" />
-          <text v-for="(x, i) in xTickPositions" :key="'xt' + i" :x="x" :y="padT + plotH + 16" text-anchor="middle" class="chart-tick" font-size="10">{{ fmt(xTickLabels[i], 1) }}</text>
+          <text data-chart-axis="x-tick" v-for="(x, i) in xTickPositions" :key="'xt' + i" :x="x" :y="padT + plotH + 16" text-anchor="middle" class="chart-tick" font-size="10">{{ fmt(xTickLabels[i], 1) }}</text>
 
           <!-- 击杀线 100% + 200% 参考线 -->
           <!-- 击杀线走 .curve-kill-line（字面色值统一落在样式表，模板不再写 hex） -->
           <line :x1="padL" :y1="yOf(100)" :x2="padL + plotW" :y2="yOf(100)" class="curve-kill-line time-exceeded" stroke-dasharray="6,4" opacity="0.8" />
-          <text :x="padL + 4" :y="yOf(100) - 4" class="curve-kill-label time-exceeded" font-size="10">击杀线 100%</text>
+          <text data-chart-label data-chart-label-kind="reference" :x="padL + 4" :y="yOf(100) - 4" class="curve-kill-label time-exceeded" font-size="10">击杀线 100%</text>
           <line v-if="yMax > 200" :x1="padL" :y1="yOf(200)" :x2="padL + plotW" :y2="yOf(200)" class="chart-refline" stroke-dasharray="4,4" />
-          <text v-if="yMax > 200" :x="padL + 4" :y="yOf(200) - 4" class="chart-refline-text" font-size="10">200% 两倍血量</text>
+          <text data-chart-label data-chart-label-kind="reference" v-if="yMax > 200" :x="padL + 4" :y="yOf(200) - 4" class="chart-refline-text" font-size="10">200% 两倍血量</text>
 
           <!-- 坐标轴标签 -->
-          <text :x="padL + plotW / 2" :y="padT + plotH + 34" text-anchor="middle" class="chart-axis-label" font-size="11">操作难度（交互加权 + 时间压力）</text>
-          <text :x="14" :y="padT + plotH / 2" text-anchor="middle" class="chart-axis-label" font-size="11" transform="rotate(-90 14 0)">伤害/血量 %</text>
+          <text data-chart-axis="x-title" :x="padL + plotW / 2" :y="padT + plotH + 34" text-anchor="middle" class="chart-axis-label" font-size="11">操作难度（交互加权 + 时间压力）</text>
+          <text data-chart-axis="y-title" :x="14" :y="padT + plotH / 2" text-anchor="middle" class="chart-axis-label" font-size="11" transform="rotate(-90 14 0)">伤害/血量 %</text>
 
           <!-- 散点 -->
           <g v-for="(pt, i) in chartPts" :key="i">
@@ -40,7 +40,7 @@
           <g v-if="hoverIdx >= 0 && chartPts[hoverIdx]" class="chart-hover-layer">
             <circle :cx="chartPts[hoverIdx].cx" :cy="chartPts[hoverIdx].cy" r="5" class="chart-hover-dot" />
             <rect :x="ttX - 4" :y="ttY - 4" :width="ttW + 8" :height="ttH + 8" rx="3" class="chart-tooltip-box" />
-            <text v-for="(line, li) in hoverTips" :key="'tt' + li" :x="ttX" :y="ttY + li * 13" class="chart-tooltip-text" font-size="10">{{ line }}</text>
+            <text data-chart-label data-chart-label-kind="tooltip" v-for="(line, li) in hoverTips" :key="'tt' + li" :x="ttX" :y="ttY + li * 13" class="chart-tooltip-text" font-size="10">{{ line }}</text>
           </g>
         </svg>
 

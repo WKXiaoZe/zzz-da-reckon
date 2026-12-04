@@ -72,10 +72,10 @@
 
       <!-- 图表 -->
       <div v-if="enrichedCurves.some(c=>c.points.length>0)" class="chart-area">
-        <svg :viewBox="viewBox" class="impact-svg">
+        <svg :viewBox="viewBox" class="impact-svg" data-chart-root="impact-2d">
           <line v-for="(y,i) in yTicks" :key="'g'+i" :x1="padL" :y1="y" :x2="padL+plotW" :y2="y" class="chart-grid" />
-          <text v-for="(y,i) in yTicks" :key="'yt'+i" :x="padL-6" :y="y+4" text-anchor="end" class="chart-tick" font-size="10">{{ fmt(yLabels[i],0) }}</text>
-          <text v-for="(x,i) in xTickPositions" :key="'xt'+i" :x="x" :y="padT+plotH+16" text-anchor="middle" class="chart-tick" font-size="10">{{ fmt(xTickLabels[i],1) }}</text>
+          <text data-chart-axis="y-tick" v-for="(y,i) in yTicks" :key="'yt'+i" :x="padL-6" :y="y+4" text-anchor="end" class="chart-tick" font-size="10">{{ fmt(yLabels[i],0) }}</text>
+          <text data-chart-axis="x-tick" v-for="(x,i) in xTickPositions" :key="'xt'+i" :x="x" :y="padT+plotH+16" text-anchor="middle" class="chart-tick" font-size="10">{{ fmt(xTickLabels[i],1) }}</text>
 
           <!-- 当前值参考竖线 -->
           <line v-if="refLineX!==undefined" :x1="refLineX" :y1="padT" :x2="refLineX" :y2="padT+plotH" class="chart-refline" stroke-dasharray="4,3" />
@@ -91,14 +91,14 @@
             <polyline :points="cv.pathD" fill="none" :stroke="cv.color" :stroke-width="cv.isMain?1.8:1.2" :opacity="cv.isMain?1:0.7" />
             <circle v-for="(pt,i) in cv.chartPts" :key="'c'+i" :cx="pt.cx" :cy="pt.cy" r="2" :fill="cv.color" opacity="0.8" />
             <circle v-if="cv.maxPt" :cx="cv.maxPt.cx" :cy="cv.maxPt.cy" r="4" fill="none" :stroke="cv.color" stroke-width="1.5" />
-            <text v-if="cv.maxPt" :x="cv.maxPt.cx" :y="cv.maxPt.cy-6" text-anchor="middle" :fill="cv.color" font-size="9">max {{ fmt(cv.maxX,1) }}</text>
+            <text data-chart-label data-chart-label-kind="value" v-if="cv.maxPt" :x="cv.maxPt.cx" :y="cv.maxPt.cy-6" text-anchor="middle" :fill="cv.color" font-size="9">max {{ fmt(cv.maxX,1) }}</text>
           </template>
 
           <!-- hover point + tooltip -->
           <g v-if="hoverIdx>=0 && hoverPt">
             <circle :cx="hoverPt.cx" :cy="hoverPt.cy" r="4" class="chart-hover-dot" />
             <rect :x="ttX-4" :y="ttY-4" :width="ttW+8" :height="ttH+8" rx="3" class="chart-tooltip-box" />
-            <text v-for="(line,li) in hoverTips" :key="'ttl'+li" :x="ttX" :y="ttY+li*13" class="chart-tooltip-text" font-size="10">{{ line }}</text>
+            <text data-chart-label data-chart-label-kind="tooltip" v-for="(line,li) in hoverTips" :key="'ttl'+li" :x="ttX" :y="ttY+li*13" class="chart-tooltip-text" font-size="10">{{ line }}</text>
           </g>
         </svg>
 

@@ -56,22 +56,23 @@
     <svg
       :viewBox="`0 0 ${svgW} ${simSvgH}`"
       class="timeline-svg"
+      data-chart-root="film-sim"
       @mousemove="onSimMove"
       @mouseleave="simHover = -1"
     >
       <g v-for="(y, i) in simYGrid" :key="'fg' + i">
         <line :x1="padL" :x2="svgW - padR" :y1="y" :y2="y" class="grid-line" />
-        <text :x="padL - 8" :y="y + 3" class="axis-label" text-anchor="end">{{ simYLabel(i) }}%</text>
+        <text data-chart-axis="y-tick" :x="padL - 8" :y="y + 3" class="axis-label" text-anchor="end">{{ simYLabel(i) }}%</text>
       </g>
       <!-- 100% 击杀线 -->
       <line :x1="padL" :y1="simY(100)" :x2="svgW - padR" :y2="simY(100)" class="kill-line-ref" />
-      <text :x="svgW - padR - 2" :y="simY(100) - 5" class="axis-label" text-anchor="end">100%</text>
+      <text data-chart-label data-chart-label-kind="reference" :x="svgW - padR - 2" :y="simY(100) - 5" class="axis-label" text-anchor="end">100%</text>
       <!-- 队伍强度主线 -->
       <polyline v-if="simLegend.isVisible('hp')" :points="simHpLine" class="sim-line" />
       <!-- 金数副线（右轴） -->
       <polyline v-if="simLegend.isVisible('gold')" :points="simGoldLine" class="sim-gold-line" />
       <!-- 金数右轴刻度 -->
-      <text v-for="g in (simLegend.isVisible('gold') ? 4 : 0)" :key="'gp' + g" :x="svgW - padR + 2" :y="simGoldY((simGoldMax / 4) * g) + 3" class="axis-label gold-axis-label">{{ Math.round((simGoldMax / 4) * g) }}</text>
+      <text data-chart-axis="gold-y-tick" v-for="g in (simLegend.isVisible('gold') ? 4 : 0)" :key="'gp' + g" :x="svgW - padR + 2" :y="simGoldY((simGoldMax / 4) * g) + 3" class="axis-label gold-axis-label">{{ Math.round((simGoldMax / 4) * g) }}</text>
       <!-- 点 -->
       <g v-for="(p, i) in simPts" :key="'fp' + i">
         <circle v-if="simLegend.isVisible('hp')" :cx="p.x" :cy="p.y" r="3.5" :fill="p.color" :style="{ stroke: simHover === i ? 'var(--app-text-solid)' : 'var(--wa-250)', strokeWidth: simHover === i ? '2px' : '1px' }" class="trend-point">
@@ -80,7 +81,7 @@
       </g>
       <!-- X 轴标签（抽稀） -->
       <g v-for="t in simXTicks" :key="'fx' + t.index">
-        <text :x="simX(t.index)" :y="simSvgH - 8" class="axis-label x-label" text-anchor="middle">{{ t.label }}</text>
+        <text data-chart-axis="x-tick" :x="simX(t.index)" :y="simSvgH - 8" class="axis-label x-label" text-anchor="middle">{{ t.label }}</text>
       </g>
       <line v-if="simHover >= 0" :x1="simPts[simHover].x" :y1="padT" :x2="simPts[simHover].x" :y2="padT + plotH" class="hover-line" />
     </svg>

@@ -105,16 +105,16 @@
           <span class="subc-plot-sub">{{ plot.sub }}</span>
         </div>
         <div class="subc-plot">
-          <svg :viewBox="plot.viewBox" class="subc-svg">
+          <svg :viewBox="plot.viewBox" class="subc-svg" data-chart-root="substat-plot">
             <g v-for="g in plot.yTicks" :key="g.key">
               <line :x1="plot.left" :y1="g.y" :x2="plot.right" :y2="g.y" class="subc-grid" />
-              <text :x="plot.left - 6" :y="g.y + 3" text-anchor="end" class="subc-tick">{{ g.label }}</text>
+              <text data-chart-axis="y-tick" :x="plot.left - 6" :y="g.y + 3" text-anchor="end" class="subc-tick">{{ g.label }}</text>
             </g>
-            <text v-for="t in plot.xTicks" :key="t.key" :x="t.px" :y="plot.xTickY" text-anchor="middle" class="subc-tick">{{ t.x }}</text>
-            <text :x="plot.titleX" :y="plot.axisTitleY" text-anchor="middle" class="subc-axis-title">第 x 步（每步 +1 次强化）</text>
+            <text data-chart-axis="x-tick" v-for="t in plot.xTicks" :key="t.key" :x="t.px" :y="plot.xTickY" text-anchor="middle" class="subc-tick">{{ t.x }}</text>
+            <text data-chart-axis="x-title" :x="plot.titleX" :y="plot.axisTitleY" text-anchor="middle" class="subc-axis-title">第 x 步（每步 +1 次强化）</text>
             <template v-if="plot.cutoffY !== null">
               <line :x1="plot.left" :y1="plot.cutoffY" :x2="plot.right" :y2="plot.cutoffY" class="subc-cutline" stroke-dasharray="5,3" />
-              <text :x="plot.left + 4" :y="plot.cutoffY - 4" class="subc-cutlabel">{{ plot.cutoffText }}</text>
+              <text data-chart-label data-chart-label-kind="reference" :x="plot.left + 4" :y="plot.cutoffY - 4" class="subc-cutlabel">{{ plot.cutoffText }}</text>
             </template>
             <g v-for="s in plot.series" :key="s.stat">
               <polyline :points="s.path" fill="none" :style="{ stroke: s.color, strokeWidth: '1.6' }" stroke-linejoin="round" />

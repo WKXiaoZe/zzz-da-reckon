@@ -97,15 +97,15 @@
 
     <!-- 策略甘特：期数 × 购买/队伍 -->
     <div class="timeline-wrap pp-plot">
-      <svg :viewBox="`0 0 ${svgW} ${ppSvgH}`" class="timeline-svg">
+      <svg data-chart-root="pull-planner" :viewBox="`0 0 ${svgW} ${ppSvgH}`" class="timeline-svg">
         <!-- 期刻度 -->
         <g v-for="t in ppXTicks" :key="'ppx' + t.index">
           <line :x1="ppX(t.index)" :y1="ppPadT - 6" :x2="ppX(t.index)" :y2="ppSvgH - ppXLabelH" class="grid-line" />
-          <text :x="ppX(t.index)" :y="ppSvgH - 8" text-anchor="middle" class="axis-label x-label">{{ t.label }}</text>
+          <text data-chart-axis="x-tick" :x="ppX(t.index)" :y="ppSvgH - 8" text-anchor="middle" class="axis-label x-label">{{ t.label }}</text>
         </g>
         <!-- 购买泳道 -->
         <template v-if="ppLegend.isVisible('purchase')">
-        <text :x="ppLabelW - 6" :y="ppPadT + 8" text-anchor="end" class="lane-label">购买</text>
+        <text data-chart-axis="lane-title" :x="ppLabelW - 6" :y="ppPadT + 8" text-anchor="end" class="lane-label">购买</text>
         <g v-for="(st, i) in ppResult.plan.steps" :key="'ppp' + i">
           <rect
             v-for="(p, j) in st.purchases"
@@ -118,14 +118,14 @@
           >
             <title>{{ st.periodLabel }}：{{ agentName(p.agentId) }} {{ ppTierLabel(p.tier) }}（−{{ p.cost }} 菲林）</title>
           </rect>
-          <text v-if="st.purchases.length > 0" :x="ppX(i)" :y="ppPadT + 30" text-anchor="middle" class="pp-purchase-label">
+          <text data-chart-label data-chart-label-kind="value" v-if="st.purchases.length > 0" :x="ppX(i)" :y="ppPadT + 30" text-anchor="middle" class="pp-purchase-label">
             {{ st.purchases.map(p => agentName(p.agentId)).join('/') }}
           </text>
         </g>
         </template>
         <!-- 分数折线（期总分 + 累计） -->
         <template v-if="ppLegend.isVisible('score')">
-        <text :x="ppLabelW - 6" :y="ppScoreY(0) + 4" text-anchor="end" class="lane-label">期分</text>
+        <text data-chart-axis="lane-title" :x="ppLabelW - 6" :y="ppScoreY(0) + 4" text-anchor="end" class="lane-label">期分</text>
         <polyline :points="ppScoreLine" class="pp-score-line" />
         <g v-for="(pt, i) in ppScorePts" :key="'pps' + i">
           <circle :cx="pt.x" :cy="pt.y" r="3" fill="var(--app-primary)" class="trend-point">
@@ -135,7 +135,7 @@
         </template>
         <!-- 三队伍泳道（当期 3 Boss 的选队） -->
         <template v-for="(lane, li) in ppVisibleTeamLanes" :key="'pptl' + li">
-          <text :x="ppLabelW - 6" :y="lane.y + 10" text-anchor="end" class="lane-label">房{{ lane.roomNo }}</text>
+          <text data-chart-axis="lane-title" :x="ppLabelW - 6" :y="lane.y + 10" text-anchor="end" class="lane-label">房{{ lane.roomNo }}</text>
           <g v-for="(cell, i) in lane.cells" :key="i">
             <rect
               :x="ppX(i) - ppCellW / 2" :y="lane.y" :width="ppCellW - 1" :height="lane.h"
@@ -144,7 +144,7 @@
             >
               <title>{{ cell.title }}</title>
             </rect>
-            <text v-if="!cell.empty" :x="ppX(i)" :y="lane.y + lane.h / 2 + 3" text-anchor="middle" class="lane-text pp-team-text">
+            <text data-chart-label data-chart-label-kind="value" v-if="!cell.empty" :x="ppX(i)" :y="lane.y + lane.h / 2 + 3" text-anchor="middle" class="lane-text pp-team-text">
               {{ cell.text }}
             </text>
           </g>

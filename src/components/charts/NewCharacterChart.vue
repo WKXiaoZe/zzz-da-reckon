@@ -73,20 +73,21 @@
     <svg
       :viewBox="`0 0 ${svgW} ${chart3SvgH}`"
       class="timeline-svg"
+      data-chart-root="new-character"
       @mousemove="onChart3Move"
       @mouseleave="chart3Hover = -1"
     >
       <g v-for="(y, i) in chart3YGrid" :key="'c3g' + i">
         <line :x1="padL" :x2="svgW - padR" :y1="y" :y2="y" class="grid-line" />
-        <text :x="padL - 8" :y="y + 3" class="axis-label" text-anchor="end">{{ chart3YLabel(i) }}%</text>
+        <text data-chart-axis="y-tick" :x="padL - 8" :y="y + 3" class="axis-label" text-anchor="end">{{ chart3YLabel(i) }}%</text>
       </g>
       <!-- 100% 击杀线 -->
       <line :x1="padL" :y1="yOf3(100)" :x2="svgW - padR" :y2="yOf3(100)" class="kill-line-ref" />
-      <text :x="svgW - padR - 2" :y="yOf3(100) - 5" class="axis-label" text-anchor="end">100% 击杀线</text>
+      <text data-chart-label data-chart-label-kind="reference" :x="svgW - padR - 2" :y="yOf3(100) - 5" class="axis-label" text-anchor="end">100% 击杀线</text>
       <!-- X 轴版本刻度 -->
       <g v-for="t in chart3XTicks" :key="'c3x' + t.index">
         <line :x1="chart3X(t.index)" :y1="padT" :x2="chart3X(t.index)" :y2="padT + plotH" style="stroke: var(--wa-60)" />
-        <text :x="chart3X(t.index)" :y="chart3SvgH - 8" class="axis-label x-label" text-anchor="middle">{{ t.label }}</text>
+        <text data-chart-axis="x-tick" :x="chart3X(t.index)" :y="chart3SvgH - 8" class="axis-label x-label" text-anchor="middle">{{ t.label }}</text>
       </g>
       <!-- 点 -->
       <g v-for="(p, i) in chart3Pts" :key="'c3p' + i">

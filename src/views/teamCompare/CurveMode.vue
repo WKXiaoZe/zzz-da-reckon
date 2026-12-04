@@ -88,25 +88,25 @@
         />
       </div>
       <div v-else class="chart-area">
-        <svg :viewBox="viewBox" class="compare-svg">
+        <svg :viewBox="viewBox" class="compare-svg" data-chart-root="curve-2d">
           <line v-for="(v, i) in curveYTicks" :key="'cyg' + i" :x1="padL" :y1="curveYOf(v)" :x2="padL + plotW" :y2="curveYOf(v)" class="chart-grid" />
-          <text v-for="(v, i) in curveYTicks" :key="'cyt' + i" :x="padL - 6" :y="curveYOf(v) + 4" text-anchor="end" class="chart-tick" font-size="10">{{ v }}%</text>
+          <text data-chart-axis="y-tick" v-for="(v, i) in curveYTicks" :key="'cyt' + i" :x="padL - 6" :y="curveYOf(v) + 4" text-anchor="end" class="chart-tick" font-size="10">{{ v }}%</text>
           <line v-for="(t, i) in curveXTicks" :key="'cxg' + i" :x1="t.x" :y1="padT" :x2="t.x" :y2="padT + plotH" class="chart-grid-x" />
-          <text v-for="(t, i) in curveXTicks" :key="'cxt' + i" :x="t.x" :y="padT + plotH + 16" text-anchor="middle" class="chart-tick" font-size="10">{{ t.label }}</text>
+          <text data-chart-axis="x-tick" v-for="(t, i) in curveXTicks" :key="'cxt' + i" :x="t.x" :y="padT + plotH + 16" text-anchor="middle" class="chart-tick" font-size="10">{{ t.label }}</text>
 
           <!-- 击杀线：**域内**就画实线；**域外**（数据只到几十%时为了不浪费纵向空间而抬出画面）
                就在顶边画一条带 ⤒ 的短标并写真实值——不许让它静默消失，也不许为它把数据压扁。 -->
           <template v-if="curveViewport.y.max >= 100">
             <line :x1="padL" :y1="curveYOf(100)" :x2="padL + plotW" :y2="curveYOf(100)" class="curve-kill-line time-exceeded" stroke-dasharray="6,4" opacity="0.8" />
-            <text :x="padL + 4" :y="curveYOf(100) - 4" class="curve-kill-label time-exceeded" font-size="10">击杀线 100%</text>
+            <text data-chart-label data-chart-label-kind="reference" :x="padL + 4" :y="curveYOf(100) - 4" class="curve-kill-label time-exceeded" font-size="10">击杀线 100%</text>
           </template>
           <template v-else>
             <line :x1="padL" :y1="padT" :x2="padL + plotW" :y2="padT" class="curve-kill-line time-exceeded" stroke-dasharray="6,4" opacity="0.55" />
-            <text :x="padL + 4" :y="padT + 12" class="curve-kill-label time-exceeded" font-size="10">击杀线 100% ⤒ 在画面之上（纵向已按数据缩放）</text>
+            <text data-chart-label data-chart-label-kind="reference" :x="padL + 4" :y="padT + 12" class="curve-kill-label time-exceeded" font-size="10">击杀线 100% ⤒ 在画面之上（纵向已按数据缩放）</text>
           </template>
 
-          <text :x="padL + plotW / 2" :y="padT + plotH + 34" text-anchor="middle" class="chart-axis-label" font-size="11">操作难度绝对值（交互加权 + 时间压力，与散点同尺）</text>
-          <text :x="14" :y="padT + plotH / 2" text-anchor="middle" class="chart-axis-label" font-size="11" transform="rotate(-90 14 0)">伤害/血量 %</text>
+          <text data-chart-axis="x-title" :x="padL + plotW / 2" :y="padT + plotH + 34" text-anchor="middle" class="chart-axis-label" font-size="11">操作难度绝对值（交互加权 + 时间压力，与散点同尺）</text>
+          <text data-chart-axis="y-title" :x="14" :y="padT + plotH / 2" text-anchor="middle" class="chart-axis-label" font-size="11" transform="rotate(-90 14 0)">伤害/血量 %</text>
 
           <!-- **X 轴断口**（用户 2026-10-25「跨度太大，大面积只是横线」）：
                只有真压过才画。断口画成两条斜线 + 「压掉 N 点」，读者一眼知道这段不是线性的。 -->
@@ -116,7 +116,7 @@
                 :x1="curveXOf(b.to) - 3" :y1="padT" :x2="curveXOf(b.to) + 3" :y2="padT + plotH"
                 class="curve-x-break-line" stroke-width="1.4"
               />
-              <text :x="curveXOf(b.from) + 4" :y="padT + plotH - 6" class="curve-x-break-label" font-size="9">
+              <text data-chart-label data-chart-label-kind="reference" :x="curveXOf(b.from) + 4" :y="padT + plotH - 6" class="curve-x-break-label" font-size="9">
                 ⇥ 压掉 {{ fmt(b.to - b.from, 0) }} 点
               </text>
             </g>
@@ -169,7 +169,7 @@
                 :d="`M ${a.cx} ${a.cy - 5} L ${a.cx + 5} ${a.cy} L ${a.cx} ${a.cy + 5} L ${a.cx - 5} ${a.cy} Z`"
                 fill="none" :stroke="a.color" stroke-width="1.6" opacity="0.95"
               />
-              <text :x="a.cx" :y="a.cy + 15" text-anchor="middle" class="curve-jump-label curve-alt-label" font-size="9">{{ a.text }}</text>
+              <text data-chart-label data-chart-label-kind="value" :x="a.cx" :y="a.cy + 15" text-anchor="middle" class="curve-jump-label curve-alt-label" font-size="9">{{ a.text }}</text>
             </g>
             <!-- **非轴参照点**（用户口径 2026-10-16：「我本意是想展示**非轴模式**的数据的，
                  表示**模拟均匀战斗**而不是集中利用失衡易伤」）：
@@ -194,7 +194,7 @@
             <g v-for="(j, ji) in s.jumpPts" :key="'cj' + si + '-' + ji" class="curve-decoration">
               <circle :cx="j.cx" :cy="j.cy" r="6.5" fill="none" :stroke="s.color" stroke-width="1.2" opacity="0.85" />
               <text
-                v-if="j.labeled" :x="j.cx" :y="j.cy - 11 - j.lane * 15"
+                data-chart-label data-chart-label-kind="value" v-if="j.labeled" :x="j.cx" :y="j.cy - 11 - j.lane * 15"
                 text-anchor="middle" class="curve-jump-label" font-size="9"
               >{{ j.text }}</text>
             </g>
@@ -220,7 +220,7 @@
                 fill="none" :stroke="s.color" stroke-width="1.3" stroke-dasharray="2,1.5" opacity="0.95"
               />
               <text
-                v-if="t.labeled" :x="t.cx" :y="t.cy - 11 - t.lane * 15"
+                data-chart-label data-chart-label-kind="value" v-if="t.labeled" :x="t.cx" :y="t.cy - 11 - t.lane * 15"
                 text-anchor="middle" class="curve-trunc-label" font-size="9"
               >{{ t.text }}</text>
             </g>
@@ -234,7 +234,7 @@
 
           <g v-if="curveHoverPt" class="chart-hover-layer">
             <rect :x="curveTtX" :y="curveTtY" :width="curveTtW + 8" :height="curveTtH + 8" rx="3" class="chart-tooltip-box" />
-            <text v-for="(line, li) in curveHoverTips" :key="'ctt' + li" :x="curveTtX + 4" :y="curveTtY + 13 + li * 13" class="chart-tooltip-text" font-size="10">{{ line }}</text>
+            <text data-chart-label data-chart-label-kind="tooltip" v-for="(line, li) in curveHoverTips" :key="'ctt' + li" :x="curveTtX + 4" :y="curveTtY + 13 + li * 13" class="chart-tooltip-text" font-size="10">{{ line }}</text>
           </g>
         </svg>
 
@@ -254,7 +254,7 @@
           <span class="legend-hint curve-axis-legend">
             <b>轴态</b>（形状 = 轴态，颜色仍 = 队伍）：
             <span v-for="(lg, li) in axisLegend" :key="'ax' + li" class="curve-axis-legend-item">
-              <svg class="curve-axis-legend-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
+              <svg data-chart-root="curve-axis-legend" class="curve-axis-legend-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
                 <path v-if="lg.shape === 'solid'" :d="dotPath(8, 8, 4)" class="curve-axis-legend-shape" />
                 <template v-else-if="lg.shape === 'half'">
                   <path :d="halfPath(8, 8, 4.5)" class="curve-axis-legend-shape" />

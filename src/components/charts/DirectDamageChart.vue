@@ -11,7 +11,7 @@
       hint="点图例显隐档位"
       @toggle="ddLegend.toggle"
     />
-    <svg :width="svgW" :height="ddSvgH" class="dd-svg">
+    <svg :width="svgW" :height="ddSvgH" class="dd-svg" data-chart-root="direct-damage">
       <!-- 测试服节点阴影 -->
       <rect
         v-for="r in ddTestServerRects"
@@ -25,10 +25,10 @@
       <!-- 版本分隔网格 + 版本号刻度（网格线在版本列左缘，刻度文字在列中心） -->
       <g v-for="t in ddXTicks" :key="`ddx${t.index}`">
         <line :x1="ddX(t.index)" :y1="ddPadT" :x2="ddX(t.index)" :y2="ddPlotBottom" style="stroke: var(--wa-60)" />
-        <text :x="ddTickCenterX(t.index)" :y="ddPlotBottom + 14" text-anchor="middle" class="dd-tick">{{ t.label }}</text>
+        <text data-chart-axis="x-tick" :x="ddTickCenterX(t.index)" :y="ddPlotBottom + 14" text-anchor="middle" class="dd-tick">{{ t.label }}</text>
       </g>
       <!-- y 刻度 -->
-      <text v-for="t in ddYTicks" :key="`ddy${t}`" :x="ddPadL - 6" :y="ddY(t) + 4" text-anchor="end" class="dd-tick">
+      <text data-chart-axis="y-tick" v-for="t in ddYTicks" :key="`ddy${t}`" :x="ddPadL - 6" :y="ddY(t) + 4" text-anchor="end" class="dd-tick">
         {{ Math.round(t * 100) }}%
       </text>
       <!-- 100% 基准线 -->
@@ -40,7 +40,7 @@
         style="stroke: var(--wa-280)"
         stroke-dasharray="4 4"
       />
-      <text :x="svgW - ddPadR - 2" :y="ddY(1) - 5" text-anchor="end" class="dd-baseline">100% 标准</text>
+      <text data-chart-label data-chart-label-kind="reference" :x="svgW - ddPadR - 2" :y="ddY(1) - 5" text-anchor="end" class="dd-baseline">100% 标准</text>
       <!-- 散点（按档位筛选：隐藏档不画；标签槽位仍按全量算 ⇒ 不因筛选而重排） -->
       <g v-for="p in ddVisiblePoints" :key="`ddp${p.agentId}`">
         <circle
@@ -53,7 +53,7 @@
           <title>{{ p.agentName }}（{{ p.nodeLabel }}{{ p.nodeNote ? '，' + p.nodeNote : '' }}）：{{ (p.value * 100).toFixed(1) }}%</title>
         </circle>
         <text
-          v-if="p.value != null && ddNeedLabel(p.value)"
+          data-chart-label data-chart-label-kind="value" v-if="p.value != null && ddNeedLabel(p.value)"
           :x="ddCX(p.nodeIndex) + ddJitter(p.agentId)"
           :y="ddLabelY(p)"
           text-anchor="middle"
