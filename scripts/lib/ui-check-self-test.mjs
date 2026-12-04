@@ -3,7 +3,7 @@
  * 错误底墨只改 /tmp 临时根，再调用现有 runAllChecks 的 halo-contrast 生产判据。
  * 总退出 0 的含义：每一项都完成 注入前绿 → 单独注入红(exit 1) → 撤销绿。
  */
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { copyFileSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { inspectUi, selfTestContract } from './ui-check-coverage.mjs'
@@ -54,15 +54,24 @@ function runWrongInkCase(repoRoot) {
   }
   try {
     mkdirSync(styles, { recursive: true })
+    // runAllChecks 的判据 9 固定读两张 3D 图；复制真实文件，不能用空文件伪造生产输入。
+    const charts = join(root, 'src', 'components', 'charts')
+    mkdirSync(charts, { recursive: true })
+    for (const name of ['ResponseSurface3D.vue', 'TeamDamage3DChart.vue']) {
+      copyFileSync(join(repoRoot, 'src', 'components', 'charts', name), join(charts, name))
+    }
     writeFileSync(join(root, 'src', 'Probe.vue'), '<template><div /></template><style>.probe{paint-order:stroke;fill:var(--wa-820);stroke:var(--chart-halo);}</style>')
     const probe = () => {
       const result = runAllChecks(root).results.find(r => r.name.includes('halo-contrast'))
       if (!result) throw new Error('生产 runAllChecks 未返回 halo-contrast')
       const tokens = parseGlobalTokens(readFileSync(cssPath, 'utf8')).light
       const fill = resolveTokenColor(tokens, '--wa-820', null)
-      const halo = resolveTokenColor(tokens, '--chart-halo', null)
+      const pageBg = resolveTokenColor(tokens, '--app-bg', null)
+      const halo = resolveTokenColor(tokens, '--chart-halo', pageBg)
       const ratio = contrastRatio(fill, halo)
-      return { ok: result.ok, exitCode: result.ok ? 0 : 1, ratio, detail: result.detail }
+      // 注入值以生产 failure 的合成结果为准（透明光晕已压到真实页面底）。
+      const detailRatio = result.detail.map(line => line.match(/= ([0-9.]+):1/)?.[1]).find(Boolean)
+      return { ok: result.ok, exitCode: result.ok ? 0 : 1, ratio: detailRatio ? Number(detailRatio) : ratio, detail: result.detail }
     }
     writeFileSync(cssPath, original)
     const before = probe()
@@ -111,8 +120,14 @@ export async function runNegativeSelfTest({ send, evaluate, repoRoot }) {
     await evaluate(mutation)
     const injected = await health()
     const measured = measure(injected)
-    if (injected.exitCode !== 1 || !injected.failures.some(f => f.includes(criterion)) || measured !== expectedMeasure) {
-      harnessFailures.push(id + ' 单独注入未由 ' + criterion + ' 精确抓住：exit=' + injected.exitCode + ' measured=' + measured + ' failures=' + injected.failures.join(' | '))
+    // rawNumberLeaks 的第二条 failure 是该泄漏的生产明细，只允许与 leaks 逐字一致的那一条。
+    const unexpected = injected.failures.filter(f => !f.includes(criterion)
+      && !(id === 'raw-float' && injected.leaks.length === 1 && f === injected.leaks[0]))
+    if (injected.exitCode !== 1 || !injected.failures.some(f => f.includes(criterion))
+      || unexpected.length > 0 || measured !== expectedMeasure) {
+      harnessFailures.push(id + ' 单独注入未由 ' + criterion + ' 唯一抓住：exit=' + injected.exitCode
+        + ' measured=' + measured + ' unexpected=' + unexpected.join(' | ')
+        + ' failures=' + injected.failures.join(' | '))
     }
     await load()
     const restored = await health()
@@ -144,12 +159,19 @@ export async function runNegativeSelfTest({ send, evaluate, repoRoot }) {
     1,
   )
 
-  if (!ink.injected.ok && ink.injected.exitCode === 1 && ink.injected.ratio < 3) {
-    // 由生产 halo-contrast 判红；这里只核验负控协议，不实现第二条颜色判据。
-  } else {
-    harnessFailures.push('wrong-ink 未由 halo-contrast 抓住：' + ink.injected.detail.join(' | '))
+  const expectedInkFailure = ink.injected.detail.length === 1
+    && ink.injected.detail[0].includes('[light]')
+    && ink.injected.detail[0].includes('src/Probe.vue')
+    && ink.injected.detail[0].includes('字形 fill var(--wa-820)')
+    && ink.injected.detail[0].includes('光晕 stroke var(--chart-halo)')
+    && ink.injected.detail[0].includes('= 1.35:1 < 3')
+  if (ink.injected.ok || ink.injected.exitCode !== 1 || !expectedInkFailure) {
+    harnessFailures.push('wrong-ink 未由 halo-contrast 唯一抓住：' + ink.injected.detail.join(' | '))
   }
-  if (!ink.restored.ok) harnessFailures.push('wrong-ink 撤销后应恢复 PASS：' + ink.restored.detail.join(' | '))
+  if (ink.before.detail.length !== 0) harnessFailures.push('wrong-ink 注入前有非预期 failures：' + ink.before.detail.join(' | '))
+  if (!ink.restored.ok || ink.restored.detail.length !== 0) {
+    harnessFailures.push('wrong-ink 撤销后同一判据与总 failures 应恢复绿：' + ink.restored.detail.join(' | '))
+  }
 
   await load()
   const restored = await health()
@@ -166,7 +188,8 @@ export async function runNegativeSelfTest({ send, evaluate, repoRoot }) {
       + ' injectedExit=' + item.injected.exitCode
       + ' measured=' + item.injected.measured + (item.id === 'overflow-4px' ? 'px' : item.id === 'label-overlap' ? '对' : '处')
       + ' restored=' + (item.restored.exitCode === 0 ? 'PASS' : 'FAIL')
-      + ' restoredExit=' + item.restored.exitCode + ' criterion=' + item.criterion)
+      + ' restoredExit=' + item.restored.exitCode + ' criterion=' + item.criterion
+      + ' failure=' + JSON.stringify(item.injected.failures.join(' | ')))
   }
   console.log('wrong-ink=' + (ink.injected.ok ? 'PASS' : 'FAIL')
     + ' before=' + (ink.before.ok ? 'PASS' : 'FAIL')
@@ -174,7 +197,8 @@ export async function runNegativeSelfTest({ send, evaluate, repoRoot }) {
     + ' measured=' + ink.injected.ratio.toFixed(2) + ':1'
     + ' restored=' + (ink.restored.ok ? 'PASS' : 'FAIL')
     + ' restoredExit=' + ink.restored.exitCode
-    + ' restoredRatio=' + ink.restored.ratio.toFixed(2) + ':1 criterion=halo-contrast')
+    + ' restoredRatio=' + ink.restored.ratio.toFixed(2) + ':1 criterion=halo-contrast'
+    + ' failure=' + JSON.stringify(ink.injected.detail.join(' | ')))
   console.log('restored=' + (restored.exitCode === 0 && ink.restored.ok ? 'PASS' : 'FAIL')
     + ' exit=' + restored.exitCode + ' overflow=' + Math.max(...restored.report.tableOverflowX) + 'px'
     + ' overlaps=' + restored.report.labelOverlaps.length + '对 raw=' + restored.leaks.length + '处'
