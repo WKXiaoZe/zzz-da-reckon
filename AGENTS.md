@@ -131,15 +131,16 @@ core 曾因**单个测试文件** `interactionSurface` 把同一张面扫 5 遍�
 随后把 `CORE_EXCLUDES` 从**手写清单**换成**由实测数据派生**（`scripts/lib/test-durations.json`），
 `CORE_INVARIANTS` 历史上从 1→5（包含 allAgentsGuards）；本轮将 allAgentsGuards 移出核心环，四环改为按需入口。
 **环划分的判据仍是「改动性质」，秒数只用于判断这次量到的墙钟是否异常**——异常先查最长文件与并行会话，别先怀疑机器。
-`node scripts/test-ring.mjs measured` 打印四环实测（文件数 / CPU / 最长文件）。
+`node scripts/test-ring.mjs measured` 打印四环实测（文件数 / CPU / 最长文件）、unknown 的 stale / unmeasured / no-record 分解，以及 source HEAD / generator / manifest 版本指纹；旧读数或缺测必须显式标注，不得填 0 冒充新测量。
 
-清单与嵌套关系的单一事实源 = `scripts/test-ring.mjs`（**core ⊂ fast ⊂ full** 与 **full ∪ curve ∪ optIn = 全部测试** 由 `check-guards` **判据 32** 断言）。日常先跑 `test:scope`，只有用户明确要求时才跑 core / fast / full / curve：
+四环清单与嵌套关系 = `scripts/test-ring.mjs` + `scripts/lib/test-duration-keys.mjs`；curve 文件、agentId 覆盖与 pipeline 触达规则的单一事实源 = `scripts/lib/curve-test-manifest.json`（**core ⊂ fast ⊂ full** 与 **full ∪ curve ∪ optIn = 全部测试** 由 `check-guards` **判据 32** 断言）。core/fast 显式排除全部 curve/optIn，PROBE 的 1s 跳过读数不会漏回 fast。日常先跑 `test:scope`，只有用户明确要求时才跑 core / fast / full / curve：
 
 ```bash
-node scripts/test-ring.mjs advise   # 按 git status 的路径提示「这次该跑到哪一环」
+node scripts/test-ring.mjs advise   # 粗档 + 精确 curve 文件、light/heavy/scope 与 test:scope 命令
+node scripts/test-ring.mjs advise --fixture src/scripts/__tests__/fixtures/curveAdvise.agent.json
 ```
 
-判据（不是按时长拍的）：动到 **计算路径 / 时间账 / 数值数据 / 角色模块 / 护栏脚本** ⇒ `advise` 建议 **full**；动**展示层** ⇒ fast；只改 **docs / 文案 / 单条测试** ⇒ scope 足够。实际执行 core / fast / full / curve 前必须有用户明确要求。
+粗档判据（不是按时长拍的）：动到 **计算路径 / 时间账 / 数值数据 / 角色模块 / 护栏脚本** ⇒ `advise` 建议 **full**；动**展示层** ⇒ fast；只改 **docs / 文案 / 单条测试** ⇒ scope 足够。curve 附加清单按 agentId 的 preset 覆盖、燃烧分片与 pipeline 精确到文件；core / 不可识别 agent fail-closed 到全 curve。粗档与精确清单是两层信息，不能用 curve 子集替代本应执行的 full。实际执行 core / fast / full / curve 前必须有用户明确要求。
 
 ```bash
 npm run verify        # check-guards + checks + verify:recording + full + curve + build（不含 opt-in 快照）

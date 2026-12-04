@@ -698,3 +698,84 @@ vitest 4 把 `numTotalTestSuites` 改成 **「文件 + describe」** 计数（�
 `test-durations.json` 是**尺子**，不是被测对象。规则 17②：
 **度量口径纠正不适用「棘轮只减不增」**。看到「36 个文件 ≥2×」时先问「尺子对吗」，
 再去 `docs/mcp-dev-process-speed.md` 这一节对账，**不要**为了数字好看去改 `--ratio`。
+
+## 15. 2026-12-04：曲线按变化原因分流，diff 选择器与量具版本化
+
+### 15.1 纯图表与真实引擎不再混住一个 3795s 文件
+
+`difficultyCurveChart.ts` 是图表模型 / 刻度 / 标注布局的纯函数模块；计算搜索、引擎快照与环境现场仍留在
+`difficultyCurve.ts`。拆分按变化原因，不按 template/script/style 或行数机械切。原 `difficultyCurve.test.ts` 的
+Vitest JSON 清单 **61 条 → 拆后 61 条**：纯图表 32 条 + 七个真实引擎文件 29 条，无测试数减少。
+纯图表单测实测 **32/32，Vitest 3.05s / 外部 wall 3.84s**（总工另次复验 **2.65s / 3.42s**），留在 core/full 的常规按环路径，不进入 curve 环；
+真实引擎按 Environment / Absorb / AltAxes / LimitPoint / Scenes / Overrides 等变化域独立成文件，全部登记到
+`scripts/lib/curve-test-manifest.json`，由同一清单派生 CURVE_FILES 与 light/heavy，不再手写第二份名单。
+
+首轮七文件全并行只有 23/29 通过、6 个既有 timeout，CPU 9506.50s；单 worker 复跑为原 61 条中
+57 通过 + 4 timeout，零数值断言失败，原文件 6/6 = 275.756s、Overrides 2/2 = 796.441s。两轮都受共享
+工作区并行负载与 HEAD 前移影响，**含 timeout 的秒数不进入正式实测表**。四条同步计算在原 300/600s
+后 1098–1218s 才返回，因此 a-fix `4ae456a1` 只给这四条显式 heavy 用例使用共享 1800s 时限；
+其余 timeout、全部断言和搜索算法不变。正式结论以该提交的 detached 树、完整 Vitest JSON 为准。
+
+### 15.2 advise 精确到 agentId / pipeline / 文件档级
+
+`node scripts/test-ring.mjs advise` 除原来的 full/fast/curve 粗档外，还输出逐文件 heavy/light/scope 与可复制的
+`test:scope` 命令。agent 模块先解析 AGENT_ID，再按 manifest 的显式 preset 覆盖、全库覆盖与 teamPresets 的
+**同排序、同 3 人过滤、同 index % 4 分片**选择燃烧文件；core / 不可识别 agent 则 fail-closed 到全 curve。
+三组可重复 diff fixture：
+
+~~~bash
+node scripts/test-ring.mjs advise --fixture src/scripts/__tests__/fixtures/curveAdvise.agent.json
+node scripts/test-ring.mjs advise --fixture src/scripts/__tests__/fixtures/curveAdvise.presentation.json
+node scripts/test-ring.mjs advise --fixture src/scripts/__tests__/fixtures/curveAdvise.core.json
+~~~
+
+全库 `difficultyCurveFullLibrary.test.ts` 的默认 1s 是 PROBE 跳过读数，不是实际工作量：manifest 显式标 heavy，
+被 agent/core 选中或执行 curve / curve-heavy 时带 `PROBE_DIFF_FULL=1`。为避免它离开 full 却因 1s 漏回 fast，
+core/fast 现在**显式排除全部 curve + optIn**，不再靠 ≥60s 间接排除；纯图表因 `curve:false` 仍留 core。
+`testRingAdvise.test.ts` 用当前 Git manifest 全量断言 `full ∪ curve ∪ optIn = 全部测试`，不是抽样断言。
+
+### 15.3 量具 schema v2：Git manifest、版本指纹、缺测三态
+
+测试清单唯一输入改为：
+
+~~~bash
+git ls-files -z --stage --cached --others --exclude-standard -- src
+~~~
+
+tracked 与非忽略 untracked 都进入清单；mode 160000 gitlink / submodule 内部与 `.zc/worktrees` 显式排除。
+Vitest 4 继续以 `numTotalTests == Σ assertionResults` 对账，Vitest 3 保留 suite 数回退，截断报告大声失败。
+
+`test-durations.json` schema v2 写入 source HEAD、生成器原始字节 SHA-256、排序 manifest SHA-256 与组合版本指纹。
+每条当前 manifest 路径必居其一：本轮新测量、`staleEntries`（保留旧正数并记录原始来源）、
+`unmeasuredEntries`（从未测过，不写 0）。`measured` 将 no-record 也逐路径列出；逐路径 stale/unmeasured
+在分档时按 unknown fail-closed，不拿旧低秒数冒充 light/core。
+
+~~~bash
+node scripts/gen-test-ring.mjs /tmp/vitest-full.json /tmp/vitest-full.log --dry-run > /tmp/durations-dry.json
+~~~
+
+生成器构造 fixture 实测双次 dry-run stdout 完全一致、旧输出逐字未变，摘要均为
+**1 current / 1 stale / 1 unmeasured**。版本对拍有一个必须保留的边界：只提交 durations / 文档导致 HEAD 前移
+**不算**源码 stale；只有 source HEAD 之后仍有实质源码、生成器或 manifest diff，或两个 SHA 之一变化，旧读数才显式
+标 STALE。否则每次提交实测表都会把刚生成的表立即判旧。
+
+### 15.4 全 manifest 测量：完整 JSON、per-test 时限与红状态不可省略
+
+正式输入是固定 detached HEAD 的全 manifest Vitest JSON + default reporter，不用 stdout 片段拼秒数，也不以
+Vitest exit 0 判断报告可否解析。`4ae456a1` 首轮完整报告为 **823 suites / 7242 assertions**，
+`numTotalTests == Σ assertionResults`；Vitest wall **16037.55s**，其中 **65 files / 132 assertions** 红。
+红文件的运行秒数可用于 LPT 工作量，但必须同时保留失败状态，不能表述为「绿测耗时」；未单 worker
+复跑的红文件分类就是 unknown，不猜它既有红还是并发红。
+
+`FullLibrary` 在该轮扫描 **111 队、improved=111、violations43=0**，随后旧 3600s timer 才报 timeout，
+实际同步扫描 **15231.609s**。`4cc6c18b` 因此只把该用例的 **per-test** 时限改为 6h；这不是文件累计
+时限，也没有改算法或数值断言。Vitest timeout 不能抢占持续同步计算；resolved Promise 的 `await`
+只让出微任务时，timer 宏任务同样无法插到每次循环之间。凡 timeout 文件都须先看逐条 assertion
+与诊断输出，不能把文件累计秒数当成单条超时，也不能把超时后的秒数自动当有效绿读数。
+
+~~~bash
+PROBE_DIFF_FULL=1 VITEST_MAX_WORKERS=4 VITEST_SEQUENCER=off \
+  npx vitest run --maxWorkers=4 \
+  --reporter=json --outputFile.json=/tmp/vitest-curve.json \
+  --reporter=default > /tmp/vitest-curve.log 2>&1
+~~~
