@@ -23,6 +23,8 @@ export const NEW_ROW_META = {
 }
 
 export const round4 = value => Math.round(value * 10000) / 10000
+/** 仅普通数值行：raw 四位期望 ↔ catalog 三位表示的最大半步差；actionTime 走自身 0.0005 容差，禁止套用。 */
+export const REPRESENTATION_ROUNDING_TOLERANCE = 0.0005
 
 /** raw skill_data 一条 → catalog rows[spec.rowId].values[0] 的应有值。 */
 export function expectedRowValue(src, spec) {
@@ -83,13 +85,20 @@ export function auditGachabaseAgent({ agentId, skills, gachabase }) {
         issues.push({ ...base, type: 'unequal', reason: 'catalog value is not finite' })
         continue
       }
+      const delta = actual - expected
       const tolerance = Math.max(1e-9, Math.abs(expected) * 1e-9)
-      if (Math.abs(actual - expected) <= tolerance) continue
+      if (Math.abs(delta) <= tolerance) continue
+      const isThreeDecimalRepresentation = Math.abs(actual * 1000 - Math.round(actual * 1000)) < 1e-7
+      if (Math.abs(delta) <= REPRESENTATION_ROUNDING_TOLERANCE + 1e-9 && isThreeDecimalRepresentation) {
+        issues.push({ ...base, type: 'rounding-representation', delta,
+          reason: 'raw 四位期望与 catalog 三位表示的半步差（≤0.0005）；不是计算差异' })
+        continue
+      }
       const ratio = expected === 0 ? (actual === 0 ? 1 : Infinity) : actual / expected
       if (ratio === 0 || ratio === Infinity || ratio >= 10 || ratio <= 0.1) {
         issues.push({ ...base, type: 'magnitude-suspect', ratio })
       } else {
-        issues.push({ ...base, type: 'unequal', delta: actual - expected })
+        issues.push({ ...base, type: 'unequal', delta })
       }
     }
     if (typeof raw.ether_purify === 'number') {

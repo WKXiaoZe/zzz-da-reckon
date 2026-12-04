@@ -27,6 +27,7 @@ export interface AuditIssue {
 export declare const FIELD_ROWS: GachabaseFieldSpec[]
 export declare const NEW_ROW_META: Record<string, { kind: string; label: { zhCN: string; en: string } }>
 export declare function round4(value: number): number
+export declare const REPRESENTATION_ROUNDING_TOLERANCE: number
 export declare function expectedRowValue(src: Record<string, unknown>, spec: GachabaseFieldSpec): number | undefined
 export declare function catalogMoveMap(skills?: { categories?: { moves?: CatalogMoveLike[] }[] }): Map<string, CatalogMoveLike>
 export declare function hasStrictIssues(issues: readonly { type: string }[]): boolean
