@@ -1,0 +1,26 @@
+{
+  "name": "agent",
+  "changedPaths": [
+    "src/mechanics/agents/sunbringer.ts"
+  ],
+  "expectedRing": "full",
+  "expectedCurveRing": "curve-heavy",
+  "expectedFiles": [
+    [
+      "src/composables/__tests__/difficultyLadderBurnShard2.test.ts",
+      "heavy"
+    ],
+    [
+      "src/composables/__tests__/difficultyLadderBurnShard3.test.ts",
+      "heavy"
+    ],
+    [
+      "src/composables/__tests__/difficultyLadderBurnShard0.test.ts",
+      "heavy"
+    ],
+    [
+      "src/composables/__tests__/difficultyCurveFullLibrary.test.ts",
+      "heavy"
+    ]
+  ]
+}

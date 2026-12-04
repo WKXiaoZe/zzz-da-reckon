@@ -1,0 +1,86 @@
+{
+  "name": "core",
+  "changedPaths": [
+    "src/core/continuousStun.ts"
+  ],
+  "expectedRing": "full",
+  "expectedCurveRing": "curve-heavy",
+  "expectedFiles": [
+    [
+      "src/composables/__tests__/difficultyCurve.test.ts",
+      "heavy"
+    ],
+    [
+      "src/composables/__tests__/difficultyCurveAbsorb.test.ts",
+      "heavy"
+    ],
+    [
+      "src/composables/__tests__/difficultyCurveAltAxes.test.ts",
+      "heavy"
+    ],
+    [
+      "src/composables/__tests__/difficultyCurveEnvironment.test.ts",
+      "heavy"
+    ],
+    [
+      "src/composables/__tests__/difficultyCurveLimitPoint.test.ts",
+      "heavy"
+    ],
+    [
+      "src/composables/__tests__/difficultyCurveScenes.test.ts",
+      "heavy"
+    ],
+    [
+      "src/composables/__tests__/difficultyCurveOverrides.test.ts",
+      "heavy"
+    ],
+    [
+      "src/composables/__tests__/difficultyLadderBurnShard2.test.ts",
+      "heavy"
+    ],
+    [
+      "src/composables/__tests__/difficultyLadderBurnShard3.test.ts",
+      "heavy"
+    ],
+    [
+      "src/composables/__tests__/difficultyLadderBurnShard0.test.ts",
+      "heavy"
+    ],
+    [
+      "src/composables/__tests__/difficultyLadderBurnShard1.test.ts",
+      "heavy"
+    ],
+    [
+      "src/composables/__tests__/difficultyLadder.test.ts",
+      "heavy"
+    ],
+    [
+      "src/composables/__tests__/curveWorkerPool.test.ts",
+      "heavy"
+    ],
+    [
+      "src/core/__tests__/truncationCountDeduction.test.ts",
+      "light"
+    ],
+    [
+      "src/composables/__tests__/guaranteeLadderPosition.test.ts",
+      "light"
+    ],
+    [
+      "src/composables/__tests__/interactionSurface.test.ts",
+      "light"
+    ],
+    [
+      "src/composables/__tests__/difficultyLadderBurnWitness.test.ts",
+      "light"
+    ],
+    [
+      "src/composables/__tests__/curvePointPool.test.ts",
+      "light"
+    ],
+    [
+      "src/composables/__tests__/difficultyCurveFullLibrary.test.ts",
+      "heavy"
+    ]
+  ]
+}

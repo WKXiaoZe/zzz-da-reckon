@@ -21,20 +21,20 @@
  * | **core** | 用户明确要求时 | 跨切面不变量网 + 一切 <20s 的文件 |
  * | **fast** | 用户明确要求时 | core + 20~60s 那批（多队 × 多档的中等矩阵） |
  * | **full** | **每隔 2~3 天 / 合并前 / CI** | curve 之外的全库扫描与数值快照 |
- * | **curve** | 改难度曲线相关代码时 | 12 个难度曲线族测试的专属环；静态覆盖仍是全部 12 件 |
- * | **curve-light** | `check:curve` 日常入口 | curve 中实测 ≤1000s 的 5 件；heavy 不被隐式跳过，需显式入口 |
- * | **curve-heavy** | 明确要求重曲线回归时 | curve 中实测 >1000s 的 7 件；unknown 也 fail-closed 归入 heavy |
+ * | **curve** | 改难度曲线相关代码时 | `curve-test-manifest.json` 登记的曲线族专属环；静态覆盖全部登记件 |
+ * | **curve-light** | `check:curve` 日常入口 | curve 中实测 ≤1000s 且未被 manifest 显式标 heavy 的文件；heavy 不被隐式跳过 |
+ * | **curve-heavy** | 明确要求重曲线回归时 | curve 中实测 >1000s / unknown / manifest 显式 heavy；unknown fail-closed |
  * | **optIn** | 用户明确要求快照对拍时 | timeGolden / timeFillRatchet，唯一运行入口 |
  *
  * ⚠ core ⊂ fast ⊂ full，且 full ∪ curve ∪ optIn = 全部测试（`check-guards` 判据 32 断言）。
- * `check:curve` 在 package.json 显式调用 `curve-light`；`verify` 与直接 `node … curve` 保持旧的 12 件全量出口。
+ * `check:curve` 在 package.json 显式调用 `curve-light`；`verify` 与直接 `node … curve` 保持 manifest 全量出口。
  * `curve-light` 是日常快速入口，`curve-heavy` / `curve --heavy` 只跑重档，`curve --all` 显式全量；没有 npm 生命周期隐式分叉。
- * `excludes curve` 与 `vitestArgsFor('curve')` 始终表示全量覆盖，供判据 32 与显式全量使用。
+ * `excludes curve` 与 `vitestArgsFor('curve')` 始终表示全量覆盖，供判据 32 与显式全量使用。全库 PROBE 文件由 manifest 显式归 heavy；curve / curve-heavy 执行时自动带 `PROBE_DIFF_FULL=1`。
  *
  * ## 日常按需口径
  *
  * 日常默认用 `npm run test:scope -- <触达测试文件…>` 跑明确的触达文件。
- * 四个默认环仍是显式分层入口；快照另有 optIn 显式入口，`advise` 只提示改动性质。
+ * 四个默认环仍是显式分层入口；快照另有 optIn 显式入口。`advise` 除改动性质外，还按 `curve-test-manifest.json` 的 agentId 覆盖 / pipeline 规则列出精确测试、light/heavy/scope 与可复制的 `test:scope` 命令；core 与不可识别角色 fail-closed 到全 curve。
  *
  * ## 用法
  *
@@ -42,12 +42,13 @@
  * node scripts/test-ring.mjs core       # 核心环（用户明确要求时）
  * node scripts/test-ring.mjs fast       # 快环（合并前）
  * node scripts/test-ring.mjs full       # 全量（curve 族除外）
- * node scripts/test-ring.mjs curve      # 旧全量 12 件（verify / 明确要求时，别随手跑）
- * node scripts/test-ring.mjs curve-light # 日常 light 5 件；check:curve 显式走这里
- * node scripts/test-ring.mjs curve --all # 显式全量 12 件
- * node scripts/test-ring.mjs curve-heavy # 仅重档 7 件（仅明确要求时）
+ * node scripts/test-ring.mjs curve      # manifest 全量（verify / 明确要求时，别随手跑）
+ * node scripts/test-ring.mjs curve-light # 日常 light 档；件数以 manifest + 实测分档为准
+ * node scripts/test-ring.mjs curve --all # 显式 manifest 全量
+ * node scripts/test-ring.mjs curve-heavy # 仅重档（仅明确要求时）
  * node scripts/test-ring.mjs optIn      # timeGolden / timeFillRatchet（显式对拍）
- * node scripts/test-ring.mjs advise     # 按 git diff 提示「这次改动必须升到哪一环」
+ * node scripts/test-ring.mjs advise     # 按 git diff 提示环 + 精确曲线文件/档级
+ * node scripts/test-ring.mjs advise --fixture <json> # 重放 changedPaths fixture（agent/presentation/core）
  * node scripts/test-ring.mjs excludes core   # 打印该环排除集（给 package.json / 棘轮读）
  * node scripts/test-ring.mjs measured   # 打印各环的实测 CPU / 文件数 / 最长文件（换尺后自检用）
  * ```
@@ -56,8 +57,9 @@
 import { execFileSync } from 'node:child_process'
 import { basename, dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { computeExclusionPaths as computeBaseExclusionPaths, createDurationLookup, TEST_FILE_PATHS } from './lib/test-duration-keys.mjs'
+import { computeGeneratorSha256, createVersionFingerprint, fingerprintManifest } from './gen-test-ring.mjs'
 
 // 四环 API 的公共接缝：测试与 sequencer 都从这里取路径身份与计时 lookup（单一来源）。
 export { createDurationLookup, TEST_FILE_PATHS }
@@ -67,10 +69,17 @@ export const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 /** 逐文件实测秒数的**唯一输入**（`scripts/gen-test-ring.mjs` 从全量 json 产物生成） */
 const DURATIONS_FILE = join(ROOT, 'scripts', 'lib', 'test-durations.json')
 const durationsDoc = JSON.parse(readFileSync(DURATIONS_FILE, 'utf8'))
-/** 仓库相对路径（新格式）或唯一 basename（旧格式）→ 实测秒数。 */
-export const MEASURED_SECONDS = durationsDoc.entries
+/** 逐路径 stale 不当新测量：保留旧秒数供审计，分档时按 unknown fail-closed。 */
+const STALE_DURATION_ENTRIES = durationsDoc.staleEntries ?? {}
+const UNMEASURED_DURATION_PATHS = durationsDoc.unmeasuredEntries ?? []
+export const MEASURED_SECONDS = Object.fromEntries(Object.entries(durationsDoc.entries)
+  .filter(([path]) => !Object.hasOwn(STALE_DURATION_ENTRIES, path)))
 export const MEASURED_AT = durationsDoc.measuredAt
-export const MEASURED_HEAD = durationsDoc.measuredHead
+export const MEASURED_HEAD = durationsDoc.sourceHead ?? durationsDoc.measuredHead
+
+/** curve 文件、agentId 覆盖与 pipeline 触达规则的单一事实源。 */
+const CURVE_TEST_MANIFEST = JSON.parse(readFileSync(join(ROOT, 'scripts', 'lib', 'curve-test-manifest.json'), 'utf8'))
+const CURVE_TEST_ENTRIES = CURVE_TEST_MANIFEST.tests
 
 /**
  * **核心环保留面**：哪怕它 ≥`CORE_MAX_SECONDS`，也因为它是「跨切面不变量网」而保留在 core 环。
@@ -112,14 +121,8 @@ export const FAST_MAX_SECONDS = 60
  * 为什么卡 ①：环必须嵌套（excl(full) ⊆ excl(fast)），否则会出现「fast 跑得到、full 跑不到」
  * 的文件——那正是「摘出去 = 永远不跑」的形态。故 `axisFallbackReportCc457`（50s）**留在 full**。
  */
-export const CURVE_FILES = [
-  'difficultyCurve.test.ts', 'difficultyLadderBurnShard2.test.ts',
-  'difficultyLadderBurnShard3.test.ts', 'difficultyLadderBurnShard0.test.ts',
-  'difficultyLadderBurnShard1.test.ts', 'difficultyLadder.test.ts',
-  'curveWorkerPool.test.ts', 'truncationCountDeduction.test.ts',
-  'guaranteeLadderPosition.test.ts', 'interactionSurface.test.ts',
-  'difficultyLadderBurnWitness.test.ts', 'curvePointPool.test.ts',
-]
+export const CURVE_FILES = CURVE_TEST_ENTRIES.filter(entry => entry.curve).map(entry => basename(entry.path))
+const CURVE_FORCE_HEAVY_FILES = CURVE_TEST_ENTRIES.filter(entry => entry.curve && entry.tier === 'heavy').map(entry => basename(entry.path))
 const CURVE_FILE_SET = new Set(CURVE_FILES)
 
 /**
@@ -151,6 +154,7 @@ function uniquePathsFor(names, allPaths = TEST_FILE_PATHS) {
 }
 
 export const CURVE_PATHS = uniquePathsFor(CURVE_FILES)
+const CURVE_FORCE_HEAVY_PATHS = uniquePathsFor(CURVE_FORCE_HEAVY_FILES)
 export const OPT_IN_PATHS = uniquePathsFor(OPT_IN_FILES)
 const INVARIANT_PATHS = uniquePathsFor([...INVARIANT_FILES])
 
@@ -159,17 +163,17 @@ const currentSecondsOf = createDurationLookup(TEST_FILE_PATHS, MEASURED_SECONDS)
 /** curve 的重档边界：严格 >1000s；无可靠计时的文件不得落入 light（fail-closed）。 */
 export const CURVE_HEAVY_MIN_SECONDS = 1000
 
-function curveTierPaths(allPaths, curvePaths, durations) {
+function curveTierPaths(allPaths, curvePaths, durations, forceHeavyPaths = []) {
   const secondsOf = createDurationLookup(allPaths, durations)
   const heavy = curvePaths.filter(path => {
     const seconds = secondsOf(path)
-    return seconds === undefined || seconds > CURVE_HEAVY_MIN_SECONDS
+    return forceHeavyPaths.includes(path) || seconds === undefined || seconds > CURVE_HEAVY_MIN_SECONDS
   })
   const heavySet = new Set(heavy)
   return { heavy, light: curvePaths.filter(path => !heavySet.has(path)) }
 }
 
-const CURVE_TIERS = curveTierPaths(TEST_FILE_PATHS, CURVE_PATHS, MEASURED_SECONDS)
+const CURVE_TIERS = curveTierPaths(TEST_FILE_PATHS, CURVE_PATHS, MEASURED_SECONDS, CURVE_FORCE_HEAVY_PATHS)
 export const CURVE_HEAVY_PATHS = CURVE_TIERS.heavy
 export const CURVE_LIGHT_PATHS = CURVE_TIERS.light
 export const CURVE_HEAVY_FILES = CURVE_HEAVY_PATHS.map(path => basename(path))
@@ -180,9 +184,16 @@ export const CURVE_LIGHT_FILES = CURVE_LIGHT_PATHS.map(path => basename(path))
  * heavy/light 的排除集都由同一份 curvePaths + durations 派生，避免手写第二份名单。
  */
 export function computeExclusionPaths(ring, options) {
-  if (ring !== 'curve-heavy' && ring !== 'curve-light') return computeBaseExclusionPaths(ring, options)
-  const { allPaths, curvePaths, optInPaths, durations } = options
-  const tiers = curveTierPaths(allPaths, curvePaths, durations)
+  if (ring !== 'curve-heavy' && ring !== 'curve-light') {
+    const excluded = computeBaseExclusionPaths(ring, options)
+    // 独立环不能因 PROBE 跳过读数 <60s 漏回 fast/core，破坏 full ⊃ fast ⊃ core。
+    if (ring === 'core' || ring === 'fast') {
+      return [...new Set([...excluded, ...options.curvePaths, ...options.optInPaths])].sort()
+    }
+    return excluded
+  }
+  const { allPaths, curvePaths, optInPaths, durations, forceHeavyPaths = [] } = options
+  const tiers = curveTierPaths(allPaths, curvePaths, durations, forceHeavyPaths)
   const kept = new Set(ring === 'curve-heavy' ? tiers.heavy : tiers.light)
   return allPaths.filter(path => !kept.has(path) || optInPaths.includes(path))
 }
@@ -207,6 +218,16 @@ export const CORE_EXCLUDES = [...new Map(CORE_PATH_DETAILS.map(e => [e.file, e])
  * 砍掉的全库用例不是不重要，是**只在动到它的输入时才重要**。
  */
 export const RING_ADVICE = [
+  {
+    ring: 'fast',
+    match: /^src[\/]composables[\/]difficultyCurveChart\.ts$/,
+    why: '纯图表模型：只跑独立 scope 图表判据，不重跑计算搜索',
+  },
+  {
+    ring: 'curve',
+    match: /^src[\/](?:composables[\/]__tests__[\/]difficultyCurveFixture\.ts|test[\/](?:ladderBurnShard|burnCheckShards)\.ts)$/,
+    why: '曲线共享夹具 / 燃烧分片 harness：按 manifest 精确重跑依赖文件',
+  },
   {
     ring: 'curve',
     match: /^src[\/]composables[\/](difficultyCurve|difficultyLadder|curveWorkerPool|curvePointPool|truncationCount)/,
@@ -249,6 +270,7 @@ const DEFAULT_RING_OPTIONS = {
   invariantPaths: INVARIANT_PATHS,
   coreMaxSeconds: CORE_MAX_SECONDS,
   fastMaxSeconds: FAST_MAX_SECONDS,
+  forceHeavyPaths: CURVE_FORCE_HEAVY_PATHS,
 }
 
 export function exclusionPathsFor(ring, options = DEFAULT_RING_OPTIONS) {
@@ -265,12 +287,57 @@ export function measureRing(ring) {
   const excl = new Set(exclusionPathsFor(ring))
   const kept = TEST_FILE_PATHS.filter(path => !excl.has(path))
   const secondsOf = createDurationLookup(TEST_FILE_PATHS, MEASURED_SECONDS)
-  const known = kept.map(file => ({ file, seconds: secondsOf(file) })).filter(x => x.seconds !== undefined)
+  const rows = kept.map(file => ({ file, seconds: secondsOf(file) }))
+  const known = rows.filter(x => x.seconds !== undefined)
+  const unknownRows = rows.filter(x => x.seconds === undefined)
+  const stale = unknownRows.filter(row => Object.hasOwn(STALE_DURATION_ENTRIES, row.file))
+  const unmeasured = unknownRows.filter(row => UNMEASURED_DURATION_PATHS.includes(row.file))
   const seconds = known.reduce((sum, x) => sum + x.seconds, 0)
   let longest = { file: '', seconds: 0 }
   for (const x of known) if (x.seconds > longest.seconds) longest = x
   const unknownKept = kept.length - known.length
-  return { seconds, files: kept.length, longest, unknown: unknownKept, unknownKept }
+  return {
+    seconds, files: kept.length, longest, unknown: unknownKept, unknownKept,
+    stale: stale.length, unmeasured: unmeasured.length,
+    noRecord: unknownKept - stale.length - unmeasured.length,
+  }
+}
+
+/** 纯版本对拍：仅提交实测表/文档不算源码漂移；实质源码或生成器/manifest 变化必须 stale。 */
+export function resolveDurationFreshness(document, { currentHead, sourceChanged = false, generatorSha256, manifestSha256 }) {
+  const effectiveSourceHead = !sourceChanged && document.sourceHead ? document.sourceHead : currentHead
+  const currentVersionFingerprint = createVersionFingerprint({
+    sourceHead: effectiveSourceHead, generatorSha256, manifestSha256,
+  })
+  const reasons = []
+  if (document.schemaVersion !== 2 || !document.sourceHead || !document.versionFingerprint) reasons.push('legacy-schema')
+  if (document.sourceHead !== currentHead && sourceChanged) reasons.push('source-head')
+  if (document.generatorSha256 !== generatorSha256) reasons.push('generator')
+  if (document.manifestSha256 !== manifestSha256) reasons.push('manifest')
+  if (document.versionFingerprint !== currentVersionFingerprint && !reasons.includes('legacy-schema')) reasons.push('fingerprint')
+  return { stale: reasons.length > 0, reasons, effectiveSourceHead, currentVersionFingerprint }
+}
+
+function currentDurationFreshness() {
+  const currentHead = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim()
+  let sourceChanged = true
+  if (durationsDoc.sourceHead) {
+    try {
+      execFileSync('git', ['merge-base', '--is-ancestor', durationsDoc.sourceHead, currentHead], { cwd: ROOT, stdio: 'ignore' })
+      const diff = execFileSync('git', [
+        'diff', '--name-only', durationsDoc.sourceHead + '..' + currentHead, '--', '.',
+        ':!docs', ':!.claude', ':!docs-local', ':!AGENTS.md', ':!scripts/lib/test-durations.json',
+      ], { cwd: ROOT, encoding: 'utf8' }).trim()
+      sourceChanged = diff.length > 0
+    } catch {
+      sourceChanged = true
+    }
+  }
+  return resolveDurationFreshness(durationsDoc, {
+    currentHead, sourceChanged,
+    generatorSha256: computeGeneratorSha256(),
+    manifestSha256: fingerprintManifest(TEST_FILE_PATHS),
+  })
 }
 
 /** 环 → 保住多少文件 / 多少 CPU 秒（判据用；派生值，随 `test-durations.json` 自动更新） */
@@ -289,6 +356,113 @@ export function vitestArgsFor(ring, options) {
   return exclusionPathsFor(ring, options).map(path => '--exclude=' + path)
 }
 
+/** 读取与燃烧分片相同的预设身份；只看选择所需字段，不加载 Vue/引擎。 */
+let selectionPresetsCache
+function selectionPresets() {
+  if (selectionPresetsCache) return selectionPresetsCache
+  const dir = join(ROOT, 'src', 'data', 'teamPresets')
+  const rows = readdirSync(dir).filter(name => name.endsWith('.json')).flatMap(name => {
+    const raw = JSON.parse(readFileSync(join(dir, name), 'utf8'))
+    if (raw.disabled) return []
+    const id = raw.id ?? name.slice(0, -5)
+    const base = { id, name: raw.name ?? id, team: raw.team ?? [] }
+    if (!Array.isArray(raw.variants) || raw.variants.length === 0) return [base]
+    return raw.variants.map(variant => ({
+      ...base, ...variant, id: id + '__' + variant.id, team: base.team,
+      name: base.name + '·' + variant.name, variants: undefined,
+    }))
+  })
+  selectionPresetsCache = rows.sort((a, b) => a.name.localeCompare(b.name))
+  return selectionPresetsCache
+}
+
+function burnSelectionPresets(shard) {
+  return selectionPresets().filter(p => Array.isArray(p.team) && p.team.length === 3).filter((_, i) => i % 4 === shard)
+}
+
+/** agent 模块 / spec / 单队预设 → agentId；识别不了角色模块时 fail-closed 到全 curve。 */
+function agentIdsForChange(path) {
+  const normalized = path.replaceAll('\\', '/')
+  const spec = normalized.match(/^src[\/]specs[\/](\d{4}(?:v\d+)?)\.json$/)
+  if (spec) return [spec[1]]
+  try {
+    if (/^src[\/]data[\/]teamPresets[\/][^/]+\.json$/.test(normalized)) {
+      const raw = JSON.parse(readFileSync(join(ROOT, normalized), 'utf8'))
+      return [...new Set((raw.team ?? []).map(String))]
+    }
+    if (/^src[\/]mechanics[\/]agents[\/][^/]+\.ts$/.test(normalized)) {
+      const source = readFileSync(join(ROOT, normalized), 'utf8')
+      const match = source.match(/const\s+[A-Z0-9_]*AGENT_ID\s*=\s*'(\d{4}(?:v\d+)?)'/)
+      return match ? [match[1]] : []
+    }
+  } catch {
+    return []
+  }
+  return []
+}
+
+/**
+ * diff → 精确曲线文件与档级。agent 用 manifest 的预设覆盖和同一取模分片；
+ * pipeline 未命中任何具体规则但属于 curve 源码时 fail-closed，绝不返回空覆盖假绿。
+ */
+export function selectCurveTests(changedPaths) {
+  const selected = new Map()
+  const add = (entry, reason) => {
+    if (!entry) return
+    const old = selected.get(entry.path)
+    if (old) old.reasons.add(reason)
+    else selected.set(entry.path, { entry, reasons: new Set([reason]) })
+  }
+  const byPath = path => CURVE_TEST_ENTRIES.find(entry => entry.path === path)
+  const presetById = new Map(selectionPresets().map(p => [p.id, p]))
+  for (const entry of CURVE_TEST_ENTRIES) {
+    for (const presetId of entry.presets ?? []) {
+      if (!presetById.has(presetId)) throw new Error('curve manifest 引用了不存在的 preset：' + presetId + '（' + entry.path + '）')
+    }
+  }
+  const paths = changedPaths.map(path => path.replaceAll('\\', '/'))
+  const agentIds = new Set(paths.flatMap(agentIdsForChange))
+  for (const agentId of agentIds) {
+    for (const entry of CURVE_TEST_ENTRIES) {
+      if (entry.allPresets) add(entry, 'agent:' + agentId + ' / 全库')
+      if ((entry.agentIds ?? []).includes(agentId)) add(entry, 'agent:' + agentId + ' / 自定义队伍')
+      for (const presetId of entry.presets ?? []) {
+        if ((presetById.get(presetId)?.team ?? []).includes(agentId)) add(entry, 'agent:' + agentId + ' / ' + presetId)
+      }
+      if (Number.isInteger(entry.shard) && burnSelectionPresets(entry.shard).some(p => p.team.includes(agentId))) {
+        add(entry, 'agent:' + agentId + ' / burnShard' + entry.shard)
+      }
+    }
+  }
+  for (const path of paths) {
+    add(byPath(path), '测试本体')
+    for (const rule of CURVE_TEST_MANIFEST.rules) {
+      if (!new RegExp(rule.match).test(path)) continue
+      if (rule.tests.includes('*curve')) {
+        for (const entry of CURVE_TEST_ENTRIES.filter(entry => entry.curve)) add(entry, 'pipeline:' + rule.id)
+      } else {
+        for (const testPath of rule.tests) add(byPath(testPath), 'pipeline:' + rule.id)
+      }
+    }
+    if (/^src[\/]mechanics[\/]agents[\/][^/]+\.ts$/.test(path) && agentIdsForChange(path).length === 0) {
+      for (const entry of CURVE_TEST_ENTRIES.filter(entry => entry.curve)) add(entry, 'agentId 无法识别，fail-closed')
+    }
+  }
+  const files = CURVE_TEST_ENTRIES.filter(entry => selected.has(entry.path)).map(entry => {
+    const tier = !entry.curve ? 'scope' : CURVE_FORCE_HEAVY_PATHS.includes(entry.path) || CURVE_HEAVY_PATHS.includes(entry.path) ? 'heavy' : 'light'
+    return { path: entry.path, tier, env: entry.env ?? {}, reasons: [...selected.get(entry.path).reasons] }
+  })
+  const ring = files.some(file => file.tier === 'heavy') ? 'curve-heavy'
+    : files.some(file => file.tier === 'light') ? 'curve-light'
+    : files.length > 0 ? 'scope' : 'none'
+  const curveCount = files.filter(file => file.tier !== 'scope').length
+  const env = Object.assign({}, ...files.map(file => file.env))
+  const envPrefix = Object.entries(env).map(([key, value]) => key + '=' + value).join(' ')
+  const command = files.length === 0 ? '' : (envPrefix ? envPrefix + ' ' : '')
+    + 'npm run test:scope -- ' + files.map(file => file.path).join(' ')
+  return { ring, files, allCurve: curveCount === CURVE_PATHS.length && curveCount > 0, command }
+}
+
 /** 按改动路径给出「这次该跑到哪一环」（只提示，不阻断） */
 export function adviseFor(changedPaths) {
   let need = 'core'
@@ -301,7 +475,7 @@ export function adviseFor(changedPaths) {
       if (rank[rule.ring] > rank[need]) need = rule.ring
     }
   }
-  return { ring: need, hits }
+  return { ring: need, hits, curve: selectCurveTests(changedPaths) }
 }
 
 /**
@@ -331,21 +505,60 @@ function main(argv) {
   }
   if (cmd === 'measured') {
     const fmt = r => r.files + ' 文件 / ' + Math.round(r.seconds) + 's 已知 CPU / unknown-kept '
-      + r.unknownKept + ' / 最长 ' + r.longest.seconds + 's（' + r.longest.file + '）'
+      + r.unknownKept + (r.unknownKept > 0 ? '（stale ' + r.stale + ' / unmeasured ' + r.unmeasured
+        + ' / no-record ' + r.noRecord + '）' : '')
+      + ' / 最长 ' + r.longest.seconds + 's（' + r.longest.file + '）'
     for (const ring of ['core', 'fast', 'full', 'curve', 'curve-light', 'curve-heavy', 'optIn']) {
       console.log(ring.padEnd(11) + ' ' + fmt(RING_MEASURED[ring]))
     }
-    console.log('（实测 ' + MEASURED_AT + ' @' + MEASURED_HEAD + '；输入 scripts/lib/test-durations.json）')
+    const freshness = currentDurationFreshness()
+    console.log('（实测 ' + MEASURED_AT + '；source HEAD ' + MEASURED_HEAD
+      + '；输入 scripts/lib/test-durations.json）')
+    console.log('版本指纹：' + (durationsDoc.versionFingerprint ?? 'legacy-missing')
+      + '；generator sha256 ' + (durationsDoc.generatorSha256 ?? 'legacy-missing')
+      + '；manifest sha256 ' + (durationsDoc.manifestSha256 ?? 'legacy-missing'))
+    console.log(freshness.stale
+      ? '⚠ STALE（' + freshness.reasons.join(',') + '）：所有已知秒数均为旧读数，仅显式保留。'
+      : '版本指纹：fresh（source HEAD / generator / manifest 均未漂移）')
+    for (const [path, detail] of Object.entries(STALE_DURATION_ENTRIES)) {
+      console.log('  stale ' + path + '：保留 ' + detail.seconds + 's（' + detail.reason
+        + ' @' + (detail.sourceHead ?? 'unknown') + '）')
+    }
+    for (const path of UNMEASURED_DURATION_PATHS) console.log('  unmeasured ' + path + '：无读数，不填 0')
+    const freshSeconds = createDurationLookup(TEST_FILE_PATHS, MEASURED_SECONDS)
+    for (const path of TEST_FILE_PATHS) {
+      if (freshSeconds(path) === undefined && !Object.hasOwn(STALE_DURATION_ENTRIES, path)
+        && !UNMEASURED_DURATION_PATHS.includes(path)) {
+        console.log('  no-record ' + path + '：无读数，不填 0')
+      }
+    }
     return 0
   }
   if (cmd === 'advise') {
-    const out = execFileSync('git', ['status', '--porcelain'], { cwd: ROOT, encoding: 'utf8' })
-    const paths = out.split('\n').filter(Boolean).map(l => l.slice(3).trim())
-    const { ring, hits } = adviseFor(paths)
+    let paths
+    if (arg === '--fixture') {
+      const fixture = JSON.parse(readFileSync(join(ROOT, flag ?? ''), 'utf8'))
+      paths = fixture.changedPaths
+      if (!Array.isArray(paths)) throw new Error('advise fixture 缺少 changedPaths 数组')
+    } else if (arg === '--paths') {
+      paths = argv.slice(2)
+    } else {
+      const out = execFileSync('git', ['status', '--porcelain'], { cwd: ROOT, encoding: 'utf8' })
+      paths = out.split('\n').filter(Boolean).map(l => l.slice(3).trim())
+    }
+    const { ring, hits, curve } = adviseFor(paths)
     console.log('建议环：' + ring + '（改了 ' + paths.length + ' 个文件）')
     for (const h of hits.slice(0, 8)) console.log('  ' + h.path + ' → 需 ' + h.ring + '：' + h.why)
-    if (hits.some(h => h.ring === 'curve')) {
-      console.log('  ⚠ 命中曲线族：check:curve 只跑 light；合并/交付前必须显式跑 curve --all（12 件）或 curve-heavy（7 件）。')
+    if (curve.files.length > 0) {
+      const heavy = curve.files.filter(file => file.tier === 'heavy').length
+      const light = curve.files.filter(file => file.tier === 'light').length
+      const scope = curve.files.filter(file => file.tier === 'scope').length
+      console.log('曲线触达：' + curve.ring + '（heavy ' + heavy + ' / light ' + light + ' / scope ' + scope + '）')
+      for (const file of curve.files) {
+        const env = Object.entries(file.env).map(([key, value]) => key + '=' + value).join(' ')
+        console.log('  [' + file.tier + '] ' + file.path + (env ? '（' + env + '）' : ''))
+      }
+      console.log('精确执行：' + curve.command)
     }
     if (ring === 'core') console.log('  （没有命中升环规则，日常继续按触达文件运行）')
     return 0
@@ -358,7 +571,9 @@ function main(argv) {
         + ' 件，估计 CPU ' + Math.round(light.seconds) + 's；heavy 请用 curve-heavy / curve --heavy，全量请用 curve --all。')
     }
     const args = ['vitest', 'run', ...vitestArgsFor(executionRing)]
-    execFileSync('npx', args, { cwd: ROOT, stdio: 'inherit' })
+    const env = { ...process.env }
+    if (executionRing === 'curve' || executionRing === 'curve-heavy') env.PROBE_DIFF_FULL = '1'
+    execFileSync('npx', args, { cwd: ROOT, stdio: 'inherit', env })
     return 0
   }
   console.error('用法：node scripts/test-ring.mjs <core|fast|full|curve [--light|--heavy|--all]|curve-light|curve-heavy|optIn|advise|measured|excludes <ring>>')

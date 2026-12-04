@@ -18,6 +18,7 @@ export interface RingOptions {
   invariantPaths?: string[]
   coreMaxSeconds?: number
   fastMaxSeconds?: number
+  forceHeavyPaths?: string[]
 }
 
 export declare const ROOT: string
@@ -79,6 +80,9 @@ export interface RingMeasurement {
   longest: { file: string; seconds: number }
   unknown: number
   unknownKept: number
+  stale: number
+  unmeasured: number
+  noRecord: number
 }
 
 /** 环 → 保住多少文件 / CPU 秒 / 最长文件与未知计时数（派生值） */
@@ -87,8 +91,41 @@ export declare function measureRing(ring: string): RingMeasurement
 /** 四环与 curve 分档实测（派生自 MEASURED_SECONDS；改清单时自动更新） */
 export declare const RING_MEASURED: Record<string, RingMeasurement>
 
+export interface DurationFreshness {
+  stale: boolean
+  reasons: string[]
+  effectiveSourceHead: string
+  currentVersionFingerprint: string
+}
+
+/** 纯版本对拍；sourceChanged=false 允许只提交实测表/文档而不产生伪 stale。 */
+export declare function resolveDurationFreshness(document: {
+  schemaVersion?: number
+  measuredHead?: string
+  sourceHead?: string
+  generatorSha256?: string
+  manifestSha256?: string
+  versionFingerprint?: string
+}, current: {
+  currentHead: string
+  sourceChanged?: boolean
+  generatorSha256: string
+  manifestSha256: string
+}): DurationFreshness
+
+export interface CurveTestSelection {
+  ring: 'none' | 'scope' | 'curve-light' | 'curve-heavy'
+  files: { path: string; tier: 'scope' | 'light' | 'heavy'; env: Record<string, string>; reasons: string[] }[]
+  allCurve: boolean
+  command: string
+}
+
+/** diff → 精确曲线文件与档级；agent 使用 manifest 覆盖和燃烧分片，core fail-closed 到全 curve。 */
+export declare function selectCurveTests(changedPaths: string[]): CurveTestSelection
+
 /** 按改动路径给出「这次该跑到哪一环」（只提示，不阻断） */
 export declare function adviseFor(changedPaths: string[]): {
   ring: 'core' | 'fast' | 'full' | 'curve'
   hits: { path: string; ring: 'fast' | 'full' | 'curve'; why: string }[]
+  curve: CurveTestSelection
 }

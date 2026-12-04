@@ -1,0 +1,292 @@
+{
+  "version": 1,
+  "tests": [
+    {
+      "path": "src/composables/__tests__/difficultyCurve.test.ts",
+      "curve": true,
+      "presets": [
+        "auto-1521-1481-1311",
+        "auto-1051-1481-1451",
+        "auto-1611-1141-1211"
+      ]
+    },
+    {
+      "path": "src/composables/__tests__/difficultyCurveAbsorb.test.ts",
+      "curve": true,
+      "presets": [
+        "auto-1521-1481-1311",
+        "yidhari-norma-lucia",
+        "auto-1591-1481-1211",
+        "banyue-liuyin-lucia",
+        "auto-1371-1481-1451"
+      ]
+    },
+    {
+      "path": "src/composables/__tests__/difficultyCurveAltAxes.test.ts",
+      "curve": true,
+      "presets": [
+        "banyue-liuyin-lucia",
+        "auto-1521-1481-1311"
+      ]
+    },
+    {
+      "path": "src/composables/__tests__/difficultyCurveEnvironment.test.ts",
+      "curve": true,
+      "presets": [
+        "auto-1521-1481-1311"
+      ]
+    },
+    {
+      "path": "src/composables/__tests__/difficultyCurveLimitPoint.test.ts",
+      "curve": true,
+      "presets": [
+        "banyue-liuyin-lucia",
+        "auto-1521-1481-1311"
+      ]
+    },
+    {
+      "path": "src/composables/__tests__/difficultyCurveScenes.test.ts",
+      "curve": true,
+      "presets": [
+        "auto-1611-1141-1211",
+        "auto-1041-1161-1311",
+        "banyue-qingyi-lucia"
+      ]
+    },
+    {
+      "path": "src/composables/__tests__/difficultyCurveOverrides.test.ts",
+      "curve": true,
+      "agentIds": [
+        "1571",
+        "1211",
+        "1611"
+      ]
+    },
+    {
+      "path": "src/composables/__tests__/difficultyLadderBurnShard2.test.ts",
+      "curve": true,
+      "shard": 2
+    },
+    {
+      "path": "src/composables/__tests__/difficultyLadderBurnShard3.test.ts",
+      "curve": true,
+      "shard": 3
+    },
+    {
+      "path": "src/composables/__tests__/difficultyLadderBurnShard0.test.ts",
+      "curve": true,
+      "shard": 0
+    },
+    {
+      "path": "src/composables/__tests__/difficultyLadderBurnShard1.test.ts",
+      "curve": true,
+      "shard": 1
+    },
+    {
+      "path": "src/composables/__tests__/difficultyLadder.test.ts",
+      "curve": true,
+      "presets": [
+        "auto-1051-1481-1451",
+        "auto-1531-1481-1451",
+        "auto-1511-1561-1411",
+        "auto-1611-1141-1211",
+        "auto-1461-1031-1521",
+        "banyue-trigger-lucia",
+        "yixuan-trigger-lucia",
+        "auto-1431-1491-1311"
+      ]
+    },
+    {
+      "path": "src/composables/__tests__/curveWorkerPool.test.ts",
+      "curve": true,
+      "presets": [
+        "auto-1521-1481-1311",
+        "auto-1611-1141-1211",
+        "auto-1221-1511-1211",
+        "auto-1521-1481-1491"
+      ]
+    },
+    {
+      "path": "src/core/__tests__/truncationCountDeduction.test.ts",
+      "curve": true,
+      "presets": [
+        "auto-1431-1341-1491",
+        "banyue-roxy-lucia",
+        "yixuan-trigger-lucia",
+        "yixuan-jufufu-lucia",
+        "auto-1371-1481-1451",
+        "auto-1501-1561-1411"
+      ]
+    },
+    {
+      "path": "src/composables/__tests__/guaranteeLadderPosition.test.ts",
+      "curve": true,
+      "presets": [
+        "yixuan-roxy-lucia",
+        "banyue-trigger-lucia",
+        "auto-1051-1481-1451",
+        "yixuan-trigger-lucia",
+        "auto-1431-1491-1311"
+      ]
+    },
+    {
+      "path": "src/composables/__tests__/interactionSurface.test.ts",
+      "curve": true,
+      "presets": [
+        "banyue-liuyin-lucia"
+      ]
+    },
+    {
+      "path": "src/composables/__tests__/difficultyLadderBurnWitness.test.ts",
+      "curve": true,
+      "presets": [
+        "yixuan-roxy-lucia",
+        "auto-1591-1481-1211",
+        "auto-1591-1571-1211"
+      ]
+    },
+    {
+      "path": "src/composables/__tests__/curvePointPool.test.ts",
+      "curve": true,
+      "presets": [
+        "auto-1611-1141-1211"
+      ]
+    },
+    {
+      "path": "src/composables/__tests__/difficultyCurveFullLibrary.test.ts",
+      "curve": true,
+      "allPresets": true,
+      "tier": "heavy",
+      "env": {
+        "PROBE_DIFF_FULL": "1"
+      }
+    },
+    {
+      "path": "src/composables/__tests__/difficultyCurveChart.test.ts",
+      "curve": false
+    },
+    {
+      "path": "src/composables/__tests__/difficultyCurveWorker.test.ts",
+      "curve": false,
+      "presets": [
+        "auto-1521-1481-1311"
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "chart",
+      "match": "^src/composables/difficultyCurveChart\\.ts$",
+      "tests": [
+        "src/composables/__tests__/difficultyCurveChart.test.ts"
+      ]
+    },
+    {
+      "id": "curve",
+      "match": "^src/composables/difficultyCurve\\.ts$",
+      "tests": [
+        "src/composables/__tests__/difficultyCurve.test.ts",
+        "src/composables/__tests__/difficultyCurveAbsorb.test.ts",
+        "src/composables/__tests__/difficultyCurveAltAxes.test.ts",
+        "src/composables/__tests__/difficultyCurveEnvironment.test.ts",
+        "src/composables/__tests__/difficultyCurveLimitPoint.test.ts",
+        "src/composables/__tests__/difficultyCurveScenes.test.ts",
+        "src/composables/__tests__/difficultyCurveOverrides.test.ts",
+        "src/composables/__tests__/difficultyCurveFullLibrary.test.ts",
+        "src/composables/__tests__/curveWorkerPool.test.ts",
+        "src/composables/__tests__/curvePointPool.test.ts",
+        "src/composables/__tests__/guaranteeLadderPosition.test.ts",
+        "src/composables/__tests__/difficultyCurveWorker.test.ts"
+      ]
+    },
+    {
+      "id": "runner",
+      "match": "^src/composables/difficultyCurveRunner\\.ts$",
+      "tests": [
+        "src/composables/__tests__/curveWorkerPool.test.ts",
+        "src/composables/__tests__/difficultyCurveWorker.test.ts"
+      ]
+    },
+    {
+      "id": "ladder",
+      "match": "^src/composables/(?:difficultyLadder|interactionOptimum|timeWeightAllocation)(?:/|\\.ts$)",
+      "tests": [
+        "src/composables/__tests__/difficultyLadder.test.ts",
+        "src/composables/__tests__/difficultyLadderBurnShard0.test.ts",
+        "src/composables/__tests__/difficultyLadderBurnShard1.test.ts",
+        "src/composables/__tests__/difficultyLadderBurnShard2.test.ts",
+        "src/composables/__tests__/difficultyLadderBurnShard3.test.ts",
+        "src/composables/__tests__/difficultyLadderBurnWitness.test.ts",
+        "src/composables/__tests__/difficultyCurveFullLibrary.test.ts",
+        "src/composables/__tests__/difficultyCurve.test.ts",
+        "src/composables/__tests__/difficultyCurveAbsorb.test.ts",
+        "src/composables/__tests__/difficultyCurveAltAxes.test.ts",
+        "src/composables/__tests__/difficultyCurveEnvironment.test.ts",
+        "src/composables/__tests__/difficultyCurveLimitPoint.test.ts",
+        "src/composables/__tests__/difficultyCurveScenes.test.ts",
+        "src/composables/__tests__/difficultyCurveOverrides.test.ts",
+        "src/composables/__tests__/guaranteeLadderPosition.test.ts"
+      ]
+    },
+    {
+      "id": "point-pool",
+      "match": "^src/composables/curvePointPool\\.ts$",
+      "tests": [
+        "src/composables/__tests__/curvePointPool.test.ts",
+        "src/composables/__tests__/difficultyCurveAltAxes.test.ts",
+        "src/composables/__tests__/difficultyCurveScenes.test.ts"
+      ]
+    },
+    {
+      "id": "truncation",
+      "match": "^src/(?:core|composables)/.*truncationCount",
+      "tests": [
+        "src/core/__tests__/truncationCountDeduction.test.ts",
+        "src/composables/__tests__/difficultyCurve.test.ts"
+      ]
+    },
+    {
+      "id": "surface",
+      "match": "^src/composables/interactionSurface\\.ts$",
+      "tests": [
+        "src/composables/__tests__/interactionSurface.test.ts"
+      ]
+    },
+    {
+      "id": "presentation",
+      "match": "^src/views/TeamComparePage\\.vue$",
+      "tests": [
+        "src/composables/__tests__/difficultyCurveChart.test.ts",
+        "src/composables/__tests__/curvePointPool.test.ts"
+      ]
+    },
+    {
+      "id": "curve-fixture",
+      "match": "^src/composables/__tests__/difficultyCurveFixture\\.ts$",
+      "tests": [
+        "src/composables/__tests__/difficultyCurve.test.ts",
+        "src/composables/__tests__/difficultyCurveAltAxes.test.ts",
+        "src/composables/__tests__/difficultyCurveEnvironment.test.ts",
+        "src/composables/__tests__/difficultyCurveLimitPoint.test.ts",
+        "src/composables/__tests__/difficultyCurveScenes.test.ts"
+      ]
+    },
+    {
+      "id": "burn-harness",
+      "match": "^src/test/(?:ladderBurnShard|burnCheckShards)\\.ts$",
+      "tests": [
+        "src/composables/__tests__/difficultyLadderBurnShard0.test.ts",
+        "src/composables/__tests__/difficultyLadderBurnShard1.test.ts",
+        "src/composables/__tests__/difficultyLadderBurnShard2.test.ts",
+        "src/composables/__tests__/difficultyLadderBurnShard3.test.ts"
+      ]
+    },
+    {
+      "id": "core",
+      "match": "^src/(?:core/|composables/(?:resourceCalc|useResourceCalc|convergence|damagePool|timeWeightAllocation))",
+      "tests": [
+        "*curve"
+      ]
+    }
+  ]
+}

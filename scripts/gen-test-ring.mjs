@@ -1,14 +1,45 @@
 #!/usr/bin/env node
 /**
  * Generate path-keyed test-durations.json from a complete Vitest JSON report.
- * Usage: node scripts/gen-test-ring.mjs [report.json] [default-reporter.log]
+ * Usage: node scripts/gen-test-ring.mjs [report.json] [default-reporter.log] [--dry-run]
+ *
+ * The current Git manifest, not recursive filesystem traversal, defines the expected tests.
+ * Missing suites retain a previous positive reading only with explicit per-path stale metadata.
  */
 import { execFileSync } from 'node:child_process'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { parseGitTestManifest, readGitTestManifest } from './lib/test-duration-keys.mjs'
 
-const root = resolve(new URL('..', import.meta.url).pathname)
+const root = resolve(fileURLToPath(new URL('..', import.meta.url)))
+const generatorPath = fileURLToPath(import.meta.url)
+
+export { parseGitTestManifest, readGitTestManifest }
+
+function sha256(text) {
+  return createHash('sha256').update(text).digest('hex')
+}
+
+/** Canonical SHA-256 of the sorted, duplicate-free test-path manifest. */
+export function fingerprintManifest(paths) {
+  if (!Array.isArray(paths)) throw new Error('Test manifest paths must be an array')
+  return sha256(JSON.stringify([...new Set(paths)].sort()))
+}
+
+/** SHA-256 of the exact generator source consumed by the current CLI process. */
+export function computeGeneratorSha256(path = generatorPath) {
+  return createHash('sha256').update(readFileSync(path)).digest('hex')
+}
+
+/** Version identity shared by the generator and test-ring stale rendering. */
+export function createVersionFingerprint({ sourceHead, generatorSha256, manifestSha256 }) {
+  for (const [name, value] of Object.entries({ sourceHead, generatorSha256, manifestSha256 })) {
+    if (typeof value !== 'string' || value.length === 0) throw new Error('Missing version fingerprint input: ' + name)
+  }
+  return sha256(JSON.stringify({ schema: 'test-duration-version-v1', sourceHead, generatorSha256, manifestSha256 }))
+}
 
 /** Vitest absolute/relative suite path → repo-relative POSIX test identity. */
 export function normalizeReportTestPath(rawPath, repoRoot = root) {
@@ -100,27 +131,143 @@ export function entriesFromReport(report, repoRoot = root, options = {}) {
   return measureTestReport(report, repoRoot, options).entries
 }
 
-function main() {
-  const input = resolve(process.argv[2] ?? '/tmp/vitest-full.json')
-  const logInput = process.argv[3] ? resolve(process.argv[3]) : undefined
-  const output = join(root, 'scripts/lib/test-durations.json')
-  const old = JSON.parse(readFileSync(output, 'utf8'))
+function positiveSeconds(value) {
+  return Number.isFinite(value) && value > 0
+}
+
+/**
+ * Pure manifest/report/old-document reconciliation. Every expected path is exactly one of:
+ * freshly measured, retained in entries + staleEntries, or listed in unmeasuredEntries.
+ */
+export function buildTestDurationsDocument({
+  report,
+  repoRoot = root,
+  logText,
+  manifestPaths,
+  sourceHead,
+  generatorSha256,
+  oldDocument = {},
+  measuredAt = new Date().toISOString().slice(0, 10),
+  measuredBy = 'scripts/gen-test-ring.mjs',
+}) {
+  if (!Array.isArray(manifestPaths) || manifestPaths.length === 0) throw new Error('Git test manifest is empty')
+  const paths = [...new Set(manifestPaths)].sort()
+  const manifestSha256 = fingerprintManifest(paths)
+  const versionFingerprint = createVersionFingerprint({ sourceHead, generatorSha256, manifestSha256 })
+  const { entries: freshEntries, crossCheckWarnings } = measureTestReport(report, repoRoot, { logText })
+  const manifestSet = new Set(paths)
+  const reportOnlyEntries = Object.keys(freshEntries).filter(path => !manifestSet.has(path)).sort()
+  if (reportOnlyEntries.length > 0) {
+    throw new Error('Vitest report has paths outside the current Git manifest: ' + reportOnlyEntries.join(', '))
+  }
+
+  const oldEntries = oldDocument?.entries ?? {}
+  const oldStaleEntries = oldDocument?.staleEntries ?? {}
+  const entries = {}
+  const staleEntries = {}
+  const unmeasuredEntries = []
+  for (const path of paths) {
+    if (Object.hasOwn(freshEntries, path)) {
+      entries[path] = freshEntries[path]
+    } else if (positiveSeconds(oldEntries[path])) {
+      entries[path] = oldEntries[path]
+      staleEntries[path] = {
+        seconds: oldEntries[path],
+        reason: 'missing-from-report',
+        sourceHead: oldStaleEntries[path]?.sourceHead ?? oldDocument?.sourceHead ?? oldDocument?.measuredHead ?? null,
+        versionFingerprint: oldStaleEntries[path]?.versionFingerprint ?? oldDocument?.versionFingerprint ?? null,
+      }
+    } else {
+      unmeasuredEntries.push(path)
+    }
+  }
+
+  return {
+    ...oldDocument,
+    schemaVersion: 2,
+    measuredAt,
+    measuredHead: sourceHead,
+    sourceHead,
+    measuredBy,
+    generatorSha256,
+    manifestSha256,
+    versionFingerprint,
+    entriesFingerprint: sha256(JSON.stringify(entries)),
+    crossCheckWarnings,
+    entries,
+    staleEntries,
+    unmeasuredEntries,
+  }
+}
+
+function parseArgs(argv) {
+  const positional = []
+  let dryRun = false
+  let repoRoot = root
+  let manifestInput
+  let output
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i]
+    if (arg === '--dry-run') dryRun = true
+    else if (arg === '--root' || arg === '--manifest' || arg === '--output') {
+      const value = argv[++i]
+      if (!value) throw new Error(arg + ' requires a path')
+      if (arg === '--root') repoRoot = resolve(value)
+      else if (arg === '--manifest') manifestInput = resolve(value)
+      else output = resolve(value)
+    } else if (arg.startsWith('--')) throw new Error('Unknown option: ' + arg)
+    else positional.push(arg)
+  }
+  if (positional.length > 2) throw new Error('Usage: gen-test-ring.mjs [report.json] [reporter.log] [--dry-run]')
+  return {
+    dryRun,
+    repoRoot,
+    manifestInput,
+    output: output ?? join(repoRoot, 'scripts/lib/test-durations.json'),
+    input: resolve(positional[0] ?? '/tmp/vitest-full.json'),
+    logInput: positional[1] ? resolve(positional[1]) : undefined,
+  }
+}
+
+function main(argv = process.argv.slice(2)) {
+  const options = parseArgs(argv)
+  const { dryRun, repoRoot, manifestInput, output, input, logInput } = options
+  const oldDocument = existsSync(output) ? JSON.parse(readFileSync(output, 'utf8')) : {}
   const report = JSON.parse(readFileSync(input, 'utf8'))
   const logText = logInput === undefined ? undefined : readFileSync(logInput, 'utf8')
-  const { entries, crossCheckWarnings } = measureTestReport(report, root, { logText })
+  const manifestPaths = manifestInput === undefined
+    ? readGitTestManifest(repoRoot).paths
+    : parseGitTestManifest(readFileSync(manifestInput, 'utf8')).paths
   const envHead = process.env.GEN_TEST_RING_HEAD?.trim()
-  // A worktree measurement describes that worktree's source, not the main repository's HEAD (for example /tmp/ht-measure).
-  // Set GEN_TEST_RING_HEAD to the tested revision; only an unspecified override may fall back to this repository's git HEAD.
-  const head = resolveMeasuredHead({
+  // A worktree measurement describes that worktree's source, not the main repository's HEAD.
+  const sourceHead = resolveMeasuredHead({
     envHead,
-    gitHead: envHead ? undefined : execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(),
+    gitHead: envHead ? undefined : execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8' }).trim(),
   })
+  const generatorSha256 = computeGeneratorSha256()
   const measuredBy = 'scripts/gen-test-ring.mjs ' + input + (logInput === undefined ? '' : ' + reporter ' + logInput)
     + (envHead ? '' : ' [measuredHead=git rev-parse HEAD]')
-  const doc = { ...old, measuredAt: new Date().toISOString().slice(0, 10), measuredHead: head, measuredBy, crossCheckWarnings, entries }
-  writeFileSync(output, JSON.stringify(doc, null, 2) + '\n')
-  console.log('generated ' + output + ': ' + Object.keys(entries).length + ' current path entries, '
-    + crossCheckWarnings + ' cross-check warnings (no old entries preserved)')
+  const doc = buildTestDurationsDocument({
+    report,
+    repoRoot,
+    logText,
+    manifestPaths,
+    sourceHead,
+    generatorSha256,
+    oldDocument,
+    measuredBy,
+  })
+  const serialized = JSON.stringify(doc, null, 2) + '\n'
+  const fresh = Object.keys(doc.entries).length - Object.keys(doc.staleEntries).length
+  const summary = fresh + ' current, ' + Object.keys(doc.staleEntries).length + ' stale, '
+    + doc.unmeasuredEntries.length + ' unmeasured; versionFingerprint=' + doc.versionFingerprint
+  if (dryRun) {
+    process.stdout.write(serialized)
+    console.error('[gen-test-ring] dry-run only; no files written; ' + summary)
+    return
+  }
+  writeFileSync(output, serialized)
+  console.log('generated ' + output + ': ' + summary)
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

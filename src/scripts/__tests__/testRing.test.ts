@@ -3,7 +3,10 @@
  * 默认 basename CLI 只是旧判据 32 的兼容视图；真实 Vitest 参数必须逐路径断言。
  */
 import { describe, expect, it, vi } from 'vitest'
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { basename, join } from 'node:path'
 import {
   CORE_EXCLUDES, CORE_INVARIANTS, CORE_MAX_SECONDS, FAST_MAX_SECONDS, CURVE_FILES, CURVE_PATHS,
@@ -11,7 +14,11 @@ import {
   OPT_IN_FILES, OPT_IN_PATHS, MEASURED_SECONDS, TEST_FILE_PATHS,
   adviseFor, computeExclusionPaths, createDurationLookup, exclusionPathsFor, excludesFor, executionRingFor, measureRing, vitestArgsFor,
 } from '../../../scripts/test-ring.mjs'
-import { entriesFromReport, measureTestReport, normalizeReportTestPath } from '../../../scripts/gen-test-ring.mjs'
+import {
+  buildTestDurationsDocument, computeGeneratorSha256, createVersionFingerprint, entriesFromReport,
+  fingerprintManifest, measureTestReport, normalizeReportTestPath, parseGitTestManifest, readGitTestManifest,
+} from '../../../scripts/gen-test-ring.mjs'
+import type { TestDurationsDocument } from '../../../scripts/gen-test-ring.mjs'
 import { resolveTestFiles } from '../../../scripts/test-scope.mjs'
 import {
   buildRingCoverage, formatFullCommitDistance, formatRingCoverage, fullCommitDistance,
@@ -60,7 +67,7 @@ describe('测试四环（core / fast / full / curve / optIn）', () => {
     expect(fast.filter(f => !core.includes(f))).toEqual([])
     expect(full.slice().sort()).toEqual([...CURVE_FILES, ...OPT_IN_FILES].sort())
     expect(exclusionPathsFor('full').slice().sort()).toEqual([...CURVE_PATHS, ...OPT_IN_PATHS].sort())
-    expect(exclusionPathsFor('full')).toHaveLength(14)
+    expect(exclusionPathsFor('full')).toHaveLength(CURVE_PATHS.length + OPT_IN_PATHS.length)
     for (const file of OPT_IN_FILES) {
       expect(core).toContain(file)
       expect(fast).toContain(file)
@@ -82,12 +89,18 @@ describe('测试四环（core / fast / full / curve / optIn）', () => {
   })
 
   it('curve 内部分档互斥、合回全量，且读数来自同一份实测时长', () => {
-    expect(CURVE_HEAVY_PATHS).toHaveLength(7)
-    expect(CURVE_LIGHT_PATHS).toHaveLength(5)
+    expect(CURVE_HEAVY_PATHS.length + CURVE_LIGHT_PATHS.length).toBe(CURVE_PATHS.length)
     expect([...CURVE_HEAVY_FILES, ...CURVE_LIGHT_FILES].sort()).toEqual([...CURVE_FILES].sort())
     expect(CURVE_HEAVY_PATHS.filter(path => CURVE_LIGHT_PATHS.includes(path))).toEqual([])
     const secondsOf = createDurationLookup(TEST_FILE_PATHS, MEASURED_SECONDS)
-    for (const path of CURVE_HEAVY_PATHS) expect(secondsOf(path), path).toBeGreaterThan(CURVE_HEAVY_MIN_SECONDS)
+    const curveManifest = JSON.parse(readFileSync(join(process.cwd(), 'scripts/lib/curve-test-manifest.json'), 'utf8')) as {
+      tests: { path: string; curve: boolean; tier?: string }[]
+    }
+    const forceHeavy = new Set(curveManifest.tests.filter(entry => entry.curve && entry.tier === 'heavy').map(entry => entry.path))
+    for (const path of CURVE_HEAVY_PATHS) {
+      const seconds = secondsOf(path)
+      expect(forceHeavy.has(path) || seconds === undefined || seconds > CURVE_HEAVY_MIN_SECONDS, path).toBe(true)
+    }
     for (const path of CURVE_LIGHT_PATHS) expect(secondsOf(path), path).toBeLessThanOrEqual(CURVE_HEAVY_MIN_SECONDS)
 
     const included = (ring: string) => {
@@ -97,9 +110,9 @@ describe('测试四环（core / fast / full / curve / optIn）', () => {
     expect(included('curve-heavy')).toEqual([...CURVE_HEAVY_PATHS].sort())
     expect(included('curve-light')).toEqual([...CURVE_LIGHT_PATHS].sort())
     expect(new Set([...included('curve-heavy'), ...included('curve-light')])).toEqual(new Set(CURVE_PATHS))
-    expect(measureRing('curve-heavy').seconds).toBeCloseTo(13176, 1)
+    expect(measureRing('curve-heavy').seconds).toBeCloseTo(13177, 1)
     expect(measureRing('curve-light').seconds).toBeCloseTo(1253.4, 1)
-    expect(measureRing('curve').seconds).toBeCloseTo(14429.4, 1)
+    expect(measureRing('curve').seconds).toBeCloseTo(14430.4, 1)
     expect(vitestArgsFor('curve-light')).toHaveLength(TEST_FILE_PATHS.length - CURVE_LIGHT_PATHS.length)
     expect(vitestArgsFor('curve-heavy')).toHaveLength(TEST_FILE_PATHS.length - CURVE_HEAVY_PATHS.length)
   })
@@ -142,7 +155,7 @@ describe('测试四环（core / fast / full / curve / optIn）', () => {
         expect(arg).not.toContain('**/')
       }
     }
-    expect(vitestArgsFor('full')).toHaveLength(14)
+    expect(vitestArgsFor('full')).toHaveLength(CURVE_PATHS.length + OPT_IN_PATHS.length)
     for (const path of OPT_IN_PATHS) expect(vitestArgsFor('optIn')).not.toContain('--exclude=' + path)
   })
 
@@ -161,25 +174,29 @@ describe('测试四环（core / fast / full / curve / optIn）', () => {
     }
   })
 
-  it('★ ⑩ core 排除集 = 路径计时门槛 + unknown fail-closed 的派生结果', () => {
+  it('★ ⑩ core 排除集 = curve/optIn 显式排除 + 路径计时门槛 + unknown fail-closed', () => {
     const core = new Set(exclusionPathsFor('core'))
     const inv = new Set(CORE_INVARIANTS.map(i => i.file))
     const secondsOf = createDurationLookup(TEST_FILE_PATHS, MEASURED_SECONDS)
     for (const path of TEST_FILE_PATHS) {
-      if (inv.has(basename(path)) || OPT_IN_PATHS.includes(path)) continue
+      if (CURVE_PATHS.includes(path) || OPT_IN_PATHS.includes(path)) {
+        expect(core.has(path), path).toBe(true)
+        continue
+      }
+      if (inv.has(basename(path))) continue
       const seconds = secondsOf(path)
       expect(core.has(path), path + ' seconds=' + seconds).toBe(seconds === undefined || seconds >= CORE_MAX_SECONDS)
     }
   })
 
-  it('★ ⑪ fast 只放回 core 中已知且低于 60s 的测试，unknown 仍排除', () => {
+  it('★ ⑪ fast 只放回 core 中已知且低于 60s 的普通测试，curve/optIn/unknown 仍排除', () => {
     const core = new Set(exclusionPathsFor('core'))
     const fast = new Set(exclusionPathsFor('fast'))
     const secondsOf = createDurationLookup(TEST_FILE_PATHS, MEASURED_SECONDS)
     for (const path of fast) expect(core.has(path), path).toBe(true)
     for (const path of core) {
-      if (OPT_IN_PATHS.includes(path)) {
-        expect(fast.has(path)).toBe(true)
+      if (CURVE_PATHS.includes(path) || OPT_IN_PATHS.includes(path)) {
+        expect(fast.has(path), path).toBe(true)
         continue
       }
       const seconds = secondsOf(path)
@@ -367,6 +384,140 @@ describe('gen-test-ring：完整报告 → 当前路径计时', () => {
     }>('../../../scripts/gen-test-ring.mjs')
     expect(resolveMeasuredHead({ envHead: undefined, gitHead: '3949d53f' })).toBe('3949d53f')
     expect(resolveMeasuredHead({ envHead: '  ', gitHead: '3949d53f' })).toBe('3949d53f')
+  })
+})
+
+describe('gen-test-ring：Git manifest、版本指纹与缺测 stale', () => {
+  const stage = (path: string, mode = '100644') => mode + ' ' + 'a'.repeat(40) + ' 0\t' + path
+  const fresh = 'src/a/__tests__/fresh.test.ts'
+  const stale = 'src/a/__tests__/stale.test.ts'
+  const never = 'src/a/__tests__/never.test.ts'
+  const report = {
+    numTotalTestSuites: 4,
+    numTotalTests: 0,
+    testResults: [{ name: fresh, startTime: 100, endTime: 1334, assertionResults: [] }],
+  }
+
+  it('① Git 清单只取 tracked + exclude-standard untracked，不走文件系统递归', () => {
+    const calls: { command: string; args: string[]; cwd: string }[] = []
+    const result = readGitTestManifest('/fixture', {
+      execFile: (command, args, options) => {
+        calls.push({ command, args, cwd: options.cwd })
+        return [stage('src/tracked.test.ts'), 'src/untracked.test.ts', ''].join('\0')
+      },
+    })
+    expect(calls).toHaveLength(1)
+    expect(calls[0].command).toBe('git')
+    expect(calls[0].cwd).toBe('/fixture')
+    expect(calls[0].args).toEqual(expect.arrayContaining(['ls-files', '--cached', '--others', '--exclude-standard']))
+    expect(calls[0].args.slice(-2)).toEqual(['--', 'src'])
+    expect(result.paths).toEqual(['src/tracked.test.ts', 'src/untracked.test.ts'])
+  })
+
+  it('② 构造 git 输出排除 gitlink 本身、内部文件与 .zc/worktrees', () => {
+    const link = 'src/vendor/suite.test.ts'
+    const output = [
+      stage('src/tracked.test.ts'),
+      stage(link + '/inside.test.ts'),
+      stage(link, '160000'),
+      'src/untracked.test.ts',
+      'src/.zc/worktrees/other/src/swallowed.test.ts',
+      '.zc/worktrees/other/src/outside.test.ts',
+      '',
+    ].join('\0')
+    expect(parseGitTestManifest(output)).toEqual({
+      paths: ['src/tracked.test.ts', 'src/untracked.test.ts'],
+      gitlinks: [link],
+    })
+  })
+
+  it('③ 缺测旧读数逐路径标 stale，从未测量与旧 0 秒都显式列出', () => {
+    const doc = buildTestDurationsDocument({
+      report,
+      manifestPaths: [never, fresh, stale, fresh],
+      sourceHead: 'b'.repeat(40),
+      generatorSha256: 'c'.repeat(64),
+      oldDocument: {
+        entries: { [fresh]: 9, [stale]: 4, [never]: 0 },
+        staleEntries: {
+          [stale]: { seconds: 4, reason: 'missing-from-report' as const, sourceHead: 'd'.repeat(40), versionFingerprint: 'first-stale-version' },
+        },
+        sourceHead: 'a'.repeat(40),
+        versionFingerprint: 'old-version',
+      },
+      measuredAt: '2026-12-04',
+    })
+    expect(doc.entries).toEqual({ [fresh]: 1.2, [stale]: 4 })
+    expect(doc.staleEntries).toEqual({
+      [stale]: {
+        seconds: 4,
+        reason: 'missing-from-report',
+        sourceHead: 'd'.repeat(40),
+        versionFingerprint: 'first-stale-version',
+      },
+    })
+    expect(doc.unmeasuredEntries).toEqual([never])
+    expect(doc.entries[never]).toBeUndefined()
+    expect(Object.values(doc.entries).every(seconds => seconds > 0)).toBe(true)
+  })
+
+  it('④ source/generator/manifest 指纹可重复，且任一输入变化都改变版本指纹', () => {
+    const manifestSha256 = fingerprintManifest(['src/b.test.ts', 'src/a.test.ts'])
+    expect(fingerprintManifest(['src/a.test.ts', 'src/b.test.ts', 'src/a.test.ts'])).toBe(manifestSha256)
+    const input = { sourceHead: 'a'.repeat(40), generatorSha256: 'b'.repeat(64), manifestSha256 }
+    const fingerprint = createVersionFingerprint(input)
+    expect(fingerprint).toMatch(/^[0-9a-f]{64}$/)
+    expect(createVersionFingerprint(input)).toBe(fingerprint)
+    expect(createVersionFingerprint({ ...input, sourceHead: 'c'.repeat(40) })).not.toBe(fingerprint)
+    expect(createVersionFingerprint({ ...input, generatorSha256: 'd'.repeat(64) })).not.toBe(fingerprint)
+    expect(createVersionFingerprint({ ...input, manifestSha256: fingerprintManifest(['src/other.test.ts']) })).not.toBe(fingerprint)
+  })
+
+  it('⑤ 真实 CLI 同输入双次 dry-run 完全可重复，且绝不改写输出文件', () => {
+    const fixtureRoot = mkdtempSync(join(tmpdir(), 'zzz-gen-test-ring-'))
+    try {
+      const output = join(fixtureRoot, 'scripts/lib/test-durations.json')
+      mkdirSync(join(fixtureRoot, 'scripts/lib'), { recursive: true })
+      const oldText = JSON.stringify({
+        schemaVersion: 1,
+        sourceHead: 'a'.repeat(40),
+        versionFingerprint: 'old-version',
+        entries: { [fresh]: 9, [stale]: 4 },
+      }, null, 2) + '\n'
+      writeFileSync(output, oldText)
+      const reportPath = join(fixtureRoot, 'report.json')
+      writeFileSync(reportPath, JSON.stringify(report))
+      const manifestPath = join(fixtureRoot, 'git-manifest.z')
+      writeFileSync(manifestPath, [stage(fresh), stage(stale), never, ''].join('\0'))
+      const args = [
+        join(process.cwd(), 'scripts/gen-test-ring.mjs'), reportPath, '--dry-run',
+        '--root', fixtureRoot, '--manifest', manifestPath,
+      ]
+      const env = { ...process.env, GEN_TEST_RING_HEAD: 'b'.repeat(40) }
+      const first = execFileSync(process.execPath, args, { cwd: process.cwd(), env, encoding: 'utf8' })
+      const second = execFileSync(process.execPath, args, { cwd: process.cwd(), env, encoding: 'utf8' })
+      expect(second).toBe(first)
+      expect(readFileSync(output, 'utf8')).toBe(oldText)
+
+      const doc = JSON.parse(first) as TestDurationsDocument
+      expect(doc.entries).toEqual({ [fresh]: 1.2, [stale]: 4 })
+      expect(doc.staleEntries[stale]).toMatchObject({ seconds: 4, reason: 'missing-from-report' })
+      expect(doc.unmeasuredEntries).toEqual([never])
+      expect(doc.sourceHead).toBe('b'.repeat(40))
+      expect(doc.measuredHead).toBe(doc.sourceHead)
+      expect(doc.generatorSha256).toBe(createHash('sha256')
+        .update(readFileSync(join(process.cwd(), 'scripts/gen-test-ring.mjs'))).digest('hex'))
+      expect(computeGeneratorSha256()).toBe(doc.generatorSha256)
+      expect(doc.manifestSha256).toBe(fingerprintManifest([fresh, stale, never]))
+      expect(doc.versionFingerprint).toBe(createVersionFingerprint({
+        sourceHead: doc.sourceHead,
+        generatorSha256: doc.generatorSha256,
+        manifestSha256: doc.manifestSha256,
+      }))
+      expect(doc.entriesFingerprint).toMatch(/^[0-9a-f]{64}$/)
+    } finally {
+      rmSync(fixtureRoot, { recursive: true, force: true })
+    }
   })
 })
 

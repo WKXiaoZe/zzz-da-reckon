@@ -1,0 +1,22 @@
+{
+  "name": "presentation",
+  "changedPaths": [
+    "src/composables/curvePointPool.ts"
+  ],
+  "expectedRing": "curve",
+  "expectedCurveRing": "curve-heavy",
+  "expectedFiles": [
+    [
+      "src/composables/__tests__/difficultyCurveAltAxes.test.ts",
+      "heavy"
+    ],
+    [
+      "src/composables/__tests__/difficultyCurveScenes.test.ts",
+      "heavy"
+    ],
+    [
+      "src/composables/__tests__/curvePointPool.test.ts",
+      "light"
+    ]
+  ]
+}
