@@ -190,7 +190,7 @@ export function emitAnomalyRows(env: AnomalyRowsEnv): void {
   }
 
   // ---- 紊乱伤害（入池，不再单独从 totalDamageWithDisorder 累加） ----
-  // @fact engine:anomaly/紊乱·失衡易伤 口径: 紊乱是瞬时事件，轴模式按 **bossAnomalyState 逐窗状态链推出的替换型紊乱点**切成轴内/轴外两段（轴内吃满失衡易伤 stunned=1、轴外 stunned=0，两段各用同一套紊乱结算重算，不按加权均值缩放）；轴内总次数 = Σ(每个代表窗紊乱点数 × windowAlloc)，超出池 disorderCount 时按元素权重整分压回；非轴保持池级时间覆盖率 stunCoverage | 据 用户@2026-11-29「紊乱可以接啊，失衡轴内有异常状态计算，覆盖就是失衡了」·用户@2026-11-29「轴内可以先决定一部分内容，剩下的自动计算模块再算 out 的」 | 验 src/composables/__tests__/anomalyAxisStunVuln.test.ts | 锚 src/composables/resourceCalc/damagePoolAnomaly.ts#emitAnomalyRows | 信 确认
+  // @fact engine:anomaly/紊乱·失衡易伤 口径: 紊乱是瞬时事件；有 damageInputs.disorder.explicitEvents 时一 detail = 一 eventId，轴模式仅在 axisWindowDuration 存在且 overwrittenAt < axisWindowDuration 时取 stunned=1、否则取 0，并逐事件用同一套紊乱结算重算，非轴保持池级时间覆盖率 stunCoverage；无显式事件的聚合路径仍按 bossAnomalyState 逐窗状态链推出的替换型紊乱点切轴内/轴外两段（stunned=1/0，各段重算而非加权均值缩放），轴内总次数 = Σ(每个代表窗紊乱点数 × windowAlloc)，超出池 disorderCount 时按元素权重整分压回 | 据 用户@2026-11-29「紊乱可以接啊，失衡轴内有异常状态计算，覆盖就是失衡了」·用户@2026-11-29「轴内可以先决定一部分内容，剩下的自动计算模块再算 out 的」·复核@2026-12-05 | 验 src/composables/__tests__/anomalyAxisStunVuln.test.ts | 锚 src/composables/resourceCalc/damagePoolAnomaly.ts#emitAnomalyRows | 信 确认
   // ⟳复核: 若轴内模拟补上「风化覆盖吸收非风触发」的建模，紊乱轴内点数可能变化 ⇒ 复跑 6 场对拍后重核本口径 | 到期 2027-06-30
   const disorderDetails = anomalyPoolResult?.disorderDamage?.details ?? []
   const explicitEvents = anomalyPoolResult?.damageInputs.disorder?.explicitEvents
@@ -408,7 +408,7 @@ export function emitAnomalyRows(env: AnomalyRowsEnv): void {
     // 按触发者分摊结算：每人用自己的面板独立结算
     const settlementEntries = buildAnomalySettlementEntries(build, damagePanels, effectiveTriggerCount, configStore, catalogStore)
 
-    // @fact engine:anomaly/标准异常行·失衡易伤 口径: 轴模式按「该元素异常触发在轴内占比」inWindowFraction(element) 结算失衡易伤，非轴模式保持池级时间覆盖率 stunCoverage（均匀分布假设）；标准异常事件是瞬时的（与强击同族），只有落在失衡窗内那一次才吃易伤 —— 池级覆盖率只是把「玩家能不能把高质量招式攒进失衡」当成均匀分布 | 据 用户@2026-11-28「风化如果是强击那种一次异常事件，那显然在易伤内才会吃易伤」·用户@2026-11-28「想完全精确，一定要轴模式」·用户@2026-11-28「要接线前面说的失衡轴模式的异常计算」·复核@2026-12-02 | 验 src/composables/__tests__/anomalyAxisStunVuln.test.ts | 锚 src/composables/resourceCalc/damagePoolAnomaly.ts#emitAnomalyRows | 信 确认
+    // @fact engine:anomaly/标准异常行·失衡易伤 口径: 标准异常的非 DoT 单次事件是瞬时的（与强击同族），只有落在失衡窗内那一次才吃满失衡易伤；显式生命周期路径（explicitEvents 且非风）在轴模式且有 axisWindowDuration 时按 apply.at < axisWindowDuration 判非 DoT 的 stunned=1/0，并按 tickTimes < axisWindowDuration−1e-9 将 DoT 拆成轴内/轴外两段，缺窗长时轴模式回落 inWindowFraction(element)，非轴保持 stunCoverage；无显式事件的聚合路径仍在轴模式且 inStunAnomalyState 存在时按 inWindowFraction(element)、其余按 stunCoverage 结算（覆盖率均为均匀分布假设） | 据 用户@2026-11-28「风化如果是强击那种一次异常事件，那显然在易伤内才会吃易伤」·用户@2026-11-28「想完全精确，一定要轴模式」·用户@2026-11-28「要接线前面说的失衡轴模式的异常计算」·复核@2026-12-02·复核@2026-12-05 | 验 src/composables/__tests__/anomalyAxisStunVuln.test.ts | 锚 src/composables/resourceCalc/damagePoolAnomaly.ts#emitAnomalyRows | 信 确认
     // ⟳复核: 轴模式异常触发次数（inStunAnomalyState.triggerCount）经 6 场实战对拍后若仍系统性偏离，则改 inWindowFraction 的分子口径 | 到期 2027-06-30
     // inStunAnomalyState 缺省（轴无有效窗）⇒ 回落池级覆盖率，不许静默归零
     const eventStunCoverage = isAxis && inStunAnomalyState ? inWindowFraction(prog.element) : stunCoverage
