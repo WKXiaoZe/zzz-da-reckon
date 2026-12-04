@@ -124,7 +124,7 @@ export const SECILIA_CHORUS_BASE_SECONDS = 5
 export const SECILIA_CHORUS_PER_RESOURCE_SECONDS = 2.5
 /** 个人资源持有上限 = 6（derived；不是 MaxNote 直接观测，见文件头证据 1） */
 export const SECILIA_RESOURCE_MAX = 6
-// @fact 1671/个人资源持有上限 证据: derived=6；Battle9/Battle10 的 Note balance_after 到6后下一增益转 BackUp_Note，首个6点EX2窗口约20s；MaxNote/BackUp_Note_Max未观测，>6硬上限未关闭 | 据 2026-11-30 Battle9/Battle10 resourceEvents@2026-12-03 | 验 src/mechanics/__tests__/secilia.test.ts#derived持有上限 | 锚 src/mechanics/agents/secilia.ts#computeSeciliaCycle | 信 高
+// @fact agent:1671/个人资源持有上限 近似: derived=6；Battle9/Battle10 的 Note balance_after 到6后下一增益转 BackUp_Note，首个6点EX2窗口约20s；MaxNote/BackUp_Note_Max未观测，>6硬上限未关闭 | 据 2026-11-30 Battle9/Battle10 resourceEvents@2026-12-03 | 验 src/mechanics/__tests__/secilia.test.ts#derived持有上限 | 锚 src/mechanics/agents/secilia.ts#computeSeciliaCycle | 信 高
 // ⟳复核: 可信MaxNote字段或持有6仍继续增加的日志出现时重判 | 到期 2027-06-03
 /** 协同普通攻击段数 */
 export const SECILIA_COOP_SEGMENTS = 5
