@@ -55,7 +55,7 @@ function namespaceOf(overrides: SettingOverrides): string {
   return JSON.stringify(Object.entries(overrides).sort(([a], [b]) => a.localeCompare(b)))
 }
 
-// @fact engine:操作轴/自动选档 口径: 模块声明的 auto 值不写压力阈值退化；完整比较所有符合手动固定的候选队伍总伤，取最大值，同伤按 candidates 顺序；候选设置覆盖必须进入 calcOutput/fill/damagePool 缓存键 | 据 用户@2026-12-02「缩轴需要自动实现，截断代价太高」 | 验 src/mechanics/__tests__/yeshuguangAutoAxis.test.ts | 锚 src/composables/resourceCalc/operationAxisSearch.ts#createOperationAxisResourceCalc | 信 确认
+// @fact engine:操作轴/自动选档 口径: 模块声明的 auto 值不写压力阈值退化；完整比较所有符合手动固定的候选队伍总伤，取最大值，同伤按 candidates 顺序；候选设置覆盖必须进入 calcOutput/fill/damagePool 缓存键 | 据 用户@2026-12-02「缩轴需要自动实现，截断代价太高」·复核@2026-12-04 | 验 src/mechanics/__tests__/yeshuguangAutoAxis.test.ts | 锚 src/composables/resourceCalc/operationAxisSearch.ts#createOperationAxisResourceCalc | 信 确认
 // ⟳复核: 若资源计算新增共享/增量缓存或新的 auto 选档器，或第二个角色接入 operationAxisSearch，则用不同候选总伤与缓存命中探针核对 overrides 仍进入 calcOutput/fill/damagePool 键，且 cycle、执行行、伤害池只来自同一中选实例；改按压力阈值退化前须先推翻本条 | 到期 2027-06-30
 /**
  * 给资源计算工厂加操作轴反事实选择。手动时只读对应当前档；任一声明为 auto 时才比较所有 eligible 候选。

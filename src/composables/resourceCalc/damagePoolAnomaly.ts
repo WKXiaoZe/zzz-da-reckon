@@ -149,7 +149,7 @@ export function emitAnomalyRows(env: AnomalyRowsEnv): void {
   // 乱流行归属 = 引擎乱流结算槽 `damageInputs.turbulence.windSlot`（`calcTurbulenceDamage` 用它取结算面板）——
   // 行归属与结算面板同源，本层不再另判风槽（r712）。有乱流明细 ⇒ 必有该入参，`?? 0` 只为类型收窄。
   const turbulenceSlot = anomalyPoolResult?.damageInputs.turbulence?.windSlot ?? 0
-  // @fact engine:anomaly/乱流·失衡易伤 口径: 乱流是**非风异常触发**的伴随事件，轴模式按「轴内非风触发 / 全局非风触发」结算失衡易伤（nonWindInAxisFractionOf，分子整场口径 triggerCountTotal），非轴保持池级时间覆盖率 stunCoverage；风化覆盖率在分子分母约掉 ⇒ 不准把 wind 触发算进任一边 | 据 用户@2026-11-28「乱流 = 标准异常触发的伴随事件」·用户@2026-11-28「要接线前面说的失衡轴模式的异常计算」·复核@2026-12-02 | 验 src/composables/__tests__/anomalyAxisStunVuln.test.ts | 锚 src/composables/resourceCalc/damagePoolAnomaly.ts#emitAnomalyRows | 信 确认
+  // @fact engine:anomaly/乱流·失衡易伤 口径: 乱流是**非风异常触发**的伴随事件，轴模式按「轴内非风触发 / 全局非风触发」结算失衡易伤（nonWindInAxisFractionOf，分子整场口径 triggerCountTotal），非轴保持池级时间覆盖率 stunCoverage；风化覆盖率在分子分母约掉 ⇒ 不准把 wind 触发算进任一边 | 据 用户@2026-11-28「乱流 = 标准异常触发的伴随事件」·用户@2026-11-28「要接线前面说的失衡轴模式的异常计算」·复核@2026-12-02·复核@2026-12-04 | 验 src/composables/__tests__/anomalyAxisStunVuln.test.ts | 锚 src/composables/resourceCalc/damagePoolAnomaly.ts#emitAnomalyRows | 信 确认
   // ⟳复核: 若后续给乱流建立逐事件时点模型（而非按非风触发占比摊），改本条口径并重跑 6 场对拍 | 到期 2027-06-30
   /**
    * 乱流的失衡易伤覆盖：乱流 = **非风异常触发**的伴随事件（用户 2026-11-28 口径），
