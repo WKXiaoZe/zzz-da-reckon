@@ -31,10 +31,10 @@
  *        然后 `CHROME_LIBS=/tmp/chromedeps/root/usr/lib/x86_64-linux-gnu` 传给本脚本。
  *
  * 用法（默认流程 = 本仓「队伍对比 · 难度曲线」）：
- *   node scripts/ui-check.mjs --tab 队伍对比 --radio 难度曲线 --main-c --click 计算曲线 --wait-for polyline
+ *   node scripts/ui-check.mjs --tab 对比与规划/队伍对比 --radio 难度曲线 --main-c --click 计算曲线 --wait-for polyline
  * 参数：
  *   --url <URL>        默认 http://127.0.0.1:8099/
- *   --tab <文本>       点页头页签（按文本包含匹配）
+ *   --tab <文本>       点页头页签（按文本包含匹配；支持「父/子」层级路径，旧队伍对比走集中兼容映射）
  *   --radio <文本>     点单选/单选按钮（点在 input 上）
  *   --main-c           点「按主C快选」并选第一个选项（把全选 127 队收窄成 1~5 队）
  *   --select <标签>     打开某个 `.ctl-field`（按标签文本）里的下拉
@@ -64,6 +64,9 @@ import {
   failureBlock,
   inPageCall,
   performClick,
+  hasVisibleActiveTab,
+  resolveTabPath,
+  splitTabPath,
   probeFocusTarget,
   probeRealClickTarget,
   realMouseClick,
@@ -273,6 +276,17 @@ const recordAction = async (label, verb, fn) => {
   return res
 }
 
+/** 固定 --tab 与 step tab 共用：集中解析旧别名，逐级点击并打印每层真实命中。 */
+const runTabAction = async (raw, prefix = '') => {
+  const path = resolveTabPath(raw)
+  const segments = splitTabPath(path)
+  const res = await recordAction(`${prefix}点页签路径「${path}」`, 'tab',
+    () => evaluate(inPageCall(performClick, '.n-tabs-tab', path, false, true)))
+  for (const hit of res?.clicked ?? []) console.log(`[tab] ${hit}`)
+  if (!res?.ok) throw new Error(`[tab] 停止后续动作：${res?.reason ?? '页签路径没有返回确认结果'}`)
+  return segments
+}
+
 /** 写本轮产物（报告 + 截图）。**在 finally 里调用** ⇒ 任何 throw 也留下本轮证据。 */
 const writeArtifacts = async () => {
   try {
@@ -336,13 +350,14 @@ try {
 
   const tab = arg('tab')
   if (tab) {
-    // expectActivate：点完必须真的变成 active 页签（点了个不存在/不可点的东西不能算通过）
-    await recordAction(`点页签「${tab}」`, 'tab', () => evaluate(inPageCall(performClick, '.n-tabs-tab', tab, false, true)))
-    // 目标页就绪判据 = active 页签 = 目标 + 主内容区（.calc-content，CalculatorView 的页面容器）
+    // 父/子路径逐级命中并激活；旧别名仅由 TAB_PATH_COMPAT 集中解析。
+    const segments = await runTabAction(tab)
+    const finalTab = segments[segments.length - 1]
+    // 目标页就绪 = 全部 active 页签里的可见最终段 + 主内容区控件；不能误读第一个一级 active。
     // 挂出该页的控件（页签切换是 component :is 直挂，没有 .n-tab-pane 包裹——上一版按 n-tab-pane 判永远等不到）。
     // 修前的「图型 文本或 n-card>1」是按队伍对比页写的：自由对比页是单卡工作台（n-card=1 且无「图型」）⇒ 三次实测超时。
     await step('等页面渲染（目标页签内容挂载）', () => waitFor(
-      `document.querySelector('.n-tabs-tab--active')?.textContent?.includes(${JSON.stringify(tab)})`
+      inPageCall(hasVisibleActiveTab, finalTab)
       + ` && document.querySelectorAll('.calc-content .n-card, .calc-content .n-button, .calc-content .n-base-selection').length > 0`,
       30000, '目标页'))
   }
@@ -441,7 +456,7 @@ try {
   /**
    * 通用脚本步（可重复 `--step <verb>:<参数>`，按出现顺序执行）——给「要跨页/跨控件」的流程用
    * （固定 flags 只够单页单动作：一个 --tab / 一个 --click / 一个 --wait-for）：
-   *   `tab:<页签文本>`      点页头页签（并校验真的切过去了）
+   *   `tab:<页签文本>`      点页头页签（支持「父/子」逐级点击，并校验每级真的切过去）
    *   `open:<控件文本>`     在含该文本的 `.n-base-selection` 上发真实鼠标事件（打开 naive-ui 下拉）
    *   `option:<选项文本>`   点**当前可见**下拉菜单里含该文本的选项
    *   `click:<按钮文本>`    点 `.n-button`
@@ -463,7 +478,7 @@ try {
     const verb = cut >= 0 ? raw.slice(0, cut) : raw
     const value = cut >= 0 ? raw.slice(cut + 1) : ''
     if (verb === 'tab') {
-      await recordAction(`[step] 点页签「${value}」`, 'tab', () => evaluate(inPageCall(performClick, '.n-tabs-tab', value, false, true)))
+      await runTabAction(value, '[step] ')
       await sleep(600)
     } else if (verb === 'open') {
       await closeMenus()

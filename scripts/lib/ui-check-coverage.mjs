@@ -4,7 +4,7 @@
  * collectUiReport 会经 inPageCall 注入浏览器：只能引用形参、浏览器全局与 inPageHidden。
  * inspectUi 是正式 CLI 与负向自测的唯一体检入口，禁止在测试里复制一套判定。
  */
-import { exitCodeFor, inPageCall, rawNumberLeaks } from './ui-check-runtime.mjs'
+import { exitCodeFor, inPageCall, rawNumberLeaks, resolveTabPath } from './ui-check-runtime.mjs'
 
 const argValues = (argv, name) => {
   const out = []
@@ -77,7 +77,7 @@ export function resolveCoverageContract(argv) {
   const custom = argValues(argv, '--expect').map(parseExpect)
   const texts = argValues(argv, '--expect-text').map(s => s.trim()).filter(Boolean)
   const isDefaultCurve = steps.length === 0
-    && argValue(argv, '--tab') === '队伍对比'
+    && resolveTabPath(argValue(argv, '--tab')) === resolveTabPath('队伍对比')
     && argValue(argv, '--radio') === '难度曲线'
     && argv.includes('--main-c')
     && argValue(argv, '--click') === '计算曲线'
@@ -97,7 +97,7 @@ export function resolveCoverageContract(argv) {
 
 export function usage() {
   return `用法：
-  node scripts/ui-check.mjs --tab 队伍对比 --radio 难度曲线 --main-c --click 计算曲线 --wait-for .curve-seg
+  node scripts/ui-check.mjs --tab 对比与规划/队伍对比 --radio 难度曲线 --main-c --click 计算曲线 --wait-for .curve-seg
   node scripts/ui-check.mjs --step "tab:队伍配置" --step "wait:时间截断" --expect ".n-button:1" --expect ".detail-table-wrap:1" --expect-text "时间截断"
   node scripts/ui-check.mjs --self-test --out /tmp/zzz-ui-self-test
 
@@ -105,7 +105,7 @@ export function usage() {
   --expect <CSS选择器:最小数>   可重复；按真实可见元素计数，最小数必须 >=1。
                                选择器空集、实测为 0 或低于声明下限均退出 1。
   --expect-text <必须文本>      可重复；终态 body.innerText 缺任意一条即退出 1。
-  默认「队伍对比→难度曲线→计算曲线」自动带控件/曲线摘要表/标注或曲线段/关键文本契约。
+  默认「对比与规划/队伍对比→难度曲线→计算曲线」自动带控件/曲线摘要表/标注或曲线段/关键文本契约；旧 --tab 队伍对比 走同一兼容映射。
   通用 --step 必须同时给 --expect 与 --expect-text；例如 --expect ".n-button:1" --expect-text "时间截断"。
   --self-test                  真实 DOM 注入 4px 溢出/标注重叠/原始浮点，并复用 halo-contrast 错误底墨判据。
   --help                       只打印本说明，不启动浏览器。

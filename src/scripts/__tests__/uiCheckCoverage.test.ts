@@ -14,6 +14,10 @@ const curveArgv = [
   '--tab', '队伍对比', '--radio', '难度曲线', '--main-c',
   '--click', '计算曲线', '--wait-for', '.curve-seg',
 ]
+const hierarchicalCurveArgv = [
+  '--tab', '对比与规划/队伍对比', '--radio', '难度曲线', '--main-c',
+  '--click', '计算曲线', '--wait-for', '.curve-seg',
+]
 
 function healthyReport(contract = selfTestContract()) {
   return {
@@ -26,8 +30,11 @@ function healthyReport(contract = selfTestContract()) {
 }
 
 describe('P0-1 UI 覆盖契约', () => {
-  it('默认难度曲线原命令自动带非零控件/摘要表/标注或曲线段/关键文本', () => {
-    const contract = resolveCoverageContract(curveArgv)!
+  it.each([
+    ['旧别名', curveArgv],
+    ['新完整路径', hierarchicalCurveArgv],
+  ])('默认难度曲线%s自动带非零控件/摘要表/标注或曲线段/关键文本', (_label, argv) => {
+    const contract = resolveCoverageContract(argv)!
     expect(contract.name).toBe('default-difficulty-curve')
     expect(contract.expectations).toHaveLength(3)
     expect(contract.requiredTexts).toEqual(['难度曲线', '计算曲线', '曲线摘要'])
@@ -56,6 +63,8 @@ describe('P0-1 UI 覆盖契约', () => {
     ['缺必须文本', ['--step', 'wait:任意文本', '--expect', '.n-button:1']],
     ['缺可见选择器', ['--step', 'wait:任意文本', '--expect-text', '任意文本']],
     ['非默认固定流程', ['--tab', '复盘']],
+    ['旧别名但非默认动作', ['--tab', '队伍对比']],
+    ['层级 step 仍须显式契约', ['--step', 'tab:对比与规划/队伍对比']],
   ])('缺覆盖契约 fail-closed 并给迁移示例：%s', (_label, argv) => {
     expect(() => resolveCoverageContract(argv)).toThrow(/缺覆盖契约[\s\S]*--expect ".n-button:1"/)
   })
@@ -94,7 +103,8 @@ describe('P0-1 UI 覆盖契约', () => {
     expect(result.failures.join('\n')).toContain('缺少必须文本')
   })
 
-  it('help 明示最小数、缺契约 FAIL 与 self-test', () => {
+  it('help 明示最小数、缺契约 FAIL、层级新路径与 self-test', () => {
+    expect(usage()).toContain('--tab 对比与规划/队伍对比')
     expect(usage()).toContain('--expect ".n-button:1"')
     expect(usage()).toContain('缺契约会 FAIL')
     expect(usage()).toContain('--self-test')

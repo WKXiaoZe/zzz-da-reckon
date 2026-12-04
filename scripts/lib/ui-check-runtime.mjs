@@ -38,6 +38,27 @@ export const ACTION_VERBS = [...new Set([...STEP_ACTION_VERBS, ...FIXED_ACTION_F
 export const ACTION_FLAGS = FIXED_ACTION_FLAGS
 
 /**
+ * 旧单层页签名 → 当前层级路径。6c913964 把「队伍对比」迁入「对比与规划」工作台；
+ * 所有兼容别名只登记在这里，固定 --tab、step tab 与默认覆盖契约共同消费，禁止散写父标签。
+ */
+export const TAB_PATH_COMPAT = Object.freeze({
+  '队伍对比': '对比与规划/队伍对比',
+})
+
+/** 解析旧页签别名；未登记的单层名与显式父/子路径原样保留（仅去首尾空白）。 */
+export function resolveTabPath(tab) {
+  const key = String(tab ?? '').trim()
+  return TAB_PATH_COMPAT[key] ?? key
+}
+
+/** 通用父/子路径分段；空段 fail-closed，避免 A//B 被静默当成另一条路径。 */
+export function splitTabPath(path) {
+  const segments = String(path ?? '').split('/').map(segment => segment.trim())
+  if (segments.some(segment => !segment)) throw new Error(`页签路径含空段：${JSON.stringify(path)}；应为「父/子」或单层页签`)
+  return segments
+}
+
+/**
  * `wait:` 允许回落到「页面文本包含」——`--step "wait:时间截断"` 这类用法是**等状态**不是**点目标**，
  * 不能按「选择器没命中」判失败（会误伤既有点通流程）。它的失败路径本来就有：waitFor 超时抛异常。
  */
@@ -191,16 +212,73 @@ export function inPageLabel(el) {
  *   ④ 真点；`expectActivate` 时轮询「点击后目标真的变成激活态」（页签类；`--tab` 的假绿形态是
  *      「点了个不可点/不存在的东西，页面根本没切」——类名变化是唯一可靠判据）
  */
-export async function performClick(sel, text, inner = false, expectActivate = false) {
+export async function performClick(sel, text, inner = false, expectActivate = false, preferVisible = false) {
+  // 页签路径逐段点击。递归调用本函数的单层分支，继续复用同一套 命中/disabled/可见/active 判据；
+  // 任一祖先失败立即返回，level/ancestor 明确归属，绝不继续点后续段制造假绿。
+  if (expectActivate && !inner && text.includes('/')) {
+    const segments = text.split('/').map(segment => segment.trim())
+    if (segments.some(segment => !segment)) {
+      return { ok: false, reason: `页签路径含空段：${text}；应为「父/子」`, path: text }
+    }
+    const clicked = []
+    for (let index = 0; index < segments.length; index++) {
+      const segment = segments[index]
+      const ancestor = index < segments.length - 1
+      let res
+      const visibleWaitStart = Date.now()
+      // Naive UI 先把一级页签置 active，Vue 下一拍才揭示二级页签。只允许在祖先已成功之后
+      // 等后代从 display:none 变为可见；首级祖先隐藏与 disabled/NOT_FOUND 仍立即失败。
+      while (true) {
+        res = await performClick(sel, segment, false, true, true)
+        if (res.ok || index === 0 || !res.hidden || Date.now() - visibleWaitStart >= 3000) break
+        await new Promise(resolve => setTimeout(resolve, 60))
+      }
+      if (!res.ok) {
+        return {
+          ...res,
+          ok: false,
+          reason: `页签路径第 ${index + 1}/${segments.length} 级${ancestor ? '祖先' : '目标'}「${segment}」失败：${res.reason}`,
+          path: text,
+          level: index + 1,
+          segment,
+          ancestor,
+          clicked,
+        }
+      }
+      clicked.push(`第 ${index + 1}/${segments.length} 级${ancestor ? '祖先' : '目标'}「${segment}」命中并激活`)
+    }
+    // 最终段必须在“全部 active 页签”中真实可见；不能用 querySelector 读到一级 active 就判就绪。
+    const finalText = segments[segments.length - 1].replace(/\s+/g, '')
+    const finalActive = [...document.querySelectorAll('.n-tabs-tab--active')].some(el => !inPageHidden(el)
+      && (el.textContent || '').replace(/\s+/g, '').includes(finalText))
+    if (!finalActive) {
+      const segment = segments[segments.length - 1]
+      return {
+        ok: false,
+        reason: `页签路径第 ${segments.length}/${segments.length} 级目标「${segment}」失败：全部 active 页签中没有可见最终段`,
+        path: text,
+        level: segments.length,
+        segment,
+        ancestor: false,
+        found: true,
+        activated: false,
+        clicked,
+      }
+    }
+    return { ok: true, label: segments[segments.length - 1], activated: true, path: text, clicked }
+  }
   const els = [...document.querySelectorAll(sel)]
   const text$ = text.replace(/\s+/g, '')
   // 命中判据 = **可见文本** 或 **无障碍名**（`aria-label` / `title`）。
   // 为什么收 aria-label：纯图标按钮（如顶栏的齿轮「设置」）没有文本节点，只靠 textContent
   // 永远点不到 —— 实测 `--step "click:设置"` 报 NOT_FOUND(n=45)，而那个按钮就在页面上。
   // 图标按钮的无障碍名是它**唯一**的可读标识，本来也该被读屏与工具消费。
-  const el = els.find(e => (e.textContent || '').replace(/\s+/g, '').includes(text$)
+  const matches = els.filter(e => (e.textContent || '').replace(/\s+/g, '').includes(text$)
     || (e.getAttribute('aria-label') || '').includes(text)
     || (e.getAttribute('title') || '').includes(text))
+  // 层级路径会遇到“隐藏旧页签 + 可见工作台同名页签”并存（真实 dist 探针确认）；优先可见项。
+  // 没有可见项时仍取首个匹配，让后续 disabled/hidden 判定给出原始失败，不把负控吞掉。
+  const el = (preferVisible ? matches.find(e => !inPageHidden(e)) : null) ?? matches[0]
   if (!el) return { ok: false, reason: `未命中目标 NOT_FOUND(n=${els.length})：${sel} 里没有含「${text}」的元素（文本或 aria-label/title）` }
   const target = inner ? (el.querySelector('input') || el) : el
   const disabled = inPageDisabled(el) || inPageDisabled(target)
@@ -217,6 +295,15 @@ export async function performClick(sel, text, inner = false, expectActivate = fa
     await new Promise(r => setTimeout(r, 60))
   }
   return { ok: false, reason: `点击后目标未激活（${sel} 仍是非 active）：${inPageLabel(el)}`, found: true, activated: false }
+}
+
+/** 页面就绪判据：全部 active 页签里存在可见目标段，避免一级 active 遮住真正子页签。 */
+export function hasVisibleActiveTab(text) {
+  const text$ = text.replace(/\s+/g, '')
+  return [...document.querySelectorAll('.n-tabs-tab--active')].some(el => !inPageHidden(el)
+    && ((el.textContent || '').replace(/\s+/g, '').includes(text$)
+      || (el.getAttribute('aria-label') || '').includes(text)
+      || (el.getAttribute('title') || '').includes(text)))
 }
 
 /**

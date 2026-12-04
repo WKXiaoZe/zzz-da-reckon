@@ -14,6 +14,12 @@ export declare const FIXED_ACTION_FLAGS: string[]
 export declare const ACTION_VERBS: string[]
 /** 固定动作 flag 清单（与 FIXED_ACTION_FLAGS 同源） */
 export declare const ACTION_FLAGS: string[]
+/** 旧单层页签名 → 当前层级路径的唯一兼容映射 */
+export declare const TAB_PATH_COMPAT: Readonly<Record<string, string>>
+/** 解析旧别名，保留其它单层名与显式父/子路径 */
+export declare function resolveTabPath(tab: string | null | undefined): string
+/** 父/子路径分段；空段抛错 */
+export declare function splitTabPath(path: string | null | undefined): string[]
 /** `wait:` —— 等状态，允许回落到页面文本包含 */
 export declare const PAGE_WAIT_VERBS: string[]
 /** `eval:` —— 诊断读回，false/null 是合法值 */
@@ -36,6 +42,11 @@ export interface ActionProbe {
   y?: number
   inView?: boolean
   tag?: string
+  path?: string
+  level?: number
+  segment?: string
+  ancestor?: boolean
+  clicked?: string[]
 }
 
 /** 产物路径（通过轮沿用既有文件名，失败轮用专用名） */
@@ -66,8 +77,10 @@ export declare function inPageHidden(el: unknown): string | null
 export declare function inPageDisabled(el: unknown): string | null
 /** 元素文本短标签 */
 export declare function inPageLabel(el: unknown): string
-/** 页内点击 + 命中判定 */
-export declare function performClick(sel: string, text: string, inner?: boolean, expectActivate?: boolean): Promise<ActionProbe>
+/** 页内点击 + 命中判定；expectActivate 时支持通用父/子路径 */
+export declare function performClick(sel: string, text: string, inner?: boolean, expectActivate?: boolean, preferVisible?: boolean): Promise<ActionProbe>
+/** 全部 active 页签里是否存在可见目标段 */
+export declare function hasVisibleActiveTab(text: string): boolean
 /** 真实鼠标点击目标探测（含 scrollIntoView / 禁用 / 可见 / 视口判定） */
 export declare function probeRealClickTarget(el: unknown): ActionProbe
 /** `type:` 的前置判定（必须有非 body 的聚焦元素） */

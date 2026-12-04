@@ -40,6 +40,10 @@ import {
   inPageDisabled,
   inPageLabel,
   performClick,
+  hasVisibleActiveTab,
+  TAB_PATH_COMPAT,
+  resolveTabPath,
+  splitTabPath,
   probeRealClickTarget,
   probeFocusTarget,
   visibleMenuOptions,
@@ -335,6 +339,122 @@ describe('performClick：动作必须命中（修复契约的端到端断言）'
   })
 })
 
+describe('层级页签路径（固定 --tab 与 step tab 共用 performClick）', () => {
+  function hierarchyFixture() {
+    let parentActive = false
+    let childActive = false
+    let parentClicks = 0
+    let childClicks = 0
+    const child = fakeEl({
+      text: '队伍对比', display: 'none', active: () => childActive,
+      onClick: () => { childClicks++; childActive = true },
+    })
+    const legacyHiddenChild = fakeEl({ text: '队伍对比', display: 'none' })
+    const parent = fakeEl({
+      text: '对比与规划', active: () => parentActive,
+      onClick: () => {
+        parentClicks++; parentActive = true
+        setTimeout(() => { child.__style.display = 'block' }, 80) // 模拟 Vue 下一拍揭示二级页签
+      },
+    })
+    return { parent, child, legacyHiddenChild, tabs: [parent, legacyHiddenChild, child], clicks: () => [parentClicks, childClicks] }
+  }
+
+  it('集中兼容映射解析旧别名；显式新路径与既有单层名保留，空段 fail-closed', () => {
+    const fullPath = '对比与规划/队伍对比'
+    expect(resolveTabPath('队伍对比')).toBe(fullPath)
+    expect(resolveTabPath('队伍对比')).toBe(TAB_PATH_COMPAT['队伍对比'])
+    expect(resolveTabPath(fullPath)).toBe(fullPath)
+    expect(resolveTabPath('复盘')).toBe('复盘')
+    expect(splitTabPath(fullPath)).toEqual(['对比与规划', '队伍对比'])
+    expect(splitTabPath('复盘')).toEqual(['复盘'])
+    expect(() => splitTabPath('对比与规划//队伍对比')).toThrow('空段')
+  })
+
+  it('父/子逐级点击：祖先先命中激活并揭示子段，最终段再命中激活', async () => {
+    const h = hierarchyFixture()
+    const uninstall = installFakeDom({ '.n-tabs-tab': h.tabs, '.n-tabs-tab--active': h.tabs })
+    try {
+      const res = await performClick('.n-tabs-tab', '对比与规划/队伍对比', false, true)
+      expect(res.ok).toBe(true)
+      expect(res.clicked).toEqual([
+        '第 1/2 级祖先「对比与规划」命中并激活',
+        '第 2/2 级目标「队伍对比」命中并激活',
+      ])
+      expect(h.clicks()).toEqual([1, 1])
+      expect(hasVisibleActiveTab('队伍对比')).toBe(true)
+      expect(collectFailures('tab', res)).toEqual([])
+    } finally { uninstall() }
+  })
+
+  it('祖先不存在：exit=1、指出第 1/2 级祖先且不点最终段', async () => {
+    let childClicks = 0
+    const child = fakeEl({ text: '队伍对比', onClick: () => { childClicks++ } })
+    const uninstall = installFakeDom({ '.n-tabs-tab': [child], '.n-tabs-tab--active': [child] })
+    try {
+      const res = await performClick('.n-tabs-tab', '不存在祖先/队伍对比', false, true)
+      expect(res.ok).toBe(false)
+      expect(res.reason).toContain('第 1/2 级祖先「不存在祖先」')
+      expect(res.level).toBe(1)
+      expect(res.ancestor).toBe(true)
+      expect(childClicks).toBe(0)
+      expect(exitCodeFor(collectFailures('tab', res))).toBe(1)
+    } finally { uninstall() }
+  })
+
+  it.each([
+    ['隐藏', { display: 'none' }, 'display:none'],
+    ['禁用', { disabled: true }, '禁用'],
+  ])('祖先%s：exit=1、指出层级且两级都不派发点击', async (_label, patch, reason) => {
+    const h = hierarchyFixture()
+    if (_label === '禁用') h.parent.disabled = true
+    else Object.assign(h.parent.__style, patch)
+    const uninstall = installFakeDom({ '.n-tabs-tab': h.tabs, '.n-tabs-tab--active': h.tabs })
+    try {
+      const res = await performClick('.n-tabs-tab', '对比与规划/队伍对比', false, true)
+      expect(res.ok).toBe(false)
+      expect(res.reason).toContain('第 1/2 级祖先「对比与规划」')
+      expect(res.reason).toContain(reason)
+      expect(res.level).toBe(1)
+      expect(h.clicks()).toEqual([0, 0])
+      expect(exitCodeFor(collectFailures('tab', res))).toBe(1)
+    } finally { uninstall() }
+  })
+
+  it('最终段不存在：祖先已激活，但失败明确归到第 2/2 级目标', async () => {
+    let active = false
+    let clicks = 0
+    const parent = fakeEl({ text: '对比与规划', active: () => active, onClick: () => { active = true; clicks++ } })
+    const uninstall = installFakeDom({ '.n-tabs-tab': [parent], '.n-tabs-tab--active': [parent] })
+    try {
+      const res = await performClick('.n-tabs-tab', '对比与规划/队伍对比', false, true)
+      expect(res.ok).toBe(false)
+      expect(res.reason).toContain('第 2/2 级目标「队伍对比」')
+      expect(res.level).toBe(2)
+      expect(res.ancestor).toBe(false)
+      expect(clicks).toBe(1)
+    } finally { uninstall() }
+  })
+
+  it('active 判定读全部页签的可见最终段：一级 active 不算，隐藏最终段也不算', async () => {
+    const parent = fakeEl({ text: '对比与规划', active: true })
+    const child = fakeEl({ text: '队伍对比', active: true, display: 'none' })
+    const uninstall = installFakeDom({ '.n-tabs-tab': [parent, child], '.n-tabs-tab--active': [parent, child] })
+    try {
+      expect(hasVisibleActiveTab('队伍对比')).toBe(false)
+      child.__style.display = 'block'
+      expect(hasVisibleActiveTab('队伍对比')).toBe(true)
+      child.__style.display = 'block'
+      child.__style.active = false
+      child.__style.onClick = () => { child.__style.active = true; child.__style.display = 'none' }
+      const res = await performClick('.n-tabs-tab', '对比与规划/队伍对比', false, true)
+      expect(res.ok).toBe(false)
+      expect(res.reason).toContain('没有可见最终段')
+      expect(res.level).toBe(2)
+    } finally { uninstall() }
+  })
+})
+
 describe('probeRealClickTarget / probeFocusTarget / visibleMenuOptions', () => {
   it('元素表达式为 null ⇒ 失败（negC1：option:/open: 的 null）', () => {
     const res = probeRealClickTarget(null)
@@ -449,7 +569,10 @@ describe('ui-check.mjs 接线（判定必须真的被消费）', () => {
       const body = sec.split(/(?:\} else )?if \(verb === '/)[0]
       const isAction = STEP_ACTION_VERBS.includes(verb as string)
       if (isAction) {
-        expect(body, `动作分支 ${verb} 没有消费失败判定`).toMatch(/recordAction\(|collectFailures\(/)
+        // tab 收敛到 runTabAction；该 helper 内部必须经 recordAction，其它动作仍在分支内直接判定。
+        const consumesFailure = /recordAction\(|collectFailures\(/.test(body)
+          || (verb === 'tab' && /runTabAction\(/.test(body))
+        expect(consumesFailure, `动作分支 ${verb} 没有消费失败判定`).toBe(true)
       } else {
         expect(body, `非动作分支 ${verb} 不该被动作判定误伤`).not.toMatch(/recordAction\(|collectFailures\(/)
       }
@@ -466,6 +589,14 @@ describe('ui-check.mjs 接线（判定必须真的被消费）', () => {
     // 固定 flag 段落数量与「判定消费点」数量都要有：动作 flag 全在 try 块里且各自有判定
     const actionCalls = [...uiCheckSource.matchAll(/recordAction\(/g)].length
     expect(actionCalls, '固定 flag 动作没有统一判定入口 recordAction').toBeGreaterThanOrEqual(FIXED_ACTION_FLAGS.length)
+  })
+
+  it('固定 --tab 与 step tab 共用层级路径；页面就绪读全部 active 的可见最终段', () => {
+    expect(uiCheckSource).toMatch(/const runTabAction[\s\S]*?recordAction\(/)
+    expect(uiCheckSource).toMatch(/const segments = await runTabAction\(tab\)/)
+    expect(uiCheckSource).toMatch(/await runTabAction\(value, '\[step\] '\)/)
+    expect(uiCheckSource).toMatch(/inPageCall\(hasVisibleActiveTab, finalTab\)/)
+    expect(uiCheckSource).not.toMatch(/document\.querySelector\('\.n-tabs-tab--active'\)/)
   })
 
   it('产物写在 finally 里（任何 throw 都要留下本轮证据，不能只剩旧绿产物）', () => {
