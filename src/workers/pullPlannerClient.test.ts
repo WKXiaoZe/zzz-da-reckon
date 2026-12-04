@@ -67,15 +67,32 @@ function setup() {
 
 describe('pullPlanner Worker 协议与生命周期', () => {
   it('每个独立 Worker 入口都显式注册角色机制，不依赖传递导入的副作用', () => {
-    const entries = readdirSync(new URL('.', import.meta.url))
-      .filter(name => name.endsWith('.worker.ts'))
-    expect(entries.length).toBeGreaterThan(0)
-    for (const name of entries) {
-      const source = readFileSync(new URL(`./${name}`, import.meta.url), 'utf8')
-      expect(source, `${name} 缺少 import '@/mechanics'；Worker 不继承主线程注册表`).toContain("import '@/mechanics'")
+    const groups = [
+      { root: 'src/workers', dir: new URL('.', import.meta.url), pattern: /\.worker\.ts$/, requiresMechanicsImport: true },
+      { root: 'src/composables', dir: new URL('../composables/', import.meta.url), pattern: /Worker\.ts$/, requiresMechanicsImport: false },
+    ]
+    const entries = groups.flatMap(({ root, dir, pattern, requiresMechanicsImport }) => {
+      const names = readdirSync(dir).filter(name => pattern.test(name))
+      expect(names.length, `${root} 至少命中一个 Worker 入口，否则注册断言会零循环假绿`).toBeGreaterThan(0)
+      return names.map(name => ({ path: `${root}/${name}`, url: new URL(name, dir), requiresMechanicsImport }))
+    })
+    expect(
+      entries.map(entry => entry.path),
+      '已知反例锁：composables 下两个既有 Worker 必须实际进入遍历',
+    ).toEqual(expect.arrayContaining([
+      'src/composables/difficultyCurveWorker.ts',
+      'src/composables/interactionSurfaceWorker.ts',
+    ]))
+    for (const { path, url, requiresMechanicsImport } of entries) {
+      const source = readFileSync(url, 'utf8')
+      // 功能判据：所有入口都必须 await ensure，防止空注册表导致静默少算。
+      // 形态约定锁：仅 src/workers 保留裸 import；它不保证注册，因为 @/mechanics 当前无模块级副作用。
+      if (requiresMechanicsImport) {
+        expect(source, `${path} 形态约定：src/workers 入口统一保留机制入口 import（注册实际由 ensure 完成）`).toContain("import '@/mechanics'")
+      }
       expect(
         source,
-        `${name} 缺少 await ensureAllAgentMechanics()（应从 '@/mechanics/ensure' 导入）；Worker 不继承主线程注册表`,
+        `${path} 缺少 await ensureAllAgentMechanics()（应从 '@/mechanics/ensure' 导入）；Worker 不继承主线程注册表`,
       ).toMatch(/await\s+ensureAllAgentMechanics\s*\(\s*\)/)
     }
   })
