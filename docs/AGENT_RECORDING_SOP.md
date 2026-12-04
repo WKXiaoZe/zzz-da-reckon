@@ -261,6 +261,8 @@ expect(pN.enemyPhysicalResReduction - p0.enemyPhysicalResReduction).toBe(18)
 ## 6.10 录入完成清单（交付前自检，用户按此核对）
 
 > 录入角色 / 补机制结束时，回复里逐项写「✅ + verifier（命令/测试名）」或「❌ + 为什么没做」。禁止用「已实现」概括。
+>
+> 分层复刻/对账另须过 `MOVE_RELEASE_RECONCILE.md`：六层完成闸、四类次数账与何时升级逆向以该清单为唯一口径。
 
 **只有 3 项通用判据**（角色专属坑如异放限定走 releaseModifier、百分比攻击走 atkPct 加算，属于档案段口径，不重复列这里）：
 
