@@ -30,7 +30,7 @@ STATUS: done
 ### 刷新相关代码数值影响审计（不拆代码）
 
 - src/composables/replayTriggerEvents.ts:96-99 为真实 skillUpgrade/additionalAttack 记录 cast 事件；它只保存证据，不生成附伤或额外攻击，符合可以记录但不参与数值。
-- src/composables/resourceCalc/triggerEvents.ts:69-73 构造12秒时间轴，:107-121 的两个 bonus 查询函数可按刷新窗口返回 activeBonus/0/null；全仓调用点核查显示这两个 bonus 函数只在测试中出现，没有生产伤害消费者，当前实测数值影响=0。
+- 生产伤害计算没有童谣刷新消费者，当前实测数值影响=0；但不能说生产源码没有这个概念：src/composables/resourceCalc/triggerEvents.ts:69-73 构造12秒 DreamSong 时间轴，:107 的 luciaDreamSongBonusAt 与 :114 的 observedLuciaDreamSongTailBonusAt 可按刷新窗口返回 activeBonus/0/null，全仓调用点核查显示这两个 bonus 查询只在测试中出现。src/mechanics/timelines/luciaDreamSongTimeline.ts:27-51 也有窗口实现，:40-41 合并重叠刷新窗口。标识符使用 DreamSong，不能用 nurseryRefresh / 中文童谣的零命中代替调用链判断。
 - src/composables/resourceCalc/solveTeam.ts:631 只把 agentTriggerTimelines 附到结果；全仓除 roundResult 类型外无下游读取，未接伤害池、未抬既有队伍覆盖率。
 - 未发现童谣刷新生成 flatDamageBonus、附伤或额外伤害事件的代码。luciaElowen 既有[合唱]末段 flatDamageBonus 是招式自身机制，不属于童谣刷新，不能误拆。
 

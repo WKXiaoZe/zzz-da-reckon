@@ -47,7 +47,7 @@ STATUS: blocked
 
 @fact 童谣·刷新 口径: 覆盖率已满时刷新不改变数值；童谣刷新无附伤/无额外事件，不参与伤害计算 | 据 用户@2026-12-04 | 信 确认
 
-刷新数值审计：replayTriggerEvents.ts 只记录真实 cast；triggerEvents.ts 的两个童谣 bonus 查询函数仅测试调用，solveTeam.ts 只附诊断结果，均无生产伤害消费者，当前数值影响=0；未发现童谣刷新附伤代码，无需拆除。详见 chief-real-hit-contact-clock-2026-12-04.md。
+刷新数值审计：生产伤害计算没有童谣刷新消费者，当前数值影响=0；但生产源码存在未接入数值的 DreamSong 时间轴/helper（triggerEvents.ts:107,114；luciaDreamSongTimeline.ts:27-51），两个 bonus 查询仅测试调用，solveTeam.ts 只附诊断结果。未发现童谣刷新附伤代码，无需拆除。详见 chief-real-hit-contact-clock-2026-12-04.md。
 
 下一步给谁：real-hit 报告已改 STATUS: done；生产 adapter 线另行收尾，本线不再处理自然合唱刷新。
 
