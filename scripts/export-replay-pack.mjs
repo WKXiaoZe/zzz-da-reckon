@@ -167,6 +167,25 @@ export function normalizeObservedDamageResistanceBase(config, replay, rawLog) {
     const base = { hitCount: entry.hitCount, validCount: entry.validCount, missingCount: entry.missingCount, values, formula }
     if (values.length === 1) {
       const value = values[0].value
+      const provenancePath = 'enemy.damageResistances.' + element
+      const provenance = replay.meta?.provenance
+      if (provenance) {
+        for (const [source, paths] of Object.entries(provenance)) {
+          if (!Array.isArray(paths)) continue
+          const next = paths.filter(path => path !== provenancePath)
+          if (source === 'derived') next.push(provenancePath)
+          provenance[source] = next
+        }
+        if (!Array.isArray(provenance.derived)) provenance.derived = [provenancePath]
+      }
+      if (Array.isArray(replay.openGaps)) {
+        const modeledPrefix = 'modeled value at ' + provenancePath + ':'
+        const configPath = 'EnemyConfig.damageResistances.' + element
+        replay.openGaps = replay.openGaps.filter(row =>
+          !(row?.kind === 'modeled' && String(row?.message ?? '').startsWith(modeledPrefix))
+          && !(row?.code === 'ambiguous-damage-resistance-base' && row?.path === configPath)
+        )
+      }
       damageResistances[element] = {
         value,
         source: 'derived',

@@ -163,6 +163,43 @@ def export_bundle(battle, save, out):
     expect(replay.openGaps[0]).toMatchObject({ path: 'EnemyConfig.damageResistances.ether', affectedRows: 2 })
   })
 
+  it('唯一 base 覆盖 external 并同步 provenance；多值与重复调用保持幂等', () => {
+    const config = { EnemyConfig: { damageResistances: {
+      physical: { value: -20, source: 'external', note: 'public fallback' },
+      ether: { value: -35, source: 'modeled', assumption: 'modal fallback' },
+    } } }
+    const replay = {
+      meta: { provenance: {
+        modeled: ['enemy.damageResistances.physical', 'enemy.damageResistances.ether'],
+        derived: ['enemy.defense'],
+      } },
+      enemy: { observed: {} },
+      openGaps: [
+        { kind: 'modeled', message: 'modeled value at enemy.damageResistances.physical: stale modal estimate' },
+        { kind: 'modeled', message: 'modeled value at enemy.damageResistances.ether: keep ambiguous fallback' },
+        { kind: 'capture-missing', message: 'unrelated gap' },
+      ] as Array<Record<string, unknown>>,
+    }
+    const rawLog = { hits: {
+      columns: ['element', 'res_multiplier', 'res_ignore_pct'],
+      rows: [
+        ['Physical', 1.35, 35], ['Physical', 1.35, 35],
+        ['Ether', 1.35, 0], ['Ether', 1.20, 5],
+      ],
+    } }
+    normalizeObservedDamageResistanceBase(config, replay, rawLog)
+    const first = JSON.stringify({ config, replay })
+    normalizeObservedDamageResistanceBase(config, replay, rawLog)
+    expect(JSON.stringify({ config, replay })).toBe(first)
+    expect(config.EnemyConfig.damageResistances.physical).toMatchObject({ value: 0, source: 'derived' })
+    expect(config.EnemyConfig.damageResistances.ether).toEqual({ value: -35, source: 'modeled', assumption: 'modal fallback' })
+    expect(replay.meta.provenance.modeled).toEqual(['enemy.damageResistances.ether'])
+    expect(replay.meta.provenance.derived).toEqual(['enemy.defense', 'enemy.damageResistances.physical'])
+    expect(replay.openGaps.filter(row => String(row.message).includes('enemy.damageResistances.physical'))).toEqual([])
+    expect(replay.openGaps.filter(row => String(row.message).includes('enemy.damageResistances.ether') && row.kind === 'modeled')).toHaveLength(1)
+    expect(replay.openGaps.filter(row => row.code === 'ambiguous-damage-resistance-base')).toHaveLength(1)
+  })
+
   it('--help 是可执行的一条命令说明', () => {
     const result = spawnSync(process.execPath, ['scripts/export-replay-pack.mjs', '--help'], { cwd: resolve('.'), encoding: 'utf8' })
     expect(result.status).toBe(0)
