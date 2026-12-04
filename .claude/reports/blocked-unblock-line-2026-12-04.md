@@ -1,4 +1,22 @@
 STATUS: blocked
+<!-- zc-report
+{
+  "version": 1,
+  "task": "blocked-unblock-line-2026-12-04",
+  "mode": "production",
+  "status": "promotion_blocked",
+  "files": [],
+  "stopGates": [
+    {
+      "id": "curve-heavy-timeouts",
+      "state": "blocked",
+      "reason": "曲线候选仍有 AltAxes 2、LimitPoint 1、Scenes 1 共4条 heavy timeout；需等测量线后干净低并发复跑。",
+      "evidence": [".claude/reports/curve-chart-worker-2026-12-04.md"],
+      "marker": ""
+    }
+  ]
+}
+-->
 # 三处 blocked 排查与解除线（2026-12-04）
 
 本线车道=d88776b5；排查基线=a672ab87。结论：橘福福类型阻塞与真实 hit/contact 实现已由其他线解决，本线没有生产源码改动；real-hit 游戏语义门已由用户关闭，仍 blocked 的只剩曲线 heavy 晋升证据门。
