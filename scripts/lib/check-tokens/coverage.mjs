@@ -40,7 +40,8 @@ export function finalizeTokenCheckCoverage(results) {
     return {
       ...result,
       coverage: { ...coverage, unit },
-      detail: [...detail, `  · coverage ${reading}`],
+      // 正常覆盖只走 metadata；detail 是失败/债务协议，附加信息会被 ui-check 负控当成 failure。
+      detail,
     }
   })
 }

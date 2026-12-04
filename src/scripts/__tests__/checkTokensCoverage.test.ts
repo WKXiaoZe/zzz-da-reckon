@@ -97,7 +97,7 @@ describe('P0-1b check-tokens 真实扫描面', () => {
     console.log(`RESTORED_SEMANTIC_OK=${restored.filter(row => row.ok).length}/15`)
   })
 
-  it('非有限 actual 与空白 unit 也统一 fail-closed；finalizer 重复执行不叠加 detail', () => {
+  it('非有限 actual 与空白 unit 也统一 fail-closed；正常 coverage 不污染 detail 且重复执行幂等', () => {
     const [original] = realResults()
     for (const actual of [Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY]) {
       const [row] = finalizeTokenCheckCoverage([{
@@ -115,10 +115,21 @@ describe('P0-1b check-tokens 真实扫描面', () => {
     expect(blank.ok).toBe(false)
     expect(coverageFailure(blank)).toContain('coverage unit is blank')
 
-    const twice = finalizeTokenCheckCoverage(finalizeTokenCheckCoverage(cloneResults(realResults())))
+    const once = finalizeTokenCheckCoverage(cloneResults(realResults()))
+    const twice = finalizeTokenCheckCoverage(cloneResults(once))
+    expect(twice).toEqual(once)
     for (const row of twice) {
-      expect(row.detail.filter(line => line.includes('coverage unit='))).toHaveLength(1)
+      expect(row.detail.filter(line => line.includes('coverage unit='))).toHaveLength(0)
+      expect(row.detail.some(line => line.includes('coverage-fail'))).toBe(false)
     }
+
+    const [failed] = finalizeTokenCheckCoverage([{
+      ...once[0],
+      coverage: { ...once[0].coverage!, actual: 0 },
+    }])
+    const [failedTwice] = finalizeTokenCheckCoverage([failed])
+    expect(failedTwice).toEqual(failed)
+    expect(failedTwice.detail.filter(line => line.includes('coverage-fail'))).toHaveLength(1)
   })
 
   it('inventory 债务仍非门禁，但三条 inventory 的 coverage-fail 都必须阻断', () => {
