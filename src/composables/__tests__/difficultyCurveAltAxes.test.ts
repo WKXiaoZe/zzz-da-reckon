@@ -3,7 +3,7 @@ import { mockStaticFetch, newPinia, setupHarness } from '@/test/harness'
 import { withAnalysisScenario } from '@/composables/analysisScenario'
 import { computeDifficultyCurves } from '@/composables/difficultyCurve'
 import { teamPresets } from '@/data/teamPresets'
-import { defaultCurveOnce, FAKE_BOSS, FAKE_PHASE } from './difficultyCurveFixture'
+import { defaultCurveOnce, FAKE_BOSS, FAKE_PHASE, HEAVY_CURVE_TEST_TIMEOUT_MS } from './difficultyCurveFixture'
 
 beforeEach(() => {
   newPinia()
@@ -36,7 +36,7 @@ describe('computeDifficultyCurves（真实引擎 + 现场恢复）', () => {
     }
     // ③ 现场恢复：切轴档若真被施加过会改轴状态；跑完必须还原
     expect(config.useStunAxis).toBe(false) // FAKE_BOSS + 该预设：快照轴态是未启用
-  }, 300_000)
+  }, HEAVY_CURVE_TEST_TIMEOUT_MS)
 })
 
 /**
@@ -79,7 +79,7 @@ describe('曲线外的补充点（altPoints，用户口径 2026-10-14「同 x �
     const maxPt = row!.ladder.points.find(p => p.point === 'max')!
     expect(Math.abs(alt.gainVsCurve), '换轴必须真的改变伤害（否则该档是空操作）').toBeGreaterThan(0)
     expect(alt.gainVsCurve, 'gainVsCurve 定义 = alt.dmg − ④.dmg').toBeCloseTo(alt.dmg - maxPt.dmg, 6)
-  }, 300_000)
+  }, HEAVY_CURVE_TEST_TIMEOUT_MS)
 
   it('无 altAxes 声明的预设 ⇒ altPoints 为空数组（不静默造点）', async () => {
     const { catalog } = await setupHarness(['', '', ''], { recommendedBuild: false })

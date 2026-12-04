@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { mockStaticFetch, newPinia, setupHarness } from '@/test/harness'
 import { teamPresets } from '@/data/teamPresets'
-import { defaultCurveOnce } from './difficultyCurveFixture'
+import { defaultCurveOnce, HEAVY_CURVE_TEST_TIMEOUT_MS } from './difficultyCurveFixture'
 
 beforeEach(() => {
   newPinia()
@@ -76,7 +76,7 @@ describe('极限点（limitPoint，用户口径 2026-10-14「自动上调合轴�
      */
     expect(lp!.absorb, '落点吸收率非负（手段，不是目的：0 = 靠杠杆已救活轴）').toBeGreaterThanOrEqual(0)
     expect(lp!.levers.dualCounterCount, '落点带杠杆取值').toBeGreaterThanOrEqual(0)
-  }, 600_000)
+  }, HEAVY_CURVE_TEST_TIMEOUT_MS)
 
   it('无 limitPoint 声明的队 ⇒ null（不静默造点）', async () => {
     const { catalog } = await setupHarness(['', '', ''], { recommendedBuild: false })

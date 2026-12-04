@@ -6,7 +6,7 @@ import { restoreStateDelta } from '@/composables/configDelta'
 import { buildCurveChart, computeDifficultyCurves } from '@/composables/difficultyCurve'
 import { teamPresets } from '@/data/teamPresets'
 import type { BossPreset } from '@/types/bossPreset'
-import { defaultCurveOnce, FAKE_BOSS, FAKE_PHASE } from './difficultyCurveFixture'
+import { defaultCurveOnce, FAKE_BOSS, FAKE_PHASE, HEAVY_CURVE_TEST_TIMEOUT_MS } from './difficultyCurveFixture'
 
 beforeEach(() => {
   newPinia()
@@ -170,7 +170,7 @@ describe('逐点现场差分（collectScenes）', () => {
       expect(Number.isFinite(p.dmg) && p.dmg > 0, `${p.point}：非轴伤害应为有限正数`).toBe(true)
       expect(Number.isFinite(axisPt.dmg) && axisPt.dmg > 0, `${p.point}：轴伤害应为有限正数`).toBe(true)
     }
-  }, 600_000)
+  }, HEAVY_CURVE_TEST_TIMEOUT_MS)
 
   it('缺省不采 ⇒ 无 sceneBase / scene（载荷与改动前一致）', async () => {
     const { catalog } = await setupHarness([{ agentId: '1611' }, { agentId: '1141' }, { agentId: '1211' }], { recommendedBuild: false })

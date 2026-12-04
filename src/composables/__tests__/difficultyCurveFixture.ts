@@ -40,6 +40,13 @@ export const FAKE_PHASE: BossPresetPhase = {
 }
 
 /**
+ * 显式 heavy 用例的真实求值时限。2026-12-04 单 worker 复跑中，四条同步重计算
+ * 在既有 300/600s timeout 后 1098–1218s 才返回；这不是数值断言失败。
+ * 只给 AltAxes 两条、LimitPoint 一条、Scenes 非轴参照一条使用，其余用例不放宽。
+ */
+export const HEAVY_CURVE_TEST_TIMEOUT_MS = 1_800_000
+
+/**
  * 缺省 FAKE 场景的纯结果共享：仅用于「读取同一份结果」的断言。
  * 独立重跑确定性、auto/none 现场隔离等负控必须直调 computeDifficultyCurves，不得走这里。
  * 缓存键覆盖真实初始输入（preset / 轴态 / absorbCap / Boss / 相位 / environment=off），防未来夹具串值。
