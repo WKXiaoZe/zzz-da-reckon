@@ -354,6 +354,10 @@ function attachObserved(entries: MoveReleaseEntry[], input: BuildMoveReleaseLedg
         rawSkillId: observed.rawSkillId ?? null,
         eventId: observed.eventId ?? null,
         count: observed.count,
+        countUnit: observed.countUnit,
+        releaseCount: observedReleaseCount(observed),
+        hitCount: observed.hitCount ?? (observed.countUnit === 'hit' ? observed.count : null),
+        status: 'ambiguous',
         damage: observed.damage,
         source: observed.source,
       })

@@ -185,6 +185,10 @@ export interface MoveReleaseLedger {
     rawSkillId: string | null
     eventId: string | null
     count: number | null
+    countUnit: MoveReleaseCountUnit
+    releaseCount: number | null
+    hitCount: number | null
+    status: 'unknown' | 'ambiguous'
     damage: number | null
     source: string
   }>

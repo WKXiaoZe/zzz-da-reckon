@@ -229,6 +229,21 @@ describe('MoveReleaseLedger', () => {
     expect(ledger.unmappedDamageRowIds).toEqual([])
   })
 
+  it('preserves aggregate observed counts when several predicted occurrences make attribution ambiguous', () => {
+    const ledger = buildMoveReleaseLedger({
+      mode: 'observed',
+      resource: resource([exec('1491007', 1), exec('1491007', 1)], { agentId: '1491' }),
+      damageRows: [],
+      nonDamageReasons: { '1491007': 'test:avoid-unrelated-mapping-gap' },
+      observedReleases: [{ slot: 0, agentId: '1491', moveId: '1491007', releaseCount: 2, hitCount: 4, count: 4, countUnit: 'rowCall', damage: 200, source: 'summary.actionCounts' }],
+    })
+    expect(ledger.entries.filter(entry => entry.observed)).toEqual([])
+    expect(ledger.unassignedObservedReleases).toEqual([expect.objectContaining({
+      moveId: '1491007', status: 'ambiguous', releaseCount: 2, hitCount: 4, count: 4, countUnit: 'rowCall', damage: 200,
+    })])
+    expect(ledger.invariantViolations).toEqual([expect.objectContaining({ code: 'OBSERVED_ASSIGNMENT_AMBIGUOUS' })])
+  })
+
   it('emits observed-only rows for missing production releases such as 1431026', () => {
     const ledger = buildMoveReleaseLedger({
       mode: 'observed',
