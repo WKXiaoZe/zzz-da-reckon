@@ -129,7 +129,7 @@ export const FILL_CACHE_IRRELEVANT_STATE_KEYS: Readonly<Record<string, string>> 
 }
 
 /** 键版本号：键的形状变了就 +1（旧条目自然作废，不写迁移） */
-const FILL_CACHE_KEY_VERSION = 1
+const FILL_CACHE_KEY_VERSION = 2
 
 /** 命中 / 未命中 / 旁路 / 候选求值 / 基线求值 / 淘汰计数（模块级，与 LRU 一样跨实例共享） */
 export const fillCacheStats = {
@@ -192,6 +192,8 @@ export interface FillCacheKeyInput {
   rowFusionRules: unknown
   /** `base.characters[i].panel` / `outOfCombatPanel`：build 阶段面板（含天赋 / 音擎 / 驱动盘 / 队友 buff） */
   panels: readonly unknown[]
+  /** 操作轴候选的设置覆盖命名空间：store.$state 相同也不能跨档复用结果 */
+  operationAxisMemoNamespace: string
   /** `ResourceCalcConfig` 的预算标量 + 锁定失衡次数（`computeCalcOutput` 的另外几个入参） */
   engineScalars: readonly unknown[]
 }
@@ -225,6 +227,7 @@ export function fillCacheKey(input: FillCacheKeyInput): string {
     input.teammateBuffsReady,
     input.rowFusionRules,
     input.panels,
+    input.operationAxisMemoNamespace,
     input.engineScalars,
     engineFlagSignature(),
   ])
