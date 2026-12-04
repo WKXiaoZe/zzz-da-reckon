@@ -153,13 +153,14 @@ export function buildAttackerIdentityResolver(raw) {
   }
 }
 
-const OPEN_RAW_COLUMNS = ['during_stun', 'stun_multiplier', 'effective_def', 'def_multiplier', 'res_multiplier', 'crit_multiplier', 'crit_rate_pct', 'dmg_bonus_multiplier', 'dmg_taken_multiplier', 'final_multiplier', 'skill_id', 'damage_owner_id', 'attacker', 'hit_split', 'added_damage', 'damage', 'crit', 'castMoveId', 'fullActionBounds']
+const OPEN_RAW_COLUMNS = ['atk', 'during_stun', 'stun_multiplier', 'effective_def', 'def_multiplier', 'res_multiplier', 'crit_multiplier', 'crit_rate_pct', 'dmg_bonus_multiplier', 'dmg_taken_multiplier', 'final_multiplier', 'skill_id', 'damage_owner_id', 'attacker', 'hit_split', 'added_damage', 'damage', 'crit', 'castMoveId', 'fullActionBounds']
 
 export function collectRealityGroups(raw, options = {}) {
   const agents = new Set((options.agents ?? []).map(String))
   const explicitMoves = options.moves?.length ? new Set(options.moves.map(String)) : null
   const fusionIds = options.fusionIds ?? new Set()
   const groups = new Map()
+  const liveAtkByGroup = new Map()
   const rejected = new Map()
   const resolveAttacker = buildAttackerIdentityResolver(raw)
   const hits = decodeTable(raw.hits)
@@ -205,6 +206,13 @@ export function collectRealityGroups(raw, options = {}) {
       n: 0, damage: 0, rowCalls: 0, fullRowMin: Infinity, fullRowMax: -Infinity, sampleTimes: [],
     })
     const group = groups.get(key)
+    if (owner === '1171' && moveId === '1171017') {
+      if (!liveAtkByGroup.has(key)) liveAtkByGroup.set(key, { rows: 0, missingRows: 0, values: new Set() })
+      const evidence = liveAtkByGroup.get(key)
+      evidence.rows++
+      if (finite(hit.atk)) evidence.values.add(number(hit.atk))
+      else evidence.missingRows++
+    }
     if (!group.identityBases.includes(identityBasis)) group.identityBases.push(identityBasis)
     const skillOwnerPrefix = /^\d{4}/.exec(moveId)?.[0]
     if (skillOwnerPrefix && skillOwnerPrefix !== owner) {
@@ -227,6 +235,14 @@ export function collectRealityGroups(raw, options = {}) {
   }
   const all = [...groups.values()].map(group => ({
     ...group,
+    ...(liveAtkByGroup.has(group.key) ? {
+      rawLiveAtk: {
+        source: 'raw.hits.atk',
+        rows: liveAtkByGroup.get(group.key).rows,
+        missingRows: liveAtkByGroup.get(group.key).missingRows,
+        uniqueValues: [...liveAtkByGroup.get(group.key).values].sort((a, b) => a - b),
+      },
+    } : {}),
     realPerRowCall: group.damage / group.rowCalls,
     fullRowSpread: group.fullRowMax - group.fullRowMin,
     identityBasis: group.identityBases.length === 1 ? group.identityBases[0] : `mixed:${group.identityBases.join('+')}`,
@@ -363,13 +379,14 @@ export function runEngineBridge(source, groups, skillPlans) {
   const request = {
     format: FORMAT,
     mode: source.mode,
+    battle: source.battle,
     rawPath: source.rawPath,
     dir: source.dir,
     configPath: source.configPath,
     replayPath: source.replayPath,
     agents: [...new Set(groups.map(g => g.agentId))],
     skillPlans,
-    groups: groups.map(g => ({ key: g.key, agentId: g.agentId, moveId: g.moveId, state: g.state })),
+    groups: groups.map(g => ({ key: g.key, agentId: g.agentId, moveId: g.moveId, state: g.state, n: g.n, rowCalls: g.rowCalls, realPerRowCall: g.realPerRowCall, ...(g.rawLiveAtk ? { rawLiveAtk: g.rawLiveAtk } : {}) })),
   }
   try {
     writeFileSync(requestPath, JSON.stringify(request))
@@ -416,6 +433,11 @@ function openEvidenceFor(group, result) {
     missing = ['comparable.same-cast-strict-subset-normalization']
     reason = '同 cast 前段、另一状态互补行与 0.30 added 尾段的归一基准不同，原 ratio 仅作诊断，禁止作为普通 finite 闭合'
     rawColumns = ['skill_id', 'hit_split', 'added_damage']
+  } else if (gap.startsWith('missing-seam:live-atk')) {
+    kind = 'missing-seam'
+    missing = ['diagnostic.livePanel.atk']
+    reason = '同组 raw hits.atk 必须唯一且完整，才能经克隆诊断 panel 重算；缺值或非同态不得拟合'
+    rawColumns = ['atk']
   } else if (gap.startsWith('state-mismatch:')) {
     kind = 'state-mismatch'
     const fields = gap.slice('state-mismatch:'.length).split('；')[0].split(',').map(x => x.trim()).filter(Boolean)
@@ -625,7 +647,7 @@ export function mergeEngineGroups(groups, engine) {
     const result = byKey.get(group.key) ?? { status: 'systematic-open', gap: 'engine-no-row-or-no-result' }
     const ratio = result.status === 'ok' && Number.isFinite(result.enginePerRowCall)
       ? result.enginePerRowCall / group.realPerRowCall : null
-    const { rawNonempty, ...publicGroup } = group
+    const { rawNonempty, rawLiveAtk, ...publicGroup } = group
     const merged = {
       ...publicGroup,
       status: ratio === null ? 'systematic-open' : 'ok',
@@ -637,6 +659,7 @@ export function mergeEngineGroups(groups, engine) {
       labels: result.labels ?? [],
     }
     if (result.enemyCounterfactual) merged.enemyCounterfactual = result.enemyCounterfactual
+    if (result.liveAtkCounterfactual) merged.liveAtkCounterfactual = result.liveAtkCounterfactual
     if (ratio === null) merged.openEvidence = openEvidenceFor(group, result)
     return merged
   })

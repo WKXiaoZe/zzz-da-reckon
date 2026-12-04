@@ -66,6 +66,14 @@ describe('singleHitReconcile 便携实侧', () => {
     expect(out.selectedMoves).toEqual(['1001/1001001'])
     expect(out.groups[0].identityBasis).toBe('observed:damage_owner_id')
   })
+  it.runIf(!ENGINE)('1171017 raw live ATK 只在同组唯一时可供诊断，异值保留精确拒绝证据', () => {
+    const collect = (secondAtk: number) => collectRealityGroups({ hits: [
+      hit({ damage_owner_id: '1171', skill_id: 1171017, atk: 4774.8 }),
+      hit({ time_s: 1.1, damage_owner_id: '1171', skill_id: 1171017, atk: secondAtk }),
+    ] }, { agents: ['1171'], moves: ['1171017'] }).groups[0]
+    expect(collect(4774.8).rawLiveAtk).toEqual({ source: 'raw.hits.atk', rows: 2, missingRows: 0, uniqueValues: [4774.8] })
+    expect(collect(4800).rawLiveAtk).toEqual({ source: 'raw.hits.atk', rows: 2, missingRows: 0, uniqueValues: [4774.8, 4800] })
+  })
   it.runIf(!ENGINE)('legacy attacker 仅经唯一 member 映射，owner 优先且前缀不救歧义', () => {
     const raw = {
       build: [{ member: 'Alice', agent_id: 1401 }, { member: 'Nangong Yu', agent_id: 1511 }],
@@ -300,6 +308,11 @@ function formulaState(formula: string) {
     critDigits: critDamage ? (critDamage[1].split('.')[1]?.length ?? 0) : 0,
   }
 }
+function poolFormulaAtk(row: any) {
+  const matched = /攻击力区\(atk = ([\d,.]+)\)/.exec(String(row?.formula ?? ''))
+  return matched ? Number(matched[1].replaceAll(',', '')) : null
+}
+
 function displayedEqual(actual: number, displayed: number | null, digits: number) {
   return displayed !== null && Math.abs(actual - displayed) <= 0.500001 * 10 ** (-digits)
 }
@@ -528,6 +541,53 @@ async function engineProbe(request: any) {
         ? `${group.state.stunned ? '逐实例 stun 与 ' : ''}逐组 enemy 反事实已重算；剩余字段不同态，不猜`
         : group.state.stunned ? '逐实例 stun 已传入；剩余字段不同态，不猜' : '缺逐组 def/res 反事实 seam 时不猜'
       results.push({ key: group.key, status: 'systematic-open', gap: `state-mismatch:${gaps.join(',')}；${suffix}`, engineRowId: row.id, engineState: state, labels, ...enemyEvidence }); continue
+    }
+    const liveAtkSample = request.mode === 'battle' && request.battle === '2026-11-30/Battle 3' && buildAlignment === 'observed' && String(group.agentId) === '1171' && String(group.moveId) === '1171017' && !group.state.stunned && Object.keys(enemyEvidence).length === 0
+    if (liveAtkSample) {
+      const rawAtk = group.rawLiveAtk
+      const seam = 'extractFixture→damagePoolContextWithPanels.damagePanels[slot=' + slot + '].atk→buildDamagePoolRows[direct].formula.攻击力区'
+      const rejectLiveAtk = (detail: string) => {
+        results.push({ key: group.key, status: 'systematic-open', gap: 'missing-seam:live-atk:' + detail + '；' + seam, engineRowId: row.id, engineState: state, labels, ...enemyEvidence })
+      }
+      if (!rawAtk || rawAtk.rows !== group.n || rawAtk.missingRows > 0) {
+        rejectLiveAtk('raw-hits-atk-incomplete:rows=' + (rawAtk?.rows ?? 0) + ',n=' + group.n + ',missingRows=' + (rawAtk?.missingRows ?? group.n))
+        continue
+      }
+      if (!Array.isArray(rawAtk.uniqueValues) || rawAtk.uniqueValues.length !== 1 || !Number.isFinite(rawAtk.uniqueValues[0])) {
+        rejectLiveAtk('raw-hits-atk-nonhomogeneous:values=' + JSON.stringify(rawAtk.uniqueValues ?? []))
+        continue
+      }
+      const liveAtk = Number(rawAtk.uniqueValues[0])
+      const basePanelContext = calc.damagePoolContextWithPanels(panels, stunContext) as DamagePoolContext
+      const baseContextPanelAtk = Number(basePanelContext.damagePanels?.[slot]?.atk)
+      const basePoolFormulaAtk = poolFormulaAtk(row)
+      const livePanels = panels.map(item => structuredClone(item))
+      const livePanel: any = livePanels[slot]
+      livePanel.atk = liveAtk
+      const liveContext = calc.damagePoolContextWithPanels(livePanels, stunContext) as DamagePoolContext
+      const liveRows = buildDamagePoolRows(liveContext) as any[]
+      const liveFound = directRow(liveRows, slot, group.moveId)
+      if (!liveFound.row) { rejectLiveAtk('engine-direct-row-count=' + liveFound.count); continue }
+      const liveRow = liveFound.row
+      const liveContextPanelAtk = Number(liveContext.damagePanels?.[slot]?.atk)
+      const livePoolFormulaAtk = poolFormulaAtk(liveRow)
+      if (Math.abs(liveContextPanelAtk - liveAtk) > 1e-7 || livePoolFormulaAtk === null || Math.abs(livePoolFormulaAtk - liveAtk) > 0.005) {
+        rejectLiveAtk('panel-not-propagated:raw=' + liveAtk + ',contextPanel=' + liveContextPanelAtk + ',poolFormula=' + livePoolFormulaAtk)
+        continue
+      }
+      const baseEnginePerRowCall = Number(row.perDamage)
+      const liveEnginePerRowCall = Number(liveRow.perDamage)
+      const liveAtkCounterfactual = {
+        kind: 'live-panel-atk-counterfactual', scope: 'diagnostic-only', seam,
+        raw: { ...rawAtk, value: liveAtk },
+        base: { panelAtk: Number(panel.atk), contextPanelAtk: baseContextPanelAtk, poolRowFormulaAtk: basePoolFormulaAtk, perDamage: Number(row.perDamage), enginePerRowCall: baseEnginePerRowCall, ratio: baseEnginePerRowCall / group.realPerRowCall },
+        live: { panelAtk: Number(livePanel.atk), contextPanelAtk: liveContextPanelAtk, poolRowFormulaAtk: livePoolFormulaAtk, perDamage: Number(liveRow.perDamage), enginePerRowCall: liveEnginePerRowCall, ratio: liveEnginePerRowCall / group.realPerRowCall },
+        realPerRowCall: group.realPerRowCall,
+        provenance: ['observed:raw.hits.atk', 'derived:diagnostic-cloned-panel.atk→public-damage-pool', 'unproven:attacker_stat_sources/other_modifiers=null;buff-name-not-inferred', 'unproven:no-independent-third-aligned-sample;not-production'],
+      }
+      labels.push('derived:diagnostic-live-panel-atk-not-production', 'observed:raw.hits.atk')
+      results.push({ key: group.key, status: 'ok', enginePerRowCall: liveEnginePerRowCall, engineRowId: String(liveRow.id), engineState: state, labels, ...enemyEvidence, liveAtkCounterfactual })
+      continue
     }
     results.push({ key: group.key, status: 'ok', enginePerRowCall: Number(row.perDamage), engineRowId: String(row.id), engineState: state, labels, ...enemyEvidence })
   }
