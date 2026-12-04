@@ -300,8 +300,13 @@ export function plannerTestServerVersions(): Set<string> {
 
 // ========== 集成编排：快照/恢复 + 起点预设 + VCG（异步版，带进度与让出） ==========
 
-import { computeCardValuesVcg, planPullStrategy, type CardValueVcg, type PlannerCard, type PlannerOptions, type PlannerResult, type StartPresetKind } from '@/composables/pullPlanner'
-import { improveWithLns, planWithLns, type LnsStats } from '@/composables/pullPlannerLns'
+import { type PlannerCard, type PlannerOptions, type StartPresetKind } from '@/composables/pullPlanner'
+import {
+  assertPlannerSolverOptions,
+  solvePullPlanner,
+  type PlannerSolveResult,
+  type PlannerSolverOptions,
+} from '@/composables/pullPlannerSolver'
 import { PLANNER_FILM_PER_VERSION } from '@/data/filmEconomy'
 
 export interface PlannerCardPresetMeta {
@@ -403,8 +408,8 @@ export function freePoolRepresentatives(
   return [...out, ...specials]
 }
 
-export interface PlannerRunOptions extends BatchTaskOptions {
-  /** 求值场景（r372 独立场景）：整次规划（beam 逐期 + VCG 重规划）只在 `scenario.config` 上改写 */
+export interface PlannerRunOptions extends BatchTaskOptions, PlannerSolverOptions {
+  /** 求值场景（r372 独立场景）：整次规划（beam/DP + 可选 LNS + VCG 重规划）只在 `scenario.config` 上改写 */
   scenario: AnalysisContext
   /** 期轴数据源：全部 Boss 预设（期轴聚合需要；oracle 求值用 boss 单预设） */
   allBosses: BossPreset[]
@@ -438,30 +443,25 @@ export interface PlannerRunOptions extends BatchTaskOptions {
    * 是否在 beam 之后跑 DC-LNS 精修（`pullPlannerLns`；默认 false）。
    *
    * 为什么默认关：精修的代价是 **oracle 求值次数**（每次 ~30ms），收益随队伍/期数变化——
-   * 与 `loadoutOptimizer` 同一档（显式触发、可取消）。预算由下面两个字段控制，
+   * 与 `loadoutOptimizer` 同一档（显式触发、可取消）。LNS 预算由模块常量控制，
    * 缺省 24 轮 × 2000 节点是上界，实际远小于（支配剪枝 + 同键缓存命中）。
    */
   withLns?: boolean
   /** DC-LNS 轮数上限与节点预算不做成入口旋钮：页面上没人会按队伍调它（死选项 = 契约谎报），要调就改 `pullPlannerLns` 模块常量并重跑判据 */
 }
 
-export interface PlannerRunResult {
-  plan: PlannerResult
-  /** 精修前的 beam 解（`withLns` 时保留，便于页面展示「beam → LNS」的增益；否则与 plan 同值） */
-  basePlan: PlannerResult
-  /** VCG 价值（withVcg 时） */
-  values: CardValueVcg[]
-  /** DC-LNS 统计（`withLns` 时；缺省 undefined） */
-  lns?: LnsStats
+export interface PlannerRunResult extends PlannerSolveResult {
   stats: ReturnType<ReturnType<typeof createEngineOracle>['stats']> & { durationMs: number }
 }
 
 /**
- * 引擎版规划主入口（异步）：在调用方给的独立场景上构造卡清单与免费池、beam 规划、
- * 可选 VCG 归因。VCG 每卡重规划复用同一 oracle 缓存（禁卡只影响持有集键，
+ * 引擎版规划主入口（异步）：在调用方给的独立场景上构造卡清单与免费池，按显式 solver 跑 beam/DP、
+ * 可选 LNS 与 VCG 归因；缺省 solver=beam。VCG 每卡重规划复用同一 oracle 缓存（禁卡只影响持有集键，
  * 大部分 (phaseId × holdings) 键命中缓存，实测增量远小于首次规划）。
  */
 export async function runPullPlanner(opts: PlannerRunOptions, rankings = createRankings()): Promise<PlannerRunResult> {
+  // 配置错误先于目录、场景与 oracle 求值失败；尤其 DP+LNS 不得静默变成 beam+LNS。
+  assertPlannerSolverOptions(opts)
   // r372：在调用方给的独立场景（opts.scenario）上求值——改写只落在场景里，跑完无需恢复
   // （原 CC-278 的 snapshotStore / restoreStore 已删）；beam 逐期 yield 期间 UI 也看不到中间态
   // （旧路径下页面会为每个中间态重算）。
@@ -503,39 +503,18 @@ export async function runPullPlanner(opts: PlannerRunOptions, rankings = createR
     onProgress: p => report(vcgStart + p.pct * (1 - vcgStart), p.text),
     control: opts.control,
   }
-  // 进度分段（只为进度条不倒退，不是精度承诺）：beam 0~0.55，LNS 0.55~0.75，VCG 0.75~1
-  const beamEnd = 0.55
-  const lnsEnd = opts.withLns ? 0.75 : beamEnd
+  // 进度分段（只为进度条不倒退，不是精度承诺）：base solver 0~0.55，LNS 0.55~0.75，VCG 0.75~1
+  const baseEnd = 0.55
+  const lnsEnd = opts.withLns ? 0.75 : baseEnd
   const vcgStart = lnsEnd
-  const basePlan = planPullStrategy({
-    ...plannerOpts,
-    onProgress: p => report(p.pct * beamEnd, p.text),
+  const solved = solvePullPlanner(plannerOpts, opts, {
+    base: p => report(p.pct * baseEnd, p.text),
+    lns: p => report(baseEnd + p.pct * (lnsEnd - baseEnd), p.text),
+    vcg: () => report(vcgStart, 'VCG 反事实归因…'),
   })
-  let plan = basePlan
-  let lnsStats: LnsStats | undefined
-  if (opts.withLns) {
-    report(beamEnd, 'DC-LNS 精修（依赖引导大邻域搜索）…')
-    await new Promise(r => setTimeout(r, 0))
-    const refined = improveWithLns(plannerOpts, basePlan, {
-      control: opts.control,
-      onProgress: p => report(beamEnd + p.pct * (lnsEnd - beamEnd), p.text),
-    })
-    plan = refined.plan
-    lnsStats = refined.stats
-  }
-  let values: CardValueVcg[] = []
-  if (opts.withVcg) {
-    report(vcgStart, 'VCG 反事实归因…')
-    await new Promise(r => setTimeout(r, 0))
-    // 精修器同强度传给反事实：否则「带卡 vs 不带卡」混进搜索强度差（见该参数注释）
-    const refine = opts.withLns
-      ? (restricted: PlannerOptions): PlannerResult => planWithLns(restricted, { control: opts.control }).plan
-      : undefined
-    values = computeCardValuesVcg(plannerOpts, plan, refine)
-    report(1, '完成')
-  }
+  if (opts.withVcg) report(1, '完成')
   const stats = engine.stats()
-  return { plan, basePlan, values, lns: lnsStats, stats: { ...stats, durationMs: Date.now() - t0 } }
+  return { ...solved, stats: { ...stats, durationMs: Date.now() - t0 } }
 }
 
 /** 页面持有一份精确排名。输入变化同步换代，进行中的规划继续用自己的旧表。 */

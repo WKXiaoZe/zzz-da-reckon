@@ -1,12 +1,13 @@
 /**
- * 精确 DP 候选判据：外层真值来自本文件独立编写的完整路径穷举（目标档位笛卡尔积），
- * 不读取 HTML 原型、不调用候选购买组合生成器、不做 memo；内层组队仍使用生产单源。
+ * 精确 DP 与生产分派判据：外层真值来自本文件独立编写的完整路径穷举（目标档位笛卡尔积），
+ * 不读取 HTML 原型、不调用 DP 购买组合生成器、不做 memo；内层组队仍使用生产单源。
  */
 import { describe, expect, it } from 'vitest'
 import {
   PURCHASE_LADDER,
   computeCardValuesVcg,
   pickPeriodAssignment,
+  planPullStrategy,
   tierCost,
   type PlannedPurchase,
   type PlannerBossRoom,
@@ -20,6 +21,7 @@ import {
   type PlannerDpOptions,
   type PlannerDpResult,
 } from '@/composables/pullPlannerDp'
+import { solvePullPlanner } from '@/composables/pullPlannerSolver'
 
 const DAY = 86400000
 const date = (offset: number): string => new Date(Date.UTC(2026, 0, 1) + offset * DAY).toISOString().slice(0, 10)
@@ -447,6 +449,107 @@ describe('pullPlannerDp · 精确 LOO 闭环', () => {
       lowerBound: 10000, upperBound: 10000, rawGap: 10000, exact: true,
     })
     expect(counterCalls).toBe(1)
+  })
+})
+
+describe('pullPlannerSolver · 生产求解器分派', () => {
+  it('默认 beam 不变；显式 DP 复现独立 OPT，DP+LNS 在任何求值前拒绝', () => {
+    const opts = benchmarkOptions(2)
+    const independent = bruteSolve(opts)
+    const implicit = solvePullPlanner(opts)
+    const explicit = solvePullPlanner(opts, { solver: 'beam' })
+    const legacyBeam = planPullStrategy(opts)
+    expect(implicit.plan).toEqual(legacyBeam)
+    expect(implicit.basePlan).toEqual(legacyBeam)
+    expect(implicit.plan).toEqual(explicit.plan)
+    expect(implicit.basePlan).toEqual(explicit.basePlan)
+
+    const dp = solvePullPlanner(opts, { solver: 'dp', maxStates: 50000, maxNodes: 500000 })
+    expect(dp.plan.totalScore).toBe(independent.best.score)
+    expect(dp.plan.totalSpent).toBe(independent.best.spent)
+    expect(dp.plan.bounds).toMatchObject({
+      lowerBound: independent.best.score, upperBound: independent.best.score, exact: true,
+    })
+    expect(dp.basePlan).toBe(dp.plan)
+
+    let oracleCalls = 0
+    const guarded: TeamOracle = {
+      candidates: (room, holdings) => { oracleCalls++; return opts.oracle.candidates(room, holdings) },
+    }
+    expect(() => solvePullPlanner(
+      { ...opts, oracle: guarded },
+      { solver: 'dp', withLns: true, maxStates: 50000, maxNodes: 500000 },
+    )).toThrow(/solver=dp.*withLns|withLns.*solver=dp/)
+    expect(oracleCalls).toBe(0)
+  })
+
+  it('base 与全部 LOO 反事实同走 DP，点区间覆盖独立穷举真值', () => {
+    const opts = benchmarkOptions(2)
+    const full = bruteSolve(opts)
+    const result = solvePullPlanner(opts, {
+      solver: 'dp', withVcg: true, maxStates: 50000, maxNodes: 500000,
+    })
+    expect(result.plan.totalScore).toBe(full.best.score)
+    expect(result.plan.totalSpent).toBe(full.best.spent)
+    expect(result.values).toHaveLength(opts.cards.length)
+    for (const card of opts.cards) {
+      const restricted: PlannerDpOptions = {
+        ...opts,
+        cards: opts.cards.map(c => c.agentId === card.agentId ? { ...c, windowStart: '9999-12-31' } : c),
+      }
+      const without = bruteSolve(restricted)
+      const truth = full.best.score - without.best.score
+      const value = result.values.find(v => v.agentId === card.agentId)
+      expect(value, card.agentId).toBeDefined()
+      expect(value!.rawGap, card.agentId + ' 同 solver 点读数').toBe(truth)
+      expect(value!.interval, card.agentId + ' 覆盖独立真值').toMatchObject({
+        lowerBound: truth, upperBound: truth, rawGap: truth, exact: true, searchInconsistent: false,
+      })
+    }
+  })
+
+  it.each([false, true])('beam/LNS(withLns=%s) 生产紧 UB 与 LOO 区间覆盖独立 OPT', withLns => {
+    const opts = benchmarkOptions(2)
+    const full = bruteSolve(opts)
+    const result = solvePullPlanner(opts, {
+      solver: 'beam', withLns, withVcg: true, upperBound: { maxOracleCalls: 192 },
+    })
+    expect(!!result.lns).toBe(withLns)
+    expect(result.upperBound).toMatchObject({
+      complete: true, certificate: 'all-holdings', oracleCalls: 192, requiredOracleCalls: 192,
+    })
+    const upperBound = result.upperBound!.upperBound
+    expect(upperBound).toBeLessThan(3 * 60000)
+    for (const plan of [result.basePlan, result.plan]) {
+      expect(plan.bounds).toMatchObject({ lowerBound: plan.totalScore, upperBound })
+      expect(plan.totalScore).toBeLessThanOrEqual(full.best.score)
+      expect(full.best.score).toBeLessThanOrEqual(upperBound)
+    }
+    for (const card of opts.cards) {
+      const restricted: PlannerDpOptions = {
+        ...opts,
+        cards: opts.cards.map(c => c.agentId === card.agentId ? { ...c, windowStart: '9999-12-31' } : c),
+      }
+      const truth = full.best.score - bruteSolve(restricted).best.score
+      const interval = result.values.find(v => v.agentId === card.agentId)!.interval
+      expect(interval.lowerBound, card.agentId + ' LOO 下界').toBeLessThanOrEqual(truth)
+      expect(interval.upperBound, card.agentId + ' LOO 上界').toBeGreaterThanOrEqual(truth)
+    }
+  })
+
+  it('生产 DP 的状态/节点预算耗尽原样显式失败，绝不退回 beam', () => {
+    for (const budget of [{ maxStates: 0 }, { maxNodes: 0 }]) {
+      let failure: unknown
+      try {
+        solvePullPlanner(benchmarkOptions(2), { solver: 'dp', ...budget })
+      } catch (error) {
+        failure = error
+      }
+      expect(failure).toBeInstanceOf(PlannerDpError)
+      expect((failure as PlannerDpError).code).toBe('budgetExhausted')
+      expect((failure as PlannerDpError).budgetExhausted).toBe(true)
+      expect((failure as PlannerDpError).message).toContain(Object.keys(budget)[0])
+    }
   })
 })
 

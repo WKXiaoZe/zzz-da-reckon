@@ -47,7 +47,8 @@ STATUS: done
 
 - **已接入**：`computeCardValuesVcg` 的禁购反事实、可选 DC-LNS 精修和取消/迟到提交隔离均已接入 `src/components/charts/PullPlannerChart.vue`；beam/LNS/VCG 均在 Web Worker 内执行。这里沿用 VCG-style 名称，不改称严格机制支付。
 - **已有实测**：DC-LNS 两轮真实引擎结果为 **+5.35% / +7.14%**，原始数据与绝对分边界见 `docs/FEATURES_GUIDE.md` §4.5，不再把“接入 LNS”列为待办。
-- **仍是候选**：精确 DP 只有 `docs/proposals/pull-value-dp-handoff.md` 的实现交接，尚无生产接入；可证上界、精确支配与小实例穷举基准也仍按下方验证路线推进。下文“建议”对这些未完成项有效，不是要求重做已接入的 VCG/LNS/Worker。
+- **已生产接入（2026-12-04）**：`runPullPlanner` / Worker 可显式传 `solver: 'dp'`，缺省 beam 不变；base 与所有 LOO 反事实复用同一 solver 和预算，DP+LNS 在任何求值前拒绝。生产 DP 默认 `maxStates=20000`、`maxNodes=250000`，耗尽抛 `PlannerDpError`，不回退 beam、不量化银行、不截断购买深度；精确性仍只相对实际生成的 oracle 候选域。
+- **紧 UB 已生产接入**：beam/LNS 可传 `upperBound: { maxOracleCalls }`，完整枚举所有可达持有档向量后逐期逐房取独立最高分；完整时为 `all-holdings` 证书，预算不足在求值前退回带 `score-cap` 证书的合法宽界。base 与反事实都挂同口径 bounds；DP 自身返回点区间。9/9 小实例 DP=独立穷举且同分同花费，beam/LNS 的 LB≤独立 OPT≤UB、LOO 区间覆盖独立真值均已由生产分派测试钉住。
 
 ## 对当前实现的明确建议
 

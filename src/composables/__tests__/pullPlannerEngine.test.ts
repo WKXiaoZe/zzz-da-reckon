@@ -272,19 +272,39 @@ describe('pullPlannerEngine · 用户钉子（VCG 反事实）', () => {
       maxPeriods: 1,
       initialBank: 60000,
       beamWidth: 2,
+      onlyAgents: ['1581'],
       withVcg: true,
     } satisfies Omit<Parameters<typeof runPullPlanner>[0], 'scenario'>
     // r372：一次运行一个场景 ⇒ 两次规划各建一个（跨运行复用会让第二次从第一次的残留出发）
-    const withoutBudget = await withAnalysisScenario(s => runPullPlanner({ ...runOpts, scenario: s, initialBank: 0, withVcg: false }))
+    const withoutBudget = await withAnalysisScenario(s => runPullPlanner({
+      ...runOpts, scenario: s, initialBank: 0, withVcg: false, upperBound: { maxOracleCalls: 12 },
+    }))
     expect(withoutBudget.plan.totalScore).toBe(0)
     expect(withoutBudget.plan.totalSpent).toBe(0)
-    const res = await withAnalysisScenario(s => runPullPlanner({ ...runOpts, scenario: s }))
+    expect(withoutBudget.upperBound).toMatchObject({
+      complete: true, certificate: 'all-holdings', requiredOracleCalls: 12, oracleCalls: 12,
+    })
+    expect(withoutBudget.plan.bounds).toMatchObject({
+      lowerBound: 0, upperBound: withoutBudget.upperBound!.upperBound,
+    })
+    const res = await withAnalysisScenario(s => runPullPlanner({
+      ...runOpts, scenario: s, solver: 'dp', maxStates: 1000, maxNodes: 10000,
+    }))
     expect(res.plan.totalScore).toBeGreaterThan(0)
-    // 1 期窗口窄（2026-07-29 起仅蕾米埃尔窗口开）：归因清单 ≥1 即可
-    expect(res.values.length).toBeGreaterThanOrEqual(1)
+    expect(res.plan.bounds).toMatchObject({
+      lowerBound: res.plan.totalScore, upperBound: res.plan.totalScore, exact: true,
+    })
+    // 只发蕾米埃尔(1581) 一张卡；base 与禁购反事实必须同走精确 DP。
+    expect(res.values).toHaveLength(1)
     for (const v of res.values) {
       expect(v.value).toBeGreaterThanOrEqual(0) // VCG 反事实不等式：禁用不可能让最优更好
+      expect(v.interval).toMatchObject({
+        lowerBound: v.rawGap, upperBound: v.rawGap, exact: true, searchInconsistent: false,
+      })
     }
+    await expect(withAnalysisScenario(s => runPullPlanner({
+      ...runOpts, scenario: s, solver: 'dp', withLns: true, maxStates: 1000, maxNodes: 10000,
+    }))).rejects.toThrow(/solver=dp.*withLns/)
     // 正价值必须由真实购买/组队产生，不允许把 VCG 全部硬编码成 0。
     const positive = res.values.filter(v => v.value > 0)
     expect(positive.length).toBeGreaterThan(0)

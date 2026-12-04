@@ -1,5 +1,5 @@
 /**
- * 抽卡规划器 Worker：真实 beam / LNS / VCG 全部在此线程执行。
+ * 抽卡规划器 Worker：真实 beam / 精确 DP / LNS / VCG 全部在此线程执行。
  *
  * 静态目录三件套由 Worker 自己 fetch；用户现场、Boss、beta 开关与行融合规则随请求传入。
  * 计算调用与主线程历史入口完全相同的 runPullPlanner，不存在 Worker 专用近似算法。

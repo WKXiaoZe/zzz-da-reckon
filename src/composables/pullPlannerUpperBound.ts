@@ -1,4 +1,3 @@
-// @zc-candidate pull-value-tight-ub
 /**
  * 抽卡规划的可证上界：不假设 oracle 随持有档单调。
  *
@@ -7,7 +6,7 @@
  * 枚举不完整时，max-seen 只是下界，必须退回每房伤害分上限。
  */
 import { DEADLY_ASSAULT_SCORE_CAP } from '@/data/deadlyAssaultScore'
-import { PURCHASE_LADDER, type PlannerOptions } from '@/composables/pullPlanner'
+import { nextPurchase, type PlannerCard, type PlannerOptions } from '@/composables/pullPlanner'
 
 export interface PlannerUpperBound {
   upperBound: number
@@ -30,6 +29,22 @@ export function plannerScoreCapUpperBound(opts: PlannerOptions): number {
 }
 
 /**
+ * 初始档与窗口内重复购买可达的档位。复用 nextPurchase，不把越界初始档钳回阶梯顶：
+ * beam/DP 保留 customHoldings 原始 tier，UB 的 holdings 超集必须覆盖同一种实际状态。
+ * 忽略银行与真实期窗口只会放宽可行域，不会漏解。
+ */
+function reachableTierStates(c: PlannerCard): number[] {
+  const out: number[] = []
+  let tier = c.initialTier ?? 0
+  for (;;) {
+    out.push(tier)
+    const next = nextPurchase(c, tier, c.windowStart)
+    if (!next) return out
+    tier = next.tier
+  }
+}
+
+/**
  * 完整枚举才收紧；预算在开工前核对，避免跑完一大半才发现只能退回 cap。
  * maxOracleCalls 是硬上限，不是近似许可证。
  */
@@ -37,14 +52,17 @@ export function enumeratePlannerUpperBound(
   opts: PlannerOptions,
   budget: { maxOracleCalls: number },
 ): PlannerUpperBound {
+  const requestedOracleCalls = budget.maxOracleCalls ?? Infinity
+  if (Number.isNaN(requestedOracleCalls)) {
+    throw new RangeError('maxOracleCalls 不能是 NaN：必须在求值前明确预算')
+  }
+  const maxOracleCalls = Math.max(0, Math.floor(requestedOracleCalls))
   const periods = plannerActivePeriods(opts)
   const rooms = periods.reduce((sum, p) => sum + p.bosses.length, 0)
   const cap = plannerScoreCapUpperBound(opts)
-  const top = PURCHASE_LADDER.length
-  const initial = opts.cards.map(c => Math.max(0, Math.min(top, c.initialTier ?? 0)))
-  const statesPerPeriod = initial.reduce((product, tier) => product * (top - tier + 1), 1)
+  const perCard = opts.cards.map(reachableTierStates)
+  const statesPerPeriod = perCard.reduce((product, tiers) => product * tiers.length, 1)
   const requiredOracleCalls = statesPerPeriod * rooms
-  const maxOracleCalls = Math.max(0, Math.floor(budget.maxOracleCalls))
   const fallback = (): PlannerUpperBound => ({
     upperBound: cap,
     complete: false,
@@ -60,7 +78,7 @@ export function enumeratePlannerUpperBound(
   if (requiredOracleCalls > maxOracleCalls) return fallback()
 
   const holdings: Record<string, number> = {}
-  const tiers = [...initial]
+  const tiers = perCard.map(states => states[0])
   let states = 0
   let oracleCalls = 0
   let upperBound = 0
@@ -88,7 +106,7 @@ export function enumeratePlannerUpperBound(
     }
     const walk = (cardIndex: number): void => {
       if (cardIndex === opts.cards.length) { visit(); return }
-      for (let tier = initial[cardIndex]; tier <= top; tier++) {
+      for (const tier of perCard[cardIndex]) {
         tiers[cardIndex] = tier
         walk(cardIndex + 1)
       }

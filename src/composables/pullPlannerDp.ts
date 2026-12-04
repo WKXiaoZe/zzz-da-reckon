@@ -1,12 +1,10 @@
 /**
- * 抽卡规划器的精确外层 DP 候选：完整枚举购买组合，按精确 (period, holdings, bank) memo。
+ * 抽卡规划器的精确外层 DP：完整枚举购买组合，按精确 (period, holdings, bank) memo。
  *
  * 内层三房分配、购买阶梯、首 UP 窗口与版本收入全部复用 pullPlanner 单源；本模块不复制引擎口径。
  * 主目标 = 累计总分降序，次目标 = 同分累计实际花费升序。任何 maxStates/maxNodes 耗尽都显式报错，
  * 不退回 beam、量化银行或截断购买深度，因此成功结果的 lowerBound / upperBound 都是精确 OPT。
  * 精确性相对注入 oracle 实际返回的候选域；MATE_TOP 等候选截断前的全角色组合不在此证书内。
- *
- * @zc-candidate algo-exact-dp-2026-12-03
  */
 import { isBatchAborted } from '@/composables/batchTask'
 import { makePlannerBounds } from '@/composables/pullPlannerBounds'

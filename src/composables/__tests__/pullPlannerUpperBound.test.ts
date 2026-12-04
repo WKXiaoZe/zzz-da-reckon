@@ -5,6 +5,7 @@ import {
   type PlannedPurchase, type PlannerCard, type PlannerOptions, type TeamOracle,
 } from '@/composables/pullPlanner'
 import { enumeratePlannerUpperBound, plannerScoreCapUpperBound } from '@/composables/pullPlannerUpperBound'
+import { solvePullPlanner } from '@/composables/pullPlannerSolver'
 
 const room = { bossId: 'b', phaseId: 'p', bossName: 'Boss', hp: 1 }
 const period = { id: 'p', label: 'P', date: '2026-01-01', bosses: [room] }
@@ -68,6 +69,27 @@ describe('pullPlannerUpperBound · 全持有档可证上界', () => {
     expect(a).toMatchObject({ complete: true, states: 4, oracleCalls: 6, requiredOracleCalls: 6 })
     expect(a.upperBound).toBe(301 + 301 + 302)
     expect(plannerScoreCapUpperBound(opts)).toBe(3 * DEADLY_ASSAULT_SCORE_CAP)
+  })
+
+  it('越界初始档与 beam 同口径：4 档 OPT=400 时 UB 不得钳成 300', () => {
+    const opts = options({ candidates: (_r, h) => [{ team: ['A', 'f1', 'f2'], score: (h.A ?? 0) * 100 }] }, {
+      cards: [{ ...card, initialTier: 4 }], initialBank: 0,
+    })
+    expect(planPullStrategy(opts).totalScore).toBe(400)
+    const ub = enumeratePlannerUpperBound(opts, { maxOracleCalls: 1 })
+    expect(ub).toMatchObject({
+      upperBound: 400, complete: true, certificate: 'all-holdings',
+      states: 1, oracleCalls: 1, requiredOracleCalls: 1,
+    })
+    const solved = solvePullPlanner(opts, { upperBound: { maxOracleCalls: 1 } })
+    expect(solved.plan.bounds).toMatchObject({ lowerBound: 400, upperBound: 400 })
+  })
+
+  it('NaN 求值预算显式拒绝，不能绕过求值前预算门', () => {
+    let calls = 0
+    const opts = options({ candidates: () => { calls++; return [] } })
+    expect(() => enumeratePlannerUpperBound(opts, { maxOracleCalls: NaN })).toThrow(RangeError)
+    expect(calls).toBe(0)
   })
 
   it('起点过滤与空期：无活跃房间时 UB=0 且完整', () => {
