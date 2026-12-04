@@ -779,3 +779,46 @@ PROBE_DIFF_FULL=1 VITEST_MAX_WORKERS=4 VITEST_SEQUENCER=off \
   --reporter=json --outputFile.json=/tmp/vitest-curve.json \
   --reporter=default > /tmp/vitest-curve.log 2>&1
 ~~~
+
+#### 正式四环与 curve 分档（2026-12-05 @`4cc6c18b`）
+
+| 环 | 文件数 | 已知 CPU 秒 | unknown | 最长文件秒 |
+| --- | ---: | ---: | ---: | --- |
+| core | 769 | 1276 | 0 | 25.0 |
+| fast | 795 | 2165 | 0 | 57.4 |
+| full | 802 | 2826 | 0 | 131.4 |
+| curve | 19 | 31199 | 0 | 13581.3 |
+| curve-light | 10 | 4302 | 0 | 983.2 |
+| curve-heavy | 9 | 26898 | 0 | 13581.3 |
+| optIn | 2 | 89 | 0 | 57.6 |
+
+这是测量快照，不是交付时 master 的承诺；c1 时 master 已另有 28 个 no-record，不能填 0 或塞进本表。
+双次 dry-run stdout 完全一致；最终 `measured` 在该快照为 fresh，42 个首次读数，823 current / 0 stale / 0 unmeasured。
+七个 curve 红文件单 worker 复跑后 **4 绿 / 3 仍红**：FullLibrary + BurnShard0/1/2 变绿，
+difficultyLadder、truncationCountDeduction、guaranteeLadderPosition 仍红。最终 FullLibrary 13581.3s 占
+curve 总 CPU **43.5%**；light/heavy 阈值未改，10/9 是实测自然分档。
+
+| curve 文件 | 通过/总数 | 实测 CPU 秒 | 档级 | PROBE_DIFF_FULL |
+| --- | ---: | ---: | --- | --- |
+| src/composables/__tests__/difficultyCurve.test.ts | 6/6 | 312.100 | light | 否 |
+| src/composables/__tests__/difficultyCurveAbsorb.test.ts | 8/8 | 423.800 | light | 否 |
+| src/composables/__tests__/difficultyCurveAltAxes.test.ts | 3/3 | 2723.300 | heavy | 否 |
+| src/composables/__tests__/difficultyCurveEnvironment.test.ts | 4/4 | 363.900 | light | 否 |
+| src/composables/__tests__/difficultyCurveLimitPoint.test.ts | 2/2 | 1353.000 | heavy | 否 |
+| src/composables/__tests__/difficultyCurveScenes.test.ts | 4/4 | 1578.000 | heavy | 否 |
+| src/composables/__tests__/difficultyCurveOverrides.test.ts | 2/2 | 802.900 | light | 否 |
+| src/composables/__tests__/difficultyLadderBurnShard2.test.ts | 1/1 | 1436.200 | heavy | 否 |
+| src/composables/__tests__/difficultyLadderBurnShard3.test.ts | 1/1 | 1415.400 | heavy | 否 |
+| src/composables/__tests__/difficultyLadderBurnShard0.test.ts | 1/1 | 1584.100 | heavy | 否 |
+| src/composables/__tests__/difficultyLadderBurnShard1.test.ts | 1/1 | 1536.500 | heavy | 否 |
+| src/composables/__tests__/difficultyLadder.test.ts | 13/19（6 failed） | 1689.700 | heavy | 否 |
+| src/composables/__tests__/curveWorkerPool.test.ts | 6/6 | 983.200 | light | 否 |
+| src/core/__tests__/truncationCountDeduction.test.ts | 3/4（1 failed） | 272.000 | light | 否 |
+| src/composables/__tests__/guaranteeLadderPosition.test.ts | 3/4（1 failed） | 476.600 | light | 否 |
+| src/composables/__tests__/interactionSurface.test.ts | 5/5 | 178.700 | light | 否 |
+| src/composables/__tests__/difficultyLadderBurnWitness.test.ts | 1/1 | 241.100 | light | 否 |
+| src/composables/__tests__/curvePointPool.test.ts | 4/4 | 247.400 | light | 否 |
+| src/composables/__tests__/difficultyCurveFullLibrary.test.ts | 1/1 | 13581.300 | heavy | 是（=1） |
+
+表中仍红文件保留首轮全量套件的读数与失败状态；绿色复跑只替换对应 suite。逐条 retry 秒数、65 文件 a/b/c
+分类与 132 条初始失败断言在主报告，手册不把红秒数写成绿色性能结论。

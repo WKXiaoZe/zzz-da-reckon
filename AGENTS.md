@@ -112,17 +112,17 @@
 | 环 | 命令 | 何时跑 | 实测 |
 |---|---|---|---|
 | **scope** | `npm run test:scope -- <触达测试文件…>` | **默认日常口径**（规则 1） | 随触达文件数变化 |
-| **core** | `npm run check` | **用户明确要求时** | **732 文件 / 1243s CPU** / 最长 23.7s（2026-12-02 @`c1bdc3ca`） |
-| **fast** | `npm run check:fast` | 用户明确要求时 | **759 文件 / 2085s CPU** |
-| **full** | `npm run check:full` | 用户明确要求或既定 CI | **781 文件 / 2947s CPU**（未含 guards/typecheck） |
-| **curve** | `npm run check:curve` | 用户明确要求时 | **12 文件 / 14429s CPU ≈ 4h** / 最长 `difficultyCurve` **3795s** |
-| **curve-light** | `check:curve` 的默认档 | 日常改曲线 | **5 文件 / 1253s CPU** / 最长 292s |
-| **curve-heavy** | `curve --heavy` / `curve-heavy` | 明确要求时 | **7 文件 / 13176s CPU** / 最长 3795s |
-| **optIn** | `npm run test:optin` = `node scripts/test-ring.mjs optIn` | **默认不跑**，仅显式对拍（用户选 B） | 2 文件 / 73s CPU（timeGolden + timeFillRatchet） |
+| **core** | `npm run check` | **用户明确要求时** | **769 文件 / 1276s CPU** / 最长 25s |
+| **fast** | `npm run check:fast` | 用户明确要求时 | **795 文件 / 2165s CPU** / 最长 57.4s |
+| **full** | `npm run check:full` | 用户明确要求或既定 CI | **802 文件 / 2826s CPU** / 最长 131.4s（未含 guards/typecheck） |
+| **curve** | `npm run check:curve` | 用户明确要求时 | **19 文件 / 31199s CPU** / 最长 FullLibrary **13581.3s** |
+| **curve-light** | `check:curve` 的默认档 | 日常改曲线 | **10 文件 / 4302s CPU** / 最长 983.2s |
+| **curve-heavy** | `curve --heavy` / `curve-heavy` | 明确要求时 | **9 文件 / 26898s CPU** / 最长 13581.3s |
+| **optIn** | `npm run test:optin` = `node scripts/test-ring.mjs optIn` | **默认不跑**，仅显式对拍（用户选 B） | **2 文件 / 89s CPU** / 最长 57.6s |
 
-⚠ 上表是 **2026-12-03 换尺后的实测**（`scripts/lib/test-durations.json`，781 个文件；重测方法见
-`docs/mcp-dev-process-speed.md` §14）。旧表那串「core 332s / full 653s / curve 5419s」已**全部作废**——
-生成器从 2026-11-19 起就跑不起来（vitest 4 改了 `numTotalTestSuites` 语义），这张表被当事实引用了 14 天、约 250 个提交。
+⚠ 上表是 **2026-12-05 @`4cc6c18b` 的全 manifest 实测快照**（823 suites / 7242 assertions；方法见
+`docs/mcp-dev-process-speed.md` §15.4），不是交付时 master 的承诺。首轮 65 文件红中 4 个单 worker/时限修复后复绿、
+3 个 curve 文件仍红；红文件秒数只表示实际工作量，不表示断言正确。历史 §14 旧表保留作换尺证据。
 
 **四环里都含 `npm run typecheck:inc`（`vue-tsc -b` 增量）**：类型错是编译期就死的那类错，不该等到全量才发现。⚠ 别换成非增量的 `npm run typecheck`（每次 ~17s）。
 
