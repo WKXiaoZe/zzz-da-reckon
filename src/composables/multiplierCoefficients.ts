@@ -21,6 +21,7 @@ import {
   EQUIVALENT_ENERGY,
   equivalentEnergyOfMove,
   standardTableForMove,
+  EX_PER_SECOND_ENERGY,
   EX_SHARPNESS_ENERGY,
   FIXED_RECORD_UNITS,
   RESOURCE_ROW_IDS,
@@ -156,12 +157,14 @@ export interface EnergyCostInfo {
 }
 
 /**
- * 解析耗能：取首个非持续（无 /s、/sec 后缀）项的数值前缀。
+ * 解析耗能：EX_PER_SECOND_ENERGY 定点招式优先；其余取首个非持续（无 /s、/sec 后缀）项的数值前缀。
  *
  * catalog 没有锋御的能量键（锐能不是能量），实测同价的角色由 `EX_SHARPNESS_ENERGY` 定点补登；
  * 没有登记 → 返回 null（= e 项为 0，例如克拉蕾 1611010 的锐能强特，她走特殊技基线）。
  */
 export function parseEnergyCost(move: SkillMove): EnergyCostInfo | null {
+  const perSecond = EX_PER_SECOND_ENERGY[move.id]
+  if (perSecond != null) return { value: perSecond, kind: 'energy' }
   for (const [key, value] of Object.entries(move.energyCost ?? {})) {
     if (/\/s|\/sec/.test(value)) continue
     const m = value.match(/^\d+(\.\d+)?/)

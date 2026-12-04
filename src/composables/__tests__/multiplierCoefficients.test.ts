@@ -106,6 +106,19 @@ describe('倍率表系数演算：角色纵向系数', () => {
     expectNear(coefOf('1511', 'daze'), 1.0, 0.001, '南宫羽：站场普攻未削弱，不切换')
   })
 
+  it('派派(1281) 引擎转按秒耗能：20/s × 0.467s = 9.34', () => {
+    const move = report.moves.find((m) => m.moveId === '1281010')
+    expect(move, '派派引擎转应在演算结果中').toBeDefined()
+    expect(move!.energy).toEqual({ value: 20 * 0.467, kind: 'energy' })
+
+    // 单段失衡期望（1 级）= 130×0.467 + 4.175×9.34 = 99.7045；Lv12 A 级再 ×1.5。
+    const daze = move!.cells.find((c) => c.rowId === 'daze')
+    expect(daze, '派派引擎转失衡格应存在').toBeDefined()
+    expect(daze!.expected).toBeCloseTo(99.7045 * LEVEL1_TO_LEVEL12.daze, 6)
+    // 派派是异常职业，exSpecial 不进纵向系数；必须钉单招 ratio，不能用 coefOf('1281', 'daze')。
+    expectNear(daze!.ratio ?? NaN, 1.100585, 0.000001, '派派引擎转按秒算，落在 1.1 量级')
+  })
+
   it('A 级基线角色可琳五列全部 ≈100%', () => {
     for (const rowId of ['daze', 'energy_recovery', 'decibel_recovery', 'anomaly_buildup', 'ether_purify']) {
       expectNear(coefOf('1061', rowId), 1.0, 0.02, `可琳 ${rowId}`)

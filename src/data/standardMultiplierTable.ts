@@ -3,7 +3,7 @@
  *
  * 口径：社区「1 级技能 A 级角色标准倍率表」+ 本仓库已验证的换算系数。
  * 模型：实际录入值(Lv12) = 标准式(const + perT×t [+ perE×e]) × 等级系数 × 稀有度系数 × 角色系数
- *   - t = move.actionTime（秒）；e = 强化特殊技耗能（energyCost 首个非持续项，见 multiplierCoefficients.parseEnergyCost）
+ *   - t = move.actionTime（秒）；e = 强化特殊技耗能（EX_PER_SECOND_ENERGY 定点优先，否则取 energyCost 首个非持续项）
  *   - 等级系数：伤害×2、失衡×1.5（1级表→12级表，同源引用 core/skillLevel.ts 的 LEVEL1_TO_LEVEL12）
  *   - 稀有度系数：限定S 1.1 / 常驻S 1.05 / A 1.0，只乘伤害与失衡两列；命破职业伤害另×0.8
  *   - 角色系数 = 实际 / 期望，即本体系要推导的目标（如爱丽丝失衡 0.9、伊德海莉喧响 ~0.5）
@@ -236,6 +236,17 @@ export const EX_SHARPNESS_ENERGY: Partial<Record<string, number>> = {
   '1601006': 30,
   '1601016': 30,
   '1601115': 30,
+}
+
+// @fact engine:perSecondEnergy 口径: 「每秒消耗 X 点能量」的招按 X × actionTime 计耗能（单段），
+// 不按一次 X 计；未定点者仍走旧口径（一次计），逐步收口
+// 据 用户@2026-12-04（派派实机长按 4.5 秒耗 90+，两条路径互证）
+// 验 src/composables/__tests__/multiplierCoefficients.test.ts
+// 锚 src/data/standardMultiplierTable.ts#EX_PER_SECOND_ENERGY
+// 信 确认
+export const EX_PER_SECOND_ENERGY: Record<string, number> = {
+  // 派派·引擎转：20/s × 0.467s = 9.34（一段旋转斩击的耗能）
+  '1281010': 20 * 0.467,
 }
 
 /**
