@@ -1,8 +1,10 @@
 // @zc-candidate jufufu-hotlimit-source-order
-import { JUFUFU_CHAIN_AWE_COST, JUFUFU_HUWEI_AWE, JUFUFU_SPIN_AWE, JUFUFU_STUN_AWE } from '@/mechanics/agents/specPanelBuffs'
+import { JUFUFU_CHAIN_AWE_COST, JUFUFU_HUWEI_AWE, JUFUFU_SPIN_AWE } from '@/mechanics/agents/specPanelBuffs'
 
 const HOTLIMIT_CAP = 200
 const EX_SPECIAL_NOMINAL = 80
+// 原文中进场/终结/失衡回复三类均为100；不要依赖尚未提交的JUFUFU_STUN_AWE。
+const GAIN100_NOMINAL = 100
 
 export type JufufuHotlimitGainKind = 'spin' | 'tiger' | 'ex' | 'gain100'
 export interface JufufuHotlimitSourceRow {
@@ -55,7 +57,7 @@ const NOMINAL: Readonly<Record<JufufuHotlimitGainKind, number>> = {
   spin: JUFUFU_SPIN_AWE,
   tiger: JUFUFU_HUWEI_AWE,
   ex: EX_SPECIAL_NOMINAL,
-  gain100: JUFUFU_STUN_AWE,
+  gain100: GAIN100_NOMINAL,
 }
 
 export function buildJufufuHotlimitSourceLedger(input: {
