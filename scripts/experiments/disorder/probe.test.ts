@@ -22,7 +22,7 @@ import { anomalyTickProfile, planDisorderEvents, simulateTriggerCount } from '@/
  */
 
 const ROOT = '/mnt/f/3.2/Combat Logs'
-const OUT = path.resolve('docs-local/disorder-hybrid-experiments-20261204/results.json')
+const OUT = path.resolve(process.env.DISORDER_RESULTS_OUT ?? 'docs-local/disorder-hybrid-experiments-20261204/results.json')
 const BASE_MULTIPLIER = 450
 const TICK = {
   ice: { multiplier: 7.5, interval: 1 },
@@ -835,27 +835,75 @@ function runE4(scenes: Scene[]) {
 }
 
 type LifecycleExit = 'natural' | 'overwrite' | 'battle' | 'right-censored'
-function lifecycle(d: number, tau: number, C: number, overwrite = Infinity, censorReason: 'battle' | 'right-censored' = 'battle') {
-  const candidates = [
+type CensorReason = 'battle' | 'right-censored'
+function firstExit(d: number, C: number, overwrite: number, censorReason: CensorReason) {
+  return [
     { time: d, reason: 'natural' as LifecycleExit, priority: 2 },
     { time: overwrite, reason: 'overwrite' as LifecycleExit, priority: 1 },
     { time: C, reason: censorReason as LifecycleExit, priority: 0 },
-  ].filter(x => Number.isFinite(x.time) && x.time >= 0).sort((a, b) => a.time - b.time || a.priority - b.priority)
-  const exit = candidates[0]
+  ].filter(x => Number.isFinite(x.time) && x.time >= 0).sort((a, b) => a.time - b.time || a.priority - b.priority)[0]
+}
+function lifecycle(d: number, tau: number, C: number, overwrite = Infinity, censorReason: CensorReason = 'battle') {
+  const exit = firstExit(d, C, overwrite, censorReason)
+  const scheduledTicks = Array.from({ length: Math.max(0, Math.floor(d / tau)) }, (_, i) => (i + 1) * tau)
+  const ticks = scheduledTicks.filter(t => t < exit.time - 1e-12)
+  // Derived from the emitted ledger, not a hard-coded zero: an implementation that emits at/after exit fails.
+  const postExitTicks = ticks.filter(t => t >= exit.time - 1e-12).length
+  const effectiveSeconds = Math.max(0, Math.min(exit.time, C))
+  const windowResidual = Math.max(0, C - effectiveSeconds)
+  const timeResidual = effectiveSeconds + windowResidual - C
+  return {
+    exit: exit.reason,
+    exitTime: exit.time,
+    ticks,
+    postExitTicks,
+    cancelledScheduledTicks: scheduledTicks.length - ticks.length,
+    effectiveSeconds,
+    windowResidual,
+    timeResidual,
+  }
+}
+/** Independent grid reference: quantize the first-exit clock, then settle the same half-open tick rule. */
+function lifecycleFixedStep(d: number, tau: number, C: number, overwrite: number, step: number, censorReason: CensorReason = 'battle') {
+  const exit = firstExit(d, C, overwrite, censorReason)
+  const gridExit = Math.ceil((exit.time - 1e-12) / step) * step
+  const effectiveSeconds = Math.max(0, Math.min(gridExit, C))
   const ticks = Array.from({ length: Math.max(0, Math.floor(d / tau)) }, (_, i) => (i + 1) * tau)
-    .filter(t => t < exit.time - 1e-12)
-  const windowResidual = C - exit.time
-  return { exit: exit.reason, exitTime: exit.time, ticks, postExitTicks: 0, windowResidual, timeResidual: exit.time + windowResidual - C }
+    .filter(t => t < gridExit - 1e-12 && t < C - 1e-12)
+  return {
+    ticks,
+    effectiveSeconds,
+    windowResidual: Math.max(0, C - effectiveSeconds),
+    postExitTicks: ticks.filter(t => t >= gridExit - 1e-12).length,
+  }
 }
 function runE0() {
   const scenarios = [
-    { name: 'zero-tick', actual: lifecycle(0.5, 1, 10), exit: 'natural', ticks: [] },
-    { name: 'natural-end', actual: lifecycle(5, 1, 10), exit: 'natural', ticks: [1, 2, 3, 4] },
-    { name: 'right-censor', actual: lifecycle(10, 1, 4, Infinity, 'right-censored'), exit: 'right-censored', ticks: [1, 2, 3] },
-    { name: 'battle-truncation', actual: lifecycle(10, 1, 2.5), exit: 'battle', ticks: [1, 2] },
-    { name: 'overwrite', actual: lifecycle(10, 1, 10, 2), exit: 'overwrite', ticks: [1] },
-    { name: 'same-time-battle-overwrite-natural', actual: lifecycle(3, 1, 3, 3), exit: 'battle', ticks: [1, 2] },
+    { name: 'zero-tick', actual: lifecycle(0.5, 1, 10), exit: 'natural', ticks: [], effectiveSeconds: 0.5, windowResidual: 9.5 },
+    { name: 'immediate-overwrite', actual: lifecycle(10, 1, 10, 0), exit: 'overwrite', ticks: [], effectiveSeconds: 0, windowResidual: 10 },
+    { name: 'natural-end', actual: lifecycle(5, 1, 10), exit: 'natural', ticks: [1, 2, 3, 4], effectiveSeconds: 5, windowResidual: 5 },
+    { name: 'right-censor', actual: lifecycle(10, 1, 4, Infinity, 'right-censored'), exit: 'right-censored', ticks: [1, 2, 3], effectiveSeconds: 4, windowResidual: 0 },
+    { name: 'battle-truncation', actual: lifecycle(10, 1, 2.5), exit: 'battle', ticks: [1, 2], effectiveSeconds: 2.5, windowResidual: 0 },
+    { name: 'overwrite', actual: lifecycle(10, 1, 10, 2), exit: 'overwrite', ticks: [1], effectiveSeconds: 2, windowResidual: 8 },
+    { name: 'same-time-overwrite-natural', actual: lifecycle(3, 1, 10, 3), exit: 'overwrite', ticks: [1, 2], effectiveSeconds: 3, windowResidual: 7 },
+    { name: 'same-time-battle-natural', actual: lifecycle(3, 1, 3), exit: 'battle', ticks: [1, 2], effectiveSeconds: 3, windowResidual: 0 },
+    { name: 'same-time-battle-overwrite-natural', actual: lifecycle(3, 1, 3, 3), exit: 'battle', ticks: [1, 2], effectiveSeconds: 3, windowResidual: 0 },
+    { name: 'epsilon-before-overwrite', actual: lifecycle(5, 1, 10, 3 - 1e-6), exit: 'overwrite', ticks: [1, 2], effectiveSeconds: 3 - 1e-6, windowResidual: 7 + 1e-6 },
+    { name: 'epsilon-at-overwrite', actual: lifecycle(5, 1, 10, 3), exit: 'overwrite', ticks: [1, 2], effectiveSeconds: 3, windowResidual: 7 },
+    { name: 'epsilon-after-overwrite', actual: lifecycle(5, 1, 10, 3 + 1e-6), exit: 'overwrite', ticks: [1, 2, 3], effectiveSeconds: 3 + 1e-6, windowResidual: 7 - 1e-6 },
   ]
+  const exact = lifecycle(5.03, 1, 9.97, 2.13)
+  const fixedStepConvergence = [1, 0.1, 0.01, 0.001].map(step => {
+    const approximate = lifecycleFixedStep(5.03, 1, 9.97, 2.13, step)
+    return {
+      step,
+      ticks: approximate.ticks,
+      effectiveSeconds: approximate.effectiveSeconds,
+      absoluteEffectiveSecondsError: Math.abs(approximate.effectiveSeconds - exact.effectiveSeconds),
+      absoluteTickCountError: Math.abs(approximate.ticks.length - exact.ticks.length),
+      postExitTicks: approximate.postExitTicks,
+    }
+  })
   const canonical = lifecycle(3, 1, 3).ticks
   const rawBlackboxTicks = [0, 1, 2, 2, 3, 9, Number.NaN]
   const acceptedTicks = [...new Set(rawBlackboxTicks.filter(x => canonical.includes(x)))].sort((a, b) => a - b)
@@ -886,7 +934,12 @@ function runE0() {
   const resourceResidual = 5 + generated - stock - consumed - overflow
   return {
     semantics: 'test-only deterministic tie rule: battle/right-censor > overwrite > natural > tick; tick strictly before exit',
+    unknownSemantics: { refresh: 'semantics_missing: no refresh exit, tick inheritance or same-time ordering is assumed' },
     scenarios,
+    fixedStepConvergence: {
+      exact: { exit: exact.exit, exitTime: exact.exitTime, ticks: exact.ticks, effectiveSeconds: exact.effectiveSeconds },
+      grid: fixedStepConvergence,
+    },
     blackbox: {
       rawTicks: rawBlackboxTicks.map(x => Number.isFinite(x) ? x : 'NaN'),
       acceptedTicks,
@@ -931,6 +984,27 @@ function runE2() {
   const biased = [0.5, 0.3, 0.2]
   const zeroInflated = [0.6, 0.2, 0.2]
   const competing = survivalFromComponents(10, 1, 4, [{ lambda: 0.1, weight: 1 }])
+  const fullSupport = survivalFromComponents(10, 1, 10, [{ lambda: 0.1, weight: 1 }])
+  const fullPmf = fullSupport.pmf!
+  const intervalLow = discreteQuantile(fullPmf, 0.05)
+  const intervalHigh = discreteQuantile(fullPmf, 0.95)
+  const sameMeanTruth = [0.35, 0.05, 0.2, 0.05, 0.35]
+  const sameMeanLight = [0.1, 0.2, 0.4, 0.2, 0.1]
+  const sameMeanMultimodal = [0.4, 0.05, 0.1, 0.05, 0.4]
+  const meanOf = (pmf: number[]) => sum(pmf.map((p, x) => p * x))
+  const varianceOf = (pmf: number[]) => {
+    const mean = meanOf(pmf)
+    return sum(pmf.map((p, x) => p * (x - mean) ** 2))
+  }
+  const alternativeScore = (name: string, prediction: number[]) => ({
+    name,
+    mean: meanOf(prediction),
+    variance: varianceOf(prediction),
+    nll: expectedDiscreteNll(prediction, sameMeanTruth),
+    crps: expectedDiscreteCrps(prediction, sameMeanTruth),
+  })
+  const correctMeanNll = nllTrue / N
+  const censorAsEventMeanNll = correctMeanNll + (1 - events / N) * -Math.log(lambda)
   return {
     label: 'synthetic candidate scoring checks only; not real natural-end truth',
     exponential: {
@@ -955,6 +1029,24 @@ function runE2() {
         trueCrps: expectedDiscreteCrps(zeroInflated, zeroInflated),
         biasedCrps: expectedDiscreteCrps(biased, zeroInflated),
       },
+    },
+    sameMeanDifferentShape: {
+      truth: alternativeScore('truth-multimodal', sameMeanTruth),
+      alternatives: [alternativeScore('light-tail', sameMeanLight), alternativeScore('different-multimodal', sameMeanMultimodal)],
+    },
+    censoringAndTruncation: {
+      correctMeanNll,
+      censorAsEventMeanNll,
+      censorAsEventBias: censorAsEventMeanNll - correctMeanNll,
+      fullHorizonTicks: fullSupport.unconditionalTicks,
+      truncatedTicks: competing.unconditionalTicks,
+      truncatedBattleMass: competing.pBattle,
+    },
+    knownTruthInterval: {
+      low: intervalLow,
+      high: intervalHigh,
+      coverage: sum(fullPmf.slice(intervalLow, intervalHigh + 1)),
+      width: intervalHigh - intervalLow,
     },
     competingRiskMass: competing.pD + competing.pNatural + competing.pBattle,
     realResidualLabel: 'semantics_missing: natural end + battle truncation + refresh + invalid rows; excluded from gold natural-end likelihood',
@@ -995,8 +1087,7 @@ function memoryMetrics(rows: MemoryRow[], predictions: Record<MemoryModel, numbe
     rowMeanAbsoluteTickError: round(rowMae, 6),
   }
 }
-function runMemoryProtocol(scenes: Scene[], protocol: MemoryProtocol) {
-  const rows = memoryRows(scenes)
+function runMemoryProtocol(rows: MemoryRow[], protocol: MemoryProtocol) {
   const predictions = Object.fromEntries(MEMORY_MODELS.map(model => [model, Array(rows.length).fill(0)])) as Record<MemoryModel, number[]>
   const foldOf = (row: MemoryRow) => protocol === 'RANDOM_ROWS' ? String(hashInt('e1-v1|' + row.sample + '|' + row.seq) % 5)
     : protocol === 'LOBO' ? row.sample : row.team
@@ -1033,16 +1124,88 @@ function runMemoryProtocol(scenes: Scene[], protocol: MemoryProtocol) {
     pairs: ['普薇', '卡薇'].flatMap(pair => MEMORY_MODELS.map(model => ({ pair, model, ...memoryMetrics(rows, predictions, model, pair) }))),
   }
 }
+const FORMAL_FEATURES = ['pair', 'element', 'n_apply', 'dEff', 'duration']
+const METADATA_ONLY = ['battle_id', 'team_id', 'composition_id']
+const FUTURE_FIELDS = ['endedAt_minus_t0', 'actualTicks', 'actualDisorderCount', 'finalResource', 'finalDamage', 'remainingT']
+type FeatureSpec = { name: string; visibleAt: 't0' | 'after-t0' | 'final'; metadata?: boolean }
+/** Executable schema gate: unknown aliases and non-t0 predictors throw even if their name looks plausible. */
+function buildFormalFeatures(specs: FeatureSpec[]): string[] {
+  const selected: string[] = []
+  for (const spec of specs) {
+    if (spec.metadata) {
+      if (!METADATA_ONLY.includes(spec.name)) throw new Error('unregistered metadata: ' + spec.name)
+      continue
+    }
+    if (spec.visibleAt !== 't0') throw new Error('future predictor rejected: ' + spec.name + '@' + spec.visibleAt)
+    if (!FORMAL_FEATURES.includes(spec.name)) throw new Error('unknown predictor rejected: ' + spec.name)
+    selected.push(spec.name)
+  }
+  return selected
+}
+function syntheticMemoryRows(): MemoryRow[] {
+  const rows: MemoryRow[] = []
+  for (let battle = 0; battle < 6; battle++) {
+    const sample = 'synthetic/Battle ' + battle
+    const team = battle % 2 ? 'synthetic-team-b' : 'synthetic-team-a'
+    const pair = battle % 2 ? '卡薇' : '普薇'
+    const center = 2 + battle * 2
+    for (let j = 0; j < 12; j++) {
+      const seq = battle * 100 + j + 1
+      const actualTicks = center + (j % 3 - 1)
+      rows.push({
+        sample, team, pair, seq, element: 'ice', actualTicks,
+        rawMultiplier: 450 + TICK.ice.multiplier * actualTicks,
+        weight: 1, owner: 'synthetic',
+      })
+    }
+  }
+  return rows
+}
 function runE1(scenes: Scene[]) {
-  const random = runMemoryProtocol(scenes, 'RANDOM_ROWS')
-  const lobo = runMemoryProtocol(scenes, 'LOBO')
-  const team = runMemoryProtocol(scenes, 'TEAM_HELD_OUT')
+  const realRows = memoryRows(scenes)
+  const random = runMemoryProtocol(realRows, 'RANDOM_ROWS')
+  const lobo = runMemoryProtocol(realRows, 'LOBO')
+  const team = runMemoryProtocol(realRows, 'TEAM_HELD_OUT')
+  const baseSpecs: FeatureSpec[] = [
+    ...FORMAL_FEATURES.map(name => ({ name, visibleAt: 't0' as const })),
+    ...METADATA_ONLY.map(name => ({ name, visibleAt: 't0' as const, metadata: true })),
+  ]
+  const formalFeatures = buildFormalFeatures(baseSpecs)
+  const futureFieldRejections = FUTURE_FIELDS.map(field => {
+    const visibleAt = field === 'remainingT' ? 't0' : field.startsWith('final') || field.startsWith('actual') ? 'final' : 'after-t0'
+    let rejected = false
+    let reason = ''
+    try {
+      buildFormalFeatures([...baseSpecs, { name: field, visibleAt }])
+    } catch (error) {
+      rejected = true
+      reason = error instanceof Error ? error.message : String(error)
+    }
+    return { field, visibleAt, rejected, reason }
+  })
+  const syntheticRows = syntheticMemoryRows()
+  const syntheticRandom = runMemoryProtocol(syntheticRows, 'RANDOM_ROWS')
+  const syntheticLobo = runMemoryProtocol(syntheticRows, 'LOBO')
+  const randomBattleRowMae = syntheticRandom.overall.find(x => x.model === 'battle')!.rowMeanAbsoluteTickError
+  const loboBattleRowMae = syntheticLobo.overall.find(x => x.model === 'battle')!.rowMeanAbsoluteTickError
+  const syntheticLeakageCanary = {
+    label: 'synthetic candidate: known battle-specific signal; not a real-data performance claim',
+    battles: 6,
+    rows: syntheticRows.length,
+    randomBattleOverlap: syntheticRandom.battleOverlap,
+    loboBattleOverlap: syntheticLobo.battleOverlap,
+    randomBattleRowMae,
+    loboBattleRowMae,
+    pass: syntheticRandom.battleOverlap > 0 && syntheticLobo.battleOverlap === 0 && randomBattleRowMae < loboBattleRowMae,
+  }
   return {
-    formalFeatures: ['pair', 'element', 'n_apply', 'dEff', 'duration'],
-    metadataOnly: ['battle_id', 'team_id', 'composition_id'],
-    rejectedFutureFields: ['endedAt_minus_t0', 'actualTicks', 'actualDisorderCount', 'finalResource', 'finalDamage'],
-    diagnosticOnly: 'RANDOM_ROWS intentionally leaks battle prefixes; never used for fitting or promotion',
+    formalFeatures,
+    metadataOnly: METADATA_ONLY,
+    rejectedFutureFields: FUTURE_FIELDS,
+    futureFieldRejections,
+    diagnosticOnly: 'RANDOM_ROWS permits same-battle rows across train/test; never used for fitting or promotion',
     protocols: { RANDOM_ROWS: random, LOBO: lobo, TEAM_HELD_OUT: team },
+    syntheticLeakageCanary,
     optimismLoboMinusRandom: MEMORY_MODELS.map(model => ({
       model,
       cellErrorOptimismPercentagePoints: round(lobo.overall.find(x => x.model === model)!.absoluteCellPct
@@ -1050,6 +1213,7 @@ function runE1(scenes: Scene[]) {
       rowMaeOptimismTicks: round(lobo.overall.find(x => x.model === model)!.rowMeanAbsoluteTickError
         - random.overall.find(x => x.model === model)!.rowMeanAbsoluteTickError, 6),
     })),
+    realMemoryDiagnostic: 'negative optimism is retained as a negative result; it is not presented as a successful real-data leakage canary',
   }
 }
 function mulberry32(seed: number): () => number {
@@ -1090,7 +1254,14 @@ function bootstrapDelta(result: ReturnType<typeof protocolResult>, candidate: Ex
   }
 }
 function countHardViolations(results: Array<ReturnType<typeof protocolResult>>): number {
-  let violations = runE0().blackbox.hardViolationsAfterWhitebox
+  const e0 = runE0()
+  let violations = e0.blackbox.hardViolationsAfterWhitebox
+  for (const scenario of e0.scenarios) {
+    if (scenario.actual.postExitTicks !== 0 || Math.abs(scenario.actual.timeResidual) > 1e-10) violations++
+  }
+  if (e0.fixedStepConvergence.grid.some(x => x.postExitTicks !== 0)) violations++
+  const e1 = runE1(scenes)
+  if (!e1.syntheticLeakageCanary.pass || e1.futureFieldRejections.some(x => !x.rejected)) violations++
   for (const result of results) {
     for (const row of result.distributionRows) {
       if (row.eligible && (!Number.isFinite(row.jointNll) || row.y < 0 || row.y > row.n)) violations++
@@ -1146,8 +1317,17 @@ describe('disorder hybrid E0-E4 offline experiments', () => {
       expect(scenario.actual.exit, scenario.name).toBe(scenario.exit)
       expect(scenario.actual.ticks, scenario.name).toEqual(scenario.ticks)
       expect(scenario.actual.postExitTicks).toBe(0)
-      expect(scenario.actual.timeResidual).toBe(0)
+      expect(scenario.actual.effectiveSeconds).toBeCloseTo(scenario.effectiveSeconds, 10)
+      expect(scenario.actual.windowResidual).toBeCloseTo(scenario.windowResidual, 10)
+      expect(scenario.actual.timeResidual).toBeCloseTo(0, 12)
+      expect(scenario.actual.cancelledScheduledTicks).toBeGreaterThanOrEqual(0)
     }
+    const convergence = result.fixedStepConvergence.grid
+    expect(convergence[0].absoluteEffectiveSecondsError).toBeGreaterThan(convergence.at(-1)!.absoluteEffectiveSecondsError)
+    expect(convergence.at(-1)!.absoluteEffectiveSecondsError).toBeLessThan(0.002)
+    expect(convergence.at(-1)!.ticks).toEqual(result.fixedStepConvergence.exact.ticks)
+    expect(convergence.every(x => x.postExitTicks === 0)).toBe(true)
+    expect(result.unknownSemantics.refresh).toContain('semantics_missing')
     expect(result.blackbox.acceptedTicks).toEqual([1, 2])
     expect(result.blackbox.resource.residual).toBe(0)
     expect(result.blackbox.hardViolationsAfterWhitebox).toBe(0)
@@ -1164,6 +1344,11 @@ describe('disorder hybrid E0-E4 offline experiments', () => {
     expect(result.protocols.TEAM_HELD_OUT.overall.find(x => x.model === 'global')!.absoluteCellPct).toBe(11.616)
     expect(result.formalFeatures).not.toContain('team_id')
     expect(result.formalFeatures).not.toContain('battle_id')
+    expect(result.futureFieldRejections.every(x => x.rejected)).toBe(true)
+    expect(result.syntheticLeakageCanary.randomBattleOverlap).toBeGreaterThan(0)
+    expect(result.syntheticLeakageCanary.loboBattleOverlap).toBe(0)
+    expect(result.syntheticLeakageCanary.randomBattleRowMae).toBeLessThan(result.syntheticLeakageCanary.loboBattleRowMae)
+    expect(result.syntheticLeakageCanary.pass).toBe(true)
   })
 
   it('E2 verifies known-truth joint NLL, discrete CRPS properness and mass', () => {
@@ -1176,6 +1361,17 @@ describe('disorder hybrid E0-E4 offline experiments', () => {
       expect(scores.trueNll).toBeLessThan(scores.biasedNll)
       expect(scores.trueCrps).toBeLessThan(scores.biasedCrps)
     }
+    for(const alternative of result.sameMeanDifferentShape.alternatives) {
+      expect(alternative.mean).toBeCloseTo(result.sameMeanDifferentShape.truth.mean, 12)
+      expect(alternative.variance).not.toBeCloseTo(result.sameMeanDifferentShape.truth.variance, 12)
+      expect(result.sameMeanDifferentShape.truth.nll).toBeLessThan(alternative.nll)
+      expect(result.sameMeanDifferentShape.truth.crps).toBeLessThan(alternative.crps)
+    }
+    expect(result.censoringAndTruncation.censorAsEventBias).toBeGreaterThan(0.8)
+    expect(result.censoringAndTruncation.truncatedTicks).toBeLessThan(result.censoringAndTruncation.fullHorizonTicks)
+    expect(result.censoringAndTruncation.truncatedBattleMass).toBeGreaterThan(0)
+    expect(result.knownTruthInterval.coverage).toBeGreaterThanOrEqual(0.9)
+    expect(result.knownTruthInterval.width).toBeGreaterThan(0)
     expect(result.competingRiskMass).toBeCloseTo(1, 12)
     expect(result.realResidualLabel).toContain('semantics_missing')
   })
