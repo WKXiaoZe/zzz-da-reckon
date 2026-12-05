@@ -322,10 +322,17 @@ export function emitCharDirectRows(env: CharRowsEnv, cl: CharLocals): void {
       if (axisClaimed) {
         emitExecDirect(totalUnits, axisClaimed.stunOverride, '', axisClaimed.note, exec.source)
       } else {
-        // 捏轴：把总单位切成轴内（易伤=1）/轴外（易伤=0）两段
-        const split = axisSplitFor(slot, exec.moveId, totalUnits)
-        emitExecDirect(split.inUnits, 1, '', '', exec.source)
-        emitExecDirect(split.outUnits, 0, '-out', ' · 轴外（无失衡易伤）')
+        // raw during_stun 是事件事实，优先于重算窗口的捏轴分配；没有观测时保留原默认轴拆。
+        const observedIn = env.ctx.configs?.find(c => c.slot === slot)?.observedMoveInStunCounts?.[exec.moveId]
+        if (observedIn !== undefined) {
+          const inUnits = Math.min(totalUnits, Math.max(0, observedIn))
+          emitExecDirect(inUnits, 1, '', ' · 失衡内（实测 during_stun）')
+          emitExecDirect(totalUnits - inUnits, 0, '-out', ' · 轴外（实测 during_stun，无易伤）')
+        } else {
+          const split = axisSplitFor(slot, exec.moveId, totalUnits)
+          emitExecDirect(split.inUnits, 1, '', '', exec.source)
+          emitExecDirect(split.outUnits, 0, '-out', ' · 轴外（无失衡易伤）')
+        }
       }
     } else {
       // 兜底臂 = **轴模式下未进轴的槽位**（如换的辅助、没捏进轴）或**非轴模式**。
