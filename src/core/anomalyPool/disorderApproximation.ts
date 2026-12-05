@@ -90,6 +90,10 @@ function assertModelText(value: string, field: string): void {
   if (typeof value !== 'string' || value.length === 0) throw new RangeError(field + ' must be a non-empty string')
 }
 
+function assertAtomicOption(option: DisorderApproximationOption): asserts option is DisorderApproximationAtomicOption {
+  if (option?.algorithm === 'weighted-mixture') throw new RangeError('recursive weighted-mixture is forbidden')
+}
+
 function effectiveDurationWithoutAlpha(
   elements: DisorderElementInput[],
   element: string,
@@ -210,9 +214,7 @@ export function resolveDisorderApproximation(
   }
 
   const profiles = components.map((component) => {
-    if (component.option?.algorithm === 'weighted-mixture') {
-      throw new RangeError('recursive weighted-mixture is forbidden')
-    }
+    assertAtomicOption(component.option)
     return resolveAtomic(elements, element, fullDuration, openingGap, hasWindChar, component.option)
   })
   const weighted = (select: (profile: DisorderApproximationProfile) => number) =>
