@@ -245,6 +245,20 @@ describe('runReplayAdapter 橘福福raw执行行翻译', () => {
   })
 
 
+  it('1391008 冲刺按raw两片0.5翻译，B35=2全外且不混1391022', () => {
+    const pkg = config()
+    pkg.CharacterConfig = [{ ...character(1), agentId: '1391' }]
+    const hits = [
+      ...Array.from({ length: 4 }, (_, i) => ({ seq: i, time_s: 1 + i * 0.1, damage_owner_id: '1391', moveId: '1391008', attack_tags: 'AttackNormal|Rush', hit_split: 0.5, during_stun: 'No' })),
+      { seq: 100, time_s: 4, damage_owner_id: '1391', moveId: '1391022', attack_tags: 'AttackNormal|Rush', hit_split: 9, during_stun: 'Yes' },
+      { seq: 101, time_s: 5, damage_owner_id: '1471', moveId: '1391008', attack_tags: 'AttackNormal|Rush', hit_split: 9, during_stun: 'Yes' },
+    ]
+    const member = adaptRunReplay(pkg, { format: 'calculator-replay/1', meta: { durationSeconds: 10 }, hits }).team[0]!
+    expect(member.observedMoveCounts?.['1391008']).toBeCloseTo(2, 8)
+    expect(member.observedMoveInStunCounts?.['1391008']).toBe(0)
+  })
+
+
 describe('runReplayAdapter 三态与 null 契约', () => {
   it('① observed 直接用、derived 标反解值、modeled 标假设值并保留 affectedRows', () => {
     const pkg = config()
