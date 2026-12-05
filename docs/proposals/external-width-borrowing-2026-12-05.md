@@ -6,7 +6,7 @@
 
 | 候选 | 一句话差距 | 具体落地 | 决策 |
 | --- | --- | --- | --- |
-| [Fribbels HSR Optimizer](https://github.com/fribbels/hsr-optimizer/tree/098033cd2f4337ee40b3df0c2905d58074560187) | 本仓小步首次改进爬山，无区域探索与求值缓存 | `core/discreteRegionSearch.ts` → 真实引擎 adapter → 同预算对拍 | **P0，已提交 `030205dd`** |
+| [Fribbels HSR Optimizer](https://github.com/fribbels/hsr-optimizer/tree/098033cd2f4337ee40b3df0c2905d58074560187) | 本仓小步首次改进爬山，无区域探索与求值缓存 | `core/discreteRegionSearch.ts` → 真实引擎 adapter → 同预算对拍 | **独立模块已提交；生产接入被实测否决** |
 | [Genshin Optimizer BNB](https://github.com/frzyc/genshin-optimizer/tree/39eccbe92791c5ca4f43d52dbfc91c93378f6bd0/libs/gi/solver/src/GOSolver/BNBSplitWorker) | 本仓区域搜索没有安全上界，不能证明哪些区域一定无更优解 | 可选 `regionUpperBound` + LP/顶点穷举 oracle；真实引擎无安全上界则不剪 | **P1，数学深化** |
 | [gcsim optimization](https://github.com/genshinsim/gcsim/tree/cc504297b85e86172a4744a94ef55522bed2644f/pkg/optimization) | 单一默认 seed 也有局部最优；对方从满词条反向删除 | 同 80 预算比较 max-cap 代表点，不改 core 默认分配 | **P0，补当前对拍** |
 | [ZSim APL](https://github.com/ZSim-Dev/ZSim/tree/e248e9f149a6b889290579d8e673e132be9bde31/zsim/sim_progress/Preload) | 固定执行行之外缺少可分享、可执行的条件优先级策略 | 新增纯数据 `compileApl`/`selectAplAction`，再接 moveId adapter | **P1，已提交 `6cae7338`** |
@@ -31,7 +31,7 @@ HSR `SearchTree` 用整数区域二分、区域可行性、代表点、伤害/�
 ### 落地动作
 
 - [x] 新增独立模块与 6 个反例测试，提交 `030205dd`。合成反例：旧爬山 100，区域搜索在 ≤60 次唯一求值内找到全局 1000。
-- [ ] 在 `composables/substatOptimizer.ts` 加 adapter：旧爬山结果作 seed，区域探索后 k=1 合法邻域收尾。不得改 core 默认分配、TOP2=35、statCap、critCap+一步等语义。
+- [x] 实验 adapter 用旧爬山结果作 seed、区域探索后收尾；三队 0/3 严格进步，墙钟比 1.323/3.038/2.511×，故已恢复生产旧 refine 零差异。1471 穷举 208 个合法点证明旧解全局最优。回归证据 = `composables/__tests__/substatRegionSearch.test.ts`。
 - [ ] 新 benchmark 覆盖 1591、1471、1161+1311+1211；逐样本输出伤害/分配/唯一求值/墙钟。若默认+区域无严格进步，在同一预算内加测 gcsim 的 max-cap 初始代表点，不能暗增预算。
 - [ ] 晋升线：样本均不退步、至少一例严格进步、唯一求值 ≤80、墙钟 ≤旧路径 1.25×；失败则保留独立模块但不接生产。
 
@@ -70,7 +70,7 @@ ZSim 在初始化时把 `角色|类型|动作|条件` 编译成优先级与 and/
 ### 落地动作
 
 - [x] 新建 `src/core/apl.ts` 与测试，只暴露编译和选择两个函数；条件值用纯数据 path，动作只用 moveId，结果带源行号与条件解释。未知字段/括号/比较符必须带行号 throw。已提交 `6cae7338`，7 测试全绿、APL 文件类型 0 错。
-- [ ] 新建 `composables/aplExecution.ts` adapter，把 conditionFalse / notReady / selected 分开；等待后重新选择并复核。fake clock 必须覆盖“等待期间另一规则变优”与“非当前角色未 swap 报错”；core APL 不引入帧/角色语义，不碰在飞 ManualBoard。
+- [x] 新建 `composables/aplExecution.ts` adapter，把条件选择与 notReady/ready 分开；等待后重新选择并复核。提交 `a002c609`，与 core 合计 14 测试全绿；覆盖“等待期间首选失效改选 fallback”“非当前角色未 swap 原样报错”及 wait/action 上限。未接 ManualBoard。
 
 ## P1：同轮派生事件的可观测性
 
@@ -106,7 +106,7 @@ HSR 先求合法套装元组，再 semi-join 过滤各槽，进度使用合法�
 
 ### 落地动作
 
-用完整 4/5/6 合法组合枚举作离线 oracle，固定真实队伍找当前结果严格更差的反例；找到才改生产为联合/beam 搜索，找不到则把零差证据归档，不建库存系统。
+已用完整 4/5/6 合法组合枚举作离线 oracle：1471 与 1591 各 180 组合均与旧单遍逐位同解，伤害分别 12,526,917.001960007 / 26,705,281.96846492；联合耗时 3,844.239/10,972.811ms，是单遍 7.56×/9.23×。**零提升，不接生产。**原始探针与数字在 `docs-local/loadout-joint-oracle*`；未来重提须先给新耦合反例或安全上界。
 
 ## 纪律
 
