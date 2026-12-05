@@ -9,11 +9,21 @@
       role="button"
       tabindex="0"
       :aria-pressed="isVisible(item.id)"
-      :title="item.title"
+      :title="legendTitle(item)"
       @click="emit('toggle', item.id)"
       @keydown.enter="emit('toggle', item.id)"
     >
-      <span class="cl-dot" :style="{ background: colorFor(item) }"></span>{{ item.label }}
+      <span class="cl-swatch" aria-hidden="true">
+        <span
+          class="cl-line"
+          :style="{ borderTopColor: colorFor(item), borderTopStyle: freeCompareLineStyleOf(item) }"
+        ></span>
+        <span
+          class="cl-dot"
+          :class="{ diamond: item.pointShape === 'diamond' }"
+          :style="{ background: colorFor(item) }"
+        ></span>
+      </span>{{ item.label }}
     </span>
     <span v-if="showAll" class="cl-action" role="button" tabindex="0" @click="emit('showAll')" @keydown.enter="emit('showAll')">全显示</span>
     <slot />
@@ -28,15 +38,24 @@
  * 有的带计数/全显示、有的没有；筛选**状态**早已统一在 `useSeriesFilter`，只有外观重复。
  * 本组件只负责「画图例 + 抛事件」，不持有筛选状态——隐藏必须同时退出派生量，那个状态必须留在页面。
  */
+import {
+  freeCompareLineStyleOf,
+  type FreeCompareSeriesMetadata,
+} from '@/composables/charts/freeCompareLineSegments'
+
+interface LegendItem extends FreeCompareSeriesMetadata {
+  id: string
+  label: string
+  /** 悬浮说明（通常是「点击隐藏/显示」+ 隐藏后的影响） */
+  title?: string
+  /** 覆盖 colorOf(id) 的系列色（页面有现成配色表时用，避免再解析一次） */
+  color?: string
+  /** 旧系列可原样传入；未显式给 lineStyle 时沿用历史虚线。 */
+  buffTitle?: string | null
+}
+
 const props = defineProps<{
-  items: ReadonlyArray<{
-    id: string
-    label: string
-    /** 悬浮说明（通常是「点击隐藏/显示」+ 隐藏后的影响） */
-    title?: string
-    /** 覆盖 colorOf(id) 的系列色（页面有现成配色表时用，避免再解析一次） */
-    color?: string
-  }>
+  items: ReadonlyArray<LegendItem>
   /** 系列取色；item.color 优先（本页有现成配色表时不必再解析） */
   colorOf?: (id: string) => string
   isVisible: (id: string) => boolean
@@ -53,6 +72,10 @@ const emit = defineEmits<{
 
 function colorFor(item: { id: string; color?: string }): string {
   return item.color ?? (props.colorOf ? props.colorOf(item.id) : 'var(--fg-3)')
+}
+
+function legendTitle(item: LegendItem): string | undefined {
+  return [item.title, item.environmentSummary].filter(Boolean).join(' · ') || undefined
 }
 </script>
 
@@ -75,11 +98,32 @@ function colorFor(item: { id: string; color?: string }): string {
 .cl-item.off {
   opacity: 0.35;
 }
+.cl-swatch {
+  position: relative;
+  width: 20px;
+  height: 10px;
+  display: inline-block;
+  flex: none;
+}
+.cl-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 4px;
+  border-top-width: 2px;
+}
 .cl-dot {
-  width: 9px;
-  height: 9px;
+  position: absolute;
+  left: 6px;
+  top: 1px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   display: inline-block;
+}
+.cl-dot.diamond {
+  border-radius: 1px;
+  transform: rotate(45deg);
 }
 .cl-hint {
   font-size: 12px;
