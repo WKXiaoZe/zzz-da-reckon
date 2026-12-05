@@ -385,6 +385,13 @@ export interface MoveEval {
   cells: MoveCellEval[]
 }
 
+/**
+ * @fact data:1481/三段强特等效能量 口径: 1481011/1481012/1481013声明耗能各25，dec/anom双列反解e_eff约20/25/30，合计75.036480328对声明75；这是整链守恒的逐段分配（约0.8/1.0/1.2），不是逐段连乘系数，也不外推其他招族 | 据 用户裁决@2026-12-05+dec/anom双列独立反解 | 验 .claude/reports/data-effective-energy-buckets-2026-12-05.md#F032 | 锚 src/composables/multiplierCoefficients.ts#evaluateUnit | 信 高
+ *
+ * 双快照127个可评单元零漂移；41条同招族连续链里仅该F032满足合计守恒，0.1/0.5/1.0容差敏感性不变。
+ * 反解只作诊断，不能用同列回代冒充第三列独立验证。当前unit.energy.value仍是声明耗能；
+ * e_eff尚未晋升为生产公式输入，本事实注释不授权修改std或批量套用20/25/30。
+ */
 function evaluateUnit(unit: RawUnit): MoveEval {
   const cells: MoveCellEval[] = []
   const equivalentEnergy = equivalentEnergyOfMove(unit.moveType, unit.moveId)
