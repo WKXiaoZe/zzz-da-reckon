@@ -638,6 +638,10 @@ export function adaptRunReplay(config: CalculatorConfigPackage, replay?: Calcula
         })
         const tigerChainCount = tigerChainHits.reduce((sum, hit) => sum + (hit.hit_split ?? 1), 0)
         const tigerChainInStun = tigerChainHits.reduce((sum, hit) => sum + (hit.during_stun === 'Yes' ? (hit.hit_split ?? 1) : 0), 0)
+        const basicSecondHits = replay!.hits!.filter(hit => String(hit.damage_owner_id ?? '') === '1391'
+          && String(hit.moveId ?? hit.calculatorMoveId ?? hit.skill_id ?? '') === '1391002')
+        const basicSecondCount = basicSecondHits.reduce((sum, hit) => sum + (hit.hit_split ?? 1), 0)
+        const basicSecondInStun = basicSecondHits.reduce((sum, hit) => sum + (hit.during_stun === 'Yes' ? (hit.hit_split ?? 1) : 0), 0)
         const basicThirdHits = replay!.hits!.filter(hit => String(hit.damage_owner_id ?? '') === '1391'
           && String(hit.moveId ?? hit.calculatorMoveId ?? hit.skill_id ?? '') === '1391003')
         const basicThirdCount = basicThirdHits.reduce((sum, hit) => sum + (hit.hit_split ?? 1), 0)
@@ -662,8 +666,8 @@ export function adaptRunReplay(config: CalculatorConfigPackage, replay?: Calcula
           && String(hit.moveId ?? hit.calculatorMoveId ?? hit.skill_id ?? '') === '1391022')
         const rushCount = rushHits.reduce((sum, hit) => sum + (hit.hit_split ?? 1), 0)
         const rushInStun = rushHits.reduce((sum, hit) => sum + (hit.during_stun === 'Yes' ? (hit.hit_split ?? 1) : 0), 0)
-        member.observedMoveCounts = { ...member.observedMoveCounts, '1391003': basicThirdCount, '1391005': basicCount, '1391006': specialCount, '1391007': exCount, '1391010': spinCount, '1391012': manualChainCount, '1391013': tigerChainCount, '1391022': rushCount }
-        member.observedMoveInStunCounts = { ...member.observedMoveInStunCounts, '1391003': basicThirdInStun, '1391005': basicInStun, '1391006': specialInStun, '1391007': exInStun, '1391012': manualChainInStun, '1391013': tigerChainInStun, '1391022': rushInStun }
+        member.observedMoveCounts = { ...member.observedMoveCounts, '1391002': basicSecondCount, '1391003': basicThirdCount, '1391005': basicCount, '1391006': specialCount, '1391007': exCount, '1391010': spinCount, '1391012': manualChainCount, '1391013': tigerChainCount, '1391022': rushCount }
+        member.observedMoveInStunCounts = { ...member.observedMoveInStunCounts, '1391002': basicSecondInStun, '1391003': basicThirdInStun, '1391005': basicInStun, '1391006': specialInStun, '1391007': exInStun, '1391012': manualChainInStun, '1391013': tigerChainInStun, '1391022': rushInStun }
       }
     }
   }
