@@ -1,4 +1,5 @@
 STATUS: hand_back
+HAND_BACK_REASON: 实战 predecessor/tick 必须修改 Boundary 外的上游 logger/archive，且 3.5.0 direct hook 仍未证实；本线只完成离线接收器，不擅自扩写 DLL/协议。
 <!-- zc-report
 {
   "version": 1,
@@ -35,7 +36,7 @@ STATUS: hand_back
 1. **旧数据不能无猜测派生 predecessor_result_seq、last/next tick event id 或直接 tick phase。** 本轮按冻结的 16 场清单扫描 combat-log、state/events/hits、damage-result、per-hit-log、倒计时旁路和已有 recalc-pack：131 个现存文件中 direct 候选列为 0。原始泛型指针/order 的存在不构成已确认语义，故没有实现离线猜链接。
 2. **原 H2 没有也不许翻绿。** 在临时目录复跑冻结全审计，结果 SHA-256 仍为 c6a070c771c391a3e2b2e809a132ce823c99d06c656dccb3895cf50e7db7cebd：H1=PASS、H2=FAIL、predecessor/tick/joint=0/211、最小契约 golden=49/49 PASS。
 3. **已完成独立、可选、fail-closed 的采集接收与验收器。** observability_capture.mjs 不 import、不调用、不写入生产 replay；只读 raw/combat-log 和新增 sidecar，输出独立报告。重复、自链、悬空、非 anomaly predecessor、错误 ID scope、derived 冒充 direct、缺字段均拒绝；整行缺失留在分母中。
-4. **实战运行时采集仍待上游实现和两场新日志。** 3.5.0 direct Disorder/tick 入口仍是 UNRESOLVED，必须在上游 DLL/采集协议完成 direct hook；本线没有新独立真实覆盖，不把 synthetic PASS 当真实覆盖。精确交回文件见 §5。
+4. **实战运行时采集仍待上游实现和两场新日志。** 3.5.0 direct Disorder/tick 入口仍是 UNRESOLVED，必须在上游 DLL/采集协议完成 direct hook；本线没有新独立真实覆盖，不把 synthetic PASS 当真实覆盖。已知上游接口与未决 direct 前置见 §5。
 
 ## 1. 证据范围与反馈环
 
@@ -75,7 +76,7 @@ STATUS: hand_back
 - scripts/experiments/disorder/observability_capture.mjs：候选采集扫描器 + 两场验收 CLI；Node built-ins only。
 - scripts/experiments/disorder/observability_capture.test.mjs：10 个 node:test 回归测试。
 - docs-local/disorder-observability-capture-20261205/two-diagnostic-manifest.example.json：两场 manifest 模板。
-- 未改 run-replay.mjs、export-replay-pack.mjs、src/replay、生产伤害引擎、manualBoardData 或原始日志。
+- 未改任何生产 replay/exporter/adapter、生产伤害引擎、manualBoardData 或原始日志。
 
 ### 3.2 sidecar v1
 
@@ -108,7 +109,7 @@ manifest 严格要求恰好两场，并带：
 
 逐场与 pooled 都计算 predecessor/tick/joint。coverageStatus 只表示覆盖；总 status 与 eventLevelFitAuthorized 还要求 independent-real、未消费 holdout、选择先冻结和两场 replayVerified。pooled 95% 不能救回一个 90% 的场次，synthetic 的 coverageStatus=PASS 也不会变成总 PASS。
 
-退出码：0=真实 eligible PASS；1=覆盖或 evidence/replay 资格 FAIL；2=schema/引用/血缘无效。后两者都 eventLevelFitAuthorized=false。覆盖失败后停止事件级拟合，转 aggregate/distribution/SBI；synthetic 或选择无效的 PASS 只说明结构通过，仍须采集两场合格真实日志。
+退出码：0=真实 eligible PASS；1=覆盖或 evidence/replay 资格 FAIL；2=schema/引用/血缘无效。后两者都 eventLevelFitAuthorized=false。覆盖失败后停止事件级拟合，转 aggregate/distribution/SBI；synthetic 或选择无效的 coverageStatus=PASS 只说明结构覆盖通过，仍须采集两场合格真实日志。
 
 ## 4. 实测与验证
 
@@ -134,14 +135,24 @@ node --test scripts/experiments/disorder/observability_capture.test.mjs：
 
 冻结全审计在临时目录复跑 exit 0，未写仓库原结果：结果 SHA-256=c6a070c771c391a3e2b2e809a132ce823c99d06c656dccb3895cf50e7db7cebd；H1 PASS；H2 FAIL；eventLevelModelDataBasis FAIL；collection golden 49/49。diagnostic/validation/secondary 的 predecessor/tick/joint 分别 0/14、0/65、0/132。
 
-## 5. hand_back：3.5.0 runtime direct 采集的精确上游接口
+### 4.4 上游 event-stream 严格复跑
 
-以下文件位于 /mnt/f/zzz_upgrade/_reverse_engineering，不在本 mandate 可写 Boundary，本轮只读、未修改：
+在两场 diagnostic 原件上运行上游 disorder-event-stream.py --strict，输出只写 /tmp：Battle 11 exit 1，trigger=9、direct=0、reconstructed=9、identity unknown=9、ambiguous_links=8、remaining_sources direct/tick-derived/scheduled-end 全 0、strict remaining errors=9；Battle 9 exit 1，trigger=3、direct=0、reconstructed=3、unknown=3、ambiguous_links=3、strict errors=3。两场都没有从 age 回填 unknown。输出 SHA-256 分别为 21a0a466763d71e27148090c8bc613843c9500f143d58ee10e2145ed94276336、b1a53c63128e7a132814e9ebfa62fbf12096ca7cf6850b69206e2a6cbbff2073；汇总见 docs-local/disorder-observability-capture-20261205/upstream-event-stream-strict.json。这直接否决“已有上游 derivation 已能无猜测恢复”的假设。
+
+## 5. hand_back：已知上游接口与未决 direct 前置
+
+Depth-2 同一 brief 第 2/3 次运行已交回 docs-local/disorder-observability-capture-20261205/production-capture-inventory.md（215 行，STATUS: hand_back）。总工验收采纳其 §1 字段分类、§2 默认关闭侧车/五件套逐字节比较和 file:line；其 §3 另写的 format/hits gate 不采用，避免与已 10/10 测试的 schema/events 校验器形成两个协议。原契约接受 last 或 next tick id 任一直接链接，或 direct phase，不额外要求 last+next 同时存在。
+
+以下文件位于 /mnt/f/zzz_upgrade/_reverse_engineering，不在本 mandate 可写 Boundary，本轮只读、未修改。前三个是 3.5.0 的已知候选集成点，不是“偏移未知也能直接实施”的充分清单：
 
 1. _kaysan_build/patch/src/pins350.zig：解析并版本钉住 direct Disorder 结算和 DoT tick 入口；:41-77 明确 resolved=false，且 AnomalyGauge/AnomalyHitEvent/ModifierInstance 均在 unresolved，不能用猜测 RVA 代替。
 2. _kaysan_build/patch/src/state_hook.c：在已证实入口上加默认关闭的诊断 hook；直接记录 victim/predecessor 与 tick 实例，不从 elapsed_ms 或最近 modifier 反推。
 3. _kaysan_build/patch/src/statelog350.zig：把上述 direct 记录写为独立 disorder-observability.json，直接满足本线 v1 sidecar schema；不得改变现有 hits/state/damage-result 的列序、行序或 replay 输入语义。
-4. tools/archive-raw.mjs：:15 的 captureFile 是显式采集白名单，必须加入 disorder-observability.json 并沿现有临时文件+rename 路径归档，否则新 sidecar 不会进入原始战斗目录。不要改 tools/runtime-state/capture.schema.json：其实际 title 是 Remielle runtime state export，与本任务无关。
+4. tools/archive-raw.mjs：:15 的 captureFile 是显式采集白名单，必须加入 disorder-observability.json 并沿现有 staging+snapshot+rename 路径归档（:37-45、:72-86），否则新 sidecar 不会进入原始战斗目录。不要改 tools/runtime-state/capture.schema.json：其实际 title 是 Remielle runtime state export，与本任务无关。
+
+若 direct 调查需要新增 C/assembly hook 而不是挂现有 state_hook.c，还会触及 _kaysan_build/patch/build.zig:52-81 的显式源清单及新 pins/入口文件；回调、参数和指纹未证实前不能预先伪造一个“完整文件列表”。工人定位的 damage_result344.c:379-397/438-452/557-590 是 3.4.4 侧车与 result_seq 集成参考，不是 3.5.0 direct 证据。
+
+本线最小方案不需要改 replay exporter。若协调者另选“第六诊断产物”而非独立 raw sidecar，工人已定位 export-calculator-replay.py:15-22、calculator_replay/export.py:911-920/1182-1188、test_calculator_replay.py 与两侧 LOG-CONTRACT.md；默认/off 与 opt-in 都必须对既有五件套做逐字节 cmp。这些是另一种更大集成，不与本轮最小 sidecar 合并实施。
 
 交回收据必须含：直接调用边与参数方向、实例身份生成点、ID 唯一性作用域、时钟来源、空值语义、loggerBuild/sourceSha256，以及 3.5.0 隔离构建与契约测试。若 direct 入口仍 UNRESOLVED，停止，不得以同刻/同 target/order 近邻冒充字段。
 
