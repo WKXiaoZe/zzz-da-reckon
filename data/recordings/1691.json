@@ -1,0 +1,3071 @@
+{
+  "version": 1,
+  "packet": {
+    "version": 1,
+    "agentId": "1691",
+    "source": {
+      "raw": "data/raw/nanoka_missing/full/1691.json",
+      "nouns": "data/raw/nanoka_missing/noun_3.5.0.json"
+    },
+    "passiveLevel": 7,
+    "hashes": {
+      "raw": "7060a3f9aa2afa7da8a6d014e94830fc2b5d53260e121fab75fac113f28fa13e",
+      "nouns": "1c47dd12d951915ab849318e7324e4dc4bd5074f378d04a25502049057b81ad0",
+      "moves": "f900fd4a5998a8940d7b8429434e0fbee7f598185f16df268842ed1ab0b39f73"
+    },
+    "moves": [
+      {
+        "id": "1691",
+        "agentId": "1691",
+        "name": {
+          "zhCN": "休琪",
+          "en": "Avatar_Female_Size01_Hugie"
+        },
+        "categories": [
+          {
+            "id": "basic",
+            "name": {
+              "zhCN": "basic",
+              "en": "basic"
+            },
+            "levelRange": {
+              "min": 1,
+              "max": 12,
+              "default": 12
+            },
+            "moves": [
+              {
+                "id": "1691001",
+                "name": {
+                  "zhCN": "普通攻击 #1",
+                  "en": "Basic Attack #1"
+                },
+                "damageElement": "ice",
+                "skillType": "basic",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      252.5
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      118.8
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      19.8
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      71.97
+                    ],
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      71.98
+                    ]
+                  },
+                  {
+                    "id": "flash_energy_recovery",
+                    "kind": "flashEnergy",
+                    "label": {
+                      "zhCN": "闪能回复",
+                      "en": "Adrenaline (Flash Energy)"
+                    },
+                    "values": [
+                      1.44
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.72
+              },
+              {
+                "id": "1691002",
+                "name": {
+                  "zhCN": "普通攻击 #2",
+                  "en": "Basic Attack #2"
+                },
+                "damageElement": "ice",
+                "skillType": "basic",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      382.1
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      173.8
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      28.875
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      104.99
+                    ],
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      105
+                    ]
+                  },
+                  {
+                    "id": "flash_energy_recovery",
+                    "kind": "flashEnergy",
+                    "label": {
+                      "zhCN": "闪能回复",
+                      "en": "Adrenaline (Flash Energy)"
+                    },
+                    "values": [
+                      2.1
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.05
+              },
+              {
+                "id": "1691003",
+                "name": {
+                  "zhCN": "普通攻击 #3",
+                  "en": "Basic Attack #3"
+                },
+                "damageElement": "ice",
+                "skillType": "basic",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      593.2
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      263.7
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      43.9175
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      159.69
+                    ],
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      159.7
+                    ]
+                  },
+                  {
+                    "id": "flash_energy_recovery",
+                    "kind": "flashEnergy",
+                    "label": {
+                      "zhCN": "闪能回复",
+                      "en": "Adrenaline (Flash Energy)"
+                    },
+                    "values": [
+                      3.194
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.597
+              }
+            ]
+          },
+          {
+            "id": "dodge",
+            "name": {
+              "zhCN": "dodge",
+              "en": "dodge"
+            },
+            "levelRange": {
+              "min": 1,
+              "max": 12,
+              "default": 12
+            },
+            "moves": [
+              {
+                "id": "1691014",
+                "name": {
+                  "zhCN": "冲刺攻击",
+                  "en": "Dash Attack"
+                },
+                "damageElement": "ice",
+                "skillType": "dodge",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      182.3
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      54.5
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      8.9375
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      32.5
+                    ],
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      32.5
+                    ]
+                  },
+                  {
+                    "id": "flash_energy_recovery",
+                    "kind": "flashEnergy",
+                    "label": {
+                      "zhCN": "闪能回复",
+                      "en": "Adrenaline (Flash Energy)"
+                    },
+                    "values": [
+                      0.65
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.325
+              },
+              {
+                "id": "1691015",
+                "name": {
+                  "zhCN": "闪避反击",
+                  "en": "Dodge Counter"
+                },
+                "damageElement": "ice",
+                "skillType": "dodge",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      674.9
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      344.7
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      29.81
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      108.33
+                    ],
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      258.34
+                    ]
+                  },
+                  {
+                    "id": "flash_energy_recovery",
+                    "kind": "flashEnergy",
+                    "label": {
+                      "zhCN": "闪能回复",
+                      "en": "Adrenaline (Flash Energy)"
+                    },
+                    "values": [
+                      2.167
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.0834
+              },
+              {
+                "id": "1691023",
+                "name": {
+                  "zhCN": "冲刺攻击",
+                  "en": "Dash Attack"
+                },
+                "damageElement": "ice",
+                "skillType": "dodge",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      47.6
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      14.7
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      2.31
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      8.33
+                    ],
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      8.34
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.083
+              },
+              {
+                "id": "1691026",
+                "name": {
+                  "zhCN": "闪避反击",
+                  "en": "Dodge Counter"
+                },
+                "damageElement": "ice",
+                "skillType": "dodge",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      577.9
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      299.9
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      22.4675
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      81.63
+                    ],
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      231.64
+                    ]
+                  },
+                  {
+                    "id": "flash_energy_recovery",
+                    "kind": "flashEnergy",
+                    "label": {
+                      "zhCN": "闪能回复",
+                      "en": "Adrenaline (Flash Energy)"
+                    },
+                    "values": [
+                      1.633
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.8164
+              }
+            ]
+          },
+          {
+            "id": "special",
+            "name": {
+              "zhCN": "special",
+              "en": "special"
+            },
+            "levelRange": {
+              "min": 1,
+              "max": 12,
+              "default": 12
+            },
+            "moves": [
+              {
+                "id": "1691004",
+                "name": {
+                  "zhCN": "强化特殊技：空中派生攻击",
+                  "en": "EX Special Attack: Aerial ALT Attack"
+                },
+                "damageElement": "ice",
+                "skillType": "special",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      659
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      206.9
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      34.4025
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      125
+                    ],
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      125.01
+                    ]
+                  },
+                  {
+                    "id": "flash_energy_recovery",
+                    "kind": "flashEnergy",
+                    "label": {
+                      "zhCN": "闪能回复",
+                      "en": "Adrenaline (Flash Energy)"
+                    },
+                    "values": [
+                      2.501
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.25
+              },
+              {
+                "id": "1691005",
+                "name": {
+                  "zhCN": "强化特殊技：空中派生攻击",
+                  "en": "EX Special Attack: Aerial ALT Attack"
+                },
+                "damageElement": "ice",
+                "skillType": "special",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      672.9
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      212.7
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      35.31
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      128.33
+                    ],
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      128.34
+                    ]
+                  },
+                  {
+                    "id": "flash_energy_recovery",
+                    "kind": "flashEnergy",
+                    "label": {
+                      "zhCN": "闪能回复",
+                      "en": "Adrenaline (Flash Energy)"
+                    },
+                    "values": [
+                      2.567
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.283
+              },
+              {
+                "id": "1691006",
+                "name": {
+                  "zhCN": "强化特殊技：空中派生攻击",
+                  "en": "EX Special Attack: Aerial ALT Attack"
+                },
+                "damageElement": "ice",
+                "skillType": "special",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      628.9
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      196.2
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      32.56
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      118.3
+                    ],
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      118.31
+                    ]
+                  },
+                  {
+                    "id": "flash_energy_recovery",
+                    "kind": "flashEnergy",
+                    "label": {
+                      "zhCN": "闪能回复",
+                      "en": "Adrenaline (Flash Energy)"
+                    },
+                    "values": [
+                      2.367
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.183
+              },
+              {
+                "id": "1691007",
+                "name": {
+                  "zhCN": "强化特殊技：终结一击",
+                  "en": "EX Special Attack: Finishing Move"
+                },
+                "damageElement": "ice",
+                "skillType": "special",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      2144.9
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      363
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      60.5
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      220
+                    ],
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      220
+                    ]
+                  },
+                  {
+                    "id": "flash_energy_recovery",
+                    "kind": "flashEnergy",
+                    "label": {
+                      "zhCN": "闪能回复",
+                      "en": "Adrenaline (Flash Energy)"
+                    },
+                    "values": [
+                      4.4
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 2.2
+              },
+              {
+                "id": "1691008",
+                "name": {
+                  "zhCN": "强化特殊技：终结一击派生攻击",
+                  "en": "EX Special Attack: Finishing Move ALT Attack"
+                },
+                "damageElement": "ice",
+                "skillType": "special",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      411.1
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      194
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      32.285
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      117.36
+                    ],
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      117.37
+                    ]
+                  },
+                  {
+                    "id": "flash_energy_recovery",
+                    "kind": "flashEnergy",
+                    "label": {
+                      "zhCN": "闪能回复",
+                      "en": "Adrenaline (Flash Energy)"
+                    },
+                    "values": [
+                      2.348
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.174
+              },
+              {
+                "id": "1691009",
+                "name": {
+                  "zhCN": "特殊技：地面",
+                  "en": "Special Attack: Ground"
+                },
+                "damageElement": "ice",
+                "skillType": "special",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      147.2
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      87.5
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      14.4375
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      52.49
+                    ],
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      52.5
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.525
+              },
+              {
+                "id": "1691010",
+                "name": {
+                  "zhCN": "特殊技：空中",
+                  "en": "Special Attack: Aerial"
+                },
+                "damageElement": "ice",
+                "skillType": "special",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      114.4
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      68
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      11.2475
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      40.81
+                    ],
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      40.82
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.408
+              },
+              {
+                "id": "1691012",
+                "name": {
+                  "zhCN": "强化特殊技：地面",
+                  "en": "EX Special Attack: Ground"
+                },
+                "damageElement": "ice",
+                "skillType": "special",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      1896.1
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      709.4
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      171.6825
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      478.46
+                    ],
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      138.37
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.384,
+                "energyCost": {
+                  "Flash Energy Cost": "60"
+                }
+              },
+              {
+                "id": "1691013",
+                "name": {
+                  "zhCN": "强化特殊技：空中",
+                  "en": "EX Special Attack: Aerial"
+                },
+                "damageElement": "ice",
+                "skillType": "special",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      2020.8
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      777.8
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      184.7175
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      521.16
+                    ],
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      170.01
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.7,
+                "energyCost": {
+                  "Flash Energy Cost": "60"
+                }
+              },
+              {
+                "id": "1691025",
+                "name": {
+                  "zhCN": "强化特殊技：终结一击",
+                  "en": "EX Special Attack: Finishing Move"
+                },
+                "damageElement": "ice",
+                "skillType": "special",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      1238.1
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      363
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      60.5
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      220
+                    ],
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      220
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 2.2
+              }
+            ]
+          },
+          {
+            "id": "chain",
+            "name": {
+              "zhCN": "chain",
+              "en": "chain"
+            },
+            "levelRange": {
+              "min": 1,
+              "max": 12,
+              "default": 12
+            },
+            "moves": [
+              {
+                "id": "1691016",
+                "name": {
+                  "zhCN": "连携技",
+                  "en": "Chain Attack"
+                },
+                "damageElement": "ice",
+                "skillType": "chain",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      1645.1
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      311.7
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      234.685
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      387.8
+                    ],
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      188.31
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.883
+              },
+              {
+                "id": "1691017",
+                "name": {
+                  "zhCN": "终结技",
+                  "en": "Ultimate"
+                },
+                "damageElement": "ice",
+                "skillType": "chain",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      4201
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      275.8
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      166.66
+                    ],
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      666.67
+                    ]
+                  }
+                ],
+                "timeType": "ultimate",
+                "actionTime": 1.6667
+              }
+            ]
+          },
+          {
+            "id": "assist",
+            "name": {
+              "zhCN": "assist",
+              "en": "assist"
+            },
+            "levelRange": {
+              "min": 1,
+              "max": 12,
+              "default": 12
+            },
+            "moves": [
+              {
+                "id": "1691018",
+                "name": {
+                  "zhCN": "快速支援",
+                  "en": "Quick Assist"
+                },
+                "damageElement": "ice",
+                "skillType": "assist",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      151.8
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      90.4
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      14.905
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      54.16
+                    ],
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      54.17
+                    ]
+                  },
+                  {
+                    "id": "flash_energy_recovery",
+                    "kind": "flashEnergy",
+                    "label": {
+                      "zhCN": "闪能回复",
+                      "en": "Adrenaline (Flash Energy)"
+                    },
+                    "values": [
+                      1.084
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.542
+              },
+              {
+                "id": "1691019",
+                "name": {
+                  "zhCN": "招架支援·轻招架失衡倍率",
+                  "en": "Defensive Assist"
+                },
+                "damageElement": "ice",
+                "skillType": "assist",
+                "rows": [
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      371.9
+                    ]
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      350.04
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1
+              },
+              {
+                "id": "1691020",
+                "name": {
+                  "zhCN": "招架支援·重招架失衡倍率",
+                  "en": "Defensive Assist"
+                },
+                "damageElement": "ice",
+                "skillType": "assist",
+                "rows": [
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      443.7
+                    ]
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      383.34
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.333
+              },
+              {
+                "id": "1691021",
+                "name": {
+                  "zhCN": "招架支援·连续招架失衡倍率",
+                  "en": "Defensive Assist"
+                },
+                "damageElement": "ice",
+                "skillType": "assist",
+                "rows": [
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      179.7
+                    ]
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      83.34
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.833
+              },
+              {
+                "id": "1691022",
+                "name": {
+                  "zhCN": "支援突击",
+                  "en": "Assist Follow-Up"
+                },
+                "damageElement": "ice",
+                "skillType": "assist",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      932.3
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      477.6
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      103.51
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      310.97
+                    ],
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      158.34
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 1.583
+              },
+              {
+                "id": "1691024",
+                "name": {
+                  "zhCN": "登场技",
+                  "en": "Entry Skill"
+                },
+                "damageElement": "ice",
+                "skillType": "assist",
+                "rows": [
+                  {
+                    "id": "damage",
+                    "kind": "damageMultiplier",
+                    "values": [
+                      114.4
+                    ],
+                    "damageBasis": "atk",
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "daze",
+                    "kind": "dazeMultiplier",
+                    "values": [
+                      68
+                    ]
+                  },
+                  {
+                    "id": "decibel_recovery",
+                    "kind": "decibel",
+                    "values": [
+                      11.2475
+                    ]
+                  },
+                  {
+                    "id": "anomaly_buildup",
+                    "kind": "anomaly",
+                    "values": [
+                      40.81
+                    ],
+                    "damageElement": "ice"
+                  },
+                  {
+                    "id": "ether_purify",
+                    "kind": "etherPurify",
+                    "values": [
+                      40.82
+                    ]
+                  }
+                ],
+                "timeType": "normal",
+                "actionTime": 0.408
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "units": [
+      {
+        "id": "/skill/assist/description/0/desc:0",
+        "pointer": "/skill/assist/description/0/desc",
+        "title": "(Test1)快速支援",
+        "category": "assist",
+        "quote": "(Test1)当前操作中的角色被击飞时，点按 [Icon_Switch] 发动：",
+        "context": "(Test1)当前操作中的角色被击飞时，点按 [Icon_Switch] 发动：\n向前方发起范围攻击，造成冰属性伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/0/desc:1",
+        "pointer": "/skill/assist/description/0/desc",
+        "title": "(Test1)快速支援",
+        "category": "assist",
+        "quote": "向前方发起范围攻击，造成冰属性伤害；",
+        "context": "(Test1)当前操作中的角色被击飞时，点按 [Icon_Switch] 发动：\n向前方发起范围攻击，造成冰属性伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/0/desc:2",
+        "pointer": "/skill/assist/description/0/desc",
+        "title": "(Test1)快速支援",
+        "category": "assist",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "(Test1)当前操作中的角色被击飞时，点按 [Icon_Switch] 发动：\n向前方发起范围攻击，造成冰属性伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/1/desc:0",
+        "pointer": "/skill/assist/description/1/desc",
+        "title": "(Test1)招架支援",
+        "category": "assist",
+        "quote": "(Test1)前场角色即将被攻击时，点按 [Icon_Switch] 发动：",
+        "context": "(Test1)前场角色即将被攻击时，点按 [Icon_Switch] 发动：\n招架敌人的攻击，累积大量失衡值；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/1/desc:1",
+        "pointer": "/skill/assist/description/1/desc",
+        "title": "(Test1)招架支援",
+        "category": "assist",
+        "quote": "招架敌人的攻击，累积大量失衡值；",
+        "context": "(Test1)前场角色即将被攻击时，点按 [Icon_Switch] 发动：\n招架敌人的攻击，累积大量失衡值；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/1/desc:2",
+        "pointer": "/skill/assist/description/1/desc",
+        "title": "(Test1)招架支援",
+        "category": "assist",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "(Test1)前场角色即将被攻击时，点按 [Icon_Switch] 发动：\n招架敌人的攻击，累积大量失衡值；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/2/desc:0",
+        "pointer": "/skill/assist/description/2/desc",
+        "title": "(Test1)支援突击",
+        "category": "assist",
+        "quote": "(Test1)发动[招架支援]后，点按 [普攻键] 发动：",
+        "context": "(Test1)发动[招架支援]后，点按 [普攻键] 发动：\n向前方范围发起攻击，造成冰属性伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/2/desc:1",
+        "pointer": "/skill/assist/description/2/desc",
+        "title": "(Test1)支援突击",
+        "category": "assist",
+        "quote": "向前方范围发起攻击，造成冰属性伤害；",
+        "context": "(Test1)发动[招架支援]后，点按 [普攻键] 发动：\n向前方范围发起攻击，造成冰属性伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/2/desc:2",
+        "pointer": "/skill/assist/description/2/desc",
+        "title": "(Test1)支援突击",
+        "category": "assist",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "(Test1)发动[招架支援]后，点按 [普攻键] 发动：\n向前方范围发起攻击，造成冰属性伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/assist/description/3/desc:0",
+        "pointer": "/skill/assist/description/3/desc",
+        "title": "(Test1)登场技",
+        "category": "assist",
+        "quote": "(Test1)休琪在后台处于飞行状态，且处于接战状态下时，点按 [Icon_Switch] 从后场切换至前场时发动：",
+        "context": "(Test1)休琪在后台处于飞行状态，且处于接战状态下时，点按 [Icon_Switch] 从后场切换至前场时发动：\n向前方发动冲刺攻击，造成冰属性伤害，命中时回复少量生命值。"
+      },
+      {
+        "id": "/skill/assist/description/3/desc:1",
+        "pointer": "/skill/assist/description/3/desc",
+        "title": "(Test1)登场技",
+        "category": "assist",
+        "quote": "向前方发动冲刺攻击，造成冰属性伤害，命中时回复少量生命值。",
+        "context": "(Test1)休琪在后台处于飞行状态，且处于接战状态下时，点按 [Icon_Switch] 从后场切换至前场时发动：\n向前方发动冲刺攻击，造成冰属性伤害，命中时回复少量生命值。"
+      },
+      {
+        "id": "/skill/basic/description/0/desc:0",
+        "pointer": "/skill/basic/description/0/desc",
+        "title": "(Test1)普通攻击",
+        "category": "basic",
+        "quote": "(Test1)点按 [普攻键] 发动：",
+        "context": "(Test1)点按 [普攻键] 发动：\n向前方进行至多三段攻击，造成冰属性伤害，发动第三段攻击时进入[飞行状态]；\n招式命中敌人时，少量回复生命值；\n休琪在[普通攻击]期间发动[闪避]、[冲刺攻击]和[闪避反击]时，不会打断[普通攻击]的连击段数。"
+      },
+      {
+        "id": "/skill/basic/description/0/desc:1",
+        "pointer": "/skill/basic/description/0/desc",
+        "title": "(Test1)普通攻击",
+        "category": "basic",
+        "quote": "向前方进行至多三段攻击，造成冰属性伤害，发动第三段攻击时进入[飞行状态]；",
+        "context": "(Test1)点按 [普攻键] 发动：\n向前方进行至多三段攻击，造成冰属性伤害，发动第三段攻击时进入[飞行状态]；\n招式命中敌人时，少量回复生命值；\n休琪在[普通攻击]期间发动[闪避]、[冲刺攻击]和[闪避反击]时，不会打断[普通攻击]的连击段数。"
+      },
+      {
+        "id": "/skill/basic/description/0/desc:2",
+        "pointer": "/skill/basic/description/0/desc",
+        "title": "(Test1)普通攻击",
+        "category": "basic",
+        "quote": "招式命中敌人时，少量回复生命值；",
+        "context": "(Test1)点按 [普攻键] 发动：\n向前方进行至多三段攻击，造成冰属性伤害，发动第三段攻击时进入[飞行状态]；\n招式命中敌人时，少量回复生命值；\n休琪在[普通攻击]期间发动[闪避]、[冲刺攻击]和[闪避反击]时，不会打断[普通攻击]的连击段数。"
+      },
+      {
+        "id": "/skill/basic/description/0/desc:3",
+        "pointer": "/skill/basic/description/0/desc",
+        "title": "(Test1)普通攻击",
+        "category": "basic",
+        "quote": "休琪在[普通攻击]期间发动[闪避]、[冲刺攻击]和[闪避反击]时，不会打断[普通攻击]的连击段数。",
+        "context": "(Test1)点按 [普攻键] 发动：\n向前方进行至多三段攻击，造成冰属性伤害，发动第三段攻击时进入[飞行状态]；\n招式命中敌人时，少量回复生命值；\n休琪在[普通攻击]期间发动[闪避]、[冲刺攻击]和[闪避反击]时，不会打断[普通攻击]的连击段数。"
+      },
+      {
+        "id": "/skill/chain/description/0/desc:0",
+        "pointer": "/skill/chain/description/0/desc",
+        "title": "(Test1)连携技",
+        "category": "chain",
+        "quote": "(Test1)触发[连携技]时，选择对应角色发动：",
+        "context": "(Test1)触发[连携技]时，选择对应角色发动：\n休琪进入[飞行状态]，获得3点[连击]并发动冲刺攻击，造成冰属性伤害；\n招式发动期间视为[飞行状态]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/chain/description/0/desc:1",
+        "pointer": "/skill/chain/description/0/desc",
+        "title": "(Test1)连携技",
+        "category": "chain",
+        "quote": "休琪进入[飞行状态]，获得3点[连击]并发动冲刺攻击，造成冰属性伤害；",
+        "context": "(Test1)触发[连携技]时，选择对应角色发动：\n休琪进入[飞行状态]，获得3点[连击]并发动冲刺攻击，造成冰属性伤害；\n招式发动期间视为[飞行状态]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/chain/description/0/desc:2",
+        "pointer": "/skill/chain/description/0/desc",
+        "title": "(Test1)连携技",
+        "category": "chain",
+        "quote": "招式发动期间视为[飞行状态]；",
+        "context": "(Test1)触发[连携技]时，选择对应角色发动：\n休琪进入[飞行状态]，获得3点[连击]并发动冲刺攻击，造成冰属性伤害；\n招式发动期间视为[飞行状态]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/chain/description/0/desc:3",
+        "pointer": "/skill/chain/description/0/desc",
+        "title": "(Test1)连携技",
+        "category": "chain",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "(Test1)触发[连携技]时，选择对应角色发动：\n休琪进入[飞行状态]，获得3点[连击]并发动冲刺攻击，造成冰属性伤害；\n招式发动期间视为[飞行状态]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/chain/description/1/desc:0",
+        "pointer": "/skill/chain/description/1/desc",
+        "title": "(Test1)终结技",
+        "category": "chain",
+        "quote": "(Test1)喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：",
+        "context": "(Test1)喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：\n休琪进入[飞行状态]，将[连击]补充至6点，并转化为[强化连击]，召唤纸人困住目标，造成冰属性伤害；\n招式结束时，休琪进入[爆发期]，[爆发期]最多持续6秒，期间长按或点按[普攻键]会自动进行连击， 无视当前生命值限制并且立即回复连击消耗的生命值，通过[强化特殊技：空中派生攻击]与[强化特殊技：终结一击派生攻击]获得的[连击]提升为2点，松开[普攻键]会在当前招式结束时自动衔接[特殊技：回空]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/chain/description/1/desc:1",
+        "pointer": "/skill/chain/description/1/desc",
+        "title": "(Test1)终结技",
+        "category": "chain",
+        "quote": "休琪进入[飞行状态]，将[连击]补充至6点，并转化为[强化连击]，召唤纸人困住目标，造成冰属性伤害；",
+        "context": "(Test1)喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：\n休琪进入[飞行状态]，将[连击]补充至6点，并转化为[强化连击]，召唤纸人困住目标，造成冰属性伤害；\n招式结束时，休琪进入[爆发期]，[爆发期]最多持续6秒，期间长按或点按[普攻键]会自动进行连击， 无视当前生命值限制并且立即回复连击消耗的生命值，通过[强化特殊技：空中派生攻击]与[强化特殊技：终结一击派生攻击]获得的[连击]提升为2点，松开[普攻键]会在当前招式结束时自动衔接[特殊技：回空]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/chain/description/1/desc:2",
+        "pointer": "/skill/chain/description/1/desc",
+        "title": "(Test1)终结技",
+        "category": "chain",
+        "quote": "招式结束时，休琪进入[爆发期]，[爆发期]最多持续6秒，期间长按或点按[普攻键]会自动进行连击， 无视当前生命值限制并且立即回复连击消耗的生命值，通过[强化特殊技：空中派生攻击]与[强化特殊技：终结一击派生攻击]获得的[连击]提升为2点，松开[普攻键]会在当前招式结束时自动衔接[特殊技：回空]；",
+        "context": "(Test1)喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：\n休琪进入[飞行状态]，将[连击]补充至6点，并转化为[强化连击]，召唤纸人困住目标，造成冰属性伤害；\n招式结束时，休琪进入[爆发期]，[爆发期]最多持续6秒，期间长按或点按[普攻键]会自动进行连击， 无视当前生命值限制并且立即回复连击消耗的生命值，通过[强化特殊技：空中派生攻击]与[强化特殊技：终结一击派生攻击]获得的[连击]提升为2点，松开[普攻键]会在当前招式结束时自动衔接[特殊技：回空]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/chain/description/1/desc:3",
+        "pointer": "/skill/chain/description/1/desc",
+        "title": "(Test1)终结技",
+        "category": "chain",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "(Test1)喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：\n休琪进入[飞行状态]，将[连击]补充至6点，并转化为[强化连击]，召唤纸人困住目标，造成冰属性伤害；\n招式结束时，休琪进入[爆发期]，[爆发期]最多持续6秒，期间长按或点按[普攻键]会自动进行连击， 无视当前生命值限制并且立即回复连击消耗的生命值，通过[强化特殊技：空中派生攻击]与[强化特殊技：终结一击派生攻击]获得的[连击]提升为2点，松开[普攻键]会在当前招式结束时自动衔接[特殊技：回空]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/dodge/description/0/desc:0",
+        "pointer": "/skill/dodge/description/0/desc",
+        "title": "(Test1)闪避",
+        "category": "dodge",
+        "quote": "(Test1)点按 [Icon_Evade] 发动：",
+        "context": "(Test1)点按 [Icon_Evade] 发动：\n快速的冲刺闪避；\n处于[飞行状态]时，会替换为空中闪避；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/dodge/description/0/desc:1",
+        "pointer": "/skill/dodge/description/0/desc",
+        "title": "(Test1)闪避",
+        "category": "dodge",
+        "quote": "快速的冲刺闪避；",
+        "context": "(Test1)点按 [Icon_Evade] 发动：\n快速的冲刺闪避；\n处于[飞行状态]时，会替换为空中闪避；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/dodge/description/0/desc:2",
+        "pointer": "/skill/dodge/description/0/desc",
+        "title": "(Test1)闪避",
+        "category": "dodge",
+        "quote": "处于[飞行状态]时，会替换为空中闪避；",
+        "context": "(Test1)点按 [Icon_Evade] 发动：\n快速的冲刺闪避；\n处于[飞行状态]时，会替换为空中闪避；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/dodge/description/0/desc:3",
+        "pointer": "/skill/dodge/description/0/desc",
+        "title": "(Test1)闪避",
+        "category": "dodge",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "(Test1)点按 [Icon_Evade] 发动：\n快速的冲刺闪避；\n处于[飞行状态]时，会替换为空中闪避；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/dodge/description/1/desc:0",
+        "pointer": "/skill/dodge/description/1/desc",
+        "title": "(Test1)冲刺攻击",
+        "category": "dodge",
+        "quote": "(Test1)未处于[飞行状态]时，闪避后，点按 [普攻键] 发动：",
+        "context": "(Test1)未处于[飞行状态]时，闪避后，点按 [普攻键] 发动：\n向前方发动攻击，造成冰属性伤害，保持长按[普攻键]时可延长招式持续时间。"
+      },
+      {
+        "id": "/skill/dodge/description/1/desc:1",
+        "pointer": "/skill/dodge/description/1/desc",
+        "title": "(Test1)冲刺攻击",
+        "category": "dodge",
+        "quote": "向前方发动攻击，造成冰属性伤害，保持长按[普攻键]时可延长招式持续时间。",
+        "context": "(Test1)未处于[飞行状态]时，闪避后，点按 [普攻键] 发动：\n向前方发动攻击，造成冰属性伤害，保持长按[普攻键]时可延长招式持续时间。"
+      },
+      {
+        "id": "/skill/dodge/description/2/desc:0",
+        "pointer": "/skill/dodge/description/2/desc",
+        "title": "(Test1)闪避反击",
+        "category": "dodge",
+        "quote": "(Test1)通过[闪避]触发[极限闪避]时，点按 [普攻键] 发动：",
+        "context": "(Test1)通过[闪避]触发[极限闪避]时，点按 [普攻键] 发动：\n向前方范围发起攻击，造成冰属性伤害；\n处于[飞行状态]时，会替换为空中闪避反击，向前方范围发起攻击，造成冰属性伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/dodge/description/2/desc:1",
+        "pointer": "/skill/dodge/description/2/desc",
+        "title": "(Test1)闪避反击",
+        "category": "dodge",
+        "quote": "向前方范围发起攻击，造成冰属性伤害；",
+        "context": "(Test1)通过[闪避]触发[极限闪避]时，点按 [普攻键] 发动：\n向前方范围发起攻击，造成冰属性伤害；\n处于[飞行状态]时，会替换为空中闪避反击，向前方范围发起攻击，造成冰属性伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/dodge/description/2/desc:2",
+        "pointer": "/skill/dodge/description/2/desc",
+        "title": "(Test1)闪避反击",
+        "category": "dodge",
+        "quote": "处于[飞行状态]时，会替换为空中闪避反击，向前方范围发起攻击，造成冰属性伤害；",
+        "context": "(Test1)通过[闪避]触发[极限闪避]时，点按 [普攻键] 发动：\n向前方范围发起攻击，造成冰属性伤害；\n处于[飞行状态]时，会替换为空中闪避反击，向前方范围发起攻击，造成冰属性伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/dodge/description/2/desc:3",
+        "pointer": "/skill/dodge/description/2/desc",
+        "title": "(Test1)闪避反击",
+        "category": "dodge",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "(Test1)通过[闪避]触发[极限闪避]时，点按 [普攻键] 发动：\n向前方范围发起攻击，造成冰属性伤害；\n处于[飞行状态]时，会替换为空中闪避反击，向前方范围发起攻击，造成冰属性伤害；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/0/desc:0",
+        "pointer": "/skill/special/description/0/desc",
+        "title": "(Test1)特殊技：地面",
+        "category": "special",
+        "quote": "(Test1)点按 [特技键] 发动：",
+        "context": "(Test1)点按 [特技键] 发动：\n向前方投掷炸弹攻击，造成冰属性伤害。"
+      },
+      {
+        "id": "/skill/special/description/0/desc:1",
+        "pointer": "/skill/special/description/0/desc",
+        "title": "(Test1)特殊技：地面",
+        "category": "special",
+        "quote": "向前方投掷炸弹攻击，造成冰属性伤害。",
+        "context": "(Test1)点按 [特技键] 发动：\n向前方投掷炸弹攻击，造成冰属性伤害。"
+      },
+      {
+        "id": "/skill/special/description/1/desc:0",
+        "pointer": "/skill/special/description/1/desc",
+        "title": "(Test1)特殊技：空中",
+        "category": "special",
+        "quote": "(Test1)处于[飞行状态]下点按 [特技键] 发动：",
+        "context": "(Test1)处于[飞行状态]下点按 [特技键] 发动：\n向前方发动冲刺攻击，造成冰属性伤害，命中时回复少量生命值。"
+      },
+      {
+        "id": "/skill/special/description/1/desc:1",
+        "pointer": "/skill/special/description/1/desc",
+        "title": "(Test1)特殊技：空中",
+        "category": "special",
+        "quote": "向前方发动冲刺攻击，造成冰属性伤害，命中时回复少量生命值。",
+        "context": "(Test1)处于[飞行状态]下点按 [特技键] 发动：\n向前方发动冲刺攻击，造成冰属性伤害，命中时回复少量生命值。"
+      },
+      {
+        "id": "/skill/special/description/2/desc:0",
+        "pointer": "/skill/special/description/2/desc",
+        "title": "(Test1)特殊技：升空",
+        "category": "special",
+        "quote": "(Test1)若生命值大于30%时，在[强化特殊技：空中派生攻击]连击失败到完全落地前，点按 [特技键] 发动：",
+        "context": "(Test1)若生命值大于30%时，在[强化特殊技：空中派生攻击]连击失败到完全落地前，点按 [特技键] 发动：\n通过纸人替身重新回到[飞行状态]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/2/desc:1",
+        "pointer": "/skill/special/description/2/desc",
+        "title": "(Test1)特殊技：升空",
+        "category": "special",
+        "quote": "通过纸人替身重新回到[飞行状态]；",
+        "context": "(Test1)若生命值大于30%时，在[强化特殊技：空中派生攻击]连击失败到完全落地前，点按 [特技键] 发动：\n通过纸人替身重新回到[飞行状态]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/2/desc:2",
+        "pointer": "/skill/special/description/2/desc",
+        "title": "(Test1)特殊技：升空",
+        "category": "special",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "(Test1)若生命值大于30%时，在[强化特殊技：空中派生攻击]连击失败到完全落地前，点按 [特技键] 发动：\n通过纸人替身重新回到[飞行状态]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/3/desc:0",
+        "pointer": "/skill/special/description/3/desc",
+        "title": "(Test1)强化特殊技：地面",
+        "category": "special",
+        "quote": "(Test1)闪能足够时，点按 [Icon_SpecialReady_Rp] 发动：",
+        "context": "(Test1)闪能足够时，点按 [Icon_SpecialReady_Rp] 发动：\n休琪进入[飞行状态]，向前发起攻击，造成冰属性伤害，回复自身生命值上限30%的生命值；\n招式发动期间视为[飞行状态]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/3/desc:1",
+        "pointer": "/skill/special/description/3/desc",
+        "title": "(Test1)强化特殊技：地面",
+        "category": "special",
+        "quote": "休琪进入[飞行状态]，向前发起攻击，造成冰属性伤害，回复自身生命值上限30%的生命值；",
+        "context": "(Test1)闪能足够时，点按 [Icon_SpecialReady_Rp] 发动：\n休琪进入[飞行状态]，向前发起攻击，造成冰属性伤害，回复自身生命值上限30%的生命值；\n招式发动期间视为[飞行状态]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/3/desc:2",
+        "pointer": "/skill/special/description/3/desc",
+        "title": "(Test1)强化特殊技：地面",
+        "category": "special",
+        "quote": "招式发动期间视为[飞行状态]；",
+        "context": "(Test1)闪能足够时，点按 [Icon_SpecialReady_Rp] 发动：\n休琪进入[飞行状态]，向前发起攻击，造成冰属性伤害，回复自身生命值上限30%的生命值；\n招式发动期间视为[飞行状态]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/3/desc:3",
+        "pointer": "/skill/special/description/3/desc",
+        "title": "(Test1)强化特殊技：地面",
+        "category": "special",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "(Test1)闪能足够时，点按 [Icon_SpecialReady_Rp] 发动：\n休琪进入[飞行状态]，向前发起攻击，造成冰属性伤害，回复自身生命值上限30%的生命值；\n招式发动期间视为[飞行状态]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/4/desc:0",
+        "pointer": "/skill/special/description/4/desc",
+        "title": "(Test1)强化特殊技：空中",
+        "category": "special",
+        "quote": "(Test1)处于[飞行状态]下，闪能足够时，点按 [Icon_SpecialReady_Rp] 发动：",
+        "context": "(Test1)处于[飞行状态]下，闪能足够时，点按 [Icon_SpecialReady_Rp] 发动：\n发起空中攻击，造成冰属性伤害，回复自身生命值上限30%的生命值;\n招式发动期间视为[飞行状态]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/4/desc:1",
+        "pointer": "/skill/special/description/4/desc",
+        "title": "(Test1)强化特殊技：空中",
+        "category": "special",
+        "quote": "发起空中攻击，造成冰属性伤害，回复自身生命值上限30%的生命值;",
+        "context": "(Test1)处于[飞行状态]下，闪能足够时，点按 [Icon_SpecialReady_Rp] 发动：\n发起空中攻击，造成冰属性伤害，回复自身生命值上限30%的生命值;\n招式发动期间视为[飞行状态]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/4/desc:2",
+        "pointer": "/skill/special/description/4/desc",
+        "title": "(Test1)强化特殊技：空中",
+        "category": "special",
+        "quote": "招式发动期间视为[飞行状态]；",
+        "context": "(Test1)处于[飞行状态]下，闪能足够时，点按 [Icon_SpecialReady_Rp] 发动：\n发起空中攻击，造成冰属性伤害，回复自身生命值上限30%的生命值;\n招式发动期间视为[飞行状态]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/4/desc:3",
+        "pointer": "/skill/special/description/4/desc",
+        "title": "(Test1)强化特殊技：空中",
+        "category": "special",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "(Test1)处于[飞行状态]下，闪能足够时，点按 [Icon_SpecialReady_Rp] 发动：\n发起空中攻击，造成冰属性伤害，回复自身生命值上限30%的生命值;\n招式发动期间视为[飞行状态]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/5/desc:0",
+        "pointer": "/skill/special/description/5/desc",
+        "title": "(Test1)强化特殊技：空中派生攻击",
+        "category": "special",
+        "quote": "(Test1)处于[飞行状态]下并且生命值大于30%时，点按 [普攻键] 发动：",
+        "context": "(Test1)处于[飞行状态]下并且生命值大于30%时，点按 [普攻键] 发动：\n消耗等同于自身10%生命值上限的生命值，发动至多三段空中攻击，造成冰属性伤害；\n在恰当的时机点按 [普攻键]或通过 [Icon_Switch] 换至后场可触发连击，消耗等同于自身10%生命值上限的生命值，发动下一段招式，连击失败或生命值不足时，休琪会在完全落地时会退出[飞行状态]；\n完全落地前点按 [特技键] ，可发动[特殊技：升空]，快速回到空中；\n处于接战状态下，发动第一段攻击或成功触发连击可获得1点[连击]；\n招式发动期间视为[飞行状态]，招式结束时退出[飞行状态]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/5/desc:1",
+        "pointer": "/skill/special/description/5/desc",
+        "title": "(Test1)强化特殊技：空中派生攻击",
+        "category": "special",
+        "quote": "消耗等同于自身10%生命值上限的生命值，发动至多三段空中攻击，造成冰属性伤害；",
+        "context": "(Test1)处于[飞行状态]下并且生命值大于30%时，点按 [普攻键] 发动：\n消耗等同于自身10%生命值上限的生命值，发动至多三段空中攻击，造成冰属性伤害；\n在恰当的时机点按 [普攻键]或通过 [Icon_Switch] 换至后场可触发连击，消耗等同于自身10%生命值上限的生命值，发动下一段招式，连击失败或生命值不足时，休琪会在完全落地时会退出[飞行状态]；\n完全落地前点按 [特技键] ，可发动[特殊技：升空]，快速回到空中；\n处于接战状态下，发动第一段攻击或成功触发连击可获得1点[连击]；\n招式发动期间视为[飞行状态]，招式结束时退出[飞行状态]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/5/desc:2",
+        "pointer": "/skill/special/description/5/desc",
+        "title": "(Test1)强化特殊技：空中派生攻击",
+        "category": "special",
+        "quote": "在恰当的时机点按 [普攻键]或通过 [Icon_Switch] 换至后场可触发连击，消耗等同于自身10%生命值上限的生命值，发动下一段招式，连击失败或生命值不足时，休琪会在完全落地时会退出[飞行状态]；",
+        "context": "(Test1)处于[飞行状态]下并且生命值大于30%时，点按 [普攻键] 发动：\n消耗等同于自身10%生命值上限的生命值，发动至多三段空中攻击，造成冰属性伤害；\n在恰当的时机点按 [普攻键]或通过 [Icon_Switch] 换至后场可触发连击，消耗等同于自身10%生命值上限的生命值，发动下一段招式，连击失败或生命值不足时，休琪会在完全落地时会退出[飞行状态]；\n完全落地前点按 [特技键] ，可发动[特殊技：升空]，快速回到空中；\n处于接战状态下，发动第一段攻击或成功触发连击可获得1点[连击]；\n招式发动期间视为[飞行状态]，招式结束时退出[飞行状态]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/5/desc:3",
+        "pointer": "/skill/special/description/5/desc",
+        "title": "(Test1)强化特殊技：空中派生攻击",
+        "category": "special",
+        "quote": "完全落地前点按 [特技键] ，可发动[特殊技：升空]，快速回到空中；",
+        "context": "(Test1)处于[飞行状态]下并且生命值大于30%时，点按 [普攻键] 发动：\n消耗等同于自身10%生命值上限的生命值，发动至多三段空中攻击，造成冰属性伤害；\n在恰当的时机点按 [普攻键]或通过 [Icon_Switch] 换至后场可触发连击，消耗等同于自身10%生命值上限的生命值，发动下一段招式，连击失败或生命值不足时，休琪会在完全落地时会退出[飞行状态]；\n完全落地前点按 [特技键] ，可发动[特殊技：升空]，快速回到空中；\n处于接战状态下，发动第一段攻击或成功触发连击可获得1点[连击]；\n招式发动期间视为[飞行状态]，招式结束时退出[飞行状态]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/5/desc:4",
+        "pointer": "/skill/special/description/5/desc",
+        "title": "(Test1)强化特殊技：空中派生攻击",
+        "category": "special",
+        "quote": "处于接战状态下，发动第一段攻击或成功触发连击可获得1点[连击]；",
+        "context": "(Test1)处于[飞行状态]下并且生命值大于30%时，点按 [普攻键] 发动：\n消耗等同于自身10%生命值上限的生命值，发动至多三段空中攻击，造成冰属性伤害；\n在恰当的时机点按 [普攻键]或通过 [Icon_Switch] 换至后场可触发连击，消耗等同于自身10%生命值上限的生命值，发动下一段招式，连击失败或生命值不足时，休琪会在完全落地时会退出[飞行状态]；\n完全落地前点按 [特技键] ，可发动[特殊技：升空]，快速回到空中；\n处于接战状态下，发动第一段攻击或成功触发连击可获得1点[连击]；\n招式发动期间视为[飞行状态]，招式结束时退出[飞行状态]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/5/desc:5",
+        "pointer": "/skill/special/description/5/desc",
+        "title": "(Test1)强化特殊技：空中派生攻击",
+        "category": "special",
+        "quote": "招式发动期间视为[飞行状态]，招式结束时退出[飞行状态]；",
+        "context": "(Test1)处于[飞行状态]下并且生命值大于30%时，点按 [普攻键] 发动：\n消耗等同于自身10%生命值上限的生命值，发动至多三段空中攻击，造成冰属性伤害；\n在恰当的时机点按 [普攻键]或通过 [Icon_Switch] 换至后场可触发连击，消耗等同于自身10%生命值上限的生命值，发动下一段招式，连击失败或生命值不足时，休琪会在完全落地时会退出[飞行状态]；\n完全落地前点按 [特技键] ，可发动[特殊技：升空]，快速回到空中；\n处于接战状态下，发动第一段攻击或成功触发连击可获得1点[连击]；\n招式发动期间视为[飞行状态]，招式结束时退出[飞行状态]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/5/desc:6",
+        "pointer": "/skill/special/description/5/desc",
+        "title": "(Test1)强化特殊技：空中派生攻击",
+        "category": "special",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "(Test1)处于[飞行状态]下并且生命值大于30%时，点按 [普攻键] 发动：\n消耗等同于自身10%生命值上限的生命值，发动至多三段空中攻击，造成冰属性伤害；\n在恰当的时机点按 [普攻键]或通过 [Icon_Switch] 换至后场可触发连击，消耗等同于自身10%生命值上限的生命值，发动下一段招式，连击失败或生命值不足时，休琪会在完全落地时会退出[飞行状态]；\n完全落地前点按 [特技键] ，可发动[特殊技：升空]，快速回到空中；\n处于接战状态下，发动第一段攻击或成功触发连击可获得1点[连击]；\n招式发动期间视为[飞行状态]，招式结束时退出[飞行状态]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/6/desc:0",
+        "pointer": "/skill/special/description/6/desc",
+        "title": "(Test1)强化特殊技：终结一击",
+        "category": "special",
+        "quote": "(Test1)[连击]达到上限时，长按[普攻键] 发动：",
+        "context": "(Test1)[连击]达到上限时，长按[普攻键] 发动：\n消耗所有[连击]向前方发动范围攻击，造成冰属性伤害；\n保持长按[普攻键]并在恰当时机松开，可自动发动[强化特殊技：终结一击派生攻击]；\n招式发动时，回复自身10%生命值上限的生命值；\n招式发动期间视为[飞行状态]，招式结束时退出飞行[飞行状态]；\n消耗[强化连击]时，升级为强化版[强化特殊技：终结一击]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/6/desc:1",
+        "pointer": "/skill/special/description/6/desc",
+        "title": "(Test1)强化特殊技：终结一击",
+        "category": "special",
+        "quote": "消耗所有[连击]向前方发动范围攻击，造成冰属性伤害；",
+        "context": "(Test1)[连击]达到上限时，长按[普攻键] 发动：\n消耗所有[连击]向前方发动范围攻击，造成冰属性伤害；\n保持长按[普攻键]并在恰当时机松开，可自动发动[强化特殊技：终结一击派生攻击]；\n招式发动时，回复自身10%生命值上限的生命值；\n招式发动期间视为[飞行状态]，招式结束时退出飞行[飞行状态]；\n消耗[强化连击]时，升级为强化版[强化特殊技：终结一击]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/6/desc:2",
+        "pointer": "/skill/special/description/6/desc",
+        "title": "(Test1)强化特殊技：终结一击",
+        "category": "special",
+        "quote": "保持长按[普攻键]并在恰当时机松开，可自动发动[强化特殊技：终结一击派生攻击]；",
+        "context": "(Test1)[连击]达到上限时，长按[普攻键] 发动：\n消耗所有[连击]向前方发动范围攻击，造成冰属性伤害；\n保持长按[普攻键]并在恰当时机松开，可自动发动[强化特殊技：终结一击派生攻击]；\n招式发动时，回复自身10%生命值上限的生命值；\n招式发动期间视为[飞行状态]，招式结束时退出飞行[飞行状态]；\n消耗[强化连击]时，升级为强化版[强化特殊技：终结一击]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/6/desc:3",
+        "pointer": "/skill/special/description/6/desc",
+        "title": "(Test1)强化特殊技：终结一击",
+        "category": "special",
+        "quote": "招式发动时，回复自身10%生命值上限的生命值；",
+        "context": "(Test1)[连击]达到上限时，长按[普攻键] 发动：\n消耗所有[连击]向前方发动范围攻击，造成冰属性伤害；\n保持长按[普攻键]并在恰当时机松开，可自动发动[强化特殊技：终结一击派生攻击]；\n招式发动时，回复自身10%生命值上限的生命值；\n招式发动期间视为[飞行状态]，招式结束时退出飞行[飞行状态]；\n消耗[强化连击]时，升级为强化版[强化特殊技：终结一击]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/6/desc:4",
+        "pointer": "/skill/special/description/6/desc",
+        "title": "(Test1)强化特殊技：终结一击",
+        "category": "special",
+        "quote": "招式发动期间视为[飞行状态]，招式结束时退出飞行[飞行状态]；",
+        "context": "(Test1)[连击]达到上限时，长按[普攻键] 发动：\n消耗所有[连击]向前方发动范围攻击，造成冰属性伤害；\n保持长按[普攻键]并在恰当时机松开，可自动发动[强化特殊技：终结一击派生攻击]；\n招式发动时，回复自身10%生命值上限的生命值；\n招式发动期间视为[飞行状态]，招式结束时退出飞行[飞行状态]；\n消耗[强化连击]时，升级为强化版[强化特殊技：终结一击]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/6/desc:5",
+        "pointer": "/skill/special/description/6/desc",
+        "title": "(Test1)强化特殊技：终结一击",
+        "category": "special",
+        "quote": "消耗[强化连击]时，升级为强化版[强化特殊技：终结一击]；",
+        "context": "(Test1)[连击]达到上限时，长按[普攻键] 发动：\n消耗所有[连击]向前方发动范围攻击，造成冰属性伤害；\n保持长按[普攻键]并在恰当时机松开，可自动发动[强化特殊技：终结一击派生攻击]；\n招式发动时，回复自身10%生命值上限的生命值；\n招式发动期间视为[飞行状态]，招式结束时退出飞行[飞行状态]；\n消耗[强化连击]时，升级为强化版[强化特殊技：终结一击]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/6/desc:6",
+        "pointer": "/skill/special/description/6/desc",
+        "title": "(Test1)强化特殊技：终结一击",
+        "category": "special",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "(Test1)[连击]达到上限时，长按[普攻键] 发动：\n消耗所有[连击]向前方发动范围攻击，造成冰属性伤害；\n保持长按[普攻键]并在恰当时机松开，可自动发动[强化特殊技：终结一击派生攻击]；\n招式发动时，回复自身10%生命值上限的生命值；\n招式发动期间视为[飞行状态]，招式结束时退出飞行[飞行状态]；\n消耗[强化连击]时，升级为强化版[强化特殊技：终结一击]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/7/desc:0",
+        "pointer": "/skill/special/description/7/desc",
+        "title": "(Test1)强化特殊技：终结一击派生攻击",
+        "category": "special",
+        "quote": "(Test1)发动[强化特殊技：终结一击]期间，若生命值大于30%，保持长按[普攻键]并在恰当时机松开或通过 [Icon_Switch] 换至后场发动：",
+        "context": "(Test1)发动[强化特殊技：终结一击]期间，若生命值大于30%，保持长按[普攻键]并在恰当时机松开或通过 [Icon_Switch] 换至后场发动：\n休琪消耗等同于自身10%生命值上限的生命值，进入[飞行状态]，向前发动范围攻击，造成冰属性伤害；\n招式发动时，若处于接战状态，可获得1点[连击]；\n招式发动期间视为[飞行状态]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/7/desc:1",
+        "pointer": "/skill/special/description/7/desc",
+        "title": "(Test1)强化特殊技：终结一击派生攻击",
+        "category": "special",
+        "quote": "休琪消耗等同于自身10%生命值上限的生命值，进入[飞行状态]，向前发动范围攻击，造成冰属性伤害；",
+        "context": "(Test1)发动[强化特殊技：终结一击]期间，若生命值大于30%，保持长按[普攻键]并在恰当时机松开或通过 [Icon_Switch] 换至后场发动：\n休琪消耗等同于自身10%生命值上限的生命值，进入[飞行状态]，向前发动范围攻击，造成冰属性伤害；\n招式发动时，若处于接战状态，可获得1点[连击]；\n招式发动期间视为[飞行状态]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/7/desc:2",
+        "pointer": "/skill/special/description/7/desc",
+        "title": "(Test1)强化特殊技：终结一击派生攻击",
+        "category": "special",
+        "quote": "招式发动时，若处于接战状态，可获得1点[连击]；",
+        "context": "(Test1)发动[强化特殊技：终结一击]期间，若生命值大于30%，保持长按[普攻键]并在恰当时机松开或通过 [Icon_Switch] 换至后场发动：\n休琪消耗等同于自身10%生命值上限的生命值，进入[飞行状态]，向前发动范围攻击，造成冰属性伤害；\n招式发动时，若处于接战状态，可获得1点[连击]；\n招式发动期间视为[飞行状态]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/7/desc:3",
+        "pointer": "/skill/special/description/7/desc",
+        "title": "(Test1)强化特殊技：终结一击派生攻击",
+        "category": "special",
+        "quote": "招式发动期间视为[飞行状态]；",
+        "context": "(Test1)发动[强化特殊技：终结一击]期间，若生命值大于30%，保持长按[普攻键]并在恰当时机松开或通过 [Icon_Switch] 换至后场发动：\n休琪消耗等同于自身10%生命值上限的生命值，进入[飞行状态]，向前发动范围攻击，造成冰属性伤害；\n招式发动时，若处于接战状态，可获得1点[连击]；\n招式发动期间视为[飞行状态]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/skill/special/description/7/desc:4",
+        "pointer": "/skill/special/description/7/desc",
+        "title": "(Test1)强化特殊技：终结一击派生攻击",
+        "category": "special",
+        "quote": "招式发动期间拥有无敌效果。",
+        "context": "(Test1)发动[强化特殊技：终结一击]期间，若生命值大于30%，保持长按[普攻键]并在恰当时机松开或通过 [Icon_Switch] 换至后场发动：\n休琪消耗等同于自身10%生命值上限的生命值，进入[飞行状态]，向前发动范围攻击，造成冰属性伤害；\n招式发动时，若处于接战状态，可获得1点[连击]；\n招式发动期间视为[飞行状态]；\n招式发动期间拥有无敌效果。"
+      },
+      {
+        "id": "/passive/level/1691507/desc/0:0",
+        "pointer": "/passive/level/1691507/desc/0",
+        "title": "(Test1)核心被动：",
+        "category": "passive",
+        "quote": "(Test1)休琪会额外根据自身最大生命值提高贯穿力，每1点最大生命值将提高0.1点贯穿力；",
+        "context": "(Test1)休琪会额外根据自身最大生命值提高贯穿力，每1点最大生命值将提高0.1点贯穿力；\n休琪发动招式造成的冰属性伤害均为贯穿伤害，无视敌人防御，使用贯穿力作为招式伤害倍率且造成的伤害提升15%；\n休琪发动部分招式时会获得[连击]；当[连击]到达上限时，长按[普攻键]可消耗所有[连击]发动[强化特殊技：终结一击]；\n休琪在[飞行状态]下被换至后场时会保留[飞行状态]；点按 [Icon_Switch] 将休琪从后场切换至前场时，若处于接战状态，会自动发动[登场技]，该招式视为[快速支援]；通过[招架支援]入场时，在[招架支援]结束或发动[支援突击]后，会在招式结束时自动发动[特殊技：升空]；\n休琪的生命值小于或等于30%时，受到的伤害减少50%；\n休琪在后台时，若生命值小于55%，每秒回复自身生命值上限5%的生命值；\n休琪发动[普通攻击]第三段、[特殊技：空中]、[登场技]、[闪避反击]命中敌人时，回复少量生命值；发动[强化特殊技：地面]、[强化特殊技：空中]、[强化特殊技：终结一击]与[强化特殊技：终结一击派生攻击]时，回复生命值。"
+      },
+      {
+        "id": "/passive/level/1691507/desc/0:1",
+        "pointer": "/passive/level/1691507/desc/0",
+        "title": "(Test1)核心被动：",
+        "category": "passive",
+        "quote": "休琪发动招式造成的冰属性伤害均为贯穿伤害，无视敌人防御，使用贯穿力作为招式伤害倍率且造成的伤害提升15%；",
+        "context": "(Test1)休琪会额外根据自身最大生命值提高贯穿力，每1点最大生命值将提高0.1点贯穿力；\n休琪发动招式造成的冰属性伤害均为贯穿伤害，无视敌人防御，使用贯穿力作为招式伤害倍率且造成的伤害提升15%；\n休琪发动部分招式时会获得[连击]；当[连击]到达上限时，长按[普攻键]可消耗所有[连击]发动[强化特殊技：终结一击]；\n休琪在[飞行状态]下被换至后场时会保留[飞行状态]；点按 [Icon_Switch] 将休琪从后场切换至前场时，若处于接战状态，会自动发动[登场技]，该招式视为[快速支援]；通过[招架支援]入场时，在[招架支援]结束或发动[支援突击]后，会在招式结束时自动发动[特殊技：升空]；\n休琪的生命值小于或等于30%时，受到的伤害减少50%；\n休琪在后台时，若生命值小于55%，每秒回复自身生命值上限5%的生命值；\n休琪发动[普通攻击]第三段、[特殊技：空中]、[登场技]、[闪避反击]命中敌人时，回复少量生命值；发动[强化特殊技：地面]、[强化特殊技：空中]、[强化特殊技：终结一击]与[强化特殊技：终结一击派生攻击]时，回复生命值。"
+      },
+      {
+        "id": "/passive/level/1691507/desc/0:2",
+        "pointer": "/passive/level/1691507/desc/0",
+        "title": "(Test1)核心被动：",
+        "category": "passive",
+        "quote": "休琪发动部分招式时会获得[连击]；",
+        "context": "(Test1)休琪会额外根据自身最大生命值提高贯穿力，每1点最大生命值将提高0.1点贯穿力；\n休琪发动招式造成的冰属性伤害均为贯穿伤害，无视敌人防御，使用贯穿力作为招式伤害倍率且造成的伤害提升15%；\n休琪发动部分招式时会获得[连击]；当[连击]到达上限时，长按[普攻键]可消耗所有[连击]发动[强化特殊技：终结一击]；\n休琪在[飞行状态]下被换至后场时会保留[飞行状态]；点按 [Icon_Switch] 将休琪从后场切换至前场时，若处于接战状态，会自动发动[登场技]，该招式视为[快速支援]；通过[招架支援]入场时，在[招架支援]结束或发动[支援突击]后，会在招式结束时自动发动[特殊技：升空]；\n休琪的生命值小于或等于30%时，受到的伤害减少50%；\n休琪在后台时，若生命值小于55%，每秒回复自身生命值上限5%的生命值；\n休琪发动[普通攻击]第三段、[特殊技：空中]、[登场技]、[闪避反击]命中敌人时，回复少量生命值；发动[强化特殊技：地面]、[强化特殊技：空中]、[强化特殊技：终结一击]与[强化特殊技：终结一击派生攻击]时，回复生命值。"
+      },
+      {
+        "id": "/passive/level/1691507/desc/0:3",
+        "pointer": "/passive/level/1691507/desc/0",
+        "title": "(Test1)核心被动：",
+        "category": "passive",
+        "quote": "当[连击]到达上限时，长按[普攻键]可消耗所有[连击]发动[强化特殊技：终结一击]；",
+        "context": "(Test1)休琪会额外根据自身最大生命值提高贯穿力，每1点最大生命值将提高0.1点贯穿力；\n休琪发动招式造成的冰属性伤害均为贯穿伤害，无视敌人防御，使用贯穿力作为招式伤害倍率且造成的伤害提升15%；\n休琪发动部分招式时会获得[连击]；当[连击]到达上限时，长按[普攻键]可消耗所有[连击]发动[强化特殊技：终结一击]；\n休琪在[飞行状态]下被换至后场时会保留[飞行状态]；点按 [Icon_Switch] 将休琪从后场切换至前场时，若处于接战状态，会自动发动[登场技]，该招式视为[快速支援]；通过[招架支援]入场时，在[招架支援]结束或发动[支援突击]后，会在招式结束时自动发动[特殊技：升空]；\n休琪的生命值小于或等于30%时，受到的伤害减少50%；\n休琪在后台时，若生命值小于55%，每秒回复自身生命值上限5%的生命值；\n休琪发动[普通攻击]第三段、[特殊技：空中]、[登场技]、[闪避反击]命中敌人时，回复少量生命值；发动[强化特殊技：地面]、[强化特殊技：空中]、[强化特殊技：终结一击]与[强化特殊技：终结一击派生攻击]时，回复生命值。"
+      },
+      {
+        "id": "/passive/level/1691507/desc/0:4",
+        "pointer": "/passive/level/1691507/desc/0",
+        "title": "(Test1)核心被动：",
+        "category": "passive",
+        "quote": "休琪在[飞行状态]下被换至后场时会保留[飞行状态]；",
+        "context": "(Test1)休琪会额外根据自身最大生命值提高贯穿力，每1点最大生命值将提高0.1点贯穿力；\n休琪发动招式造成的冰属性伤害均为贯穿伤害，无视敌人防御，使用贯穿力作为招式伤害倍率且造成的伤害提升15%；\n休琪发动部分招式时会获得[连击]；当[连击]到达上限时，长按[普攻键]可消耗所有[连击]发动[强化特殊技：终结一击]；\n休琪在[飞行状态]下被换至后场时会保留[飞行状态]；点按 [Icon_Switch] 将休琪从后场切换至前场时，若处于接战状态，会自动发动[登场技]，该招式视为[快速支援]；通过[招架支援]入场时，在[招架支援]结束或发动[支援突击]后，会在招式结束时自动发动[特殊技：升空]；\n休琪的生命值小于或等于30%时，受到的伤害减少50%；\n休琪在后台时，若生命值小于55%，每秒回复自身生命值上限5%的生命值；\n休琪发动[普通攻击]第三段、[特殊技：空中]、[登场技]、[闪避反击]命中敌人时，回复少量生命值；发动[强化特殊技：地面]、[强化特殊技：空中]、[强化特殊技：终结一击]与[强化特殊技：终结一击派生攻击]时，回复生命值。"
+      },
+      {
+        "id": "/passive/level/1691507/desc/0:5",
+        "pointer": "/passive/level/1691507/desc/0",
+        "title": "(Test1)核心被动：",
+        "category": "passive",
+        "quote": "点按 [Icon_Switch] 将休琪从后场切换至前场时，若处于接战状态，会自动发动[登场技]，该招式视为[快速支援]；",
+        "context": "(Test1)休琪会额外根据自身最大生命值提高贯穿力，每1点最大生命值将提高0.1点贯穿力；\n休琪发动招式造成的冰属性伤害均为贯穿伤害，无视敌人防御，使用贯穿力作为招式伤害倍率且造成的伤害提升15%；\n休琪发动部分招式时会获得[连击]；当[连击]到达上限时，长按[普攻键]可消耗所有[连击]发动[强化特殊技：终结一击]；\n休琪在[飞行状态]下被换至后场时会保留[飞行状态]；点按 [Icon_Switch] 将休琪从后场切换至前场时，若处于接战状态，会自动发动[登场技]，该招式视为[快速支援]；通过[招架支援]入场时，在[招架支援]结束或发动[支援突击]后，会在招式结束时自动发动[特殊技：升空]；\n休琪的生命值小于或等于30%时，受到的伤害减少50%；\n休琪在后台时，若生命值小于55%，每秒回复自身生命值上限5%的生命值；\n休琪发动[普通攻击]第三段、[特殊技：空中]、[登场技]、[闪避反击]命中敌人时，回复少量生命值；发动[强化特殊技：地面]、[强化特殊技：空中]、[强化特殊技：终结一击]与[强化特殊技：终结一击派生攻击]时，回复生命值。"
+      },
+      {
+        "id": "/passive/level/1691507/desc/0:6",
+        "pointer": "/passive/level/1691507/desc/0",
+        "title": "(Test1)核心被动：",
+        "category": "passive",
+        "quote": "通过[招架支援]入场时，在[招架支援]结束或发动[支援突击]后，会在招式结束时自动发动[特殊技：升空]；",
+        "context": "(Test1)休琪会额外根据自身最大生命值提高贯穿力，每1点最大生命值将提高0.1点贯穿力；\n休琪发动招式造成的冰属性伤害均为贯穿伤害，无视敌人防御，使用贯穿力作为招式伤害倍率且造成的伤害提升15%；\n休琪发动部分招式时会获得[连击]；当[连击]到达上限时，长按[普攻键]可消耗所有[连击]发动[强化特殊技：终结一击]；\n休琪在[飞行状态]下被换至后场时会保留[飞行状态]；点按 [Icon_Switch] 将休琪从后场切换至前场时，若处于接战状态，会自动发动[登场技]，该招式视为[快速支援]；通过[招架支援]入场时，在[招架支援]结束或发动[支援突击]后，会在招式结束时自动发动[特殊技：升空]；\n休琪的生命值小于或等于30%时，受到的伤害减少50%；\n休琪在后台时，若生命值小于55%，每秒回复自身生命值上限5%的生命值；\n休琪发动[普通攻击]第三段、[特殊技：空中]、[登场技]、[闪避反击]命中敌人时，回复少量生命值；发动[强化特殊技：地面]、[强化特殊技：空中]、[强化特殊技：终结一击]与[强化特殊技：终结一击派生攻击]时，回复生命值。"
+      },
+      {
+        "id": "/passive/level/1691507/desc/0:7",
+        "pointer": "/passive/level/1691507/desc/0",
+        "title": "(Test1)核心被动：",
+        "category": "passive",
+        "quote": "休琪的生命值小于或等于30%时，受到的伤害减少50%；",
+        "context": "(Test1)休琪会额外根据自身最大生命值提高贯穿力，每1点最大生命值将提高0.1点贯穿力；\n休琪发动招式造成的冰属性伤害均为贯穿伤害，无视敌人防御，使用贯穿力作为招式伤害倍率且造成的伤害提升15%；\n休琪发动部分招式时会获得[连击]；当[连击]到达上限时，长按[普攻键]可消耗所有[连击]发动[强化特殊技：终结一击]；\n休琪在[飞行状态]下被换至后场时会保留[飞行状态]；点按 [Icon_Switch] 将休琪从后场切换至前场时，若处于接战状态，会自动发动[登场技]，该招式视为[快速支援]；通过[招架支援]入场时，在[招架支援]结束或发动[支援突击]后，会在招式结束时自动发动[特殊技：升空]；\n休琪的生命值小于或等于30%时，受到的伤害减少50%；\n休琪在后台时，若生命值小于55%，每秒回复自身生命值上限5%的生命值；\n休琪发动[普通攻击]第三段、[特殊技：空中]、[登场技]、[闪避反击]命中敌人时，回复少量生命值；发动[强化特殊技：地面]、[强化特殊技：空中]、[强化特殊技：终结一击]与[强化特殊技：终结一击派生攻击]时，回复生命值。"
+      },
+      {
+        "id": "/passive/level/1691507/desc/0:8",
+        "pointer": "/passive/level/1691507/desc/0",
+        "title": "(Test1)核心被动：",
+        "category": "passive",
+        "quote": "休琪在后台时，若生命值小于55%，每秒回复自身生命值上限5%的生命值；",
+        "context": "(Test1)休琪会额外根据自身最大生命值提高贯穿力，每1点最大生命值将提高0.1点贯穿力；\n休琪发动招式造成的冰属性伤害均为贯穿伤害，无视敌人防御，使用贯穿力作为招式伤害倍率且造成的伤害提升15%；\n休琪发动部分招式时会获得[连击]；当[连击]到达上限时，长按[普攻键]可消耗所有[连击]发动[强化特殊技：终结一击]；\n休琪在[飞行状态]下被换至后场时会保留[飞行状态]；点按 [Icon_Switch] 将休琪从后场切换至前场时，若处于接战状态，会自动发动[登场技]，该招式视为[快速支援]；通过[招架支援]入场时，在[招架支援]结束或发动[支援突击]后，会在招式结束时自动发动[特殊技：升空]；\n休琪的生命值小于或等于30%时，受到的伤害减少50%；\n休琪在后台时，若生命值小于55%，每秒回复自身生命值上限5%的生命值；\n休琪发动[普通攻击]第三段、[特殊技：空中]、[登场技]、[闪避反击]命中敌人时，回复少量生命值；发动[强化特殊技：地面]、[强化特殊技：空中]、[强化特殊技：终结一击]与[强化特殊技：终结一击派生攻击]时，回复生命值。"
+      },
+      {
+        "id": "/passive/level/1691507/desc/0:9",
+        "pointer": "/passive/level/1691507/desc/0",
+        "title": "(Test1)核心被动：",
+        "category": "passive",
+        "quote": "休琪发动[普通攻击]第三段、[特殊技：空中]、[登场技]、[闪避反击]命中敌人时，回复少量生命值；",
+        "context": "(Test1)休琪会额外根据自身最大生命值提高贯穿力，每1点最大生命值将提高0.1点贯穿力；\n休琪发动招式造成的冰属性伤害均为贯穿伤害，无视敌人防御，使用贯穿力作为招式伤害倍率且造成的伤害提升15%；\n休琪发动部分招式时会获得[连击]；当[连击]到达上限时，长按[普攻键]可消耗所有[连击]发动[强化特殊技：终结一击]；\n休琪在[飞行状态]下被换至后场时会保留[飞行状态]；点按 [Icon_Switch] 将休琪从后场切换至前场时，若处于接战状态，会自动发动[登场技]，该招式视为[快速支援]；通过[招架支援]入场时，在[招架支援]结束或发动[支援突击]后，会在招式结束时自动发动[特殊技：升空]；\n休琪的生命值小于或等于30%时，受到的伤害减少50%；\n休琪在后台时，若生命值小于55%，每秒回复自身生命值上限5%的生命值；\n休琪发动[普通攻击]第三段、[特殊技：空中]、[登场技]、[闪避反击]命中敌人时，回复少量生命值；发动[强化特殊技：地面]、[强化特殊技：空中]、[强化特殊技：终结一击]与[强化特殊技：终结一击派生攻击]时，回复生命值。"
+      },
+      {
+        "id": "/passive/level/1691507/desc/0:10",
+        "pointer": "/passive/level/1691507/desc/0",
+        "title": "(Test1)核心被动：",
+        "category": "passive",
+        "quote": "发动[强化特殊技：地面]、[强化特殊技：空中]、[强化特殊技：终结一击]与[强化特殊技：终结一击派生攻击]时，回复生命值。",
+        "context": "(Test1)休琪会额外根据自身最大生命值提高贯穿力，每1点最大生命值将提高0.1点贯穿力；\n休琪发动招式造成的冰属性伤害均为贯穿伤害，无视敌人防御，使用贯穿力作为招式伤害倍率且造成的伤害提升15%；\n休琪发动部分招式时会获得[连击]；当[连击]到达上限时，长按[普攻键]可消耗所有[连击]发动[强化特殊技：终结一击]；\n休琪在[飞行状态]下被换至后场时会保留[飞行状态]；点按 [Icon_Switch] 将休琪从后场切换至前场时，若处于接战状态，会自动发动[登场技]，该招式视为[快速支援]；通过[招架支援]入场时，在[招架支援]结束或发动[支援突击]后，会在招式结束时自动发动[特殊技：升空]；\n休琪的生命值小于或等于30%时，受到的伤害减少50%；\n休琪在后台时，若生命值小于55%，每秒回复自身生命值上限5%的生命值；\n休琪发动[普通攻击]第三段、[特殊技：空中]、[登场技]、[闪避反击]命中敌人时，回复少量生命值；发动[强化特殊技：地面]、[强化特殊技：空中]、[强化特殊技：终结一击]与[强化特殊技：终结一击派生攻击]时，回复生命值。"
+      },
+      {
+        "id": "/passive/level/1691507/desc/1:0",
+        "pointer": "/passive/level/1691507/desc/1",
+        "title": "(Test1)额外能力：",
+        "category": "passive",
+        "quote": "(Test1)队伍中存在[支援]、[击破]或[防护]角色时触发：",
+        "context": "(Test1)队伍中存在[支援]、[击破]或[防护]角色时触发：\n休琪的初始生命值高于12000时，每超过500点生命值，可使自身暴击率提升4%，最多提升60%。"
+      },
+      {
+        "id": "/passive/level/1691507/desc/1:1",
+        "pointer": "/passive/level/1691507/desc/1",
+        "title": "(Test1)额外能力：",
+        "category": "passive",
+        "quote": "休琪的初始生命值高于12000时，每超过500点生命值，可使自身暴击率提升4%，最多提升60%。",
+        "context": "(Test1)队伍中存在[支援]、[击破]或[防护]角色时触发：\n休琪的初始生命值高于12000时，每超过500点生命值，可使自身暴击率提升4%，最多提升60%。"
+      },
+      {
+        "id": "/talent/1/desc:0",
+        "pointer": "/talent/1/desc",
+        "title": "(Test1)影画一",
+        "category": "talent",
+        "quote": "(Test1)休琪进入战场时，获得6点[连击]，在勘域模式中此效果180秒内最多触发一次；",
+        "context": "(Test1)休琪进入战场时，获得6点[连击]，在勘域模式中此效果180秒内最多触发一次；休琪的攻击无视目标15%冰属性伤害抗性。"
+      },
+      {
+        "id": "/talent/1/desc:1",
+        "pointer": "/talent/1/desc",
+        "title": "(Test1)影画一",
+        "category": "talent",
+        "quote": "休琪的攻击无视目标15%冰属性伤害抗性。",
+        "context": "(Test1)休琪进入战场时，获得6点[连击]，在勘域模式中此效果180秒内最多触发一次；休琪的攻击无视目标15%冰属性伤害抗性。"
+      },
+      {
+        "id": "/talent/2/desc:0",
+        "pointer": "/talent/2/desc",
+        "title": "(Test1)影画二",
+        "category": "talent",
+        "quote": "(Test1)休琪的[强化特殊技]伤害提升15%；",
+        "context": "(Test1)休琪的[强化特殊技]伤害提升15%；\n休琪发动[强化特殊技：地面]与[强化特殊技：空中]所需消耗的闪能降低为50点。"
+      },
+      {
+        "id": "/talent/2/desc:1",
+        "pointer": "/talent/2/desc",
+        "title": "(Test1)影画二",
+        "category": "talent",
+        "quote": "休琪发动[强化特殊技：地面]与[强化特殊技：空中]所需消耗的闪能降低为50点。",
+        "context": "(Test1)休琪的[强化特殊技]伤害提升15%；\n休琪发动[强化特殊技：地面]与[强化特殊技：空中]所需消耗的闪能降低为50点。"
+      },
+      {
+        "id": "/talent/3/desc:0",
+        "pointer": "/talent/3/desc",
+        "title": "(Test1)影画三",
+        "category": "talent",
+        "quote": "[普通攻击]、[闪避]、[支援技]、[特殊技]、[连携技] 技能等级+2",
+        "context": "[普通攻击]、[闪避]、[支援技]、[特殊技]、[连携技] 技能等级+2"
+      },
+      {
+        "id": "/talent/4/desc:0",
+        "pointer": "/talent/4/desc",
+        "title": "(Test1)影画四",
+        "category": "talent",
+        "quote": "(Test1)休琪发动招式[强化特殊技：空中派生攻击]和[强化特殊技：终结一击派生攻击]命中敌人时为自身回复270点喧响值，此效果20秒内最多生效一次。",
+        "context": "(Test1)休琪发动招式[强化特殊技：空中派生攻击]和[强化特殊技：终结一击派生攻击]命中敌人时为自身回复270点喧响值，此效果20秒内最多生效一次。"
+      },
+      {
+        "id": "/talent/5/desc:0",
+        "pointer": "/talent/5/desc",
+        "title": "(Test1)影画五",
+        "category": "talent",
+        "quote": "[普通攻击]、[闪避]、[支援技]、[特殊技]、[连携技] 技能等级+2",
+        "context": "[普通攻击]、[闪避]、[支援技]、[特殊技]、[连携技] 技能等级+2"
+      },
+      {
+        "id": "/talent/6/desc:0",
+        "pointer": "/talent/6/desc",
+        "title": "(Test1)影画六",
+        "category": "talent",
+        "quote": "(Test1)",
+        "context": "(Test1)"
+      }
+    ]
+  },
+  "decisions": [
+    {
+      "sourceId": "/skill/assist/description/0/desc:0",
+      "status": "out_of_scope",
+      "reason": "输入/无敌/连段状态属操作语义，当前无新增数值进入伤害公式。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/0/desc:1",
+      "status": "out_of_scope",
+      "reason": "技能触发、元素与25招倍率/失衡/喧响等数值已由catalog导入；本句无额外独立机制。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/0/desc:2",
+      "status": "out_of_scope",
+      "reason": "输入/无敌/连段状态属操作语义，当前无新增数值进入伤害公式。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/1/desc:0",
+      "status": "out_of_scope",
+      "reason": "输入/无敌/连段状态属操作语义，当前无新增数值进入伤害公式。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/1/desc:1",
+      "status": "out_of_scope",
+      "reason": "输入/无敌/连段状态属操作语义，当前无新增数值进入伤害公式。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/1/desc:2",
+      "status": "out_of_scope",
+      "reason": "输入/无敌/连段状态属操作语义，当前无新增数值进入伤害公式。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/2/desc:0",
+      "status": "out_of_scope",
+      "reason": "输入/无敌/连段状态属操作语义，当前无新增数值进入伤害公式。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/2/desc:1",
+      "status": "out_of_scope",
+      "reason": "技能触发、元素与25招倍率/失衡/喧响等数值已由catalog导入；本句无额外独立机制。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/2/desc:2",
+      "status": "out_of_scope",
+      "reason": "输入/无敌/连段状态属操作语义，当前无新增数值进入伤害公式。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/3/desc:0",
+      "status": "out_of_scope",
+      "reason": "输入/无敌/连段状态属操作语义，当前无新增数值进入伤害公式。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/assist/description/3/desc:1",
+      "status": "out_of_scope",
+      "reason": "技能触发、元素与25招倍率/失衡/喧响等数值已由catalog导入；本句无额外独立机制。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/basic/description/0/desc:0",
+      "status": "out_of_scope",
+      "reason": "输入/无敌/连段状态属操作语义，当前无新增数值进入伤害公式。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/basic/description/0/desc:1",
+      "status": "out_of_scope",
+      "reason": "连击/强化连击/飞行/爆发及自动派生需要逐招时序、HP与命中事件；当前契约不虚构次数，留作out_of_scope。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/basic/description/0/desc:2",
+      "status": "out_of_scope",
+      "reason": "生命值/治疗/减伤与HP门槛不进入当前伤害资源通道；少量治疗原文无数值，不猜测。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/basic/description/0/desc:3",
+      "status": "out_of_scope",
+      "reason": "输入/无敌/连段状态属操作语义，当前无新增数值进入伤害公式。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/chain/description/0/desc:0",
+      "status": "out_of_scope",
+      "reason": "技能触发、元素与25招倍率/失衡/喧响等数值已由catalog导入；本句无额外独立机制。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/chain/description/0/desc:1",
+      "status": "out_of_scope",
+      "reason": "连击/强化连击/飞行/爆发及自动派生需要逐招时序、HP与命中事件；当前契约不虚构次数，留作out_of_scope。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/chain/description/0/desc:2",
+      "status": "out_of_scope",
+      "reason": "连击/强化连击/飞行/爆发及自动派生需要逐招时序、HP与命中事件；当前契约不虚构次数，留作out_of_scope。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/chain/description/0/desc:3",
+      "status": "out_of_scope",
+      "reason": "输入/无敌/连段状态属操作语义，当前无新增数值进入伤害公式。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/chain/description/1/desc:0",
+      "status": "out_of_scope",
+      "reason": "输入/无敌/连段状态属操作语义，当前无新增数值进入伤害公式。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/chain/description/1/desc:1",
+      "status": "out_of_scope",
+      "reason": "连击/强化连击/飞行/爆发及自动派生需要逐招时序、HP与命中事件；当前契约不虚构次数，留作out_of_scope。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/chain/description/1/desc:2",
+      "status": "out_of_scope",
+      "reason": "生命值/治疗/减伤与HP门槛不进入当前伤害资源通道；少量治疗原文无数值，不猜测。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/chain/description/1/desc:3",
+      "status": "out_of_scope",
+      "reason": "输入/无敌/连段状态属操作语义，当前无新增数值进入伤害公式。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/0/desc:0",
+      "status": "out_of_scope",
+      "reason": "输入/无敌/连段状态属操作语义，当前无新增数值进入伤害公式。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/0/desc:1",
+      "status": "out_of_scope",
+      "reason": "输入/无敌/连段状态属操作语义，当前无新增数值进入伤害公式。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/0/desc:2",
+      "status": "out_of_scope",
+      "reason": "连击/强化连击/飞行/爆发及自动派生需要逐招时序、HP与命中事件；当前契约不虚构次数，留作out_of_scope。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/0/desc:3",
+      "status": "out_of_scope",
+      "reason": "输入/无敌/连段状态属操作语义，当前无新增数值进入伤害公式。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/1/desc:0",
+      "status": "out_of_scope",
+      "reason": "连击/强化连击/飞行/爆发及自动派生需要逐招时序、HP与命中事件；当前契约不虚构次数，留作out_of_scope。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/1/desc:1",
+      "status": "out_of_scope",
+      "reason": "输入/无敌/连段状态属操作语义，当前无新增数值进入伤害公式。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/2/desc:0",
+      "status": "out_of_scope",
+      "reason": "输入/无敌/连段状态属操作语义，当前无新增数值进入伤害公式。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/2/desc:1",
+      "status": "out_of_scope",
+      "reason": "技能触发、元素与25招倍率/失衡/喧响等数值已由catalog导入；本句无额外独立机制。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/2/desc:2",
+      "status": "out_of_scope",
+      "reason": "连击/强化连击/飞行/爆发及自动派生需要逐招时序、HP与命中事件；当前契约不虚构次数，留作out_of_scope。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/dodge/description/2/desc:3",
+      "status": "out_of_scope",
+      "reason": "输入/无敌/连段状态属操作语义，当前无新增数值进入伤害公式。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/0/desc:0",
+      "status": "out_of_scope",
+      "reason": "输入/无敌/连段状态属操作语义，当前无新增数值进入伤害公式。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/0/desc:1",
+      "status": "out_of_scope",
+      "reason": "技能触发、元素与25招倍率/失衡/喧响等数值已由catalog导入；本句无额外独立机制。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/1/desc:0",
+      "status": "out_of_scope",
+      "reason": "连击/强化连击/飞行/爆发及自动派生需要逐招时序、HP与命中事件；当前契约不虚构次数，留作out_of_scope。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/1/desc:1",
+      "status": "out_of_scope",
+      "reason": "技能触发、元素与25招倍率/失衡/喧响等数值已由catalog导入；本句无额外独立机制。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/2/desc:0",
+      "status": "out_of_scope",
+      "reason": "生命值/治疗/减伤与HP门槛不进入当前伤害资源通道；少量治疗原文无数值，不猜测。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/2/desc:1",
+      "status": "out_of_scope",
+      "reason": "连击/强化连击/飞行/爆发及自动派生需要逐招时序、HP与命中事件；当前契约不虚构次数，留作out_of_scope。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/2/desc:2",
+      "status": "out_of_scope",
+      "reason": "输入/无敌/连段状态属操作语义，当前无新增数值进入伤害公式。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/3/desc:0",
+      "status": "modeled",
+      "reason": "按3.5.1原文数值落spec与模块；详见mechanics。",
+      "mechanics": [
+        "hugie_signature_14169"
+      ]
+    },
+    {
+      "sourceId": "/skill/special/description/3/desc:1",
+      "status": "out_of_scope",
+      "reason": "生命值/治疗/减伤与HP门槛不进入当前伤害资源通道；少量治疗原文无数值，不猜测。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/3/desc:2",
+      "status": "out_of_scope",
+      "reason": "连击/强化连击/飞行/爆发及自动派生需要逐招时序、HP与命中事件；当前契约不虚构次数，留作out_of_scope。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/3/desc:3",
+      "status": "out_of_scope",
+      "reason": "输入/无敌/连段状态属操作语义，当前无新增数值进入伤害公式。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/4/desc:0",
+      "status": "modeled",
+      "reason": "按3.5.1原文数值落spec与模块；详见mechanics。",
+      "mechanics": [
+        "hugie_signature_14169"
+      ]
+    },
+    {
+      "sourceId": "/skill/special/description/4/desc:1",
+      "status": "out_of_scope",
+      "reason": "生命值/治疗/减伤与HP门槛不进入当前伤害资源通道；少量治疗原文无数值，不猜测。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/4/desc:2",
+      "status": "out_of_scope",
+      "reason": "连击/强化连击/飞行/爆发及自动派生需要逐招时序、HP与命中事件；当前契约不虚构次数，留作out_of_scope。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/4/desc:3",
+      "status": "out_of_scope",
+      "reason": "输入/无敌/连段状态属操作语义，当前无新增数值进入伤害公式。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/5/desc:0",
+      "status": "modeled",
+      "reason": "按3.5.1原文数值落spec与模块；详见mechanics。",
+      "mechanics": [
+        "hugie_signature_14169"
+      ]
+    },
+    {
+      "sourceId": "/skill/special/description/5/desc:1",
+      "status": "out_of_scope",
+      "reason": "生命值/治疗/减伤与HP门槛不进入当前伤害资源通道；少量治疗原文无数值，不猜测。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/5/desc:2",
+      "status": "out_of_scope",
+      "reason": "生命值/治疗/减伤与HP门槛不进入当前伤害资源通道；少量治疗原文无数值，不猜测。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/5/desc:3",
+      "status": "out_of_scope",
+      "reason": "连击/强化连击/飞行/爆发及自动派生需要逐招时序、HP与命中事件；当前契约不虚构次数，留作out_of_scope。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/5/desc:4",
+      "status": "out_of_scope",
+      "reason": "连击/强化连击/飞行/爆发及自动派生需要逐招时序、HP与命中事件；当前契约不虚构次数，留作out_of_scope。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/5/desc:5",
+      "status": "out_of_scope",
+      "reason": "连击/强化连击/飞行/爆发及自动派生需要逐招时序、HP与命中事件；当前契约不虚构次数，留作out_of_scope。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/5/desc:6",
+      "status": "out_of_scope",
+      "reason": "输入/无敌/连段状态属操作语义，当前无新增数值进入伤害公式。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/6/desc:0",
+      "status": "modeled",
+      "reason": "按3.5.1原文数值落spec与模块；详见mechanics。",
+      "mechanics": [
+        "hugie_signature_14169"
+      ]
+    },
+    {
+      "sourceId": "/skill/special/description/6/desc:1",
+      "status": "out_of_scope",
+      "reason": "连击/强化连击/飞行/爆发及自动派生需要逐招时序、HP与命中事件；当前契约不虚构次数，留作out_of_scope。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/6/desc:2",
+      "status": "out_of_scope",
+      "reason": "输入/无敌/连段状态属操作语义，当前无新增数值进入伤害公式。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/6/desc:3",
+      "status": "out_of_scope",
+      "reason": "生命值/治疗/减伤与HP门槛不进入当前伤害资源通道；少量治疗原文无数值，不猜测。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/6/desc:4",
+      "status": "out_of_scope",
+      "reason": "连击/强化连击/飞行/爆发及自动派生需要逐招时序、HP与命中事件；当前契约不虚构次数，留作out_of_scope。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/6/desc:5",
+      "status": "out_of_scope",
+      "reason": "连击/强化连击/飞行/爆发及自动派生需要逐招时序、HP与命中事件；当前契约不虚构次数，留作out_of_scope。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/6/desc:6",
+      "status": "out_of_scope",
+      "reason": "输入/无敌/连段状态属操作语义，当前无新增数值进入伤害公式。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/7/desc:0",
+      "status": "modeled",
+      "reason": "按3.5.1原文数值落spec与模块；详见mechanics。",
+      "mechanics": [
+        "hugie_signature_14169"
+      ]
+    },
+    {
+      "sourceId": "/skill/special/description/7/desc:1",
+      "status": "out_of_scope",
+      "reason": "生命值/治疗/减伤与HP门槛不进入当前伤害资源通道；少量治疗原文无数值，不猜测。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/7/desc:2",
+      "status": "out_of_scope",
+      "reason": "连击/强化连击/飞行/爆发及自动派生需要逐招时序、HP与命中事件；当前契约不虚构次数，留作out_of_scope。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/7/desc:3",
+      "status": "out_of_scope",
+      "reason": "连击/强化连击/飞行/爆发及自动派生需要逐招时序、HP与命中事件；当前契约不虚构次数，留作out_of_scope。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/skill/special/description/7/desc:4",
+      "status": "out_of_scope",
+      "reason": "输入/无敌/连段状态属操作语义，当前无新增数值进入伤害公式。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/passive/level/1691507/desc/0:0",
+      "status": "modeled",
+      "reason": "按3.5.1原文数值落spec与模块；详见mechanics。",
+      "mechanics": [
+        "hugie_hp_to_sheer"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1691507/desc/0:1",
+      "status": "modeled",
+      "reason": "按3.5.1原文数值落spec与模块；详见mechanics。",
+      "mechanics": [
+        "hugie_core_sheer_bonus"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1691507/desc/0:2",
+      "status": "out_of_scope",
+      "reason": "连击/强化连击/飞行/爆发及自动派生需要逐招时序、HP与命中事件；当前契约不虚构次数，留作out_of_scope。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/passive/level/1691507/desc/0:3",
+      "status": "out_of_scope",
+      "reason": "连击/强化连击/飞行/爆发及自动派生需要逐招时序、HP与命中事件；当前契约不虚构次数，留作out_of_scope。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/passive/level/1691507/desc/0:4",
+      "status": "out_of_scope",
+      "reason": "连击/强化连击/飞行/爆发及自动派生需要逐招时序、HP与命中事件；当前契约不虚构次数，留作out_of_scope。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/passive/level/1691507/desc/0:5",
+      "status": "out_of_scope",
+      "reason": "连击/强化连击/飞行/爆发及自动派生需要逐招时序、HP与命中事件；当前契约不虚构次数，留作out_of_scope。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/passive/level/1691507/desc/0:6",
+      "status": "out_of_scope",
+      "reason": "连击/强化连击/飞行/爆发及自动派生需要逐招时序、HP与命中事件；当前契约不虚构次数，留作out_of_scope。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/passive/level/1691507/desc/0:7",
+      "status": "out_of_scope",
+      "reason": "生命值/治疗/减伤与HP门槛不进入当前伤害资源通道；少量治疗原文无数值，不猜测。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/passive/level/1691507/desc/0:8",
+      "status": "out_of_scope",
+      "reason": "生命值/治疗/减伤与HP门槛不进入当前伤害资源通道；少量治疗原文无数值，不猜测。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/passive/level/1691507/desc/0:9",
+      "status": "out_of_scope",
+      "reason": "连击/强化连击/飞行/爆发及自动派生需要逐招时序、HP与命中事件；当前契约不虚构次数，留作out_of_scope。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/passive/level/1691507/desc/0:10",
+      "status": "out_of_scope",
+      "reason": "技能触发、元素与25招倍率/失衡/喧响等数值已由catalog导入；本句无额外独立机制。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/passive/level/1691507/desc/1:0",
+      "status": "modeled",
+      "reason": "按3.5.1原文数值落spec与模块；详见mechanics。",
+      "mechanics": [
+        "hugie_additional_hp_crit"
+      ]
+    },
+    {
+      "sourceId": "/passive/level/1691507/desc/1:1",
+      "status": "modeled",
+      "reason": "按3.5.1原文数值落spec与模块；详见mechanics。",
+      "mechanics": [
+        "hugie_additional_hp_crit"
+      ]
+    },
+    {
+      "sourceId": "/talent/1/desc:0",
+      "status": "out_of_scope",
+      "reason": "连击/强化连击/飞行/爆发及自动派生需要逐招时序、HP与命中事件；当前契约不虚构次数，留作out_of_scope。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/talent/1/desc:1",
+      "status": "modeled",
+      "reason": "按3.5.1原文数值落spec与模块；详见mechanics。",
+      "mechanics": [
+        "hugie_c1_ice_res_ignore"
+      ]
+    },
+    {
+      "sourceId": "/talent/2/desc:0",
+      "status": "modeled",
+      "reason": "按3.5.1原文数值落spec与模块；详见mechanics。",
+      "mechanics": [
+        "hugie_c2_ex"
+      ]
+    },
+    {
+      "sourceId": "/talent/2/desc:1",
+      "status": "modeled",
+      "reason": "按3.5.1原文数值落spec与模块；详见mechanics。",
+      "mechanics": [
+        "hugie_c2_ex"
+      ]
+    },
+    {
+      "sourceId": "/talent/3/desc:0",
+      "status": "out_of_scope",
+      "reason": "输入/无敌/连段状态属操作语义，当前无新增数值进入伤害公式。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/talent/4/desc:0",
+      "status": "modeled",
+      "reason": "按3.5.1原文数值落spec与模块；详见mechanics。",
+      "mechanics": [
+        "hugie_c4_decibel"
+      ]
+    },
+    {
+      "sourceId": "/talent/5/desc:0",
+      "status": "out_of_scope",
+      "reason": "输入/无敌/连段状态属操作语义，当前无新增数值进入伤害公式。",
+      "mechanics": []
+    },
+    {
+      "sourceId": "/talent/6/desc:0",
+      "status": "out_of_scope",
+      "reason": "C6原文只有(Test1)，无数值/机制，禁止猜测。",
+      "mechanics": []
+    }
+  ],
+  "mechanics": [
+    {
+      "id": "hugie_hp_to_sheer",
+      "sources": [
+        "/passive/level/1691507/desc/0:0"
+      ],
+      "dimension": "D1",
+      "certainty": "L1",
+      "trigger": "核心被动F",
+      "target": "休琪自身/自身冰属性贯穿直伤",
+      "gate": "原文条件满足；无额外门控时恒驻",
+      "formula": "每1点最大生命值额外提高0.1点贯穿力",
+      "field": "attributeConversions hugie_hp_to_sheer_force",
+      "countSource": "见 formula；非计数恒驻效果为1",
+      "duration": "见原文；恒驻效果整场",
+      "cap": "见 formula",
+      "assumptions": [],
+      "decisionEvidence": "data/raw/gachabase/1691.json build=3.5.1/21067791 + data/raw/nanoka_missing/full/1691.json；moveId按packet.moves/catalog，不按skill_list数组下标",
+      "implementation": {
+        "spec": "src/specs/agents/1691.json#/attributeConversions/0",
+        "consumer": "src/core/damage.ts#calcDirectDamage"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "原文条件成立",
+          "expected": "贯穿力含最大生命值×0.1且不再经spec重复应用",
+          "test": {
+            "file": "src/mechanics/__tests__/hugie.test.ts",
+            "title": "休琪 hugie_hp_to_sheer_force 正/反/边界：原生公式只记录不双计"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "HP=0或未装备生命词条",
+          "expected": "不额外重复叠加spec转换",
+          "test": {
+            "file": "src/mechanics/__tests__/hugie.test.ts",
+            "title": "休琪 hugie_hp_to_sheer_force 正/反/边界：原生公式只记录不双计"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "HP=12000",
+          "expected": "贯穿力含1200额外生命转化",
+          "test": {
+            "file": "src/mechanics/__tests__/hugie.test.ts",
+            "title": "休琪 hugie_hp_to_sheer_force 正/反/边界：原生公式只记录不双计"
+          }
+        }
+      ],
+      "testName": "核心最大生命值转贯穿力由引擎原生通道生效"
+    },
+    {
+      "id": "hugie_core_sheer_bonus",
+      "sources": [
+        "/passive/level/1691507/desc/0:1"
+      ],
+      "dimension": "D3",
+      "certainty": "L1",
+      "trigger": "核心被动F，全部冰属性贯穿伤害",
+      "target": "休琪自身/自身冰属性贯穿直伤",
+      "gate": "原文条件满足；无额外门控时恒驻",
+      "formula": "核心等级7：sheerDmgBonus +15%",
+      "field": "resources.hugie_core.properties.coreSheerDmgBonusPct",
+      "countSource": "见 formula；非计数恒驻效果为1",
+      "duration": "见原文；恒驻效果整场",
+      "cap": "见 formula",
+      "assumptions": [],
+      "decisionEvidence": "data/raw/gachabase/1691.json build=3.5.1/21067791 + data/raw/nanoka_missing/full/1691.json；moveId按packet.moves/catalog，不按skill_list数组下标",
+      "implementation": {
+        "spec": "src/specs/agents/1691.json#/resources/0/properties/coreSheerDmgBonusPct",
+        "consumer": "src/mechanics/agents/hugie.ts#applyHugiePanel"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "原文条件成立",
+          "expected": "panel.sheerDmgBonus净增15",
+          "test": {
+            "file": "src/mechanics/__tests__/hugie.test.ts",
+            "title": "休琪 hugie_core_sheer_bonus 正/反/边界：核心F+15且C1/C0不重复"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "核心等级1",
+          "expected": "sheerDmgBonus增量=5而非15",
+          "test": {
+            "file": "src/mechanics/__tests__/hugie.test.ts",
+            "title": "休琪 hugie_core_sheer_bonus 正/反/边界：核心F+15且C1/C0不重复"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "核心等级7",
+          "expected": "sheerDmgBonus增量=15且幂等不重复",
+          "test": {
+            "file": "src/mechanics/__tests__/hugie.test.ts",
+            "title": "休琪 hugie_core_sheer_bonus 正/反/边界：核心F+15且C1/C0不重复"
+          }
+        }
+      ]
+    },
+    {
+      "id": "hugie_additional_hp_crit",
+      "sources": [
+        "/passive/level/1691507/desc/1:0",
+        "/passive/level/1691507/desc/1:1"
+      ],
+      "dimension": "D1",
+      "certainty": "L1",
+      "trigger": "队内有支援/击破/防护，初始HP>12000",
+      "target": "休琪自身/自身冰属性贯穿直伤",
+      "gate": "原文条件满足；无额外门控时恒驻",
+      "formula": "min(60, floor((初始HP-12000)/500)×4)%暴击率；未超过阈值不取负",
+      "field": "resources.hugie_core.properties.additionalCritPerStepPct",
+      "countSource": "见 formula；非计数恒驻效果为1",
+      "duration": "见原文；恒驻效果整场",
+      "cap": "见 formula",
+      "assumptions": [],
+      "decisionEvidence": "data/raw/gachabase/1691.json build=3.5.1/21067791 + data/raw/nanoka_missing/full/1691.json；moveId按packet.moves/catalog，不按skill_list数组下标",
+      "implementation": {
+        "spec": "src/specs/agents/1691.json#/additionalAbility",
+        "consumer": "src/mechanics/agents/hugie.ts#applyHugiePanel"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "原文条件成立",
+          "expected": "HP=17500→44%；HP=12000→0；封顶60；无匹配队友→0",
+          "test": {
+            "file": "src/mechanics/__tests__/hugie.test.ts",
+            "title": "休琪 hugie_additional_hp_crit 正/反/边界：500整阶、阈值与60封顶"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "HP=12000或无支援/击破/防护队友",
+          "expected": "暴击增量=0",
+          "test": {
+            "file": "src/mechanics/__tests__/hugie.test.ts",
+            "title": "休琪 hugie_additional_hp_crit 正/反/边界：500整阶、阈值与60封顶"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "HP=12001/12499/12500及HP=19500",
+          "expected": "分别0/0/4/60，验证500整阶与60封顶",
+          "test": {
+            "file": "src/mechanics/__tests__/hugie.test.ts",
+            "title": "休琪 hugie_additional_hp_crit 正/反/边界：500整阶、阈值与60封顶"
+          }
+        }
+      ]
+    },
+    {
+      "id": "hugie_c1_ice_res_ignore",
+      "sources": [
+        "/talent/1/desc:1"
+      ],
+      "dimension": "D3",
+      "certainty": "L1",
+      "trigger": "影画1，自身全部攻击",
+      "target": "休琪自身/自身冰属性贯穿直伤",
+      "gate": "原文条件满足；无额外门控时恒驻",
+      "formula": "冰属性直伤抗性无视+15%",
+      "field": "resources.hugie_core.properties.c1IceResIgnorePct",
+      "countSource": "见 formula；非计数恒驻效果为1",
+      "duration": "见原文；恒驻效果整场",
+      "cap": "见 formula",
+      "assumptions": [],
+      "decisionEvidence": "data/raw/gachabase/1691.json build=3.5.1/21067791 + data/raw/nanoka_missing/full/1691.json；moveId按packet.moves/catalog，不按skill_list数组下标",
+      "implementation": {
+        "spec": "src/specs/agents/1691.json#/resources/0/properties/c1IceResIgnorePct",
+        "consumer": "src/mechanics/agents/hugie.ts#applyHugiePanel"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "原文条件成立",
+          "expected": "C1 panel.enemyIceResIgnoreDirect净增15；C0不增",
+          "test": {
+            "file": "src/mechanics/__tests__/hugie.test.ts",
+            "title": "休琪 hugie_c1_ice_res_ignore 正/反/边界：全攻击冰抗无视15"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "C0",
+          "expected": "冰抗无视增量=0",
+          "test": {
+            "file": "src/mechanics/__tests__/hugie.test.ts",
+            "title": "休琪 hugie_c1_ice_res_ignore 正/反/边界：全攻击冰抗无视15"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "C1与更高命座",
+          "expected": "固定+15，不随命座重复累加",
+          "test": {
+            "file": "src/mechanics/__tests__/hugie.test.ts",
+            "title": "休琪 hugie_c1_ice_res_ignore 正/反/边界：全攻击冰抗无视15"
+          }
+        }
+      ]
+    },
+    {
+      "id": "hugie_c2_ex",
+      "sources": [
+        "/talent/2/desc:0",
+        "/talent/2/desc:1"
+      ],
+      "dimension": "D2",
+      "certainty": "L1",
+      "trigger": "影画2，强化特殊技及其派生招",
+      "target": "休琪自身/自身冰属性贯穿直伤",
+      "gate": "原文条件满足；无额外门控时恒驻",
+      "formula": "强化特殊技dmgBonus+15%；地面1691012/空中1691013闪能消耗=50",
+      "field": "resources.hugie_core.properties.c2ExDmgBonusPct/c2ExEnergyCost",
+      "countSource": "见 formula；非计数恒驻效果为1",
+      "duration": "见原文；恒驻效果整场",
+      "cap": "见 formula",
+      "assumptions": [],
+      "decisionEvidence": "data/raw/gachabase/1691.json build=3.5.1/21067791 + data/raw/nanoka_missing/full/1691.json；moveId按packet.moves/catalog，不按skill_list数组下标",
+      "implementation": {
+        "spec": "src/specs/agents/1691.json#/resources/0/properties/c2ExDmgBonusPct",
+        "consumer": "src/mechanics/agents/hugie.ts#buildHugieCharConfig"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "原文条件成立",
+          "expected": "C2耗能行cfg=50且EX行+15；C0无此增伤",
+          "test": {
+            "file": "src/mechanics/__tests__/hugie.test.ts",
+            "title": "休琪 hugie_c2_ex 正/反/边界：地空50闪能、EX+15"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "C0或非强化特殊技",
+          "expected": "无C2增伤；非地/空EX不改耗能",
+          "test": {
+            "file": "src/mechanics/__tests__/hugie.test.ts",
+            "title": "休琪 hugie_c2_ex 正/反/边界：地空50闪能、EX+15"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "C2地面1691012与空中1691013",
+          "expected": "耗能=50，EX增伤=15",
+          "test": {
+            "file": "src/mechanics/__tests__/hugie.test.ts",
+            "title": "休琪 hugie_c2_ex 正/反/边界：地空50闪能、EX+15"
+          }
+        }
+      ]
+    },
+    {
+      "id": "hugie_c4_decibel",
+      "sources": [
+        "/talent/4/desc:0"
+      ],
+      "dimension": "D3",
+      "certainty": "L2",
+      "trigger": "影画4，空中派生1691004-6或终结派生1691008命中",
+      "target": "休琪自身/自身冰属性贯穿直伤",
+      "gate": "原文条件满足；无额外门控时恒驻",
+      "formula": "每次+270喧响；20s一次；按每次冷却均有合格命中的覆盖近似，次数=floor((有效战斗时间-1)/20)+1",
+      "field": "resources.hugie_core.properties.c4DecibelPerTrigger/c4CooldownSeconds",
+      "countSource": "见 formula；非计数恒驻效果为1",
+      "duration": "见原文；恒驻效果整场",
+      "cap": "见 formula",
+      "assumptions": [
+        {
+          "premise": "L2：原文未给操作轴；默认每次20s冷却结束均有合格派生命中，可用hugie.c4Coverage调覆盖率；只结算喧响，不虚构派生招伤害。",
+          "falsifier": "若实战并非每次20s冷却均有合格派生命中，则默认覆盖会高估喧响；coverage=0时应归零。"
+        }
+      ],
+      "decisionEvidence": "data/raw/gachabase/1691.json build=3.5.1/21067791 + data/raw/nanoka_missing/full/1691.json；moveId按packet.moves/catalog，不按skill_list数组下标",
+      "implementation": {
+        "spec": "src/specs/agents/1691.json#/resources/0/properties/c4DecibelPerTrigger",
+        "consumer": "src/mechanics/agents/hugie.ts#buildHugieExecutions"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "原文条件成立",
+          "expected": "180s C4新增喧响=9×270=2430，C0无该行；不计伤害/时间",
+          "test": {
+            "file": "src/mechanics/__tests__/hugie.test.ts",
+            "title": "休琪 hugie_c4_decibel 正/反/边界：20s一次且只补喧响"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "C0或coverage=0",
+          "expected": "新增喧响=0",
+          "test": {
+            "file": "src/mechanics/__tests__/hugie.test.ts",
+            "title": "休琪 hugie_c4_decibel 正/反/边界：20s一次且只补喧响"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "战斗0/1/20/21/180秒",
+          "expected": "次数0/1/1/2/9，单场最多2430",
+          "test": {
+            "file": "src/mechanics/__tests__/hugie.test.ts",
+            "title": "休琪 hugie_c4_decibel 正/反/边界：20s一次且只补喧响"
+          }
+        }
+      ]
+    },
+    {
+      "id": "hugie_signature_14169",
+      "sources": [
+        "/skill/special/description/3/desc:0",
+        "/skill/special/description/4/desc:0",
+        "/skill/special/description/5/desc:0",
+        "/skill/special/description/6/desc:0",
+        "/skill/special/description/7/desc:0"
+      ],
+      "dimension": "D3",
+      "certainty": "L2",
+      "trigger": "装备14169；强化特殊技触发叠层",
+      "target": "休琪自身/自身冰属性贯穿直伤",
+      "gate": "原文条件满足；无额外门控时恒驻",
+      "formula": "暴击伤害+48%；每层冰贯穿增伤+8%，最多3层，15s；默认满层覆盖，层数覆盖可调",
+      "field": "resources.hugie_signature_14169.properties",
+      "countSource": "见 formula；非计数恒驻效果为1",
+      "duration": "见原文；恒驻效果整场",
+      "cap": "见 formula",
+      "assumptions": [
+        {
+          "premise": "L2：原文未给逐招时序；默认首次强特后3层满覆盖，设置hugie.signatureStackCoverage可线性折算0~3层；五个refine原文数值相同，不编造成长。",
+          "falsifier": "若实战15s内不能维持3层，则默认满层会高估贯穿增伤；coverage=0时应归零。"
+        }
+      ],
+      "decisionEvidence": "data/raw/nanoka_wengine_14169_zh.json talents.1~5.desc（3.5.1+21067791）：48%暴伤；强特时8%冰贯穿增伤/15s/最多3层；名称与效果名均为...占位",
+      "implementation": {
+        "spec": "src/specs/agents/1691.json#/resources/1",
+        "consumer": "src/mechanics/agents/hugie.ts#buildHugieCharConfig"
+      },
+      "cases": [
+        {
+          "kind": "positive",
+          "input": "原文条件成立",
+          "expected": "14169时暴伤+48且EX行3层+24贯穿增伤；其它音擎不增；名称保留...不编名",
+          "test": {
+            "file": "src/mechanics/__tests__/hugie.test.ts",
+            "title": "休琪 hugie_signature_14169 正/反/边界：48暴伤与0~3层贯穿增伤"
+          }
+        },
+        {
+          "kind": "negative",
+          "input": "未装备14169或coverage=0",
+          "expected": "无48暴伤/无叠层贯穿增伤",
+          "test": {
+            "file": "src/mechanics/__tests__/hugie.test.ts",
+            "title": "休琪 hugie_signature_14169 正/反/边界：48暴伤与0~3层贯穿增伤"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "装备14169且coverage=0.5/1",
+          "expected": "叠层1.5/3，即贯穿增伤12/24；五阶原文同值",
+          "test": {
+            "file": "src/mechanics/__tests__/hugie.test.ts",
+            "title": "休琪 hugie_signature_14169 正/反/边界：48暴伤与0~3层贯穿增伤"
+          }
+        }
+      ]
+    }
+  ]
+}

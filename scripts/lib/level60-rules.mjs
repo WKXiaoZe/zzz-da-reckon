@@ -146,6 +146,18 @@ export const FIELD_RULES = [
     note: '对照组——大面积小差属历史舍入噪声（容差 0.1）；大的差是真漏算，需人工确认',
   },
   {
+    field: 'flashEnergyRegen',
+    label: '闪能自动回复',
+    expected: raw => num(raw?.stats?.rp_recover) > 0 ? Math.round(num(raw.stats.rp_recover) * 100) / 10000 : undefined,
+    note: 'rp_recover/100（200→2点/秒）；0表示该命破角色无自动闪能回复，不写字段',
+  },
+  {
+    field: 'flashEnergyMax',
+    label: '闪能上限',
+    expected: raw => num(raw?.stats?.rp_max) > 0 ? num(raw.stats.rp_max) : undefined,
+    note: 'rp_max为闪能槽上限；非命破为0时不写字段',
+  },
+  {
     field: 'sharpCritDmg',
     label: '锐暴伤害',
     /**
@@ -172,3 +184,12 @@ export const FIELD_RULES = [
     note: 'ep_recover/100（150→1.5 点/秒）；非锋御为 0 ⇒ undefined 跳过',
   },
 ]
+
+/** beta 整片导入只补原文实际存在的闪能字段；rp_recover=0 时不虚构秒回。 */
+export function flashLevel60Fields(raw) {
+  const fields = new Set(['flashEnergyRegen', 'flashEnergyMax'])
+  return Object.fromEntries(FIELD_RULES
+    .filter(rule => fields.has(rule.field))
+    .map(rule => [rule.field, rule.expected(raw)])
+    .filter(([, value]) => value !== undefined))
+}

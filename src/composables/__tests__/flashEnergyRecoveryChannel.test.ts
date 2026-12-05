@@ -1,8 +1,8 @@
 /**
  * 命破角色「闪能招式回复」通道生效测试（T130，2026-10-11 修）。
  *
- * 修的是什么：命破角色的**招式回能**在 catalog 里长在 `flash_energy_recovery` 行上（全库 5 人、
- * 61 条非零行：1051/1371/1441/1471/1531），而引擎此前只读 `energy_recovery` ⇒ 这 61 条**全部静默归零**。
+ * 修的是什么：命破角色的**招式回能**在 catalog 里长在 `flash_energy_recovery` 行上（全库 6 人、
+ * 73 条非零行：1051/1371/1441/1471/1531/1691），而引擎此前只读 `energy_recovery` ⇒ 这 73 条**全部静默归零**。
  * 修法（两处同判据，展示层与记账层同源）：
  *   ① `composables/resourceCalc/helpers.ts#enrichExecutionPlan`：`fusedOf('flash_energy_recovery') || fusedOf('energy_recovery')`
  *   ② 同文件 `energyRecoveryByMoveId` 构造处（记账层 `rowEnergyTotal` 的表）同款 flash 优先、energy 兜底。
@@ -30,7 +30,7 @@
  * 被测对象是**编排层**的回填通道（`enrichExecutionPlan` + `energyRecoveryByMoveId` 都在
  * `composables/resourceCalc/`），断言面是 `useResourceCalc().resourceResult` 的**执行行**（展示层）
  * 与 `resourceConfig.characters[].energyRecoveryByMoveId`（记账层）；`mechanics/__tests__/` 放的是
- * 单个角色模块的口径测试（如 `banyue.test.ts`），而本通道是**跨 5 个角色 + 引擎取行语义**的横切面。
+ * 单个角色模块的口径测试（如 `banyue.test.ts`），而本通道是**跨 6 个角色 + 引擎取行语义**的横切面。
  */
 import { describe, expect, it } from 'vitest'
 import { setupHarness } from '@/test/harness'
@@ -238,7 +238,7 @@ describe('命破闪能招式回复通道（flash_energy_recovery）', () => {
     }
   }, 120_000)
 
-  it('⑤ 通道互斥前提（数据驱动判据的底座）：全库同一 moveId 绝不同时有两行，且 flash 只在 5 个命破角色上', async () => {
+  it('⑤ 通道互斥前提（数据驱动判据的底座）：全库同一 moveId 绝不同时有两行，且 flash 只在 6 个命破角色上', async () => {
     // 这条前提若被将来的数据导入破坏，「flash 优先 / energy 兜底」就会变成**静默丢弃**一条通道，
     // 而 `||` 的语义（flash 为 0 时落回 energy）也会同时把「flash 行显式为 0」误判成「没有 flash 行」。
     const { catalog } = await setupHarness([{ agentId: '1471' }], { recommendedBuild: false })
@@ -256,8 +256,8 @@ describe('命破闪能招式回复通道（flash_energy_recovery）', () => {
       }
     }
     expect(both, '同一 moveId 同时有 flash 与 energy 行 ⇒ 通道不再互斥').toBe(0)
-    expect(flashOnly).toBe(61)
-    expect([...agentsWithFlash].sort()).toEqual(['1051', '1371', '1441', '1471', '1531'])
+    expect(flashOnly).toBe(73)
+    expect([...agentsWithFlash].sort()).toEqual(['1051', '1371', '1441', '1471', '1531', '1691'])
   }, 120_000)
 })
 

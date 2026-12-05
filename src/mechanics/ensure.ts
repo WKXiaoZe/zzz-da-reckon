@@ -22,6 +22,7 @@ const loadByModuleId: Record<string, () => Promise<AgentMechanicModule>> = {
   'agent:sunbringer': () => import('./agents/sunbringer').then(m => m.sunbringerMechanic),
   'agent:robin': () => import('./agents/robin').then(m => m.robinMechanic),
   'agent:secilia': () => import('./agents/secilia').then(m => m.seciliaMechanic),
+  'agent:hugie': () => import('./agents/hugie').then(m => m.hugieMechanic),
   'agent:jane': () => import('./agents/jane').then(m => m.janeMechanic),
   'agent:burnice': () => import('./agents/burnice').then(m => m.burniceMechanic),
   'agent:yuzuha': () => import('./agents/yuzuha').then(m => m.yuzuhaMechanic),

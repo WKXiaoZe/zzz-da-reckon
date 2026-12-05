@@ -16,6 +16,7 @@ export const mechanicManifest: readonly MechanicManifestEntry[] = [
   { moduleId: 'agent:sunbringer', agentIds: ['1601'], requires: ['1611'] },
   { moduleId: 'agent:robin', agentIds: ['1661'] },
   { moduleId: 'agent:secilia', agentIds: ['1671'] },
+  { moduleId: 'agent:hugie', agentIds: ['1691'] },
   { moduleId: 'agent:jane', agentIds: ['1261'] },
   { moduleId: 'agent:burnice', agentIds: ['1171'] },
   { moduleId: 'agent:yuzuha', agentIds: ['1411'] },

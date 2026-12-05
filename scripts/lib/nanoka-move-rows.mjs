@@ -12,7 +12,7 @@
  *   energy = sp_recovery / 10000；decibel = fever_recovery / 10000；
  *   anomaly = attribute_infliction / 100；ether = ether_purify（原始刻度，动作时间口径用）。
  * - **同一 moveId 会在多个展示 param 行各带一份完整参数**（伤害行 / 失衡行）⇒ **取首次出现，勿累加**。
- * - 能量消耗**不在 param 数值字典里**：普通「能量消耗」归最近 moveId；「发动所需能量」归 entry 首个主动作，
+ * - 能量/闪能消耗**不在 param 数值字典里**：普通「能量消耗」归最近 moveId；「闪能消耗」归最近 moveId 的 flashEnergyCost；「发动所需能量」归 entry 首个主动作，
  *   「每秒能量消耗」归费用边界后的首个主动作。后续互斥弹头不重复标费；整链评估由 FIXED_RECORD_UNITS 表达。
  */
 import { remapTemplateMoveId } from './move-elements.mjs'
@@ -20,6 +20,9 @@ import { resolveMoveActionTime } from './type-bonus-time.mjs'
 
 /** 招式分类的抓取顺序（与 catalog 的 skillType 同口径） */
 export const MOVE_CATS = ['basic', 'dodge', 'special', 'chain', 'assist']
+
+// 只翻译原文明确给出的 basic 中文段号；其它技能/无段号 param 不推测。
+const BASIC_SEGMENT_NAMES = '一二三四五六七八九十'
 
 export function num(v) {
   return typeof v === 'number' && Number.isFinite(v) ? v : 0
@@ -60,7 +63,8 @@ export function actionTime(etherRaw, zhName, moveId = '', anomalyBuildup = 0) {
  * @returns {Map<string, {
  *   moveId: string, cat: string, entryName: string, paramName: string,
  *   damage: number, daze: number, energy: number, decibel: number, anomaly: number,
- *   ether: number, attackData: number[], energyCost?: number, energyCostPerSecond?: number, raw: object,
+ *   ether: number, attackData: number[], energyCost?: number, energyCostPerSecond?: number, flashEnergyCost?: number,
+ *   basicSegment?: number, raw: object,
  * }>}
  */
 export function collectMoveRows(full, selfId) {
@@ -84,16 +88,24 @@ export function collectMoveRows(full, selfId) {
           if (costBoundarySeen && !sustainedTargetId) sustainedTargetId = moveId
           idsOfParam.push([moveId, stripPrefix(p?.name)])
           if (!moves.has(moveId)) {
-            moves.set(moveId, { moveId, cat, entryName, paramName: stripPrefix(p?.name), raw: pv, ...derivedOf(pv) })
+            const paramName = stripPrefix(p?.name)
+            const segmentMatch = cat === 'basic' ? paramName.match(/^([一二三四五六七八九十])段伤害倍率$/) : null
+            const basicSegment = segmentMatch ? BASIC_SEGMENT_NAMES.indexOf(segmentMatch[1]) + 1 : undefined
+            moves.set(moveId, { moveId, cat, entryName, paramName, basicSegment, raw: pv, ...derivedOf(pv) })
           }
         }
         // 普通耗能行仍归最近招式；明确的「每秒」招族费用在下方归并全 entry。
         const rowName = String(p?.name ?? '')
-        if (/能量消耗|发动所需能量/.test(rowName)) {
+        if (/能量消耗|发动所需能量|闪能消耗/.test(rowName)) {
           const amount = Number(String(p?.desc ?? '').replace(/<[^>]*>|\(Test\d+\)|点/g, '').trim())
           if (Number.isFinite(amount) && amount > 0) {
             if (/每秒/.test(rowName)) {
               sustainedEnergy = amount
+            } else if (/闪能消耗/.test(rowName)) {
+              costBoundarySeen = true
+              directEnergy = amount
+              const target = moves.get(lastMoveId)
+              if (target) target.flashEnergyCost = amount
             } else if (/能量消耗/.test(rowName)) {
               costBoundarySeen = true
               directEnergy = amount
@@ -132,6 +144,16 @@ export function collectMoveRows(full, selfId) {
     }
   }
   return moves
+}
+
+/** 派生 catalog 费用字典；普通能量与闪能独立，Test1/moveId 不进入展示。 */
+export function catalogEnergyCost(move) {
+  if (!move) return undefined
+  const out = {}
+  if (move.energyCost) out['Energy Cost'] = String(move.energyCost)
+  if (move.energyCostPerSecond) out['Energy Cost Per Second'] = String(move.energyCostPerSecond)
+  if (move.flashEnergyCost) out['Flash Energy Cost'] = String(move.flashEnergyCost)
+  return Object.keys(out).length ? out : undefined
 }
 
 /** 单条 param 值 → catalog 行刻度（与导入器逐位同源） */

@@ -10,9 +10,9 @@
  *   decibel = fever_recovery/10000；anomaly = attribute_infliction/100（gachabase anomaly_buildup 无成长列）；
  *   attack_data_i = 原值/10000；ether_purify = 原值/100（import-nanoka-missing 的爬虫刻度）
  * - level60：hp/def = base + growth/10000×59 + level['6']；atk 再 + extra_level['6']['12101'].value；
- *   energyRegen = sp_recover/100；energyMax = sp_bar_point
+ *   energyRegen = sp_recover/100；energyMax = sp_bar_point；闪能 = rp_recover/100、rp_max（0则不写字段）
  * - **同一 moveId 会出现在多个展示 param 行**（伤害倍率/失衡倍率行各带一份完整参数）——取首次出现，勿累加
- * - 能量消耗：独立展示 param 行（name 含「能量消耗」，desc=「N点」文本），归属=前一个带 id 的 param 行 moveId
+ * - 能量/闪能消耗：独立展示 param 行（name 含「能量消耗」或「闪能消耗」，desc=「N点」文本），归属=前一个带 id 的 param 行 moveId
  * - moveId 空间 = param/gachabase id ≠ skill_list id（SOP §0.5 陷阱）
  *
  * 用法：node scripts/import-nanoka-beta-agent.mjs <id>... [--version <v>] [--write]
@@ -26,9 +26,9 @@ import { writeJsonCompact } from './lib/jsonio.mjs'
 import { fetchJson } from './lib/http.mjs'
 // 暴击映射口径的单一事实源（规则 11）：与审计/修复脚本共用同一张规则表，
 // 保证「下次重导」不会再漏掉突破加成 —— 改口径只需改 lib/level60-rules.mjs 一处。
-import { FIELD_RULES } from './lib/level60-rules.mjs'
+import { FIELD_RULES, flashLevel60Fields } from './lib/level60-rules.mjs'
 // 招式派生值（Lv12 倍率 / 耗能 / 动作时间）的单一事实源：与热更增量同步脚本共用同一份口径
-import { actionTime, collectMoveRows, num, remapMoveId, stripPrefix } from './lib/nanoka-move-rows.mjs'
+import { actionTime, catalogEnergyCost, collectMoveRows, num, remapMoveId, stripPrefix } from './lib/nanoka-move-rows.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const args = process.argv.slice(2)
@@ -146,6 +146,7 @@ for (const id of ids) {
     anomalyMastery: ruleOf('anomalyMastery')(full),
     energyRegen: ruleOf('energyRegen')(full),
     energyMax: num(st.sp_bar_point) || 120,
+    ...flashLevel60Fields(full),
     penRatio: 0,
   }
 
@@ -167,23 +168,24 @@ for (const id of ids) {
     }
     if (ether > 0) rows.push({ id: 'ether_purify', kind: 'etherPurify', values: [Math.round(ether / 100 * 1000) / 1000] })
     const isUltimate = (/(终极技|终结技)/.test(m.entryName) || /Ultimate/.test(enNames.get(m.moveId) ?? '')) && !/入场/.test(m.entryName)
+    // 原文 basic「一段/二段/三段…伤害倍率」→ #N；isNumberedBasicSegment 据此选秒回基准段。
+    const basicSegmentSuffix = m.basicSegment ? ` #${m.basicSegment}` : ''
     const move = {
       id: m.moveId,
-      name: { zhCN: m.entryName, en: enNames.get(m.moveId) ?? m.entryName },
+      name: {
+        zhCN: `${m.entryName}${basicSegmentSuffix}`,
+        en: `${enNames.get(m.moveId) ?? m.entryName}${basicSegmentSuffix}`,
+      },
       damageElement: element,
       skillType: m.cat,
       rows,
       timeType: isUltimate ? 'ultimate' : 'normal',
       actionTime: actionTime(ether, m.entryName, m.moveId, m.anomaly),
     }
-    // 能量消耗：从「能量消耗」展示 param 行的 desc 文本提取（lib/nanoka-move-rows，2026-09-12 补）；
+    // 能量/闪能消耗：从对应展示 param 行的 desc 文本提取（lib/nanoka-move-rows 单一事实源）；
     // 无耗能行的招式不写 energyCost（此前「强特 60 兜底」猜测作废）；持续费用与激活费并列保留。
-    if (m.energyCost || m.energyCostPerSecond) {
-      move.energyCost = {
-        ...(m.energyCost ? { 'Energy Cost': String(m.energyCost) } : {}),
-        ...(m.energyCostPerSecond ? { 'Energy Cost Per Second': String(m.energyCostPerSecond) } : {}),
-      }
-    }
+    const energyCost = catalogEnergyCost(m)
+    if (energyCost) move.energyCost = energyCost
     if (!byCat.has(m.cat)) byCat.set(m.cat, [])
     byCat.get(m.cat).push(move)
   }
