@@ -1,0 +1,1059 @@
+{
+  "source": "https://zzz.gachabase.net/agents/1691/1691/beta?lang=chs",
+  "fetchedAt": "2026-12-05T04:36:25.701Z",
+  "build": {
+    "version": "3.5.1",
+    "designRevision": 21067791
+  },
+  "dto": {
+    "id": 1691,
+    "name": {
+      "text": "(Test1)休琪",
+      "key": "Avatar_Female_Size01_Hugie"
+    },
+    "internal_name": "Hugie",
+    "core_skills": [
+      {
+        "id": 1691501,
+        "level": 1,
+        "skills": [
+          {
+            "id": null,
+            "name": {
+              "text": "(Test1)核心被动：",
+              "key": "Hugie_UniqueSkill_Title"
+            },
+            "description": {
+              "text": "(Test1)休琪会额外根据自身最大生命值提高贯穿力，每1点最大生命值将提高0.1点贯穿力；\n休琪发动招式造成的<color=#98EFF0>冰属性伤害</color>均为贯穿伤害，无视敌人防御，使用贯穿力作为招式伤害倍率且造成的伤害提升<color=#2BAD00>7.5%</color>；\n休琪发动部分招式时会获得<color=#FFFFFF>[连击]</color>；当<color=#FFFFFF>[连击]</color>到达上限时，长按<IconMap:Icon_Normal>可消耗所有<color=#FFFFFF>[连击]</color>发动<color=#FFFFFF>[强化特殊技：终结一击]</color>；\n休琪在<color=#FFFFFF>[飞行状态]</color>下被换至后场时会保留<color=#FFFFFF>[飞行状态]</color>；点按 <IconMap:Icon_Switch> 将休琪从后场切换至前场时，若处于接战状态，会自动发动<color=#FFFFFF>[登场技]</color>，该招式视为<color=#FFFFFF>[快速支援]</color>；通过<color=#FFFFFF>[招架支援]</color>入场时，在<color=#FFFFFF>[招架支援]</color>结束或发动<color=#FFFFFF>[支援突击]</color>后，会在招式结束时自动发动<color=#FFFFFF>[特殊技：升空]</color>；\n休琪的生命值小于或等于30%时，受到的伤害减少50%；\n休琪在后台时，若生命值小于55%，每秒回复自身生命值上限5%的生命值；\n休琪发动<color=#FFFFFF>[普通攻击]</color>第三段、<color=#FFFFFF>[特殊技：空中]</color>、<color=#FFFFFF>[登场技]</color>、<color=#FFFFFF>[闪避反击]</color>命中敌人时，回复少量生命值；发动<color=#FFFFFF>[强化特殊技：地面]</color>、<color=#FFFFFF>[强化特殊技：空中]</color>、<color=#FFFFFF>[强化特殊技：终结一击]</color>与<color=#FFFFFF>[强化特殊技：终结一击派生攻击]</color>时，回复生命值。",
+              "key": "Hugie_UniqueSkill_01_Desc"
+            }
+          },
+          {
+            "id": null,
+            "name": {
+              "text": "(Test1)额外能力：",
+              "key": "Hugie_MathSkill_Title"
+            },
+            "description": {
+              "text": "(Test1)队伍中存在<color=#FFFFFF>[支援]</color>、<color=#FFFFFF>[击破]</color>或<color=#FFFFFF>[防护]</color>角色时触发：\n休琪的初始生命值高于12000时，每超过500点生命值，可使自身暴击率提升4%，最多提升60%。",
+              "key": "Hugie_MathSkill_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "id": 1691502,
+        "level": 2,
+        "skills": [
+          {
+            "id": null,
+            "name": {
+              "text": "(Test1)核心被动：",
+              "key": "Hugie_UniqueSkill_Title"
+            },
+            "description": {
+              "text": "(Test1)休琪会额外根据自身最大生命值提高贯穿力，每1点最大生命值将提高0.1点贯穿力；\n休琪发动招式造成的<color=#98EFF0>冰属性伤害</color>均为贯穿伤害，无视敌人防御，使用贯穿力作为招式伤害倍率且造成的伤害提升<color=#2BAD00>8.8%</color>；\n休琪发动部分招式时会获得<color=#FFFFFF>[连击]</color>；当<color=#FFFFFF>[连击]</color>到达上限时，长按<IconMap:Icon_Normal>可消耗所有<color=#FFFFFF>[连击]</color>发动<color=#FFFFFF>[强化特殊技：终结一击]</color>；\n休琪在<color=#FFFFFF>[飞行状态]</color>下被换至后场时会保留<color=#FFFFFF>[飞行状态]</color>；点按 <IconMap:Icon_Switch> 将休琪从后场切换至前场时，若处于接战状态，会自动发动<color=#FFFFFF>[登场技]</color>，该招式视为<color=#FFFFFF>[快速支援]</color>；通过<color=#FFFFFF>[招架支援]</color>入场时，在<color=#FFFFFF>[招架支援]</color>结束或发动<color=#FFFFFF>[支援突击]</color>后，会在招式结束时自动发动<color=#FFFFFF>[特殊技：升空]</color>；\n休琪的生命值小于或等于30%时，受到的伤害减少50%；\n休琪在后台时，若生命值小于55%，每秒回复自身生命值上限5%的生命值；\n休琪发动<color=#FFFFFF>[普通攻击]</color>第三段、<color=#FFFFFF>[特殊技：空中]</color>、<color=#FFFFFF>[登场技]</color>、<color=#FFFFFF>[闪避反击]</color>命中敌人时，回复少量生命值；发动<color=#FFFFFF>[强化特殊技：地面]</color>、<color=#FFFFFF>[强化特殊技：空中]</color>、<color=#FFFFFF>[强化特殊技：终结一击]</color>与<color=#FFFFFF>[强化特殊技：终结一击派生攻击]</color>时，回复生命值。",
+              "key": "Hugie_UniqueSkill_02_Desc"
+            }
+          },
+          {
+            "id": null,
+            "name": {
+              "text": "(Test1)额外能力：",
+              "key": "Hugie_MathSkill_Title"
+            },
+            "description": {
+              "text": "(Test1)队伍中存在<color=#FFFFFF>[支援]</color>、<color=#FFFFFF>[击破]</color>或<color=#FFFFFF>[防护]</color>角色时触发：\n休琪的初始生命值高于12000时，每超过500点生命值，可使自身暴击率提升4%，最多提升60%。",
+              "key": "Hugie_MathSkill_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "id": 1691503,
+        "level": 3,
+        "skills": [
+          {
+            "id": null,
+            "name": {
+              "text": "(Test1)核心被动：",
+              "key": "Hugie_UniqueSkill_Title"
+            },
+            "description": {
+              "text": "(Test1)休琪会额外根据自身最大生命值提高贯穿力，每1点最大生命值将提高0.1点贯穿力；\n休琪发动招式造成的<color=#98EFF0>冰属性伤害</color>均为贯穿伤害，无视敌人防御，使用贯穿力作为招式伤害倍率且造成的伤害提升<color=#2BAD00>10%</color>；\n休琪发动部分招式时会获得<color=#FFFFFF>[连击]</color>；当<color=#FFFFFF>[连击]</color>到达上限时，长按<IconMap:Icon_Normal>可消耗所有<color=#FFFFFF>[连击]</color>发动<color=#FFFFFF>[强化特殊技：终结一击]</color>；\n休琪在<color=#FFFFFF>[飞行状态]</color>下被换至后场时会保留<color=#FFFFFF>[飞行状态]</color>；点按 <IconMap:Icon_Switch> 将休琪从后场切换至前场时，若处于接战状态，会自动发动<color=#FFFFFF>[登场技]</color>，该招式视为<color=#FFFFFF>[快速支援]</color>；通过<color=#FFFFFF>[招架支援]</color>入场时，在<color=#FFFFFF>[招架支援]</color>结束或发动<color=#FFFFFF>[支援突击]</color>后，会在招式结束时自动发动<color=#FFFFFF>[特殊技：升空]</color>；\n休琪的生命值小于或等于30%时，受到的伤害减少50%；\n休琪在后台时，若生命值小于55%，每秒回复自身生命值上限5%的生命值；\n休琪发动<color=#FFFFFF>[普通攻击]</color>第三段、<color=#FFFFFF>[特殊技：空中]</color>、<color=#FFFFFF>[登场技]</color>、<color=#FFFFFF>[闪避反击]</color>命中敌人时，回复少量生命值；发动<color=#FFFFFF>[强化特殊技：地面]</color>、<color=#FFFFFF>[强化特殊技：空中]</color>、<color=#FFFFFF>[强化特殊技：终结一击]</color>与<color=#FFFFFF>[强化特殊技：终结一击派生攻击]</color>时，回复生命值。",
+              "key": "Hugie_UniqueSkill_03_Desc"
+            }
+          },
+          {
+            "id": null,
+            "name": {
+              "text": "(Test1)额外能力：",
+              "key": "Hugie_MathSkill_Title"
+            },
+            "description": {
+              "text": "(Test1)队伍中存在<color=#FFFFFF>[支援]</color>、<color=#FFFFFF>[击破]</color>或<color=#FFFFFF>[防护]</color>角色时触发：\n休琪的初始生命值高于12000时，每超过500点生命值，可使自身暴击率提升4%，最多提升60%。",
+              "key": "Hugie_MathSkill_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "id": 1691504,
+        "level": 4,
+        "skills": [
+          {
+            "id": null,
+            "name": {
+              "text": "(Test1)核心被动：",
+              "key": "Hugie_UniqueSkill_Title"
+            },
+            "description": {
+              "text": "(Test1)休琪会额外根据自身最大生命值提高贯穿力，每1点最大生命值将提高0.1点贯穿力；\n休琪发动招式造成的<color=#98EFF0>冰属性伤害</color>均为贯穿伤害，无视敌人防御，使用贯穿力作为招式伤害倍率且造成的伤害提升<color=#2BAD00>11.3%</color>；\n休琪发动部分招式时会获得<color=#FFFFFF>[连击]</color>；当<color=#FFFFFF>[连击]</color>到达上限时，长按<IconMap:Icon_Normal>可消耗所有<color=#FFFFFF>[连击]</color>发动<color=#FFFFFF>[强化特殊技：终结一击]</color>；\n休琪在<color=#FFFFFF>[飞行状态]</color>下被换至后场时会保留<color=#FFFFFF>[飞行状态]</color>；点按 <IconMap:Icon_Switch> 将休琪从后场切换至前场时，若处于接战状态，会自动发动<color=#FFFFFF>[登场技]</color>，该招式视为<color=#FFFFFF>[快速支援]</color>；通过<color=#FFFFFF>[招架支援]</color>入场时，在<color=#FFFFFF>[招架支援]</color>结束或发动<color=#FFFFFF>[支援突击]</color>后，会在招式结束时自动发动<color=#FFFFFF>[特殊技：升空]</color>；\n休琪的生命值小于或等于30%时，受到的伤害减少50%；\n休琪在后台时，若生命值小于55%，每秒回复自身生命值上限5%的生命值；\n休琪发动<color=#FFFFFF>[普通攻击]</color>第三段、<color=#FFFFFF>[特殊技：空中]</color>、<color=#FFFFFF>[登场技]</color>、<color=#FFFFFF>[闪避反击]</color>命中敌人时，回复少量生命值；发动<color=#FFFFFF>[强化特殊技：地面]</color>、<color=#FFFFFF>[强化特殊技：空中]</color>、<color=#FFFFFF>[强化特殊技：终结一击]</color>与<color=#FFFFFF>[强化特殊技：终结一击派生攻击]</color>时，回复生命值。",
+              "key": "Hugie_UniqueSkill_04_Desc"
+            }
+          },
+          {
+            "id": null,
+            "name": {
+              "text": "(Test1)额外能力：",
+              "key": "Hugie_MathSkill_Title"
+            },
+            "description": {
+              "text": "(Test1)队伍中存在<color=#FFFFFF>[支援]</color>、<color=#FFFFFF>[击破]</color>或<color=#FFFFFF>[防护]</color>角色时触发：\n休琪的初始生命值高于12000时，每超过500点生命值，可使自身暴击率提升4%，最多提升60%。",
+              "key": "Hugie_MathSkill_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "id": 1691505,
+        "level": 5,
+        "skills": [
+          {
+            "id": null,
+            "name": {
+              "text": "(Test1)核心被动：",
+              "key": "Hugie_UniqueSkill_Title"
+            },
+            "description": {
+              "text": "(Test1)休琪会额外根据自身最大生命值提高贯穿力，每1点最大生命值将提高0.1点贯穿力；\n休琪发动招式造成的<color=#98EFF0>冰属性伤害</color>均为贯穿伤害，无视敌人防御，使用贯穿力作为招式伤害倍率且造成的伤害提升<color=#2BAD00>12.5%</color>；\n休琪发动部分招式时会获得<color=#FFFFFF>[连击]</color>；当<color=#FFFFFF>[连击]</color>到达上限时，长按<IconMap:Icon_Normal>可消耗所有<color=#FFFFFF>[连击]</color>发动<color=#FFFFFF>[强化特殊技：终结一击]</color>；\n休琪在<color=#FFFFFF>[飞行状态]</color>下被换至后场时会保留<color=#FFFFFF>[飞行状态]</color>；点按 <IconMap:Icon_Switch> 将休琪从后场切换至前场时，若处于接战状态，会自动发动<color=#FFFFFF>[登场技]</color>，该招式视为<color=#FFFFFF>[快速支援]</color>；通过<color=#FFFFFF>[招架支援]</color>入场时，在<color=#FFFFFF>[招架支援]</color>结束或发动<color=#FFFFFF>[支援突击]</color>后，会在招式结束时自动发动<color=#FFFFFF>[特殊技：升空]</color>；\n休琪的生命值小于或等于30%时，受到的伤害减少50%；\n休琪在后台时，若生命值小于55%，每秒回复自身生命值上限5%的生命值；\n休琪发动<color=#FFFFFF>[普通攻击]</color>第三段、<color=#FFFFFF>[特殊技：空中]</color>、<color=#FFFFFF>[登场技]</color>、<color=#FFFFFF>[闪避反击]</color>命中敌人时，回复少量生命值；发动<color=#FFFFFF>[强化特殊技：地面]</color>、<color=#FFFFFF>[强化特殊技：空中]</color>、<color=#FFFFFF>[强化特殊技：终结一击]</color>与<color=#FFFFFF>[强化特殊技：终结一击派生攻击]</color>时，回复生命值。",
+              "key": "Hugie_UniqueSkill_05_Desc"
+            }
+          },
+          {
+            "id": null,
+            "name": {
+              "text": "(Test1)额外能力：",
+              "key": "Hugie_MathSkill_Title"
+            },
+            "description": {
+              "text": "(Test1)队伍中存在<color=#FFFFFF>[支援]</color>、<color=#FFFFFF>[击破]</color>或<color=#FFFFFF>[防护]</color>角色时触发：\n休琪的初始生命值高于12000时，每超过500点生命值，可使自身暴击率提升4%，最多提升60%。",
+              "key": "Hugie_MathSkill_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "id": 1691506,
+        "level": 6,
+        "skills": [
+          {
+            "id": null,
+            "name": {
+              "text": "(Test1)核心被动：",
+              "key": "Hugie_UniqueSkill_Title"
+            },
+            "description": {
+              "text": "(Test1)休琪会额外根据自身最大生命值提高贯穿力，每1点最大生命值将提高0.1点贯穿力；\n休琪发动招式造成的<color=#98EFF0>冰属性伤害</color>均为贯穿伤害，无视敌人防御，使用贯穿力作为招式伤害倍率且造成的伤害提升<color=#2BAD00>13.8%</color>；\n休琪发动部分招式时会获得<color=#FFFFFF>[连击]</color>；当<color=#FFFFFF>[连击]</color>到达上限时，长按<IconMap:Icon_Normal>可消耗所有<color=#FFFFFF>[连击]</color>发动<color=#FFFFFF>[强化特殊技：终结一击]</color>；\n休琪在<color=#FFFFFF>[飞行状态]</color>下被换至后场时会保留<color=#FFFFFF>[飞行状态]</color>；点按 <IconMap:Icon_Switch> 将休琪从后场切换至前场时，若处于接战状态，会自动发动<color=#FFFFFF>[登场技]</color>，该招式视为<color=#FFFFFF>[快速支援]</color>；通过<color=#FFFFFF>[招架支援]</color>入场时，在<color=#FFFFFF>[招架支援]</color>结束或发动<color=#FFFFFF>[支援突击]</color>后，会在招式结束时自动发动<color=#FFFFFF>[特殊技：升空]</color>；\n休琪的生命值小于或等于30%时，受到的伤害减少-0%；\n休琪在后台时，若生命值小于55%，每秒回复自身生命值上限5%的生命值；\n休琪发动<color=#FFFFFF>[普通攻击]</color>第三段、<color=#FFFFFF>[特殊技：空中]</color>、<color=#FFFFFF>[登场技]</color>、<color=#FFFFFF>[闪避反击]</color>命中敌人时，回复少量生命值；发动<color=#FFFFFF>[强化特殊技：地面]</color>、<color=#FFFFFF>[强化特殊技：空中]</color>、<color=#FFFFFF>[强化特殊技：终结一击]</color>与<color=#FFFFFF>[强化特殊技：终结一击派生攻击]</color>时，回复生命值。",
+              "key": "Hugie_UniqueSkill_06_Desc"
+            }
+          },
+          {
+            "id": null,
+            "name": {
+              "text": "(Test1)额外能力：",
+              "key": "Hugie_MathSkill_Title"
+            },
+            "description": {
+              "text": "(Test1)队伍中存在<color=#FFFFFF>[支援]</color>、<color=#FFFFFF>[击破]</color>或<color=#FFFFFF>[防护]</color>角色时触发：\n休琪的初始生命值高于12000时，每超过500点生命值，可使自身暴击率提升4%，最多提升60%。",
+              "key": "Hugie_MathSkill_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "id": 1691507,
+        "level": 7,
+        "skills": [
+          {
+            "id": null,
+            "name": {
+              "text": "(Test1)核心被动：",
+              "key": "Hugie_UniqueSkill_Title"
+            },
+            "description": {
+              "text": "(Test1)休琪会额外根据自身最大生命值提高贯穿力，每1点最大生命值将提高0.1点贯穿力；\n休琪发动招式造成的<color=#98EFF0>冰属性伤害</color>均为贯穿伤害，无视敌人防御，使用贯穿力作为招式伤害倍率且造成的伤害提升<color=#2BAD00>15%</color>；\n休琪发动部分招式时会获得<color=#FFFFFF>[连击]</color>；当<color=#FFFFFF>[连击]</color>到达上限时，长按<IconMap:Icon_Normal>可消耗所有<color=#FFFFFF>[连击]</color>发动<color=#FFFFFF>[强化特殊技：终结一击]</color>；\n休琪在<color=#FFFFFF>[飞行状态]</color>下被换至后场时会保留<color=#FFFFFF>[飞行状态]</color>；点按 <IconMap:Icon_Switch> 将休琪从后场切换至前场时，若处于接战状态，会自动发动<color=#FFFFFF>[登场技]</color>，该招式视为<color=#FFFFFF>[快速支援]</color>；通过<color=#FFFFFF>[招架支援]</color>入场时，在<color=#FFFFFF>[招架支援]</color>结束或发动<color=#FFFFFF>[支援突击]</color>后，会在招式结束时自动发动<color=#FFFFFF>[特殊技：升空]</color>；\n休琪的生命值小于或等于30%时，受到的伤害减少50%；\n休琪在后台时，若生命值小于55%，每秒回复自身生命值上限5%的生命值；\n休琪发动<color=#FFFFFF>[普通攻击]</color>第三段、<color=#FFFFFF>[特殊技：空中]</color>、<color=#FFFFFF>[登场技]</color>、<color=#FFFFFF>[闪避反击]</color>命中敌人时，回复少量生命值；发动<color=#FFFFFF>[强化特殊技：地面]</color>、<color=#FFFFFF>[强化特殊技：空中]</color>、<color=#FFFFFF>[强化特殊技：终结一击]</color>与<color=#FFFFFF>[强化特殊技：终结一击派生攻击]</color>时，回复生命值。",
+              "key": "Hugie_UniqueSkill_07_Desc"
+            }
+          },
+          {
+            "id": null,
+            "name": {
+              "text": "(Test1)额外能力：",
+              "key": "Hugie_MathSkill_Title"
+            },
+            "description": {
+              "text": "(Test1)队伍中存在<color=#FFFFFF>[支援]</color>、<color=#FFFFFF>[击破]</color>或<color=#FFFFFF>[防护]</color>角色时触发：\n休琪的初始生命值高于12000时，每超过500点生命值，可使自身暴击率提升4%，最多提升60%。",
+              "key": "Hugie_MathSkill_Desc"
+            }
+          }
+        ]
+      }
+    ],
+    "skills": [
+      {
+        "agent_skill_type_id": 0,
+        "descriptions": [
+          {
+            "id": 169100001,
+            "name": {
+              "text": "(Test1)普通攻击",
+              "key": "Hugie_Skill_Normal_Title"
+            },
+            "description": {
+              "text": "(Test1)点按 <IconMap:Icon_Normal> 发动：\n向前方进行至多三段攻击，造成<color=#98EFF0>冰属性伤害</color>，发动第三段攻击时进入<color=#FFFFFF>[飞行状态]</color>；\n招式命中敌人时，少量回复生命值；\n休琪在<color=#FFFFFF>[普通攻击]</color>期间发动<color=#FFFFFF>[闪避]</color>、<color=#FFFFFF>[冲刺攻击]</color>和<color=#FFFFFF>[闪避反击]</color>时，不会打断<color=#FFFFFF>[普通攻击]</color>的连击段数。",
+              "key": "Hugie_Skill_Normal_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "agent_skill_type_id": 1,
+        "descriptions": [
+          {
+            "id": 169100002,
+            "name": {
+              "text": "(Test1)特殊技：地面",
+              "key": "Hugie_Skill_Special_01_Title"
+            },
+            "description": {
+              "text": "(Test1)点按 <IconMap:Icon_Special> 发动：\n向前方投掷炸弹攻击，造成<color=#98EFF0>冰属性伤害</color>。",
+              "key": "Hugie_Skill_Special_01_Desc"
+            }
+          },
+          {
+            "id": 169100003,
+            "name": {
+              "text": "(Test1)特殊技：空中",
+              "key": "Hugie_Skill_Special_02_Title"
+            },
+            "description": {
+              "text": "(Test1)处于<color=#FFFFFF>[飞行状态]</color>下点按 <IconMap:Icon_Special> 发动：\n向前方发动冲刺攻击，造成<color=#98EFF0>冰属性伤害</color>，命中时回复少量生命值。",
+              "key": "Hugie_Skill_Special_02_Desc"
+            }
+          },
+          {
+            "id": 169100004,
+            "name": {
+              "text": "(Test1)特殊技：升空",
+              "key": "Hugie_Skill_Special_03_Title"
+            },
+            "description": {
+              "text": "(Test1)若生命值大于30%时，在<color=#FFFFFF>[强化特殊技：空中派生攻击]</color>连击失败到完全落地前，点按 <IconMap:Icon_Special> 发动：\n通过纸人替身重新回到<color=#FFFFFF>[飞行状态]</color>；\n招式发动期间拥有无敌效果。",
+              "key": "Hugie_Skill_Special_03_Desc"
+            }
+          },
+          {
+            "id": 169100005,
+            "name": {
+              "text": "(Test1)强化特殊技：地面",
+              "key": "Hugie_Skill_ExSpecial_01_Title"
+            },
+            "description": {
+              "text": "(Test1)闪能足够时，点按 <IconMap:Icon_SpecialReady_Rp> 发动：\n休琪进入<color=#FFFFFF>[飞行状态]</color>，向前发起攻击，造成<color=#98EFF0>冰属性伤害</color>，回复自身生命值上限30%的生命值；\n招式发动期间视为<color=#FFFFFF>[飞行状态]</color>；\n招式发动期间拥有无敌效果。",
+              "key": "Hugie_Skill_ExSpecial_01_Desc"
+            }
+          },
+          {
+            "id": 169100006,
+            "name": {
+              "text": "(Test1)强化特殊技：空中",
+              "key": "Hugie_Skill_ExSpecial_02_Title"
+            },
+            "description": {
+              "text": "(Test1)处于<color=#FFFFFF>[飞行状态]</color>下，闪能足够时，点按 <IconMap:Icon_SpecialReady_Rp> 发动：\n发起空中攻击，造成<color=#98EFF0>冰属性伤害</color>，回复自身生命值上限30%的生命值;\n招式发动期间视为<color=#FFFFFF>[飞行状态]</color>；\n招式发动期间拥有无敌效果。",
+              "key": "Hugie_Skill_ExSpecial_02_Desc"
+            }
+          },
+          {
+            "id": 169100007,
+            "name": {
+              "text": "(Test1)强化特殊技：空中派生攻击",
+              "key": "Hugie_Skill_Branch_Title"
+            },
+            "description": {
+              "text": "(Test1)处于<color=#FFFFFF>[飞行状态]</color>下并且生命值大于30%时，点按 <IconMap:Icon_Normal> 发动：\n消耗等同于自身10%生命值上限的生命值，发动至多三段空中攻击，造成<color=#98EFF0>冰属性伤害</color>；\n在恰当的时机点按 <IconMap:Icon_Normal>或通过 <IconMap:Icon_Switch> 换至后场可触发连击，消耗等同于自身10%生命值上限的生命值，发动下一段招式，连击失败或生命值不足时，休琪会在完全落地时会退出<color=#FFFFFF>[飞行状态]</color>；\n完全落地前点按 <IconMap:Icon_Special> ，可发动<color=#FFFFFF>[特殊技：升空]</color>，快速回到空中；\n处于接战状态下，发动第一段攻击或成功触发连击可获得1点<color=#FFFFFF>[连击]</color>；\n招式发动期间视为<color=#FFFFFF>[飞行状态]</color>，招式结束时退出<color=#FFFFFF>[飞行状态]</color>；\n招式发动期间拥有无敌效果。",
+              "key": "Hugie_Skill_Branch_Desc"
+            }
+          },
+          {
+            "id": 169100008,
+            "name": {
+              "text": "(Test1)强化特殊技：终结一击",
+              "key": "Hugie_Skill_Branch_Finish_01_Title"
+            },
+            "description": {
+              "text": "(Test1)<color=#FFFFFF>[连击]</color>达到上限时，长按<IconMap:Icon_Normal> 发动：\n消耗所有<color=#FFFFFF>[连击]</color>向前方发动范围攻击，造成<color=#98EFF0>冰属性伤害</color>；\n保持长按<IconMap:Icon_Normal>并在恰当时机松开，可自动发动<color=#FFFFFF>[强化特殊技：终结一击派生攻击]</color>；\n招式发动时，回复自身10%生命值上限的生命值；\n招式发动期间视为<color=#FFFFFF>[飞行状态]</color>，招式结束时退出飞行<color=#FFFFFF>[飞行状态]</color>；\n消耗<color=#FFFFFF>[强化连击]</color>时，升级为强化版<color=#FFFFFF>[强化特殊技：终结一击]</color>；\n招式发动期间拥有无敌效果。",
+              "key": "Hugie_Skill_Branch_Finish_01_Desc"
+            }
+          },
+          {
+            "id": 169100009,
+            "name": {
+              "text": "(Test1)强化特殊技：终结一击派生攻击",
+              "key": "Hugie_Skill_Branch_Finish_02_Title"
+            },
+            "description": {
+              "text": "(Test1)发动<color=#FFFFFF>[强化特殊技：终结一击]</color>期间，若生命值大于30%，保持长按<IconMap:Icon_Normal>并在恰当时机松开或通过 <IconMap:Icon_Switch> 换至后场发动：\n休琪消耗等同于自身10%生命值上限的生命值，进入<color=#FFFFFF>[飞行状态]</color>，向前发动范围攻击，造成<color=#98EFF0>冰属性伤害</color>；\n招式发动时，若处于接战状态，可获得1点<color=#FFFFFF>[连击]</color>；\n招式发动期间视为<color=#FFFFFF>[飞行状态]</color>；\n招式发动期间拥有无敌效果。",
+              "key": "Hugie_Skill_Branch_Finish_02_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "agent_skill_type_id": 2,
+        "descriptions": [
+          {
+            "id": 169100010,
+            "name": {
+              "text": "(Test1)闪避",
+              "key": "Hugie_Skill_Evade_Title"
+            },
+            "description": {
+              "text": "(Test1)点按 <IconMap:Icon_Evade> 发动：\n快速的冲刺闪避；\n处于<color=#FFFFFF>[飞行状态]</color>时，会替换为空中闪避；\n招式发动期间拥有无敌效果。",
+              "key": "Hugie_Skill_Evade_Desc"
+            }
+          },
+          {
+            "id": 169100011,
+            "name": {
+              "text": "(Test1)冲刺攻击",
+              "key": "Hugie_Skill_Rush_Title"
+            },
+            "description": {
+              "text": "(Test1)未处于<color=#FFFFFF>[飞行状态]</color>时，闪避后，点按 <IconMap:Icon_Normal> 发动：\n向前方发动攻击，造成<color=#98EFF0>冰属性伤害</color>，保持长按<IconMap:Icon_Normal>时可延长招式持续时间。",
+              "key": "Hugie_Skill_Rush_Desc"
+            }
+          },
+          {
+            "id": 169100012,
+            "name": {
+              "text": "(Test1)闪避反击",
+              "key": "Hugie_Skill_Counter_Title"
+            },
+            "description": {
+              "text": "(Test1)通过<color=#FFFFFF>[闪避]</color>触发<color=#FFFFFF>[极限闪避]</color>时，点按 <IconMap:Icon_Normal> 发动：\n向前方范围发起攻击，造成<color=#98EFF0>冰属性伤害</color>；\n处于<color=#FFFFFF>[飞行状态]</color>时，会替换为空中闪避反击，向前方范围发起攻击，造成<color=#98EFF0>冰属性伤害</color>；\n招式发动期间拥有无敌效果。",
+              "key": "Hugie_Skill_Counter_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "agent_skill_type_id": 3,
+        "descriptions": [
+          {
+            "id": 169100013,
+            "name": {
+              "text": "(Test1)连携技",
+              "key": "Hugie_Skill_QTE_Title"
+            },
+            "description": {
+              "text": "(Test1)触发<color=#FFFFFF>[连携技]</color>时，选择对应角色发动：\n休琪进入<color=#FFFFFF>[飞行状态]</color>，获得3点<color=#FFFFFF>[连击]</color>并发动冲刺攻击，造成<color=#98EFF0>冰属性伤害</color>；\n招式发动期间视为<color=#FFFFFF>[飞行状态]</color>；\n招式发动期间拥有无敌效果。",
+              "key": "Hugie_Skill_QTE_Desc"
+            }
+          },
+          {
+            "id": 169100014,
+            "name": {
+              "text": "(Test1)终结技",
+              "key": "Hugie_Skill_ExQTE_Title"
+            },
+            "description": {
+              "text": "(Test1)喧响等级达到<color=#FFFFFF>[极]</color>时，点按 <IconMap:Icon_UltimateReady> 发动：\n休琪进入<color=#FFFFFF>[飞行状态]</color>，将<color=#FFFFFF>[连击]</color>补充至6点，并转化为<color=#FFFFFF>[强化连击]</color>，召唤纸人困住目标，造成<color=#98EFF0>冰属性伤害；\n招式结束时，休琪进入<color=#FFFFFF>[爆发期]</color>，<color=#FFFFFF>[爆发期]</color>最多持续6秒，期间长按或点按<IconMap:Icon_Normal>会自动进行连击， 无视当前生命值限制并且立即回复连击消耗的生命值，通过<color=#FFFFFF>[强化特殊技：空中派生攻击]</color>与<color=#FFFFFF>[强化特殊技：终结一击派生攻击]</color>获得的<color=#FFFFFF>[连击]</color>提升为2点，松开<IconMap:Icon_Normal>会在当前招式结束时自动衔接[特殊技：回空]；\n招式发动期间拥有无敌效果。",
+              "key": "Hugie_Skill_ExQTE_Desc"
+            }
+          }
+        ]
+      },
+      {
+        "agent_skill_type_id": 6,
+        "descriptions": [
+          {
+            "id": 169100015,
+            "name": {
+              "text": "(Test1)快速支援",
+              "key": "Hugie_Skill_BeHitAid_Title"
+            },
+            "description": {
+              "text": "(Test1)当前操作中的角色被击飞时，点按 <IconMap:Icon_Switch> 发动：\n向前方发起范围攻击，造成<color=#98EFF0>冰属性伤害</color>；\n招式发动期间拥有无敌效果。",
+              "key": "Hugie_Skill_BeHitAid_Desc"
+            }
+          },
+          {
+            "id": 169100016,
+            "name": {
+              "text": "(Test1)招架支援",
+              "key": "Hugie_Skill_ParryAid_Title"
+            },
+            "description": {
+              "text": "(Test1)前场角色即将被攻击时，点按 <IconMap:Icon_Switch> 发动：\n招架敌人的攻击，累积大量失衡值；\n招式发动期间拥有无敌效果。",
+              "key": "Hugie_Skill_ParryAid_Desc"
+            }
+          },
+          {
+            "id": 169100017,
+            "name": {
+              "text": "(Test1)支援突击",
+              "key": "Hugie_Skill_AssaultAid_Title"
+            },
+            "description": {
+              "text": "(Test1)发动<color=#FFFFFF>[招架支援]</color>后，点按 <IconMap:Icon_Normal> 发动：\n向前方范围发起攻击，造成<color=#98EFF0>冰属性伤害</color>；\n招式发动期间拥有无敌效果。",
+              "key": "Hugie_Skill_AssaultAid_Desc"
+            }
+          },
+          {
+            "id": 169100018,
+            "name": {
+              "text": "(Test1)登场技",
+              "key": "Hugie_Skill_Appear_Title"
+            },
+            "description": {
+              "text": "(Test1)休琪在后台处于飞行状态，且处于接战状态下时，点按 <IconMap:Icon_Switch> 从后场切换至前场时发动：\n向前方发动冲刺攻击，造成<color=#98EFF0>冰属性伤害</color>，命中时回复少量生命值。",
+              "key": "Hugie_Skill_Appear_Desc"
+            }
+          }
+        ]
+      }
+    ],
+    "mindscapes": [
+      {
+        "level": 1,
+        "name": {
+          "text": "(Test1)影画一",
+          "key": "Hugie_Talent_01_Title"
+        },
+        "description": {
+          "text": "(Test1)休琪进入战场时，获得6点<color=#FFFFFF>[连击]</color>，在勘域模式中此效果180秒内最多触发一次；休琪的攻击无视目标15%<color=#98EFF0>冰属性伤害抗性</color>。",
+          "key": "Hugie_Talent_01_Desc_01"
+        }
+      },
+      {
+        "level": 2,
+        "name": {
+          "text": "(Test1)影画二",
+          "key": "Hugie_Talent_02_Title"
+        },
+        "description": {
+          "text": "(Test1)休琪的<color=#FFFFFF>[强化特殊技]</color>伤害提升15%；\n休琪发动<color=#FFFFFF>[强化特殊技：地面]</color>与<color=#FFFFFF>[强化特殊技：空中]</color>所需消耗的闪能降低为50点。",
+          "key": "Hugie_Talent_02_Desc_01"
+        }
+      },
+      {
+        "level": 3,
+        "name": {
+          "text": "(Test1)影画三",
+          "key": "Hugie_Talent_03_Title"
+        },
+        "description": {
+          "text": "<color=#FFFFFF>[普通攻击]</color>、<color=#FFFFFF>[闪避]</color>、<color=#FFFFFF>[支援技]</color>、<color=#FFFFFF>[特殊技]</color>、<color=#FFFFFF>[连携技]</color> 技能等级+2",
+          "key": "Common_Talent_Desc"
+        }
+      },
+      {
+        "level": 4,
+        "name": {
+          "text": "(Test1)影画四",
+          "key": "Hugie_Talent_04_Title"
+        },
+        "description": {
+          "text": "(Test1)休琪发动招式<color=#FFFFFF>[强化特殊技：空中派生攻击]</color>和<color=#FFFFFF>[强化特殊技：终结一击派生攻击]</color>命中敌人时为自身回复270点喧响值，此效果20秒内最多生效一次。",
+          "key": "Hugie_Talent_04_Desc_01"
+        }
+      },
+      {
+        "level": 5,
+        "name": {
+          "text": "(Test1)影画五",
+          "key": "Hugie_Talent_05_Title"
+        },
+        "description": {
+          "text": "<color=#FFFFFF>[普通攻击]</color>、<color=#FFFFFF>[闪避]</color>、<color=#FFFFFF>[支援技]</color>、<color=#FFFFFF>[特殊技]</color>、<color=#FFFFFF>[连携技]</color> 技能等级+2",
+          "key": "Common_Talent_Desc"
+        }
+      },
+      {
+        "level": 6,
+        "name": {
+          "text": "(Test1)影画六",
+          "key": "Hugie_Talent_06_Title"
+        },
+        "description": {
+          "text": "(Test1)",
+          "key": "Hugie_Talent_06_Desc_01"
+        }
+      }
+    ]
+  },
+  "skill_data": [
+    {
+      "id": 1691001,
+      "damage_multiplier_base": 12600,
+      "damage_multiplier_step": 1150,
+      "daze_multiplier_base": 7920,
+      "daze_multiplier_step": 360,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 7197,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 198000,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 7198,
+      "adrenaline_base": 14400,
+      "adrenaline_step": 0,
+      "attack_data": [
+        0
+      ]
+    },
+    {
+      "id": 1691002,
+      "damage_multiplier_base": 19070,
+      "damage_multiplier_step": 1740,
+      "daze_multiplier_base": 11550,
+      "daze_multiplier_step": 530,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 10499,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 288750,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 10500,
+      "adrenaline_base": 21000,
+      "adrenaline_step": 0,
+      "attack_data": [
+        0
+      ]
+    },
+    {
+      "id": 1691003,
+      "damage_multiplier_base": 29620,
+      "damage_multiplier_step": 2700,
+      "daze_multiplier_base": 17570,
+      "daze_multiplier_step": 800,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 15969,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 439175,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 15970,
+      "adrenaline_base": 31940,
+      "adrenaline_step": 0,
+      "attack_data": [
+        0
+      ]
+    },
+    {
+      "id": 1691004,
+      "damage_multiplier_base": 32900,
+      "damage_multiplier_step": 3000,
+      "daze_multiplier_base": 13760,
+      "daze_multiplier_step": 630,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 12500,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 344025,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 12501,
+      "adrenaline_base": 25010,
+      "adrenaline_step": 0,
+      "attack_data": [
+        0
+      ]
+    },
+    {
+      "id": 1691005,
+      "damage_multiplier_base": 33630,
+      "damage_multiplier_step": 3060,
+      "daze_multiplier_base": 14120,
+      "daze_multiplier_step": 650,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 12833,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 353100,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 12834,
+      "adrenaline_base": 25670,
+      "adrenaline_step": 0,
+      "attack_data": [
+        0
+      ]
+    },
+    {
+      "id": 1691006,
+      "damage_multiplier_base": 31430,
+      "damage_multiplier_step": 2860,
+      "daze_multiplier_base": 13020,
+      "daze_multiplier_step": 600,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 11830,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 325600,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 11831,
+      "adrenaline_base": 23670,
+      "adrenaline_step": 0,
+      "attack_data": [
+        0
+      ]
+    },
+    {
+      "id": 1691007,
+      "damage_multiplier_base": 107240,
+      "damage_multiplier_step": 9750,
+      "daze_multiplier_base": 24200,
+      "daze_multiplier_step": 1100,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 22000,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 605000,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 22000,
+      "adrenaline_base": 44000,
+      "adrenaline_step": 0,
+      "attack_data": [
+        0
+      ]
+    },
+    {
+      "id": 1691008,
+      "damage_multiplier_base": 20540,
+      "damage_multiplier_step": 1870,
+      "daze_multiplier_base": 12910,
+      "daze_multiplier_step": 590,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 11736,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 322850,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 11737,
+      "adrenaline_base": 23480,
+      "adrenaline_step": 0,
+      "attack_data": [
+        0
+      ]
+    },
+    {
+      "id": 1691009,
+      "damage_multiplier_base": 7350,
+      "damage_multiplier_step": 670,
+      "daze_multiplier_base": 5780,
+      "daze_multiplier_step": 270,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 5249,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 144375,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 5250,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": [
+        0
+      ]
+    },
+    {
+      "id": 1691010,
+      "damage_multiplier_base": 5720,
+      "damage_multiplier_step": 520,
+      "daze_multiplier_base": 4490,
+      "daze_multiplier_step": 210,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 4081,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 112475,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 4082,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": [
+        0
+      ]
+    },
+    {
+      "id": 1691012,
+      "damage_multiplier_base": 94790,
+      "damage_multiplier_step": 8620,
+      "daze_multiplier_base": 47290,
+      "daze_multiplier_step": 2150,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 47846,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 1716825,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 13837,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": [
+        0
+      ]
+    },
+    {
+      "id": 1691013,
+      "damage_multiplier_base": 100990,
+      "damage_multiplier_step": 9190,
+      "daze_multiplier_base": 51820,
+      "daze_multiplier_step": 2360,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 52116,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 1847175,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 17001,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": [
+        0
+      ]
+    },
+    {
+      "id": 1691014,
+      "damage_multiplier_base": 9100,
+      "damage_multiplier_step": 830,
+      "daze_multiplier_base": 3580,
+      "daze_multiplier_step": 170,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 3250,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 89375,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 3250,
+      "adrenaline_base": 6500,
+      "adrenaline_step": 0,
+      "attack_data": [
+        0
+      ]
+    },
+    {
+      "id": 1691015,
+      "damage_multiplier_base": 33720,
+      "damage_multiplier_step": 3070,
+      "daze_multiplier_base": 22920,
+      "daze_multiplier_step": 1050,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 10833,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 298100,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 25834,
+      "adrenaline_base": 21670,
+      "adrenaline_step": 0,
+      "attack_data": [
+        0
+      ]
+    },
+    {
+      "id": 1691016,
+      "damage_multiplier_base": 82230,
+      "damage_multiplier_step": 7480,
+      "daze_multiplier_base": 20720,
+      "daze_multiplier_step": 950,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 38780,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 2346850,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 18831,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": [
+        0
+      ]
+    },
+    {
+      "id": 1691017,
+      "damage_multiplier_base": 210000,
+      "damage_multiplier_step": 19100,
+      "daze_multiplier_base": 18340,
+      "daze_multiplier_step": 840,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 16666,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 0,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 66667,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": [
+        0
+      ]
+    },
+    {
+      "id": 1691018,
+      "damage_multiplier_base": 7590,
+      "damage_multiplier_step": 690,
+      "daze_multiplier_base": 5960,
+      "daze_multiplier_step": 280,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 5416,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 149050,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 5417,
+      "adrenaline_base": 10840,
+      "adrenaline_step": 0,
+      "attack_data": [
+        0
+      ]
+    },
+    {
+      "id": 1691019,
+      "damage_multiplier_base": 0,
+      "damage_multiplier_step": 0,
+      "daze_multiplier_base": 24760,
+      "daze_multiplier_step": 1130,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 0,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 0,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 35004,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": [
+        0
+      ]
+    },
+    {
+      "id": 1691020,
+      "damage_multiplier_base": 0,
+      "damage_multiplier_step": 0,
+      "daze_multiplier_base": 29520,
+      "daze_multiplier_step": 1350,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 0,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 0,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 38334,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": [
+        0
+      ]
+    },
+    {
+      "id": 1691021,
+      "damage_multiplier_base": 0,
+      "damage_multiplier_step": 0,
+      "daze_multiplier_base": 11920,
+      "daze_multiplier_step": 550,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 0,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 0,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 8334,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": [
+        0
+      ]
+    },
+    {
+      "id": 1691022,
+      "damage_multiplier_base": 46590,
+      "damage_multiplier_step": 4240,
+      "daze_multiplier_base": 31810,
+      "daze_multiplier_step": 1450,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 31097,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 1035100,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 15834,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": [
+        0
+      ]
+    },
+    {
+      "id": 1691023,
+      "damage_multiplier_base": 2340,
+      "damage_multiplier_step": 220,
+      "daze_multiplier_base": 920,
+      "daze_multiplier_step": 50,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 833,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 23100,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 834,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": [
+        0
+      ]
+    },
+    {
+      "id": 1691024,
+      "damage_multiplier_base": 5720,
+      "damage_multiplier_step": 520,
+      "daze_multiplier_base": 4490,
+      "daze_multiplier_step": 210,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 4081,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 112475,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 4082,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": [
+        0
+      ]
+    },
+    {
+      "id": 1691025,
+      "damage_multiplier_base": 61880,
+      "damage_multiplier_step": 5630,
+      "daze_multiplier_base": 24200,
+      "daze_multiplier_step": 1100,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 22000,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 605000,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 22000,
+      "adrenaline_base": 0,
+      "adrenaline_step": 0,
+      "attack_data": [
+        0
+      ]
+    },
+    {
+      "id": 1691026,
+      "damage_multiplier_base": 28860,
+      "damage_multiplier_step": 2630,
+      "daze_multiplier_base": 19980,
+      "daze_multiplier_step": 910,
+      "energy_gain_base": 0,
+      "energy_gain_step": 0,
+      "anomaly_buildup": 8163,
+      "sp_consume": 0,
+      "individual_decibel_gain_base": 224675,
+      "individual_decibel_gain_step": 0,
+      "gash_buildup": 0,
+      "sharpness_gain_base": 0,
+      "sharpness_gain_step": 0,
+      "ether_purify": 23164,
+      "adrenaline_base": 16330,
+      "adrenaline_step": 0,
+      "attack_data": [
+        0
+      ]
+    }
+  ]
+}

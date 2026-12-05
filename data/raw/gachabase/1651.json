@@ -1,9 +1,9 @@
 {
   "source": "https://zzz.gachabase.net/agents/1651/kafka/beta?lang=chs",
-  "fetchedAt": "2026-11-20T15:42:28.135Z",
+  "fetchedAt": "2026-12-05T04:36:14.501Z",
   "build": {
-    "version": "3.4.5",
-    "designRevision": 20691792
+    "version": "3.5.1",
+    "designRevision": 21067791
   },
   "dto": {
     "id": 1651,
@@ -24,7 +24,7 @@
               "key": "Kafka_UniqueSkill_Title"
             },
             "description": {
-              "text": "卡芙卡的异常精通提升<color=#2BAD00>42</color>点，发动[强化特殊技：暮夜猎曲·宣叙]或[强化特殊技：暮夜猎曲·咏叹]时，回复15点<color=#FFFFFF>[即兴宣奏]</color>，<color=#FFFFFF>[即兴宣奏]</color>上限为120点；\n处于属性异常状态下的敌人发动攻击时，将触发1次<color=#FFFFFF>[掣电]</color>，造成原本<color=#FFFFFF>[紊乱]</color>效果3%的伤害，并额外附加卡芙卡<color=#2BAD00>232%</color>异常精通的伤害，每名敌人10秒内最多触发1次；\n卡芙卡<color=#FFFFFF>[掣电]</color>造成的伤害均视为<color=#FFFFFF>[紊乱]</color>伤害，<color=#FFFFFF>[掣电]</color>触发时，会记录本次伤害，并向周围敌人弹射最多3次，每次弹射时，造成较前一次伤害衰减50%的<color=#FFFFFF>[紊乱]</color>伤害；\n全队角色造成[紊乱]伤害时，若目标未处于失衡状态，此次[紊乱]伤害额外计算<color=#2BAD00>20%</color>的特殊失衡易伤倍率加成；\n若目标已处于失衡状态且此时失衡易伤倍率不高于<color=#2BAD00>{CAL:0.2+1,100,2}%</color>，此次[紊乱]伤害的失衡易伤倍率视为<color=#2BAD00>{CAL:0.2+1,100,2}%</color>。",
+              "text": "卡芙卡的异常精通提升<color=#2BAD00>45</color>点，发动[强化特殊技：暮夜猎曲·宣叙]或[强化特殊技：暮夜猎曲·咏叹]时，回复15点<color=#FFFFFF>[即兴宣奏]</color>，<color=#FFFFFF>[即兴宣奏]</color>上限为120点；\n处于属性异常状态下的敌人发动攻击时，将触发1次<color=#FFFFFF>[掣电]</color>，造成原本<color=#FFFFFF>[紊乱]</color>效果3%的伤害，并额外附加卡芙卡<color=#2BAD00>232%</color>异常精通的伤害，每名敌人10秒内最多触发1次；\n卡芙卡<color=#FFFFFF>[掣电]</color>造成的伤害均视为<color=#FFFFFF>[紊乱]</color>伤害，<color=#FFFFFF>[掣电]</color>触发时，会记录本次伤害，并向周围敌人弹射最多3次，每次弹射时，造成较前一次伤害衰减50%的<color=#FFFFFF>[紊乱]</color>伤害；\n全队角色造成[紊乱]伤害时，若目标未处于失衡状态，此次[紊乱]伤害额外计算<color=#2BAD00>18%</color>的特殊失衡易伤倍率加成；\n若目标已处于失衡状态且此时失衡易伤倍率不高于<color=#2BAD00>{CAL:0.18+1,100,2}%</color>，此次[紊乱]伤害的失衡易伤倍率视为<color=#2BAD00>{CAL:0.18+1,100,2}%</color>。",
               "key": "Kafka_UniqueSkill_01_Desc"
             }
           },
@@ -35,7 +35,7 @@
               "key": "Kafka_MathSkill_Title"
             },
             "description": {
-              "text": "队伍中存在<color=#FFFFFF>[支援]</color>角色或其他<color=#FFFFFF>[异常]</color>角色时触发：\n卡芙卡对敌人施加<color=#2EB6FF>[感电]</color>效果时，该效果的持续时间提升3秒；[普通攻击：失序回响]可延长<color=#2EB6FF>电属性异常状态</color>持续时间上限增加至13秒；\n进入战斗时或队伍中其他角色对敌人施加属性异常效果时，若卡芙卡初始能量自动回复大于1.2点，超过部分每超过0.12点，自身异常掌控提升10点，最多提升140点，持续30秒，重复触发时刷新持续时间。",
+              "text": "队伍中存在<color=#FFFFFF>[支援]</color>角色或其他<color=#FFFFFF>[异常]</color>角色时触发：\n卡芙卡对敌人施加<color=#2EB6FF>[感电]</color>效果时，该效果的持续时间提升3秒；[普通攻击：失序回响]可延长<color=#2EB6FF>电属性异常状态</color>持续时间上限增加至13秒；\n进入接战状态时或队伍中其他角色对敌人施加属性异常效果时，若卡芙卡初始能量自动回复大于1.2点，超过部分每超过0.12点，自身异常掌控提升10点，最多提升140点，持续30秒，重复触发时刷新持续时间。",
               "key": "Kafka_MathSkill_Desc"
             }
           }
@@ -52,7 +52,7 @@
               "key": "Kafka_UniqueSkill_Title"
             },
             "description": {
-              "text": "卡芙卡的异常精通提升<color=#2BAD00>49</color>点，发动[强化特殊技：暮夜猎曲·宣叙]或[强化特殊技：暮夜猎曲·咏叹]时，回复15点<color=#FFFFFF>[即兴宣奏]</color>，<color=#FFFFFF>[即兴宣奏]</color>上限为120点；\n处于属性异常状态下的敌人发动攻击时，将触发1次<color=#FFFFFF>[掣电]</color>，造成原本<color=#FFFFFF>[紊乱]</color>效果3%的伤害，并额外附加卡芙卡<color=#2BAD00>270%</color>异常精通的伤害，每名敌人10秒内最多触发1次；\n卡芙卡<color=#FFFFFF>[掣电]</color>造成的伤害均视为<color=#FFFFFF>[紊乱]</color>伤害，<color=#FFFFFF>[掣电]</color>触发时，会记录本次伤害，并向周围敌人弹射最多3次，每次弹射时，造成较前一次伤害衰减50%的<color=#FFFFFF>[紊乱]</color>伤害；\n全队角色造成[紊乱]伤害时，若目标未处于失衡状态，此次[紊乱]伤害额外计算<color=#2BAD00>23%</color>的特殊失衡易伤倍率加成；\n若目标已处于失衡状态且此时失衡易伤倍率不高于<color=#2BAD00>{CAL:0.23+1,100,2}%</color>，此次[紊乱]伤害的失衡易伤倍率视为<color=#2BAD00>{CAL:0.23+1,100,2}%</color>。",
+              "text": "卡芙卡的异常精通提升<color=#2BAD00>53</color>点，发动[强化特殊技：暮夜猎曲·宣叙]或[强化特殊技：暮夜猎曲·咏叹]时，回复15点<color=#FFFFFF>[即兴宣奏]</color>，<color=#FFFFFF>[即兴宣奏]</color>上限为120点；\n处于属性异常状态下的敌人发动攻击时，将触发1次<color=#FFFFFF>[掣电]</color>，造成原本<color=#FFFFFF>[紊乱]</color>效果3%的伤害，并额外附加卡芙卡<color=#2BAD00>270%</color>异常精通的伤害，每名敌人10秒内最多触发1次；\n卡芙卡<color=#FFFFFF>[掣电]</color>造成的伤害均视为<color=#FFFFFF>[紊乱]</color>伤害，<color=#FFFFFF>[掣电]</color>触发时，会记录本次伤害，并向周围敌人弹射最多3次，每次弹射时，造成较前一次伤害衰减50%的<color=#FFFFFF>[紊乱]</color>伤害；\n全队角色造成[紊乱]伤害时，若目标未处于失衡状态，此次[紊乱]伤害额外计算<color=#2BAD00>20%</color>的特殊失衡易伤倍率加成；\n若目标已处于失衡状态且此时失衡易伤倍率不高于<color=#2BAD00>{CAL:0.2+1,100,2}%</color>，此次[紊乱]伤害的失衡易伤倍率视为<color=#2BAD00>{CAL:0.2+1,100,2}%</color>。",
               "key": "Kafka_UniqueSkill_02_Desc"
             }
           },
@@ -63,7 +63,7 @@
               "key": "Kafka_MathSkill_Title"
             },
             "description": {
-              "text": "队伍中存在<color=#FFFFFF>[支援]</color>角色或其他<color=#FFFFFF>[异常]</color>角色时触发：\n卡芙卡对敌人施加<color=#2EB6FF>[感电]</color>效果时，该效果的持续时间提升3秒；[普通攻击：失序回响]可延长<color=#2EB6FF>电属性异常状态</color>持续时间上限增加至13秒；\n进入战斗时或队伍中其他角色对敌人施加属性异常效果时，若卡芙卡初始能量自动回复大于1.2点，超过部分每超过0.12点，自身异常掌控提升10点，最多提升140点，持续30秒，重复触发时刷新持续时间。",
+              "text": "队伍中存在<color=#FFFFFF>[支援]</color>角色或其他<color=#FFFFFF>[异常]</color>角色时触发：\n卡芙卡对敌人施加<color=#2EB6FF>[感电]</color>效果时，该效果的持续时间提升3秒；[普通攻击：失序回响]可延长<color=#2EB6FF>电属性异常状态</color>持续时间上限增加至13秒；\n进入接战状态时或队伍中其他角色对敌人施加属性异常效果时，若卡芙卡初始能量自动回复大于1.2点，超过部分每超过0.12点，自身异常掌控提升10点，最多提升140点，持续30秒，重复触发时刷新持续时间。",
               "key": "Kafka_MathSkill_Desc"
             }
           }
@@ -80,7 +80,7 @@
               "key": "Kafka_UniqueSkill_Title"
             },
             "description": {
-              "text": "卡芙卡的异常精通提升<color=#2BAD00>56</color>点，发动[强化特殊技：暮夜猎曲·宣叙]或[强化特殊技：暮夜猎曲·咏叹]时，回复15点<color=#FFFFFF>[即兴宣奏]</color>，<color=#FFFFFF>[即兴宣奏]</color>上限为120点；\n处于属性异常状态下的敌人发动攻击时，将触发1次<color=#FFFFFF>[掣电]</color>，造成原本<color=#FFFFFF>[紊乱]</color>效果3%的伤害，并额外附加卡芙卡<color=#2BAD00>308%</color>异常精通的伤害，每名敌人10秒内最多触发1次；\n卡芙卡<color=#FFFFFF>[掣电]</color>造成的伤害均视为<color=#FFFFFF>[紊乱]</color>伤害，<color=#FFFFFF>[掣电]</color>触发时，会记录本次伤害，并向周围敌人弹射最多3次，每次弹射时，造成较前一次伤害衰减50%的<color=#FFFFFF>[紊乱]</color>伤害；\n全队角色造成[紊乱]伤害时，若目标未处于失衡状态，此次[紊乱]伤害额外计算<color=#2BAD00>27%</color>的特殊失衡易伤倍率加成；\n若目标已处于失衡状态且此时失衡易伤倍率不高于<color=#2BAD00>{CAL:0.27+1,100,2}%</color>，此次[紊乱]伤害的失衡易伤倍率视为<color=#2BAD00>{CAL:0.27+1,100,2}%</color>。",
+              "text": "卡芙卡的异常精通提升<color=#2BAD00>60</color>点，发动[强化特殊技：暮夜猎曲·宣叙]或[强化特殊技：暮夜猎曲·咏叹]时，回复15点<color=#FFFFFF>[即兴宣奏]</color>，<color=#FFFFFF>[即兴宣奏]</color>上限为120点；\n处于属性异常状态下的敌人发动攻击时，将触发1次<color=#FFFFFF>[掣电]</color>，造成原本<color=#FFFFFF>[紊乱]</color>效果3%的伤害，并额外附加卡芙卡<color=#2BAD00>308%</color>异常精通的伤害，每名敌人10秒内最多触发1次；\n卡芙卡<color=#FFFFFF>[掣电]</color>造成的伤害均视为<color=#FFFFFF>[紊乱]</color>伤害，<color=#FFFFFF>[掣电]</color>触发时，会记录本次伤害，并向周围敌人弹射最多3次，每次弹射时，造成较前一次伤害衰减50%的<color=#FFFFFF>[紊乱]</color>伤害；\n全队角色造成[紊乱]伤害时，若目标未处于失衡状态，此次[紊乱]伤害额外计算<color=#2BAD00>23%</color>的特殊失衡易伤倍率加成；\n若目标已处于失衡状态且此时失衡易伤倍率不高于<color=#2BAD00>{CAL:0.23+1,100,2}%</color>，此次[紊乱]伤害的失衡易伤倍率视为<color=#2BAD00>{CAL:0.23+1,100,2}%</color>。",
               "key": "Kafka_UniqueSkill_03_Desc"
             }
           },
@@ -91,7 +91,7 @@
               "key": "Kafka_MathSkill_Title"
             },
             "description": {
-              "text": "队伍中存在<color=#FFFFFF>[支援]</color>角色或其他<color=#FFFFFF>[异常]</color>角色时触发：\n卡芙卡对敌人施加<color=#2EB6FF>[感电]</color>效果时，该效果的持续时间提升3秒；[普通攻击：失序回响]可延长<color=#2EB6FF>电属性异常状态</color>持续时间上限增加至13秒；\n进入战斗时或队伍中其他角色对敌人施加属性异常效果时，若卡芙卡初始能量自动回复大于1.2点，超过部分每超过0.12点，自身异常掌控提升10点，最多提升140点，持续30秒，重复触发时刷新持续时间。",
+              "text": "队伍中存在<color=#FFFFFF>[支援]</color>角色或其他<color=#FFFFFF>[异常]</color>角色时触发：\n卡芙卡对敌人施加<color=#2EB6FF>[感电]</color>效果时，该效果的持续时间提升3秒；[普通攻击：失序回响]可延长<color=#2EB6FF>电属性异常状态</color>持续时间上限增加至13秒；\n进入接战状态时或队伍中其他角色对敌人施加属性异常效果时，若卡芙卡初始能量自动回复大于1.2点，超过部分每超过0.12点，自身异常掌控提升10点，最多提升140点，持续30秒，重复触发时刷新持续时间。",
               "key": "Kafka_MathSkill_Desc"
             }
           }
@@ -108,7 +108,7 @@
               "key": "Kafka_UniqueSkill_Title"
             },
             "description": {
-              "text": "卡芙卡的异常精通提升<color=#2BAD00>63</color>点，发动[强化特殊技：暮夜猎曲·宣叙]或[强化特殊技：暮夜猎曲·咏叹]时，回复15点<color=#FFFFFF>[即兴宣奏]</color>，<color=#FFFFFF>[即兴宣奏]</color>上限为120点；\n处于属性异常状态下的敌人发动攻击时，将触发1次<color=#FFFFFF>[掣电]</color>，造成原本<color=#FFFFFF>[紊乱]</color>效果3%的伤害，并额外附加卡芙卡<color=#2BAD00>346%</color>异常精通的伤害，每名敌人10秒内最多触发1次；\n卡芙卡<color=#FFFFFF>[掣电]</color>造成的伤害均视为<color=#FFFFFF>[紊乱]</color>伤害，<color=#FFFFFF>[掣电]</color>触发时，会记录本次伤害，并向周围敌人弹射最多3次，每次弹射时，造成较前一次伤害衰减50%的<color=#FFFFFF>[紊乱]</color>伤害；\n全队角色造成[紊乱]伤害时，若目标未处于失衡状态，此次[紊乱]伤害额外计算<color=#2BAD00>30%</color>的特殊失衡易伤倍率加成；\n若目标已处于失衡状态且此时失衡易伤倍率不高于<color=#2BAD00>{CAL:0.3+1,100,2}%</color>，此次[紊乱]伤害的失衡易伤倍率视为<color=#2BAD00>{CAL:0.3+1,100,2}%</color>。",
+              "text": "卡芙卡的异常精通提升<color=#2BAD00>68</color>点，发动[强化特殊技：暮夜猎曲·宣叙]或[强化特殊技：暮夜猎曲·咏叹]时，回复15点<color=#FFFFFF>[即兴宣奏]</color>，<color=#FFFFFF>[即兴宣奏]</color>上限为120点；\n处于属性异常状态下的敌人发动攻击时，将触发1次<color=#FFFFFF>[掣电]</color>，造成原本<color=#FFFFFF>[紊乱]</color>效果3%的伤害，并额外附加卡芙卡<color=#2BAD00>346%</color>异常精通的伤害，每名敌人10秒内最多触发1次；\n卡芙卡<color=#FFFFFF>[掣电]</color>造成的伤害均视为<color=#FFFFFF>[紊乱]</color>伤害，<color=#FFFFFF>[掣电]</color>触发时，会记录本次伤害，并向周围敌人弹射最多3次，每次弹射时，造成较前一次伤害衰减50%的<color=#FFFFFF>[紊乱]</color>伤害；\n全队角色造成[紊乱]伤害时，若目标未处于失衡状态，此次[紊乱]伤害额外计算<color=#2BAD00>26%</color>的特殊失衡易伤倍率加成；\n若目标已处于失衡状态且此时失衡易伤倍率不高于<color=#2BAD00>{CAL:0.26+1,100,2}%</color>，此次[紊乱]伤害的失衡易伤倍率视为<color=#2BAD00>{CAL:0.26+1,100,2}%</color>。",
               "key": "Kafka_UniqueSkill_04_Desc"
             }
           },
@@ -119,7 +119,7 @@
               "key": "Kafka_MathSkill_Title"
             },
             "description": {
-              "text": "队伍中存在<color=#FFFFFF>[支援]</color>角色或其他<color=#FFFFFF>[异常]</color>角色时触发：\n卡芙卡对敌人施加<color=#2EB6FF>[感电]</color>效果时，该效果的持续时间提升3秒；[普通攻击：失序回响]可延长<color=#2EB6FF>电属性异常状态</color>持续时间上限增加至13秒；\n进入战斗时或队伍中其他角色对敌人施加属性异常效果时，若卡芙卡初始能量自动回复大于1.2点，超过部分每超过0.12点，自身异常掌控提升10点，最多提升140点，持续30秒，重复触发时刷新持续时间。",
+              "text": "队伍中存在<color=#FFFFFF>[支援]</color>角色或其他<color=#FFFFFF>[异常]</color>角色时触发：\n卡芙卡对敌人施加<color=#2EB6FF>[感电]</color>效果时，该效果的持续时间提升3秒；[普通攻击：失序回响]可延长<color=#2EB6FF>电属性异常状态</color>持续时间上限增加至13秒；\n进入接战状态时或队伍中其他角色对敌人施加属性异常效果时，若卡芙卡初始能量自动回复大于1.2点，超过部分每超过0.12点，自身异常掌控提升10点，最多提升140点，持续30秒，重复触发时刷新持续时间。",
               "key": "Kafka_MathSkill_Desc"
             }
           }
@@ -136,7 +136,7 @@
               "key": "Kafka_UniqueSkill_Title"
             },
             "description": {
-              "text": "卡芙卡的异常精通提升<color=#2BAD00>70</color>点，发动[强化特殊技：暮夜猎曲·宣叙]或[强化特殊技：暮夜猎曲·咏叹]时，回复15点<color=#FFFFFF>[即兴宣奏]</color>，<color=#FFFFFF>[即兴宣奏]</color>上限为120点；\n处于属性异常状态下的敌人发动攻击时，将触发1次<color=#FFFFFF>[掣电]</color>，造成原本<color=#FFFFFF>[紊乱]</color>效果3%的伤害，并额外附加卡芙卡<color=#2BAD00>384%</color>异常精通的伤害，每名敌人10秒内最多触发1次；\n卡芙卡<color=#FFFFFF>[掣电]</color>造成的伤害均视为<color=#FFFFFF>[紊乱]</color>伤害，<color=#FFFFFF>[掣电]</color>触发时，会记录本次伤害，并向周围敌人弹射最多3次，每次弹射时，造成较前一次伤害衰减50%的<color=#FFFFFF>[紊乱]</color>伤害；\n全队角色造成[紊乱]伤害时，若目标未处于失衡状态，此次[紊乱]伤害额外计算<color=#2BAD00>33%</color>的特殊失衡易伤倍率加成；\n若目标已处于失衡状态且此时失衡易伤倍率不高于<color=#2BAD00>{CAL:0.33+1,100,2}%</color>，此次[紊乱]伤害的失衡易伤倍率视为<color=#2BAD00>{CAL:0.33+1,100,2}%</color>。",
+              "text": "卡芙卡的异常精通提升<color=#2BAD00>75</color>点，发动[强化特殊技：暮夜猎曲·宣叙]或[强化特殊技：暮夜猎曲·咏叹]时，回复15点<color=#FFFFFF>[即兴宣奏]</color>，<color=#FFFFFF>[即兴宣奏]</color>上限为120点；\n处于属性异常状态下的敌人发动攻击时，将触发1次<color=#FFFFFF>[掣电]</color>，造成原本<color=#FFFFFF>[紊乱]</color>效果3%的伤害，并额外附加卡芙卡<color=#2BAD00>384%</color>异常精通的伤害，每名敌人10秒内最多触发1次；\n卡芙卡<color=#FFFFFF>[掣电]</color>造成的伤害均视为<color=#FFFFFF>[紊乱]</color>伤害，<color=#FFFFFF>[掣电]</color>触发时，会记录本次伤害，并向周围敌人弹射最多3次，每次弹射时，造成较前一次伤害衰减50%的<color=#FFFFFF>[紊乱]</color>伤害；\n全队角色造成[紊乱]伤害时，若目标未处于失衡状态，此次[紊乱]伤害额外计算<color=#2BAD00>29%</color>的特殊失衡易伤倍率加成；\n若目标已处于失衡状态且此时失衡易伤倍率不高于<color=#2BAD00>{CAL:0.29+1,100,2}%</color>，此次[紊乱]伤害的失衡易伤倍率视为<color=#2BAD00>{CAL:0.29+1,100,2}%</color>。",
               "key": "Kafka_UniqueSkill_05_Desc"
             }
           },
@@ -147,7 +147,7 @@
               "key": "Kafka_MathSkill_Title"
             },
             "description": {
-              "text": "队伍中存在<color=#FFFFFF>[支援]</color>角色或其他<color=#FFFFFF>[异常]</color>角色时触发：\n卡芙卡对敌人施加<color=#2EB6FF>[感电]</color>效果时，该效果的持续时间提升3秒；[普通攻击：失序回响]可延长<color=#2EB6FF>电属性异常状态</color>持续时间上限增加至13秒；\n进入战斗时或队伍中其他角色对敌人施加属性异常效果时，若卡芙卡初始能量自动回复大于1.2点，超过部分每超过0.12点，自身异常掌控提升10点，最多提升140点，持续30秒，重复触发时刷新持续时间。",
+              "text": "队伍中存在<color=#FFFFFF>[支援]</color>角色或其他<color=#FFFFFF>[异常]</color>角色时触发：\n卡芙卡对敌人施加<color=#2EB6FF>[感电]</color>效果时，该效果的持续时间提升3秒；[普通攻击：失序回响]可延长<color=#2EB6FF>电属性异常状态</color>持续时间上限增加至13秒；\n进入接战状态时或队伍中其他角色对敌人施加属性异常效果时，若卡芙卡初始能量自动回复大于1.2点，超过部分每超过0.12点，自身异常掌控提升10点，最多提升140点，持续30秒，重复触发时刷新持续时间。",
               "key": "Kafka_MathSkill_Desc"
             }
           }
@@ -164,7 +164,7 @@
               "key": "Kafka_UniqueSkill_Title"
             },
             "description": {
-              "text": "卡芙卡的异常精通提升<color=#2BAD00>77</color>点，发动[强化特殊技：暮夜猎曲·宣叙]或[强化特殊技：暮夜猎曲·咏叹]时，回复15点<color=#FFFFFF>[即兴宣奏]</color>，<color=#FFFFFF>[即兴宣奏]</color>上限为120点；\n处于属性异常状态下的敌人发动攻击时，将触发1次<color=#FFFFFF>[掣电]</color>，造成原本<color=#FFFFFF>[紊乱]</color>效果3%的伤害，并额外附加卡芙卡<color=#2BAD00>422%</color>异常精通的伤害，每名敌人10秒内最多触发1次；\n卡芙卡<color=#FFFFFF>[掣电]</color>造成的伤害均视为<color=#FFFFFF>[紊乱]</color>伤害，<color=#FFFFFF>[掣电]</color>触发时，会记录本次伤害，并向周围敌人弹射最多3次，每次弹射时，造成较前一次伤害衰减50%的<color=#FFFFFF>[紊乱]</color>伤害；\n全队角色造成[紊乱]伤害时，若目标未处于失衡状态，此次[紊乱]伤害额外计算<color=#2BAD00>37%</color>的特殊失衡易伤倍率加成；\n若目标已处于失衡状态且此时失衡易伤倍率不高于<color=#2BAD00>{CAL:0.37+1,100,2}%</color>，此次[紊乱]伤害的失衡易伤倍率视为<color=#2BAD00>{CAL:0.37+1,100,2}%</color>。",
+              "text": "卡芙卡的异常精通提升<color=#2BAD00>83</color>点，发动[强化特殊技：暮夜猎曲·宣叙]或[强化特殊技：暮夜猎曲·咏叹]时，回复15点<color=#FFFFFF>[即兴宣奏]</color>，<color=#FFFFFF>[即兴宣奏]</color>上限为120点；\n处于属性异常状态下的敌人发动攻击时，将触发1次<color=#FFFFFF>[掣电]</color>，造成原本<color=#FFFFFF>[紊乱]</color>效果3%的伤害，并额外附加卡芙卡<color=#2BAD00>422%</color>异常精通的伤害，每名敌人10秒内最多触发1次；\n卡芙卡<color=#FFFFFF>[掣电]</color>造成的伤害均视为<color=#FFFFFF>[紊乱]</color>伤害，<color=#FFFFFF>[掣电]</color>触发时，会记录本次伤害，并向周围敌人弹射最多3次，每次弹射时，造成较前一次伤害衰减50%的<color=#FFFFFF>[紊乱]</color>伤害；\n全队角色造成[紊乱]伤害时，若目标未处于失衡状态，此次[紊乱]伤害额外计算<color=#2BAD00>32%</color>的特殊失衡易伤倍率加成；\n若目标已处于失衡状态且此时失衡易伤倍率不高于<color=#2BAD00>{CAL:0.32+1,100,2}%</color>，此次[紊乱]伤害的失衡易伤倍率视为<color=#2BAD00>{CAL:0.32+1,100,2}%</color>。",
               "key": "Kafka_UniqueSkill_06_Desc"
             }
           },
@@ -175,7 +175,7 @@
               "key": "Kafka_MathSkill_Title"
             },
             "description": {
-              "text": "队伍中存在<color=#FFFFFF>[支援]</color>角色或其他<color=#FFFFFF>[异常]</color>角色时触发：\n卡芙卡对敌人施加<color=#2EB6FF>[感电]</color>效果时，该效果的持续时间提升3秒；[普通攻击：失序回响]可延长<color=#2EB6FF>电属性异常状态</color>持续时间上限增加至13秒；\n进入战斗时或队伍中其他角色对敌人施加属性异常效果时，若卡芙卡初始能量自动回复大于1.2点，超过部分每超过0.12点，自身异常掌控提升10点，最多提升140点，持续30秒，重复触发时刷新持续时间。",
+              "text": "队伍中存在<color=#FFFFFF>[支援]</color>角色或其他<color=#FFFFFF>[异常]</color>角色时触发：\n卡芙卡对敌人施加<color=#2EB6FF>[感电]</color>效果时，该效果的持续时间提升3秒；[普通攻击：失序回响]可延长<color=#2EB6FF>电属性异常状态</color>持续时间上限增加至13秒；\n进入接战状态时或队伍中其他角色对敌人施加属性异常效果时，若卡芙卡初始能量自动回复大于1.2点，超过部分每超过0.12点，自身异常掌控提升10点，最多提升140点，持续30秒，重复触发时刷新持续时间。",
               "key": "Kafka_MathSkill_Desc"
             }
           }
@@ -192,7 +192,7 @@
               "key": "Kafka_UniqueSkill_Title"
             },
             "description": {
-              "text": "卡芙卡的异常精通提升<color=#2BAD00>84</color>点，发动[强化特殊技：暮夜猎曲·宣叙]或[强化特殊技：暮夜猎曲·咏叹]时，回复15点<color=#FFFFFF>[即兴宣奏]</color>，<color=#FFFFFF>[即兴宣奏]</color>上限为120点；\n处于属性异常状态下的敌人发动攻击时，将触发1次<color=#FFFFFF>[掣电]</color>，造成原本<color=#FFFFFF>[紊乱]</color>效果3%的伤害，并额外附加卡芙卡<color=#2BAD00>460%</color>异常精通的伤害，每名敌人10秒内最多触发1次；\n卡芙卡<color=#FFFFFF>[掣电]</color>造成的伤害均视为<color=#FFFFFF>[紊乱]</color>伤害，<color=#FFFFFF>[掣电]</color>触发时，会记录本次伤害，并向周围敌人弹射最多3次，每次弹射时，造成较前一次伤害衰减50%的<color=#FFFFFF>[紊乱]</color>伤害；\n全队角色造成[紊乱]伤害时，若目标未处于失衡状态，此次[紊乱]伤害额外计算<color=#2BAD00>40%</color>的特殊失衡易伤倍率加成；\n若目标已处于失衡状态且此时失衡易伤倍率不高于<color=#2BAD00>{CAL:0.4+1,100,2}%</color>，此次[紊乱]伤害的失衡易伤倍率视为<color=#2BAD00>{CAL:0.4+1,100,2}%</color>。",
+              "text": "卡芙卡的异常精通提升<color=#2BAD00>90</color>点，发动[强化特殊技：暮夜猎曲·宣叙]或[强化特殊技：暮夜猎曲·咏叹]时，回复15点<color=#FFFFFF>[即兴宣奏]</color>，<color=#FFFFFF>[即兴宣奏]</color>上限为120点；\n处于属性异常状态下的敌人发动攻击时，将触发1次<color=#FFFFFF>[掣电]</color>，造成原本<color=#FFFFFF>[紊乱]</color>效果3%的伤害，并额外附加卡芙卡<color=#2BAD00>460%</color>异常精通的伤害，每名敌人10秒内最多触发1次；\n卡芙卡<color=#FFFFFF>[掣电]</color>造成的伤害均视为<color=#FFFFFF>[紊乱]</color>伤害，<color=#FFFFFF>[掣电]</color>触发时，会记录本次伤害，并向周围敌人弹射最多3次，每次弹射时，造成较前一次伤害衰减50%的<color=#FFFFFF>[紊乱]</color>伤害；\n全队角色造成[紊乱]伤害时，若目标未处于失衡状态，此次[紊乱]伤害额外计算<color=#2BAD00>35%</color>的特殊失衡易伤倍率加成；\n若目标已处于失衡状态且此时失衡易伤倍率不高于<color=#2BAD00>{CAL:0.35+1,100,2}%</color>，此次[紊乱]伤害的失衡易伤倍率视为<color=#2BAD00>{CAL:0.35+1,100,2}%</color>。",
               "key": "Kafka_UniqueSkill_07_Desc"
             }
           },
@@ -203,7 +203,7 @@
               "key": "Kafka_MathSkill_Title"
             },
             "description": {
-              "text": "队伍中存在<color=#FFFFFF>[支援]</color>角色或其他<color=#FFFFFF>[异常]</color>角色时触发：\n卡芙卡对敌人施加<color=#2EB6FF>[感电]</color>效果时，该效果的持续时间提升3秒；[普通攻击：失序回响]可延长<color=#2EB6FF>电属性异常状态</color>持续时间上限增加至13秒；\n进入战斗时或队伍中其他角色对敌人施加属性异常效果时，若卡芙卡初始能量自动回复大于1.2点，超过部分每超过0.12点，自身异常掌控提升10点，最多提升140点，持续30秒，重复触发时刷新持续时间。",
+              "text": "队伍中存在<color=#FFFFFF>[支援]</color>角色或其他<color=#FFFFFF>[异常]</color>角色时触发：\n卡芙卡对敌人施加<color=#2EB6FF>[感电]</color>效果时，该效果的持续时间提升3秒；[普通攻击：失序回响]可延长<color=#2EB6FF>电属性异常状态</color>持续时间上限增加至13秒；\n进入接战状态时或队伍中其他角色对敌人施加属性异常效果时，若卡芙卡初始能量自动回复大于1.2点，超过部分每超过0.12点，自身异常掌控提升10点，最多提升140点，持续30秒，重复触发时刷新持续时间。",
               "key": "Kafka_MathSkill_Desc"
             }
           }
@@ -232,7 +232,7 @@
               "key": "Kafka_Skill_Branch_Title"
             },
             "description": {
-              "text": "即兴宣奏不少于90点时，消耗90点<Term:1000044></Term>，长按 <IconMap:Icon_Normal> 发动：\n对前方范围的敌人造成大量<color=#2EB6FF>电属性伤害</color>；\n招式的最后一击命中处于<color=#2EB6FF>电属性异常状态</color>下的敌人时不会触发属性异常，延长<color=#2EB6FF>电属性异常状态</color>3秒，最多延长至10秒；\n招式的最后一击命中处于属性异常状态下的敌人时，触发特殊的<color=#FFFFFF>[紊乱]</color>效果<color=#FFFFFF>[极性紊乱]</color>，对目标造成原本<color=#FFFFFF>[紊乱]</color>效果25%的伤害，并额外附加卡芙卡<color=#2BAD00>{CAL:14.2+AvatarSkillLevel(0)*1.15,100,2}%</color>异常精通的伤害，<color=#FFFFFF>[极性紊乱]</color>不会清除目标所处的属性异常状态；\n招式发动期间拥有无敌效果。",
+              "text": "<Term:1000044></Term>不少于90点时，消耗90点<color=#FFFFFF>[即兴宣奏]</color>，长按 <IconMap:Icon_Normal> 发动：\n对前方范围的敌人造成大量<color=#2EB6FF>电属性伤害</color>；\n招式的最后一击命中处于<color=#2EB6FF>电属性异常状态</color>下的敌人时不会触发属性异常，延长<color=#2EB6FF>电属性异常状态</color>3秒，最多延长至10秒；\n招式的最后一击命中处于属性异常状态下的敌人时，触发特殊的<color=#FFFFFF>[紊乱]</color>效果<color=#FFFFFF>[极性紊乱]</color>，对目标造成原本<color=#FFFFFF>[紊乱]</color>效果25%的伤害，并额外附加卡芙卡<color=#2BAD00>{CAL:14.2+AvatarSkillLevel(0)*1.15,100,2}%</color>异常精通的伤害，<color=#FFFFFF>[极性紊乱]</color>不会清除目标所处的属性异常状态；\n招式发动期间拥有无敌效果。",
               "key": "Kafka_Skill_Branch_Desc"
             }
           }
@@ -259,7 +259,7 @@
               "key": "Kafka_Skill_ExSpecial_Start_Title"
             },
             "description": {
-              "text": "能量足够时，点按 <IconMap:Icon_SpecialReady> 发动：\n向前方发动斩击，造成<color=#2EB6FF>电属性伤害</color>；\n进入[狩猎序曲]，在[狩猎序曲]下可以连续发动<color=#FFFFFF>[强化特殊技：暮夜猎曲·宣叙]</color>或<color=#FFFFFF>[强化特殊技：暮夜猎曲·咏叹]</color>；\n在[狩猎序曲]下点按 <IconMap:Icon_Evade> 或停留一段时间，会退出[狩猎序曲]；若通过这种方式退出[狩猎序曲]，且本轮未发动任何强化特殊技，则消耗20点能量；\n招式发动期间拥有无敌效果。",
+              "text": "能量足够时，点按 <IconMap:Icon_SpecialReady> 发动：\n向前方发动斩击，造成<color=#2EB6FF>电属性伤害</color>；\n进入[狩猎序曲]，在[狩猎序曲]下可以连续发动<color=#FFFFFF>[强化特殊技：暮夜猎曲·宣叙]</color>或<color=#FFFFFF>[强化特殊技：暮夜猎曲·咏叹]</color>；\n在[狩猎序曲]下点按 <IconMap:Icon_Evade> 或停留一段时间，会退出[狩猎序曲]；若通过这种方式退出[狩猎序曲]，且本轮未发动任何[强化特殊技]，则消耗20点能量；\n招式发动期间拥有无敌效果。",
               "key": "Kafka_Skill_ExSpecial_Start_Desc"
             }
           },
@@ -270,7 +270,7 @@
               "key": "Kafka_Skill_ExSpecial_Katana_Title"
             },
             "description": {
-              "text": "<Term:1000045>下，点按 <IconMap:Icon_Normal> 发动：\n消耗能量并向前方发动斩击，造成<color=#2EB6FF>电属性伤害</color>；\n每轮[狩猎序曲]最多连续发动3轮[强化特殊技]，保持长按时，提前发动末轮[强化特殊技：暮夜猎曲·宣叙]；\n招式的最后一击命中处于属性异常状态下的敌人时，触发1次<Term:1000050></Term>，造成原本<color=#FFFFFF>[紊乱]</color>效果15%的伤害，并额外附加卡芙卡<color=#2BAD00>{CAL:1040+AvatarSkillLevel(1)*80,1,2}%</color>异常精通的伤害；\n招式的最后一击命中处于<color=#2EB6FF>电属性异常状态</color>下的敌人时，不会触发属性异常；\n招式发动期间拥有无敌效果。",
+              "text": "<Term:1000045></Term>下，点按 <IconMap:Icon_Normal> 发动：\n消耗能量并向前方发动斩击，造成<color=#2EB6FF>电属性伤害</color>；\n每轮[狩猎序曲]最多连续发动3轮[强化特殊技]，保持长按时，提前发动末轮[强化特殊技：暮夜猎曲·宣叙]；\n招式的最后一击命中处于属性异常状态下的敌人时，触发1次<Term:1000050></Term>，造成原本<color=#FFFFFF>[紊乱]</color>效果15%的伤害，并额外附加卡芙卡<color=#2BAD00>{CAL:1040+AvatarSkillLevel(1)*80,1,2}%</color>异常精通的伤害；\n招式的最后一击命中处于<color=#2EB6FF>电属性异常状态</color>下的敌人时，不会触发属性异常；\n招式发动期间拥有无敌效果。",
               "key": "Kafka_Skill_ExSpecial_Katana_Desc"
             }
           },
@@ -281,7 +281,7 @@
               "key": "Kafka_Skill_ExSpecial_Smg_Title"
             },
             "description": {
-              "text": "<Term:1000045>下，点按 <IconMap:Icon_SpecialReady> 发动：\n消耗能量并向前方发动射击，造成<color=#2EB6FF>电属性伤害</color>；\n每轮[狩猎序曲]最多连续发动3轮[强化特殊技]，保持长按时，提前发动末轮[强化特殊技：暮夜猎曲·咏叹]；\n招式命中未处于<color=#2EB6FF>电属性异常状态</color>下的敌人时，异常积蓄效率提升50%；\n招式发动期间拥有无敌效果。",
+              "text": "<Term:1000045></Term>下，点按 <IconMap:Icon_SpecialReady> 发动：\n消耗能量并向前方发动射击，造成<color=#2EB6FF>电属性伤害</color>；\n每轮[狩猎序曲]最多连续发动3轮[强化特殊技]，保持长按时，提前发动末轮[强化特殊技：暮夜猎曲·咏叹]；\n招式命中未处于<color=#2EB6FF>电属性异常状态</color>下的敌人时，异常积蓄效率提升50%；\n招式发动期间拥有无敌效果。",
               "key": "Kafka_Skill_ExSpecial_Smg_Desc"
             }
           }
@@ -399,7 +399,7 @@
           "key": "Kafka_Talent_01_Title"
         },
         "description": {
-          "text": "全队造成的<color=#FFFFFF>[紊乱]</color>伤害提升25%；卡芙卡<color=#FFFFFF>[掣电]</color>造成的伤害无视目标10%的全属性伤害抗性；卡芙卡发动<color=#FFFFFF>[终结技]</color>时，回复10点能量。",
+          "text": "全队角色造成的<color=#FFFFFF>[紊乱]</color>伤害提升25%；卡芙卡<color=#FFFFFF>[掣电]</color>造成的伤害无视目标15%的全属性伤害抗性；卡芙卡发动<color=#FFFFFF>[终结技]</color>时，回复10点能量。",
           "key": "Kafka_Talent_01_Desc_01"
         }
       },
@@ -432,7 +432,7 @@
           "key": "Kafka_Talent_04_Title"
         },
         "description": {
-          "text": "全队角色<color=#FFFFFF>[连携技]</color>重击命中同时处于属性异常和失衡状态下的敌人时，会对敌人触发<color=#FFFFFF>[掣电]</color>，对目标造成原本<color=#FFFFFF>[紊乱]</color>效果60%的伤害，敌人在同一失衡期间仅能触发一次该效果。",
+          "text": "全队角色<color=#FFFFFF>[连携技]</color>重击命中同时处于属性异常和失衡状态下的敌人时，卡芙卡会对敌人触发<color=#FFFFFF>[掣电]</color>，对目标造成原本<color=#FFFFFF>[紊乱]</color>效果60%的伤害，敌人在同一失衡期间仅能触发一次该效果。",
           "key": "Kafka_Talent_04_Desc_01"
         }
       },
@@ -454,7 +454,7 @@
           "key": "Kafka_Talent_06_Title"
         },
         "description": {
-          "text": "同一次<color=#FFFFFF>[狩猎序曲]</color>期间，最多可以连续发动6次<color=#FFFFFF>[强化特殊技]</color>；<color=#FFFFFF>[强化特殊技：暮夜猎曲·宣叙]</color>及其触发<color=#FFFFFF>[掣电]</color>的伤害无视目标12%的防御力；卡芙卡发动<color=#FFFFFF>[终结技]</color>后，接下来发动的6次<color=#FFFFFF>[强化特殊技：暮夜猎曲·宣叙]</color>或<color=#FFFFFF>[强化特殊技：暮夜猎曲·咏叹]</color>的能量消耗降低至原本的50%，其中，<color=#FFFFFF>[强化特殊技：暮夜猎曲·宣叙]</color>的异常积蓄效率额外提升40%，重复触发时刷新可生效次数。",
+          "text": "同一次<color=#FFFFFF>[狩猎序曲]</color>期间，卡芙卡最多可以连续发动6次<color=#FFFFFF>[强化特殊技]</color>；<color=#FFFFFF>[强化特殊技：暮夜猎曲·宣叙]</color>及其触发<color=#FFFFFF>[掣电]</color>的伤害无视目标30%的防御力；卡芙卡发动<color=#FFFFFF>[终结技]</color>后，接下来发动的6次<color=#FFFFFF>[强化特殊技]</color>的能量消耗降低至原本的50%，其中，<color=#FFFFFF>[强化特殊技：暮夜猎曲·宣叙]</color>的异常积蓄效率额外提升45%，重复触发时刷新可生效次数。",
           "key": "Kafka_Talent_06_Desc_01"
         }
       }
@@ -467,7 +467,7 @@
       "damage_multiplier_step": 640,
       "daze_multiplier_base": 3860,
       "daze_multiplier_step": 180,
-      "energy_gain_base": 12610,
+      "energy_gain_base": 18010,
       "energy_gain_step": 0,
       "anomaly_buildup": 3946,
       "sp_consume": 0,
@@ -489,7 +489,7 @@
       "damage_multiplier_step": 790,
       "daze_multiplier_base": 5390,
       "daze_multiplier_step": 250,
-      "energy_gain_base": 17630,
+      "energy_gain_base": 15590,
       "energy_gain_step": 0,
       "anomaly_buildup": 5283,
       "sp_consume": 0,
@@ -511,7 +511,7 @@
       "damage_multiplier_step": 1430,
       "daze_multiplier_base": 9250,
       "daze_multiplier_step": 430,
-      "energy_gain_base": 30260,
+      "energy_gain_base": 33620,
       "energy_gain_step": 0,
       "anomaly_buildup": 9236,
       "sp_consume": 0,
@@ -533,7 +533,7 @@
       "damage_multiplier_step": 3720,
       "daze_multiplier_base": 25150,
       "daze_multiplier_step": 1150,
-      "energy_gain_base": 82310,
+      "energy_gain_base": 75590,
       "energy_gain_step": 0,
       "anomaly_buildup": 24738,
       "sp_consume": 0,
