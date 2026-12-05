@@ -29,6 +29,21 @@ export const DISORDER_EXPONENTIAL_OVERWRITE_FULL_FIT = {
   },
 } satisfies Extract<DisorderApproximationAtomicOption, { algorithm: 'exponential-overwrite' }>
 
+/**
+ * nested 选择的 mean/Exp=0.60/0.40 最终配置；仅显式可选，不是默认、不启用 auto。
+ * 全量 refit 不是独立精度证据（研究报告 §6：independentEvidence=false）。
+ */
+export const DISORDER_NESTED_MEAN_EXP_FULL_FIT = {
+  algorithm: 'weighted-mixture',
+  model: {
+    version: 'nested-mean-exp-full-fit-20261205',
+    components: [
+      { weight: 0.6, option: DISORDER_GLOBAL_MEAN_FULL_FIT },
+      { weight: 0.4, option: DISORDER_EXPONENTIAL_OVERWRITE_FULL_FIT },
+    ],
+  },
+} satisfies Extract<DisorderApproximationOption, { algorithm: 'weighted-mixture' }>
+
 export interface DisorderApproximationProfile {
   remainingTime: number
   expectedTicks: number

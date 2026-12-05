@@ -7,6 +7,7 @@ import {
   DISORDER_FULL_FIT_DATASET_HASH,
   DISORDER_FULL_FIT_VERSION,
   DISORDER_GLOBAL_MEAN_FULL_FIT,
+  DISORDER_NESTED_MEAN_EXP_FULL_FIT,
   exponentialOverwriteExpectation,
   resolveDisorderApproximation,
 } from '@/core/anomalyPool/disorderApproximation'
@@ -90,6 +91,26 @@ describe('full-fit presets', () => {
     expect(DISORDER_EXPONENTIAL_OVERWRITE_FULL_FIT.model.version).toBe(DISORDER_FULL_FIT_VERSION)
     expect(DISORDER_EXPONENTIAL_OVERWRITE_FULL_FIT.model.datasetHash).toBe(DISORDER_FULL_FIT_DATASET_HASH)
     expect(DISORDER_EXPONENTIAL_OVERWRITE_FULL_FIT.model.lambda).toBe(0.07300744007825746)
+  })
+
+  it('nested mean/Exp 预设复用两个 atomic，并按 0.6/0.4 加权 resolver 结果', () => {
+    expect(DISORDER_NESTED_MEAN_EXP_FULL_FIT.algorithm).toBe('weighted-mixture')
+    expect(DISORDER_NESTED_MEAN_EXP_FULL_FIT.model.version).toBe('nested-mean-exp-full-fit-20261205')
+    expect(DISORDER_NESTED_MEAN_EXP_FULL_FIT.model.components).toEqual([
+      { weight: 0.6, option: DISORDER_GLOBAL_MEAN_FULL_FIT },
+      { weight: 0.4, option: DISORDER_EXPONENTIAL_OVERWRITE_FULL_FIT },
+    ])
+
+    const mixed = resolve(DISORDER_NESTED_MEAN_EXP_FULL_FIT)
+    const mean = resolve(DISORDER_GLOBAL_MEAN_FULL_FIT)
+    const exponential = resolve(DISORDER_EXPONENTIAL_OVERWRITE_FULL_FIT)
+    expect(mixed.modelVersions).toEqual(['nested-mean-exp-full-fit-20261205', DISORDER_FULL_FIT_VERSION])
+    expect(mixed.remainingTime).toBeCloseTo(0.6 * mean.remainingTime + 0.4 * exponential.remainingTime, 12)
+    expect(mixed.expectedTicks).toBeCloseTo(0.6 * mean.expectedTicks + 0.4 * exponential.expectedTicks, 12)
+    expect(mixed.remainingTickMultiplier).toBeCloseTo(
+      0.6 * mean.remainingTickMultiplier + 0.4 * exponential.remainingTickMultiplier,
+      12,
+    )
   })
 })
 
