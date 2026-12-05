@@ -138,10 +138,10 @@ node --test scripts/experiments/disorder/observability_capture.test.mjs：
 
 以下文件位于 /mnt/f/zzz_upgrade/_reverse_engineering，不在本 mandate 可写 Boundary，本轮只读、未修改：
 
-1. _kaysan_build/patch/src/pins350.zig：解析并版本钉住 direct Disorder 结算和 DoT tick 入口；当前 direct 调查仍把 AnomalyGauge/AnomalyHitEvent/ModifierInstance 相关项列为 unresolved，不能用猜测 RVA 代替。
+1. _kaysan_build/patch/src/pins350.zig：解析并版本钉住 direct Disorder 结算和 DoT tick 入口；:41-77 明确 resolved=false，且 AnomalyGauge/AnomalyHitEvent/ModifierInstance 均在 unresolved，不能用猜测 RVA 代替。
 2. _kaysan_build/patch/src/state_hook.c：在已证实入口上加默认关闭的诊断 hook；直接记录 victim/predecessor 与 tick 实例，不从 elapsed_ms 或最近 modifier 反推。
-3. _kaysan_build/patch/src/statelog350.zig：把上述 direct 记录写到独立 disorder-observability 流；不得改变现有 hits/state/damage-result 的列序、行序或 replay 输入语义。
-4. tools/runtime-state/capture.schema.json：声明该可选诊断产物和血缘，使采集/归档能 fail-closed 地识别 schema 与 build；若上游选择不经过此 schema，需在交回时给出替代单一事实源，不能隐式散落协议。
+3. _kaysan_build/patch/src/statelog350.zig：把上述 direct 记录写为独立 disorder-observability.json，直接满足本线 v1 sidecar schema；不得改变现有 hits/state/damage-result 的列序、行序或 replay 输入语义。
+4. tools/archive-raw.mjs：:15 的 captureFile 是显式采集白名单，必须加入 disorder-observability.json 并沿现有临时文件+rename 路径归档，否则新 sidecar 不会进入原始战斗目录。不要改 tools/runtime-state/capture.schema.json：其实际 title 是 Remielle runtime state export，与本任务无关。
 
 交回收据必须含：直接调用边与参数方向、实例身份生成点、ID 唯一性作用域、时钟来源、空值语义、loggerBuild/sourceSha256，以及 3.5.0 隔离构建与契约测试。若 direct 入口仍 UNRESOLVED，停止，不得以同刻/同 target/order 近邻冒充字段。
 
