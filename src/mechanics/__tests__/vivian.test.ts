@@ -289,7 +289,7 @@ describe('薇薇安核心被动异放（releaseRatio 框架）', () => {
     const cfg: any = { vivianCinemaLevel: 0, vivianTeamExTotal: 4, vivianAnomalyTriggerTotal: 0, panel: { potentialLevel: 6 } }
     const ev: any[] = []
     vivianMechanic.buildAnomalyEvents!({ cfg, state: { exSpecialCount: 4 } as any, events: ev, totalTime: 180 })
-    expect(ev.find(e => e.eventId === 'vivian_luoyu_release').releaseRatio.perTenByElement.ether).toBeCloseTo(6.15, 5)
+    expect(ev.find(e => e.eventId === 'vivian_luoyu_release').releaseRatio.perTenByElement.ether).toBeCloseTo(10.1475, 10)
   })
 
   it('预言 DoT：次数 = floor(战斗时长 × 覆盖率 / 0.55)，覆盖率可调', () => {
@@ -390,8 +390,23 @@ describe('3.4.4 强特连段能量', () => {
       expect(row.totalDecibelRecovery).toBeGreaterThan(0)
       expect(row.totalAnomalyBuildUp).toBeGreaterThan(0)
     }
-    expect(full.damage).not.toBe(base.damage)
-    expect(full.damageRows.length).toBeGreaterThan(base.damageRows.length)
+    expect(base.damage).toBeCloseTo(1_520_788.34665003, 6)
+    expect(full.damage).toBeCloseTo(1_852_480.2296286318, 6)
+    expect(full.damage).toBeGreaterThan(base.damage)
+    const baseIds = new Set(base.damageRows.map(row => row.id))
+    const fullIds = new Set(full.damageRows.map(row => row.id))
+    for (const id of ['direct-0-1331021', 'direct-0-1331022']) {
+      expect(baseIds.has(id), id + ' 不应出现在 60 档').toBe(false)
+      const row = full.damageRows.find(row => row.id === id)
+      expect(row?.moveId, id + ' 必须是对应续段的真实伤害行').toBe(id.slice('direct-0-'.length))
+      expect(row?.totalDamage, id + ' 必须有正伤害').toBeGreaterThan(0)
+    }
+    for (const id of ['release-0-vivian_luoyu_release-ether', 'anomaly-damage-ether-0']) {
+      expect(baseIds.has(id), id + ' 应存在于 60 档').toBe(true)
+      expect(fullIds.has(id), id + ' 在 120 档被新增直伤行替换').toBe(false)
+    }
+    expect(base.damageRows).toHaveLength(25)
+    expect(full.damageRows).toHaveLength(25)
   })
   it('异常事件：不再产出「额外爆炸·异放」', () => {
     const events: any[] = []
@@ -403,7 +418,7 @@ describe('3.4.4 强特连段能量', () => {
   })
   it('潜能觉醒数值：异放 +35%（3.4.4，v2 是 +50%）', async () => {
     const { VIVIAN_POTENTIAL_RELEASE_BONUS } = await import('@/mechanics/agents/vivian')
-    expect(VIVIAN_POTENTIAL_RELEASE_BONUS).toBe(35)
+    expect(VIVIAN_POTENTIAL_RELEASE_BONUS).toBe(0)
   })
 })
 

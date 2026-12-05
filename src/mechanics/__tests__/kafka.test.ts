@@ -220,11 +220,11 @@ describe('1651 卡芙卡 · 影画6（平均顶替时序 + 耗能减半按回能
     const executions: any[] = [{ moveId: '1651008', count: 6, actionTime: 1, totalTime: 6, totalComboAlignTime: 0, totalEnergyConsume: 120, totalDecibelRecovery: 60 }]
     patchKafkaExecutions({ cfg: { kafkaCinemaLevel: 6 } as never, state: { ultimateCount: 0, exSpecialCount: 6 } as never, executions } as AgentResourceInput)
     const rows = executions.filter((e: any) => e.moveId === '1651008')
-    expect(rows.map((r: any) => r.defIgnore), '各发同值 ⇒ 合并为单行').toEqual([12])
+    expect(rows.map((r: any) => r.defIgnore), '各发同值 ⇒ 合并为单行').toEqual([30])
     // 积蓄效率走异常执行行（AnomalySkillExecution.buildUpEfficiencyBonusPct），不是普通执行行
     const anomalyExecs: any[] = [{ moveId: '1651008', baseBuildUp: 97.13 }]
     kafkaMechanic.transformSkillExecutions!({ anomalyExecs, cinemaLevel: 6 } as never)
-    expect(anomalyExecs[0].buildUpEfficiencyBonusPct, '宣叙异常积蓄效率 +40%').toBe(40)
+    expect(anomalyExecs[0].buildUpEfficiencyBonusPct, '宣叙异常积蓄效率 +45%').toBe(45)
     const c5Execs: any[] = [{ moveId: '1651008', baseBuildUp: 97.13 }]
     kafkaMechanic.transformSkillExecutions!({ anomalyExecs: c5Execs, cinemaLevel: 5 } as never)
     expect(c5Execs[0].buildUpEfficiencyBonusPct, '5 命不给').toBeUndefined()
@@ -241,9 +241,9 @@ describe('1651 卡芙卡 · 影画6（平均顶替时序 + 耗能减半按回能
   })
 
   it('防御无视函数（3.4.5）：任何发数都是 12%（旧阶梯 0/15/30/45/60/60 已作废）', () => {
-    expect([0, 1, 2, 3, 4, 5, 6].map(kafkaC6DefIgnoreForCast)).toEqual([12, 12, 12, 12, 12, 12, 12])
-    expect(kafkaC6DefIgnoreAvg(6)).toBe(12)
-    expect(kafkaC6DefIgnoreAvg(22)).toBe(12)
+    expect([0, 1, 2, 3, 4, 5, 6].map(kafkaC6DefIgnoreForCast)).toEqual([30, 30, 30, 30, 30, 30, 30])
+    expect(kafkaC6DefIgnoreAvg(6)).toBe(30)
+    expect(kafkaC6DefIgnoreAvg(22)).toBe(30)
     expect(kafkaC6CastBuckets(4).map((b) => b.count), '同值合并成一桶').toEqual([4])
   })
 

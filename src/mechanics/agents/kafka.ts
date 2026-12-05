@@ -2,11 +2,11 @@
  * 卡芙卡（1651）—— 异常/电·即兴宣奏与紊乱体系（2026-11-16 首录，nanoka 3.4.4+20539349）。
  *
  * 建模范围（第一刀，status = partially_implemented；原文与未建模项见 spec 1651.json）：
- * ① 核心被动异常精通 +42~84（取满级 84）→ panel.anomalyProficiency；
+ * ① 核心被动异常精通 +45~90（取满级 90）→ panel.anomalyProficiency；
  * ② 初始能量自动回复 >1.2：每 0.12 → 异常掌控 +10（上限 140）→ panel.anomalyMastery；
  * ③ 即兴宣奏：强化特殊技每发 +15（上限 120），每 90 点换一发失序回响（1651005）执行行；
  * ④ 影画2（狩猎序曲）：异常精通 +35 / 自身伤害 +25%（满覆盖近似；3.4.5 由 40 降至 35）；
- * ⑤ 影画6：宣叙及其掣电固定无视 12% 防御（3.4.5 取消叠层；原「攻击 +200」条目已删除）。
+ * ⑤ 影画6：宣叙及其掣电固定无视 30% 防御、宣叙积蓄效率 +45%（3.5.1+21067791）。
  *
  * **第三刀（同日）**：紊乱暴击与紊乱失衡易伤已落成**引擎独立乘区**（disorderCritDmg / disorderStunVuln，
  * 只作用于 damageKind=disorder 的结算，展示为独立分解行「紊乱暴击」）；掣电按**局内次数输入**
@@ -17,9 +17,9 @@
  * - 额外能力「感电延长」：不影响本角色的直伤/掣电，只改 DoT 覆盖率与紊乱次数（走异常池）。
  * - 极性紊乱的喧响 / 队友事件计数：伤害已独立结算；是否产紊乱事件待月城柳实战样本，当前不接。
  *
- * **近似项（C′，有值但是假设）**：影画2 狩猎序曲 +35 精通/+25% 伤害按满覆盖；影画6 防御无视每发 12%（3.4.5 起无叠层）；
+ * **近似项（C′，有值但是假设）**：影画2 狩猎序曲 +35 精通/+25% 伤害按满覆盖；影画6 防御无视每发 30%（3.5.1）；
  * 影画4 掣电次数 = 失衡次数（假设每次连携重击都命中「异常+失衡」）。
- * 影画1 掣电无视 10% 抗性、影画6 强特耗能减半（按退还能量入账）已建模。
+ * 影画1 掣电无视 15% 抗性、影画6 强特耗能减半（按退还能量入账）已建模。
  */
 import type {
   AgentMechanicModule,
@@ -43,8 +43,8 @@ import { basicComboCycleSeconds } from '@/data/moveTableQueries'
 
 const KAFKA_AGENT_ID = '1651'
 
-/** 核心被动 Lv.7：异常精通 +84（Lv1~7：42/49/56/63/70/77/84） */
-export const KAFKA_CORE_AP = 84
+/** 核心被动 Lv.7：异常精通 +90（3.5.1；Lv1~7：45/53/60/68/75/83/90） */
+export const KAFKA_CORE_AP = 90
 /** 即兴宣奏：强化特殊技每发 +15，上限 120 */
 export const KAFKA_IMPROV_PER_EX = 15
 export const KAFKA_IMPROV_CAP = 120
@@ -410,8 +410,8 @@ declare module '@/types/resource/config' {
  */
 export const KAFKA_THUNDER_AP_PCT = 460
 export const KAFKA_THUNDER_DISORDER_SHARE = 0.03
-/** 影画1：掣电造成的伤害无视目标 10% 全属性抗性（只作用于掣电行） */
-export const KAFKA_C1_THUNDER_RES_IGNORE = 10
+/** 影画1：掣电造成的伤害无视目标 15% 全属性抗性（3.5.1；只作用于掣电行） */
+export const KAFKA_C1_THUNDER_RES_IGNORE = 15
 /** 影画4：**全队**连携技重击命中「属性异常 + 失衡」的敌人 ⇒ 一次掣电 = 原本紊乱效果的 60%，同一失衡一次（3.4.5：卡芙卡→全队角色、50%→60%） */
 export const KAFKA_C4_THUNDER_DISORDER_RATIO = 0.6
 /**
@@ -419,15 +419,15 @@ export const KAFKA_C4_THUNDER_DISORDER_RATIO = 0.6
  *
  * @fact agent:1651 口径: 影画2 狩猎序曲 +35 异常精通/+25% 伤害按**满覆盖**；3.4.5 已删除影画6 攻击 +200，不再入面板 | 据 用户@2026-11-17·复核@2026-12-02 | 验 src/mechanics/__tests__/kafka.test.ts | 锚 src/mechanics/agents/kafka.ts#applyKafkaPanel | 信 确认
  * ⟳复核: 3.4.4 buff 日志可用后，用实测覆盖率替换满覆盖 | 到期 2027-05-31
- * @fact agent:1651 口径: 影画6 无视防御每发固定 12%（3.4.5 已删除叠层），不再按「6 连 E」阶梯 0/15/30/45/60/60 逐发拆行；同值桶合并为一行 | 据 用户@2026-11-17·复核@2026-12-02 | 验 src/mechanics/__tests__/kafka.test.ts | 锚 src/mechanics/agents/kafka.ts#kafkaC6DefIgnoreForCast | 信 确认
+ * @fact agent:1651 口径: 影画6 无视防御每发固定 30%（3.5.1；3.4.5 为 12%），不按旧「6 连 E」阶梯逐发拆行；同值桶合并为一行 | 据 gachabase@2026-12-05 3.5.1+21067791 原文 | 验 src/mechanics/__tests__/kafkaBase351.test.ts | 锚 src/mechanics/agents/kafka.ts#kafkaC6DefIgnoreForCast | 信 确认
  * ⟳复核: 若实战循环不是 6 连 E（3 连 / 混打）⇒ 重核阶梯分组 | 到期 2027-05-31
  * @fact agent:1651 口径: 影画4 的「原本紊乱效果」基底默认取卡芙卡自身感电（电属性 + 本槽施加），取不到才回落池均伤；次数 = 失衡次数 | 据 用户@2026-11-17 | 验 src/mechanics/__tests__/kafka.test.ts | 锚 src/mechanics/agents/kafka.ts#ownShockDisorderDamage | 信 确认
  * ⟳复核: 官方若改「原本紊乱效果」的取基口径 ⇒ 重核 | 到期 2027-05-31
  */
-/** 影画6：3.4.5 Rev.20691792 改为**固定 12%** 防御无视（原文不再有「每发叠层 / 上限 60%」两条 ⇒ 常量只剩一个值） */
-export const KAFKA_C6_DEF_IGNORE_PER = 12
-/** 影画6：宣叙的异常积蓄效率额外 +40%（3.4.5 新增） */
-export const KAFKA_C6_SINCERE_BUILDUP_BONUS = 40
+/** 影画6：3.5.1+21067791 固定 30% 防御无视（3.4.5 为 12%） */
+export const KAFKA_C6_DEF_IGNORE_PER = 30
+/** 影画6：宣叙的异常积蓄效率额外 +45%（3.5.1；3.4.5 为 40%） */
+export const KAFKA_C6_SINCERE_BUILDUP_BONUS = 45
 /**
  * 影画6 的「6 连 E」阶梯：一轮 6 发依次吃到 0/15/30/45/60/60。
  *
@@ -436,11 +436,11 @@ export const KAFKA_C6_SINCERE_BUILDUP_BONUS = 40
  * 逐发阶梯由本函数给出，patchExecutions 按阶梯值拆行、extraAnomalyRows 用其加权均值。
  */
 export function kafkaC6DefIgnoreForCast(_castIndex: number): number {
-  // 3.4.5：不再随发数叠层，每发同值 12%（参数保留以维持调用面）
+  // 3.5.1：不随发数叠层，每发同值 30%（参数保留以维持调用面）
   return KAFKA_C6_DEF_IGNORE_PER
 }
 
-/** 该发数下影画6 防御无视的**加权均值**（3.4.5 起各发同值 ⇒ 恒等于 12%） */
+/** 该发数下影画6 防御无视的**加权均值**（3.5.1 各发同值 ⇒ 恒等于 30%） */
 export function kafkaC6DefIgnoreAvg(castCount: number): number {
   const n = Math.max(0, Math.floor(castCount))
   if (n <= 0) return 0

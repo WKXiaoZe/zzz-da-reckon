@@ -45,6 +45,7 @@ import { parseMoveEnergyCost } from '@/core/resource/moveLookup'
 import { findMoveById } from '@/data/moveTableQueries'
 import { cfgMoveActionTime } from '@/utils/moveActionTimeCfg'
 import type { CharacterOperationConfig } from '@/types/resource'
+import { potentialLevelOf } from '@/data/potentialLevel'
 
 const setting = mechanicSettingReader(() => vivianMechanic.settings)
 const settingOf = mechanicSettingPanelReader(() => vivianMechanic.settings)
@@ -184,26 +185,20 @@ export const VIVIAN_C2_RELEASE_MULT = 1.3
 export const VIVIAN_C2_RELEASE_RES_IGNORE = 15
 /** 影画2：以太异常积蓄效率 +25% */
 export const VIVIAN_C2_BUILDUP_EFF = 25
-/**
- * 潜能觉醒·星月诗篇（v2 测试服 3.4.2+20052336，II~VI 同文，2026-11-01 用户口径「后面可能微调数值」）：
- * ① [普通攻击：落羽生花] 造成的异常积蓄效率 +50% —— **招式限定**走执行行字段
- * `exec.buildUpEfficiencyBonusPct`（`core/anomalyPool.ts:55` 消费；同款先例 = 格莉丝 1171 积蓄 +130%），
- * **不进面板** `etherAnomalyBuildUpEfficiency`（那会波及悬落/其他以太招，SOP 铁律 6 禁止一视同仁）。
- */
-export const VIVIAN_POTENTIAL_BUILDUP_EFF = 50
-/**
- * 潜能觉醒·星月诗篇：薇薇安自身异常掌控 **+10 点 / 层，至多 3 层**（3.4.4+20539349 文本；
- * 满层 = +30，与 v2 的 +30 同值 —— 模型按满层取 30，逐层叠法不建）。
- */
-export const VIVIAN_POTENTIAL_MASTERY = 30
-/**
- * 潜能觉醒·星月诗篇：[异放] 伤害 **+35%**（3.4.4；v2 是 +50%）—— 走**异放专用独立增伤区**
- * `panel.anomalyReleaseDmgBonus`（`core/damage.ts:552` 只在 settlementType=release 时进公式；
- * 与普罗米娅那条冰队异放增伤**加算**）。
- * ⚠ 不得改写 `VIVIAN_RELEASE_RATIO_PER_TEN`（那是「异放/原异常比例」的口径，乘进去会污染比例语义、
- * 并破坏与其它异放增伤的加算关系）。
- */
-export const VIVIAN_POTENTIAL_RELEASE_BONUS = 35
+/** 3.5.1+21067791 潜能 II~VI 逐档表；下标 0..4 对应潜能 II..VI。 */
+export const VIVIAN_POTENTIAL_BUILDUP_EFF_BY_LEVEL = [11, 17, 23, 29, 35] as const
+/** 自身异常掌控满层值：原文每层 2/3/4/5/6 × 至多3层。 */
+export const VIVIAN_POTENTIAL_MASTERY_BY_LEVEL = [6, 9, 12, 15, 18] as const
+/** 「异放伤害比例提升」百分比，乘 perTen，不进独立增伤区。 */
+export const VIVIAN_POTENTIAL_RELEASE_RATIO_BONUS_BY_LEVEL = [20, 31, 42, 53, 65] as const
+function vivianPotentialValue(values: readonly number[], potentialLevel: number): number {
+  return values[potentialLevelOf(potentialLevel) - 2] ?? 0
+}
+// 满级标量仅保留既有导出；实际计算按 effective potentialLevel 取表。
+export const VIVIAN_POTENTIAL_BUILDUP_EFF = VIVIAN_POTENTIAL_BUILDUP_EFF_BY_LEVEL[4]
+export const VIVIAN_POTENTIAL_MASTERY = VIVIAN_POTENTIAL_MASTERY_BY_LEVEL[4]
+/** @deprecated 3.5.1 已删除旧独立异放增伤；保留 0 以明确旧通道不再产生数值。 */
+export const VIVIAN_POTENTIAL_RELEASE_BONUS = 0
 /** 影画6：悬落消耗全部护羽的特殊异放，比例最多提高至 5 倍（5 点护羽） */
 export const VIVIAN_C6_RELEASE_MAX_MULT = 5
 /** 预言 DoT：每 0.55 秒 55% 攻击力以太伤害 */
@@ -458,7 +453,8 @@ function transformVivianExecutions({ anomalyExecs, potentialLevel }: AgentSkillT
   if (potentialLevel < 2) return
   for (const exec of anomalyExecs) {
     if (exec.moveId === VIVIAN_LUOYU_MOVE_ID) {
-      exec.buildUpEfficiencyBonusPct = (exec.buildUpEfficiencyBonusPct ?? 0) + VIVIAN_POTENTIAL_BUILDUP_EFF
+      exec.buildUpEfficiencyBonusPct = (exec.buildUpEfficiencyBonusPct ?? 0)
+        + vivianPotentialValue(VIVIAN_POTENTIAL_BUILDUP_EFF_BY_LEVEL, potentialLevel)
     }
   }
 }
@@ -514,8 +510,9 @@ function applyVivianPanel({ cinemaLevel, panel, outOfCombatPanel, settings, pote
    * 入参 potentialLevel 已由潜能开关折算（关 = I 档），模块不再自己判开关。
    */
   if (potentialLevel >= 2) {
-    panel.anomalyMastery = panel.anomalyMastery + VIVIAN_POTENTIAL_MASTERY
-    panel.anomalyReleaseDmgBonus = panel.anomalyReleaseDmgBonus + VIVIAN_POTENTIAL_RELEASE_BONUS
+    panel.anomalyMastery = panel.anomalyMastery
+      + vivianPotentialValue(VIVIAN_POTENTIAL_MASTERY_BY_LEVEL, potentialLevel)
+    // 3.5.1 不再加 panel.anomalyReleaseDmgBonus；异放比例由 buildVivianAnomalyEvents 的 perTen 消费。
   }
 }
 
@@ -564,11 +561,12 @@ function buildVivianAnomalyEvents({ cfg, state, events, totalTime }: AgentEventI
   if (followUpCount <= 0) return
   const releaseCount = Math.max(0, Math.floor(followUpCount * hitAnomalyRatio))
 
-  // ⚠ 比例表只装原文口径（影画2 ×1.3）；潜能的「异放 +35%」走面板 anomalyReleaseDmgBonus 独立区，
-  //   不乘进 perTen（否则污染比例语义、破坏与其它异放增伤的加算关系）。
+  // 3.5.1 潜能为「异放伤害比例提升」⇒ 与影画2/6 一样乘 perTen；旧独立增伤区不再加值。
+  const releaseRatioScale = 1
+    + vivianPotentialValue(VIVIAN_POTENTIAL_RELEASE_RATIO_BONUS_BY_LEVEL, cfg.panel?.potentialLevel ?? 1) / 100
   const perTen: Record<string, number> = {}
   for (const [element, ratio] of Object.entries(VIVIAN_RELEASE_RATIO_PER_TEN)) {
-    perTen[element] = cinemaLevel >= 2 ? ratio * VIVIAN_C2_RELEASE_MULT : ratio
+    perTen[element] = ratio * releaseRatioScale * (cinemaLevel >= 2 ? VIVIAN_C2_RELEASE_MULT : 1)
   }
 
   // 落羽生花命中异常目标触发异放（dominant 元素按异常覆盖率分配，引擎处理）
@@ -601,7 +599,7 @@ function buildVivianAnomalyEvents({ cfg, state, events, totalTime }: AgentEventI
   if (cinemaLevel >= 6 && cycle.c6ReleaseMult > 1) {
     const c6PerTen: Record<string, number> = {}
     for (const [element, ratio] of Object.entries(VIVIAN_RELEASE_RATIO_PER_TEN)) {
-      c6PerTen[element] = ratio * (cinemaLevel >= 2 ? VIVIAN_C2_RELEASE_MULT : 1) * cycle.c6ReleaseMult
+      c6PerTen[element] = ratio * releaseRatioScale * (cinemaLevel >= 2 ? VIVIAN_C2_RELEASE_MULT : 1) * cycle.c6ReleaseMult
     }
     events.push({
       eventId: 'vivian_xuanluo_c6_release',
@@ -773,5 +771,5 @@ declare module '@/types/resource/agentResources' {
   }
 }
 
-// @fact agent:1331/潜能觉醒星月诗篇 口径: 3.4.4+20539349 憧憬的轮廓 II~VI 同文：① 落羽生花异常积蓄效率 +50%（**招式限定**走 exec.buildUpEfficiencyBonusPct，格莉丝同款通道；不进元素面板）② 每次释放落羽生花，全队伤害 +8%、自身异常掌控 +10，至多 3 层（全队伤害按满层 24% 经 spec teamBuffs，自身掌控按满层 +30 写入 panel.anomalyMastery）③ 异放伤害 +35%（**异放专用独立增伤区** panel.anomalyReleaseDmgBonus，与普罗米娅那条加算；**不改** perTen 比例）④ 全队紊乱伤害 +25%（spec teamBuffs）；均读 effective potentialLevel（≥2 生效）⇒ 关开关即归零 | 据 data/raw/nanoka_missing/full/1331.json potential_detail（正主 raw 保持 live——v2 包含 catalog 未收录新招） + 用户口径@2026-11-01·复核@2026-12-02 | 验 src/mechanics/__tests__/potentialSwitch.test.ts | 锚 src/mechanics/agents/vivian.ts#applyVivianPanel + src/mechanics/agents/vivian.ts#transformVivianExecutions | 信 确认
-// ⟳复核: 下一个正式包落地后，按 data/raw/nanoka_missing/full/1331.json 逐条对账 1331 潜能各项数值与层数（用户说「后面可能微调数值」） | 到期 2027-03-31
+// @fact agent:1331/潜能觉醒星月诗篇 口径: 3.5.1+21067791 憧憬的轮廓按 II~VI 分档：① 落羽生花积蓄效率 +11/17/23/29/35%（招式限定 exec.buildUpEfficiencyBonusPct）② 全队伤害每层 +7%、自身异常掌控每层 +2/3/4/5/6，至多3层（满层全队 +21%、自身 +6/9/12/15/18）③ 异放伤害比例 +20/31/42/53/65%，乘 perTen，不进 anomalyReleaseDmgBonus ④ 全队紊乱 +15%；均读 effective potentialLevel，关开关即归零 | 据 nanoka@2026-12-05 3.5.1+21067791 potential_detail | 验 src/mechanics/__tests__/vivianBase351.test.ts | 锚 src/mechanics/agents/vivian.ts#applyVivianPanel + src/mechanics/agents/vivian.ts#buildVivianAnomalyEvents | 信 确认
+// ⟳复核: 下一测试服构建落地后，重抓 nanoka potential_detail 对账 II~VI 分档与「异放比例」乘区 | 到期 2027-03-31
