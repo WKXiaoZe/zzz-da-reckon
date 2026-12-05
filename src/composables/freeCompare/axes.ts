@@ -16,8 +16,33 @@
 // 「右位 0 = 无专武」这条边界上分叉）。**本文件不转出它**（r722：转出别处声明的符号 = 兼容壳）——
 // 需要配置码的模块一律直接从 `@/utils/setupCode` 取；本文件只 import 自用。
 import { formatSetupCode, parseSetupCode, type SetupCode } from '@/utils/setupCode'
+import type { PointScene } from '@/types/configDelta'
+import type { PointOverride } from '@/types/pointOverride'
+import type { WorkbenchRoomSelection } from '@/composables/bossRoom'
 
 // ========== 系列规格 ==========
+
+export type WorkbenchSetupCode = SetupCode & { wEngine0?: 'best0' }
+export interface WorkbenchScenario {
+  scene: PointScene
+  room?: WorkbenchRoomSelection
+  slotCodes?: Partial<Record<number, WorkbenchSetupCode>>
+  overrides?: readonly PointOverride[]
+  sceneSource?: 'current' | 'archive'
+  origin?: { presetId?: string; phaseId?: string; cardIndex?: number | null; archiveId?: string }
+}
+export interface WorkBenchVariable {
+  id: string
+  label: string
+  kind: 'scenario'
+  options: Array<{ id: string; label: string }>
+}
+export interface WorkBenchAxis {
+  id: string
+  label: string
+  variable: WorkBenchVariable
+  levels: AxisLevel[]
+}
 
 /**
  * 系列要对比的「实体」：
@@ -33,6 +58,8 @@ export type SubjectKind = 'team' | 'agent'
 export interface SeriesSpec {
   /** 稳定 id（图例/筛选/去重键） */
   id: string
+  /** 操作台展示名；旧自由对比仍由成员与配置码生成。 */
+  label?: string
   kind: SubjectKind
   /** kind='team' 时是三人 id；kind='agent' 时是单人 id（队友在约束里给） */
   members: string[]
@@ -60,6 +87,12 @@ export interface SeriesSpec {
    * 与 `code` 的优先级：**条件 > slotCodes > code**（条件永远胜，见 engine 装配段）。
    */
   slotCodes?: ReadonlyArray<SetupCode | null>
+  /** 人工板扩展：单场景或按 WorkBenchVariable option id 的稀疏场景表；旧自由对比不读取。 */
+  scenario?: WorkbenchScenario | Record<string, WorkbenchScenario>
+  scenarioId?: string
+  sourcePointId?: string
+  lineStyle?: 'solid' | 'dashed'
+  pointShape?: 'circle' | 'diamond'
 }
 
 /**

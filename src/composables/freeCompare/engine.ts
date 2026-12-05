@@ -32,6 +32,8 @@ import {
   type SeriesSpec,
   type SliceLevel,
   type SliceSpec,
+  type WorkBenchVariable,
+  type WorkbenchScenario,
   AXIS_BY_ID,
   EMPTY_SERIES_SPEC,
   DEFAULT_AXIS_ID,
@@ -50,6 +52,8 @@ import {
 } from './metrics'
 
 import { signatureWEngineOf } from '@/composables/signatureWEngine'
+import type { BoardEvaluation } from '@/composables/manualBoard'
+import type { EvaluateWorkbenchPointInput, EvaluateWorkbenchPointResult } from '@/composables/pointRecompute'
 export type Calc = ResourceCalc
 
 // ========== 结果 ==========
@@ -82,6 +86,11 @@ export interface FreeCompareSeries {
    * `null` = 开了锁但首档自由收敛为 0（无法锁），页面据此在环境行写明。
    */
   stunLock?: number | null
+  scenarioId?: string
+  sourcePointId?: string
+  lineStyle?: 'solid' | 'dashed'
+  pointShape?: 'circle' | 'diamond'
+  environmentSummary?: string
 }
 
 /**
@@ -126,6 +135,15 @@ export interface FreeCompareResult {
    * 用户裁决 2026-10-02：「环境条件是决定数据质量的关键，不能掐头去尾给结论」⇒ 每张图必须自带完整环境声明。
    */
   environmentSummary: string
+  /** 人工板按系列/x 档保留同一次 21Y、约束与来源链；缺场景的位置为 null。 */
+  workbenchEvaluations?: Record<string, Array<BoardEvaluation | null>>
+}
+
+export interface WorkbenchCompareOptions {
+  metricId: string
+  slots?: number[]
+  engineInstanceId?: string
+  evaluate: (input: EvaluateWorkbenchPointInput) => Promise<EvaluateWorkbenchPointResult>
 }
 
 export interface FreeCompareOptions extends BatchTaskOptions {
@@ -660,4 +678,100 @@ function readMetric(calc: Calc, metric: MetricDef, env: MetricEnv, spec: SeriesS
   }
   const v = vec[TOTAL_KEY]
   return Number.isFinite(v) ? v : null
+}
+
+function workbenchScenarioAt(spec: SeriesSpec, optionId: string): WorkbenchScenario | undefined {
+  const source = spec.scenario
+  if (!source) return undefined
+  const single = source as WorkbenchScenario
+  if (single.scene && typeof single.scene === 'object' && 'base' in single.scene && 'delta' in single.scene) return single
+  return (source as Record<string, WorkbenchScenario>)[optionId]
+}
+
+function readWorkbenchMetric(
+  evaluation: BoardEvaluation,
+  scenario: WorkbenchScenario,
+  metricId: string,
+  slots: number[] | undefined,
+): number | null {
+  const def = metricDef(metricId)
+  if (!def) return null
+  let value = evaluation.metrics[metricId]
+  if (def.scope === 'perSlot' && slots && slots.length > 0) {
+    const rawTeam = scenario.scene.delta.team ?? scenario.scene.base.team
+    const team = Array.isArray(rawTeam) ? rawTeam as Array<{ agentId?: string }> : []
+    value = slots.reduce((sum, slot) => {
+      const agentId = team[slot]?.agentId
+      return sum + (agentId ? evaluation.metrics[`${metricId}:${agentId}`] ?? 0 : 0)
+    }, 0)
+  }
+  return Number.isFinite(value) ? value as number : null
+}
+
+/** 人工板多场景求值：与 FreeCompare 共用结果/图表/数据集，缺场景不补零。 */
+export async function computeWorkbenchFreeCompare(
+  scenes: SeriesSpec[],
+  variable: WorkBenchVariable,
+  opts: WorkbenchCompareOptions,
+): Promise<FreeCompareResult> {
+  const started = performance.now()
+  const metric = metricDef(opts.metricId)
+  if (!metric) throw new Error(`未知操作台指标：${opts.metricId}`)
+  if (variable.kind !== 'scenario' || variable.options.length === 0) throw new Error('操作台至少需要一个场景档位')
+  const levels: AxisLevel[] = variable.options.map((option, x) => ({ id: option.id, label: option.label, x, override: {} }))
+  const workbenchEvaluations: NonNullable<FreeCompareResult['workbenchEvaluations']> = {}
+  const series: FreeCompareSeries[] = []
+  let evaluations = 0
+  let skipped = 0
+  for (const [seriesIndex, spec] of scenes.entries()) {
+    const values: Array<number | null> = []
+    const rows: Array<BoardEvaluation | null> = []
+    let environmentSummary = ''
+    for (const option of variable.options) {
+      const scenario = workbenchScenarioAt(spec, option.id)
+      if (!scenario) {
+        values.push(null)
+        rows.push(null)
+        skipped++
+        continue
+      }
+      const result = await opts.evaluate({ ...scenario, engineInstanceId: opts.engineInstanceId })
+      evaluations++
+      environmentSummary ||= result.evaluation.environmentSummary
+      values.push(readWorkbenchMetric(result.evaluation, scenario, opts.metricId, opts.slots))
+      rows.push(result.evaluation)
+    }
+    workbenchEvaluations[spec.id] = rows
+    series.push({
+      id: spec.id,
+      baseId: spec.id,
+      label: spec.label ?? spec.id,
+      shortLabel: spec.label ?? spec.id,
+      buffTitle: null,
+      values,
+      skipped: values.filter(value => value === null).length,
+      scenarioId: spec.scenarioId ?? spec.id,
+      ...(spec.sourcePointId ? { sourcePointId: spec.sourcePointId } : {}),
+      lineStyle: spec.lineStyle ?? (seriesIndex % 2 === 0 ? 'solid' : 'dashed'),
+      pointShape: spec.pointShape ?? (seriesIndex % 2 === 0 ? 'circle' : 'diamond'),
+      environmentSummary,
+    })
+  }
+  const environmentSummary = [...new Set(series.map(row => row.environmentSummary).filter(Boolean))].join(' | ')
+  return {
+    axisId: variable.id,
+    axisLabel: variable.label,
+    levels,
+    series,
+    slices: [{ id: '', label: '', series }],
+    sliceLabel: null,
+    metricId: opts.metricId,
+    metricLabel: metric.label,
+    durationMs: performance.now() - started,
+    evaluations,
+    skipped,
+    pickEvaluations: 0,
+    environmentSummary,
+    workbenchEvaluations,
+  }
 }

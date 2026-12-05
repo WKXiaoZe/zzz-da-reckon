@@ -33,7 +33,7 @@
  * ③ 覆盖只落在场景里：调用后 UI store 的 `team` / `enemy` 一字节没变；
  * ④ 改敌人血量 ⇒ 金数不变、血量项 `changed: true`。
  */
-import { cloneConfigState, withAnalysisScenario } from '@/composables/analysisScenario'
+import { cloneConfigState, withAnalysisScenario, type AnalysisScenario } from '@/composables/analysisScenario'
 import { captureState, restoreStateDelta, stateDeltaOf } from '@/composables/configDelta'
 import { applyOverridesToConfig } from '@/composables/pointOverride'
 import { memberLimitedGold } from '@/composables/limitedGold'
@@ -302,6 +302,8 @@ function numericOf(v: unknown): number {
 }
 
 export interface EvaluateWorkbenchPointInput {
+  /** Worker 显式注入自己重建的场景；主线程缺省由 withAnalysisScenario 隔离。 */
+  analysis?: AnalysisScenario
   scene: PointScene
   room?: WorkbenchRoomSelection
   slotCodes?: Partial<Record<number, WorkbenchSetupCode>>
@@ -320,7 +322,7 @@ export interface EvaluateWorkbenchPointResult {
 export async function evaluateWorkbenchPoint(
   input: EvaluateWorkbenchPointInput,
 ): Promise<EvaluateWorkbenchPointResult> {
-  return withAnalysisScenario(async scenario => {
+  const run = async (scenario: AnalysisScenario): Promise<EvaluateWorkbenchPointResult> => {
     const config = scenario.config
     restoreStateDelta(config, input.scene.base, input.scene.delta)
     const before = cloneState(config.$state as unknown as Record<string, unknown>)
@@ -382,6 +384,7 @@ export async function evaluateWorkbenchPoint(
       evaluation,
       provenance,
     }
-  })
+  }
+  return input.analysis ? run(input.analysis) : withAnalysisScenario(run)
 }
 
