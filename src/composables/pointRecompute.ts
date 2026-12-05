@@ -34,13 +34,39 @@
  * ④ 改敌人血量 ⇒ 金数不变、血量项 `changed: true`。
  */
 import { withAnalysisScenario } from '@/composables/analysisScenario'
-import { restoreStateDelta } from '@/composables/configDelta'
+import { captureState, restoreStateDelta, stateDeltaOf } from '@/composables/configDelta'
 import { applyOverridesToConfig } from '@/composables/pointOverride'
 import { memberLimitedGold } from '@/composables/limitedGold'
 import { getActivePinia } from 'pinia'
 import { useCatalogStore } from '@/stores/catalog'
 import type { PointOverride, PointConstraintCheck, PointRecomputeResult } from '@/types/pointOverride'
 import type { PointScene } from '@/types/configDelta'
+import type { BoardEvaluation, ScenarioProvenance } from '@/composables/manualBoard'
+import type { SetupCode } from '@/utils/setupCode'
+import { applyWorkbenchRoom, type WorkbenchRoomSelection } from '@/composables/bossRoom'
+import { applyWorkbenchSetupCodes, type WorkbenchSetupCode } from '@/composables/freeCompare/engine'
+import { METRICS, TOTAL_KEY, type MetricVector } from '@/composables/freeCompare/metrics'
+
+interface HitContribution {
+  damage: number
+  count: number
+  agentId: string
+  id: string
+  slot: number
+  type: string
+  sourceTag?: string
+}
+function hitLineMetricKey(row: HitContribution): string {
+  return ['line', row.agentId, row.id, row.slot, row.type, row.sourceTag ?? ''].map(part => encodeURIComponent(String(part))).join(':')
+}
+function emptyMetricVector(): MetricVector { return { [TOTAL_KEY]: 0 } }
+function addHitToVector(out: MetricVector, row: HitContribution, dt: number): void {
+  const value = row.damage / dt
+  out[TOTAL_KEY] = (out[TOTAL_KEY] ?? 0) + value
+  if (row.agentId) out[row.agentId] = (out[row.agentId] ?? 0) + value
+  const key = hitLineMetricKey(row)
+  out[key] = (out[key] ?? 0) + value
+}
 
 /** 局部重算的入参 */
 export interface PointRecomputeInput {
@@ -274,3 +300,88 @@ function numericOf(v: unknown): number {
   const n = Number(v)
   return Number.isFinite(n) ? n : 0
 }
+
+export interface EvaluateWorkbenchPointInput {
+  scene: PointScene
+  room?: WorkbenchRoomSelection
+  slotCodes?: Partial<Record<number, WorkbenchSetupCode>>
+  overrides?: readonly PointOverride[]
+  sceneSource?: ScenarioProvenance['sceneSource']
+  origin?: ScenarioProvenance['origin']
+  engineInstanceId?: string
+}
+export interface EvaluateWorkbenchPointResult {
+  scene: PointScene
+  evaluation: BoardEvaluation
+  provenance: ScenarioProvenance
+}
+
+/** 操作台唯一求值入口：scene → room → slotCodes → overrides → 一次 21Y/约束读取。 */
+export async function evaluateWorkbenchPoint(
+  input: EvaluateWorkbenchPointInput,
+): Promise<EvaluateWorkbenchPointResult> {
+  return withAnalysisScenario(async scenario => {
+    const config = scenario.config
+    restoreStateDelta(config, input.scene.base, input.scene.delta)
+    const before = cloneState(config.$state as unknown as Record<string, unknown>)
+    const catalog = useCatalogStore()
+    const room = input.room ?? { boss: null, layerSource: null, layerBoss: null, periodCardIndex: null }
+    if (!catalog.bossPresetFile) throw new Error('Boss 房间数据尚未加载')
+    const roomResult = applyWorkbenchRoom(config, room, catalog.bossPresetFile)
+    const setup = applyWorkbenchSetupCodes(scenario.calc, config, catalog, input.slotCodes ?? {})
+    const applied = applyOverridesToConfig(config, input.overrides ?? [])
+    const after = config.$state as unknown as Record<string, unknown>
+    const dt = Math.max(1, Number(config.enemy.battleTime) || 180)
+    const metrics = emptyMetricVector()
+    for (const def of METRICS) {
+      const vector = def.read(scenario.calc, { hp: config.enemy.hp })
+      metrics[def.id] = vector[TOTAL_KEY] ?? 0
+      for (const [key, value] of Object.entries(vector)) {
+        if (key !== TOTAL_KEY) metrics[`${def.id}:${key}`] = value
+      }
+    }
+    for (const row of scenario.calc.damagePoolRows.value) {
+      addHitToVector(metrics, {
+        damage: row.totalDamage,
+        count: row.count,
+        agentId: row.agentId,
+        id: row.id,
+        slot: row.slot,
+        type: row.type,
+        ...(row.sourceTag ? { sourceTag: row.sourceTag } : {}),
+      }, dt)
+    }
+    const catalogGeneratedAt = catalog.bossPresetFile.generatedAt || 'catalog.json'
+    const engineInstanceId = input.engineInstanceId ?? 'main-thread'
+    const declaredOnly = [...roomResult.declaredOnly]
+    const environmentSummary = [roomResult.environmentSummary, ...setup.downgrades.map(row => `下位音擎：${row}`)].join('；')
+    const coverageViolations = applied.skipped.map(path => ({ id: 'override-skipped', message: `覆盖未应用：${path}` }))
+    const evaluation: BoardEvaluation = {
+      metrics,
+      catalogGeneratedAt,
+      engineInstanceId,
+      environmentSummary,
+      declaredOnly,
+      checks: checkPointConstraints(before, after),
+      coverageViolations,
+    }
+    const provenance: ScenarioProvenance = {
+      sceneSource: input.sceneSource ?? 'current',
+      slotCodes: Object.fromEntries(Object.entries(input.slotCodes ?? {}).flatMap(([slot, code]) => code ? [[slot, structuredClone(code)]] : [])) as Record<string, SetupCode>,
+      room: structuredClone(room),
+      catalogGeneratedAt,
+      engineInstanceId,
+      environmentSummary,
+      declaredOnly,
+      overrides: structuredClone([...(input.overrides ?? [])]),
+      ...(input.origin ? { origin: structuredClone(input.origin) } : {}),
+    }
+    const current = captureState(config)
+    return {
+      scene: { base: captureState({ $state: input.scene.base }), delta: stateDeltaOf(input.scene.base, current) },
+      evaluation,
+      provenance,
+    }
+  })
+}
+

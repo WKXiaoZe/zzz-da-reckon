@@ -29,6 +29,11 @@
 import type { StunAxisPreset } from '@/data/stunAxisPresets'
 import type { PointScene } from '@/types/configDelta'
 import type { StackTraversalResult } from '@/core/stunAxisStack'
+import type { SetupCode } from '@/utils/setupCode'
+import type { PointOverride } from '@/types/pointOverride'
+import type { MetricVector } from '@/composables/freeCompare/metrics'
+import type { PointConstraintCheck } from '@/types/pointOverride'
+import type { WorkbenchRoomSelection } from '@/composables/bossRoom'
 
 export type ParamGroup = 'outOfCombat' | 'inCombat'
 
@@ -111,6 +116,30 @@ export interface StunParamBounds {
   ranges: StunParamRange[]
 }
 
+/** 21Y 求值读数：所有指标与命中行均复用 FreeCompare 的 MetricVector。 */
+export interface BoardEvaluation {
+  metrics: MetricVector
+  catalogGeneratedAt: string
+  engineInstanceId: string
+  environmentSummary: string
+  declaredOnly: string[]
+  checks: PointConstraintCheck[]
+  coverageViolations: Array<{ id: string; message: string }>
+}
+
+/** 点位来源与差分来源；运行时场景始终完整，归档时才做 base 去重。 */
+export interface ScenarioProvenance {
+  sceneSource: 'current' | 'archive'
+  slotCodes: Record<string, SetupCode>
+  room: WorkbenchRoomSelection
+  catalogGeneratedAt: string
+  engineInstanceId: string
+  environmentSummary: string
+  declaredOnly: string[]
+  overrides: PointOverride[]
+  origin?: { presetId?: string; phaseId?: string; cardIndex?: number | null; archiveId?: string }
+}
+
 /** 记录板上的一个点 = 一支队伍在某版本的一次读数 */
 export interface BoardPoint {
   id: string
@@ -128,6 +157,14 @@ export interface BoardPoint {
   dpsDeviation: number
   /** 可重放的完整计算现场；图表不读取其计算结果，只在打开详情时使用 */
   scene?: PointScene
+  /** 独立池模拟现场；仅实战轴点需要与 scene 分开。缺省沿用 scene 并清除轴。 */
+  poolScene?: PointScene
+  /** 多场景图表可选稳定 id；旧点缺省由数据 adapter 确定性生成。 */
+  scenarioId?: string
+  /** 最近一次通过完整求值入口生成的 21Y 与约束读数。 */
+  evaluation?: BoardEvaluation
+  /** 生成该现场的可复放来源链。 */
+  provenance?: ScenarioProvenance
   /** 本点首次记录的整体口径说明（UPD 版本、防御、次数来源…）；新建派生点时自动抄自基点 */
   params: ParamEntry[]
   /** 相对基点做过的、参数表表达不了的调整（一条一行） */
@@ -154,8 +191,8 @@ export interface BoardPoint {
 }
 
 /** 池模式现场：显式清掉轴状态，绝不与轴视图共用一次重放或覆盖注册结果。 */
-export function pointPoolSceneOf(point: Pick<BoardPoint, 'scene'>): PointScene | undefined {
-  const scene = point.scene
+export function pointPoolSceneOf(point: Pick<BoardPoint, 'scene' | 'poolScene'>): PointScene | undefined {
+  const scene = point.poolScene ?? point.scene
   if (!scene) return undefined
   return {
     base: scene.base,
@@ -168,9 +205,13 @@ export function pointPoolSceneOf(point: Pick<BoardPoint, 'scene'>): PointScene |
  * 不读取用户当前预设；缺轴或轴内容为空时拒绝重放，不拿池结果冒充轴结果。
  */
 export function pointAxisSceneOf(point: Pick<BoardPoint, 'scene' | 'stunProfile'>): PointScene | undefined {
-  const scene = pointPoolSceneOf(point)
+  const source = point.scene
   const preset = point.stunProfile?.axisPreset
-  if (!scene || !preset) return undefined
+  if (!source || !preset) return undefined
+  const scene: PointScene = {
+    base: source.base,
+    delta: { ...source.delta, stunAxes: [], stunAxisPlans: [], useStunAxis: false },
+  }
   const plans = preset.plans?.length ? preset.plans : []
   const axes = plans.length ? [] : (preset.axes ?? [])
   if (plans.length === 0 && axes.length === 0) return undefined
@@ -195,11 +236,62 @@ export interface BoardState {
 }
 
 /** 当前 schema 版本。改结构 ⇒ +1 并在 `normalizeBoardState` 里补迁移。 */
-export const BOARD_SCHEMA_VERSION = 2
+export const BOARD_SCHEMA_VERSION = 3
 
 export function emptyBoardState(): BoardState {
   return { schemaVersion: BOARD_SCHEMA_VERSION, points: [] }
 }
+
+export interface SerializedSceneRef {
+  baseRef: string
+  delta: PointScene['delta']
+}
+export interface SerializedBoardState {
+  schemaVersion: 3
+  bases: Record<string, Record<string, unknown>>
+  points: Array<Omit<BoardPoint, 'scene' | 'poolScene'> & { scene?: SerializedSceneRef; poolScene?: SerializedSceneRef }>
+}
+function stableSceneJson(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableSceneJson).join(',')}]`
+  if (typeof value === 'object' && value !== null) return `{${Object.keys(value as Record<string, unknown>).sort().map(key => `${JSON.stringify(key)}:${stableSceneJson((value as Record<string, unknown>)[key])}`).join(',')}}`
+  return JSON.stringify(value) ?? 'null'
+}
+function sceneBaseHash(text: string): string {
+  let a = 0x811c9dc5
+  let b = 0x9e3779b9
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i)
+    a = Math.imul(a ^ c, 0x01000193) >>> 0
+    b = Math.imul(b ^ c, 0x85ebca6b) >>> 0
+  }
+  return `${a.toString(16).padStart(8, '0')}${b.toString(16).padStart(8, '0')}`
+}
+export function serializeBoardState(state: BoardState): SerializedBoardState {
+  const bases: SerializedBoardState['bases'] = {}
+  const byJson = new Map<string, string>()
+  const refJson = new Map<string, string>()
+  const sceneRef = (scene: PointScene | undefined): SerializedSceneRef | undefined => {
+    if (!scene) return undefined
+    const json = stableSceneJson(scene.base)
+    let ref = byJson.get(json)
+    if (!ref) {
+      const stem = sceneBaseHash(json)
+      ref = stem
+      for (let n = 2; refJson.has(ref) && refJson.get(ref) !== json; n++) ref = `${stem}-${n}`
+      byJson.set(json, ref)
+      refJson.set(ref, json)
+      bases[ref] = structuredClone(scene.base)
+    }
+    return { baseRef: ref, delta: structuredClone(scene.delta) }
+  }
+  return { schemaVersion: 3, bases, points: state.points.map(point => {
+    const { scene, poolScene, ...rest } = point
+    const serializedScene = sceneRef(scene)
+    const serializedPoolScene = sceneRef(poolScene)
+    return { ...structuredClone(rest), ...(serializedScene ? { scene: serializedScene } : {}), ...(serializedPoolScene ? { poolScene: serializedPoolScene } : {}) }
+  }) }
+}
+export function cloneBoardPoint(point: BoardPoint): BoardPoint { return structuredClone(point) }
 
 /** 一个点用到的全部成员（主 C 在前，便于展示与判重） */
 export function membersOf(p: Pick<BoardPoint, 'mainAgentId' | 'teammates'>): string[] {
@@ -442,9 +534,19 @@ function strList(v: unknown): string[] {
   return v.filter((x): x is string => typeof x === 'string' && x.trim() !== '').map(x => x.trim())
 }
 
-function pointSceneValue(v: unknown): PointScene | undefined {
-  if (!isRecord(v) || !isRecord(v.base) || !isRecord(v.delta)) return undefined
-  return { base: v.base, delta: v.delta }
+function pointSceneValue(v: unknown, bases: Record<string, unknown> = {}): PointScene | undefined {
+  if (!isRecord(v) || !isRecord(v.delta)) return undefined
+  if (isRecord(v.base)) return { base: v.base, delta: v.delta }
+  if (typeof v.baseRef === 'string' && isRecord(bases[v.baseRef])) return { base: bases[v.baseRef] as Record<string, unknown>, delta: v.delta }
+  return undefined
+}
+function evaluationValue(v: unknown): BoardEvaluation | undefined {
+  if (!isRecord(v) || !isRecord(v.metrics)) return undefined
+  return structuredClone(v) as unknown as BoardEvaluation
+}
+function provenanceValue(v: unknown): ScenarioProvenance | undefined {
+  if (!isRecord(v) || (v.sceneSource !== 'current' && v.sceneSource !== 'archive') || !isRecord(v.room)) return undefined
+  return structuredClone(v) as unknown as ScenarioProvenance
 }
 
 function axisPresetValue(v: unknown): StunProfile['axisPreset'] {
@@ -552,6 +654,8 @@ export function boundsOf(raw: unknown): StunParamBounds | null {
 
 export function normalizeBoardState(raw: unknown): BoardState {
   if (!isRecord(raw) || !Array.isArray(raw.points)) return emptyBoardState()
+  if (typeof raw.schemaVersion === 'number' && ![1, 2, 3].includes(raw.schemaVersion)) return emptyBoardState()
+  const bases = raw.schemaVersion === 3 && isRecord(raw.bases) ? raw.bases : {}
   const points: BoardPoint[] = []
   const seen = new Set<string>()
   for (const item of raw.points) {
@@ -568,8 +672,11 @@ export function normalizeBoardState(raw: unknown): BoardState {
       label: str(item.label).trim(),
       dps: Math.max(0, num(item.dps)),
       dpsDeviation: Math.max(0, num(item.dpsDeviation)),
-      ...(pointSceneValue(item.scene) ? { scene: pointSceneValue(item.scene) } : {}),
-      ...(pointSceneValue(item.poolScene) ? { poolScene: pointSceneValue(item.poolScene) } : {}),
+      ...(pointSceneValue(item.scene, bases) ? { scene: pointSceneValue(item.scene, bases) } : {}),
+      ...(pointSceneValue(item.poolScene, bases) ? { poolScene: pointSceneValue(item.poolScene, bases) } : {}),
+      ...(str(item.scenarioId).trim() ? { scenarioId: str(item.scenarioId).trim() } : {}),
+      ...(evaluationValue(item.evaluation) ? { evaluation: evaluationValue(item.evaluation) } : {}),
+      ...(provenanceValue(item.provenance) ? { provenance: provenanceValue(item.provenance) } : {}),
       params: paramList(item.params),
       adjustments: strList(item.adjustments),
       derivedFrom: str(item.derivedFrom).trim() || null,
@@ -674,7 +781,7 @@ export function axisBlockReplayRows(
   return rows
 }
 
-/** 序列化（导出文件；解析→序列化→解析 幂等是判据） */
+/** 序列化（导出文件；解析→序列化→解析 幂等是判据）。保留既有字符串契约。 */
 export function serializeBoard(state: BoardState): string {
-  return JSON.stringify(state, null, 2)
+  return JSON.stringify(serializeBoardState(state), null, 2)
 }

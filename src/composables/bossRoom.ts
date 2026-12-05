@@ -12,10 +12,28 @@
  * 当期可选牌（`period-buff:` / `phase-buff:`）不归这里管：它是玩家的选择，由各页面自己的口径决定。
  * 源码锁（`__tests__/bossRoom.test.ts`）：`.applyBossPreset(` 只允许出现在本文件。
  */
-import type { BossPreset, BossPresetPhase } from '@/types/bossPreset'
+import type { BossPreset, BossPresetFile, BossPresetPhase, PhaseBuffCard } from '@/types/bossPreset'
 import type { ConfigModel } from '@/stores/config'
 import { phaseBuffRows, LAYER_BUFF_PREFIX } from '@/utils/phaseBuff'
 import { isTrainingDummyBoss } from '@/data/trainingDummy'
+import { applyPeriodBuff } from '@/composables/runArchiveDeploy'
+
+export interface BossRoomRef {
+  presetId: string
+  phaseId: string
+  zoneKey: string
+}
+export type RoomLayerSource = 'same' | 'other'
+export interface WorkbenchRoomSelection {
+  boss: BossRoomRef | null
+  layerSource: RoomLayerSource | null
+  layerBoss: BossRoomRef | null
+  periodCardIndex: number | null
+}
+export interface WorkbenchRoomResult {
+  environmentSummary: string
+  declaredOnly: string[]
+}
 
 /** 未录入体型的 Boss 按中型（用户口径 2026-09-05；体型表 = scripts/import-nanoka-bosses.mjs `BOSS_BODY_SIZES`） */
 export const DEFAULT_BOSS_BODY_SIZE = 'medium' as const
@@ -24,6 +42,71 @@ export const DEFAULT_BOSS_BODY_SIZE = 'medium' as const
  * 写关卡固有 buff：先清旧（前缀 `layer-buff:`），再写该 phase 的 `layerBuffs`。phase 没有（缺数据 / 测试桩）⇒ 只清不写。
  * CC-341：牌 → 行走唯一映射 `phaseBuffRows`，`cond`（特性限定 / 人数分档）随行写入、由管线按当前队伍解析。
  */
+function roomBoss(file: BossPresetFile, ref: BossRoomRef) {
+  const boss = file.bosses.find(item => item.id === ref.presetId)
+  const phase = boss?.phases.find(item => item.phaseId === ref.phaseId)
+  if (!boss || !phase || phase.zoneKey !== ref.zoneKey) throw new Error('房间 Boss/期次/关卡引用不存在')
+  return { boss, phase }
+}
+
+function roomProvenance(card: PhaseBuffCard | undefined, label: string, out: string[]): void {
+  if (!card) return
+  for (const row of card.unparsed) if (row.trim()) out.push(`${label} 未解析：${row.trim()}`)
+  if (card.effects.length === 0 && card.rawDesc?.trim()) out.push(`${label} 仅声明：${card.rawDesc.trim()}`)
+}
+
+/** 操作台装配顺序的第二步：只改房间背景，队伍规则与人工约束原样保留。 */
+export function applyWorkbenchRoom(
+  configStore: ConfigModel,
+  selection: WorkbenchRoomSelection,
+  file: BossPresetFile,
+): WorkbenchRoomResult {
+  const state = configStore as unknown as Record<string, unknown>
+  const ruleKeys = ['comboAlignOverrides', 'stunAxes', 'stunAxisPlans', 'useStunAxis', 'interactionsLocked'] as const
+  const rules = Object.fromEntries(ruleKeys.map(key => [key, structuredClone(state[key])]))
+  const stunCountLock = structuredClone(configStore.enemy.stunCountLock)
+  const declaredOnly: string[] = []
+  const parts: string[] = []
+  if (!selection.boss) {
+    configStore.applyDefaultEnemy()
+    applyBossLayerBuffs(configStore, { id: 'dummy', name: '训练木桩' }, { phaseId: '', layerBuffs: [] })
+    applyPeriodBuff(configStore, '', null)
+    parts.push('房间：dummy（血量/战斗时间由人工覆盖）')
+  } else {
+    const { boss, phase } = roomBoss(file, selection.boss)
+    applyBossRoom(configStore, boss, phase)
+    parts.push(`房间：${boss.name} / ${phase.phaseId}`)
+    if (selection.layerSource === null) {
+      applyBossLayerBuffs(configStore, boss, { phaseId: phase.phaseId, layerBuffs: [] })
+      parts.push('关卡固有：不应用')
+    } else if (selection.layerSource === 'other') {
+      if (!selection.layerBoss) throw new Error('选择其他关卡固有时必须给出来源')
+      const source = roomBoss(file, selection.layerBoss)
+      applyBossLayerBuffs(configStore, source.boss, source.phase)
+      parts.push(`关卡固有：${source.boss.name} / ${source.phase.phaseId}`)
+      for (const card of source.phase.layerBuffs ?? []) roomProvenance(card, '关卡固有', declaredOnly)
+    } else {
+      parts.push('关卡固有：同房间')
+      for (const card of phase.layerBuffs ?? []) roomProvenance(card, '关卡固有', declaredOnly)
+    }
+    applyPeriodBuff(configStore, phase.phaseId, null)
+    if (selection.periodCardIndex !== null) {
+      const view = file.phaseViews?.find(item => item.phaseId === phase.phaseId)
+      const card = view?.buffs[selection.periodCardIndex]
+      if (!card) throw new Error('当期 buff 卡序号不存在')
+      applyPeriodBuff(configStore, phase.phaseId, card)
+      parts.push(`当期：${card.title}`)
+      roomProvenance(card, '当期 buff', declaredOnly)
+    } else parts.push('当期：不使用')
+  }
+  for (const key of ruleKeys) {
+    const value = rules[key]
+    if (value !== undefined) state[key] = value
+  }
+  configStore.enemy.stunCountLock = stunCountLock
+  return { environmentSummary: [...parts, ...declaredOnly.map(row => `declaredOnly: ${row}`)].join('；'), declaredOnly }
+}
+
 export function applyBossLayerBuffs(
   configStore: ConfigModel,
   boss: Pick<BossPreset, 'id' | 'name'>,

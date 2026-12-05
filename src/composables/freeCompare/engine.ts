@@ -196,6 +196,59 @@ function applyCodeToSlot(
   }
 }
 
+export type WorkbenchSetupCode = SetupCode & { wEngine0?: 'best0' }
+export interface WorkbenchSetupResult {
+  downgrades: string[]
+}
+
+/** 人工操作台复用 FreeCompare 的配置码唯一装配核，并恢复场景原有的队伍交互规则。 */
+export function applyWorkbenchSetupCodes(
+  calc: Calc,
+  config: ConfigModel,
+  catalog: ReturnType<typeof useCatalogStore>,
+  slotCodes: Partial<Record<number, WorkbenchSetupCode>>,
+): WorkbenchSetupResult {
+  const root = config as unknown as Record<string, unknown>
+  const rootKeys = ['comboAlignOverrides', 'stunAxes', 'stunAxisPlans', 'useStunAxis', 'interactionsLocked'] as const
+  const rootRules = Object.fromEntries(rootKeys.map(key => [key, structuredClone(root[key])]))
+  const memberKeys = [
+    'comboAlignRatio', 'parryCount', 'parryNoFollowUpCount', 'parryDecibelOnlyCount',
+    'perfectBlockCount', 'dodgeCounterCount', 'blockCount', 'dualCounterCount', 'parryTimeFreeCount',
+    'chainCountPerStun', 'chainCountTotalOverride', 'chainCountTotalExtra',
+  ] as const
+  const memberRules = config.team.map(member => {
+    const row = member as unknown as Record<string, unknown>
+    return Object.fromEntries(memberKeys.map(key => [key, structuredClone(row[key])]))
+  })
+  const resolver = makeDowngradeResolver(calc, config, catalog)
+  const downgrades: string[] = []
+  const teamKey = config.team.map(member => member.agentId).join(',')
+  for (const [rawSlot, code] of Object.entries(slotCodes)) {
+    const slot = Number(rawSlot)
+    const member = config.team[slot]
+    if (!code || !Number.isInteger(slot) || slot < 0 || slot > 2 || !member?.agentId) continue
+    let fallbackWEngine = member.wEngineId
+    let fallbackMod = member.wEngineModLevel
+    if (code.wEngine0 === 'best0') {
+      const picked = resolver.resolve(slot, member.agentId, code.cinema, teamKey)
+      fallbackWEngine = picked?.id ?? ''
+      fallbackMod = picked?.mod ?? 1
+      if (picked) downgrades.push(picked.label)
+    }
+    applyCodeToSlot(config, catalog, slot, member.agentId, code, fallbackWEngine, fallbackMod)
+    config.setCinemaLevel(slot, code.cinema)
+  }
+  for (const key of rootKeys) if (rootRules[key] !== undefined) root[key] = rootRules[key]
+  for (let slot = 0; slot < config.team.length; slot++) {
+    const member = config.team[slot] as unknown as Record<string, unknown>
+    for (const key of memberKeys) {
+      const value = memberRules[slot]?.[key]
+      if (value !== undefined) member[key] = value
+    }
+  }
+  return { downgrades: [...new Set(downgrades)] }
+}
+
 /**
  * 枚举某角色的「下位音擎」候选池：同职业、非专属（`ownerAgentId` 空）、非限定。
  *
