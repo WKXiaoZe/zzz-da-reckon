@@ -259,6 +259,24 @@ describe('runReplayAdapter 橘福福raw执行行翻译', () => {
   })
 
 
+  it('1391004 Basic第四段B35=1全外，B32零raw不补造', () => {
+    const pkg = config()
+    pkg.CharacterConfig = [{ ...character(1), agentId: '1391' }]
+    const hits = [
+      { seq: 1, time_s: 1, damage_owner_id: '1391', moveId: '1391004', attack_tags: 'AttackNormal|Normal', hit_split: 0.25, during_stun: 'No' },
+      ...Array.from({ length: 6 }, (_, i) => ({ seq: 10 + i, time_s: 2 + i * 0.1, damage_owner_id: '1391', moveId: '1391004', attack_tags: 'AttackNormal|Normal', hit_split: 0.125, during_stun: 'No' })),
+      { seq: 100, time_s: 4, damage_owner_id: '1391', moveId: '1391003', attack_tags: 'AttackNormal|Normal', hit_split: 9, during_stun: 'Yes' },
+      { seq: 101, time_s: 5, damage_owner_id: '1471', moveId: '1391004', attack_tags: 'AttackNormal|Normal', hit_split: 9, during_stun: 'Yes' },
+    ]
+    const member = adaptRunReplay(pkg, { format: 'calculator-replay/1', meta: { durationSeconds: 10 }, hits }).team[0]!
+    expect(member.observedMoveCounts?.['1391004']).toBeCloseTo(1, 8)
+    expect(member.observedMoveInStunCounts?.['1391004']).toBe(0)
+    const empty = adaptRunReplay(pkg, { format: 'calculator-replay/1', meta: { durationSeconds: 10 }, hits: [] }).team[0]!
+    expect(empty.observedMoveCounts?.['1391004']).toBe(0)
+    expect(empty.observedMoveInStunCounts?.['1391004']).toBe(0)
+  })
+
+
 describe('runReplayAdapter 三态与 null 契约', () => {
   it('① observed 直接用、derived 标反解值、modeled 标假设值并保留 affectedRows', () => {
     const pkg = config()
