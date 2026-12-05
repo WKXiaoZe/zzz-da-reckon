@@ -36,7 +36,7 @@ STATUS: ready
 1. **恢复已完成且已按血缘去重。** 旧评估 worker `c2cd186e…` 在同一 brief 第 3/3 次恢复交回完整报告；P1 原始交付已并入 1228 行 hybrid 的 §9–§12。可微 §七原始结果仍为 `original_missing`，§8.3 是后续补做，本线 synthetic 探针是独立复现，三者没有混记。
 2. **双向靠近可行，但闭环比模型容量重要。** 策划算术/守恒继续约束合法结算，AI 学 discrepancy、隐状态或剩余时序，再把跨折稳定结构变成版本化参数/规则候选，并以分歧/信息增益选下一样本。小样本与偏差日志下，AI 可搜索高维近似，却不能自动识别因果或弥补缺失机制。
 3. **pilot 是有限正结果＋明确不确定性。** residual 的 LOBO abs=10.637587，点估计胜 mean/Exp/mixture；team abs=10.626012，胜 mean/Exp 但输 mixture=9.864712。独立重算无泄漏/无数值不符，然而六条 cluster-bootstrap CI 全跨 0，team 对 mixture 退化 0.761300 pp，故不消费 holdout、不生产晋升。
-4. **下一项先审计最高区分度日志。** 顺序为 2026-11-24/Battle 11 → 2026-11-23/Battle 9，核对 electric 的 tick 相位、同 tick 优先级、右删失和遗漏状态；只有结构得到观测支持并过双 outer/分布门，才考虑一次性未来 holdout。
+4. **主动选样已完成首轮证伪与采集契约。** Battle 11→Battle 9 的 H1 事件时间门通过，但 predecessor/tick 直接链接在全部 211 行均为 0；最小采集契约 golden 7 valid、9 rejected、49/49 断言通过，仍不改变真实 H2=FAIL。下一真实批只采集 predecessor/tick 字段并过新独立 95% 门，不消费未来 holdout。
 
 ## 1. 范围、证据等级与恢复审计
 
@@ -195,7 +195,7 @@ acquisition top2 只用于诊断；规则 SHA=`8e280aa73da5ecff554d22a0c424c9d88
 
 同时刻 Anomaly proc、AbnormalBuff detach 对齐大量存在，但 `result_ptr` 复用也为 14/14、65/65、132/132，且 schema 明确其 pooled/reused；这些只能列 inferred，不得补成 direct。事件时间可恢复不等于事件年龄/相位可识别，故 `eventLevelModelDataBasis=FAIL`，现有日志不支持无猜测事件级模型。
 
-完整报告 `docs-local/disorder-bidirectional-calibration-20261205/active-log-audit.md` SHA=`876b1693638bebe169acdbc5d4d488529b4892b8cee511cdbfc58437c547b886`；candidate 标记后结果 SHA=`dc5b38858d65cc7e073454fc6fc6d292ff56ee741482538a94de3bc49a8fc21d`。下一步改为新采集 `predecessor_result_seq` 与 last/next tick id/相位；新独立验证仍过不了同一 95% 门就停止事件级拟合，转聚合/分布或 SBI。
+完整报告 `docs-local/disorder-bidirectional-calibration-20261205/active-log-audit.md` SHA=`61a21c4738d68e889100b85bb1a61457a9ff85476d33ff42ee6e95700bb3f304`；最终结果 SHA=`c6a070c771c391a3e2b2e809a132ce823c99d06c656dccb3895cf50e7db7cebd`。采集契约 SHA=`6d5e425840125a1af3bc90a8b8ad0ab1b054ad5eafc3b0c883aedcfb3cd23683`；第 3 次 worker 断线后由总工接管，7 个有效场景、9 个负例、49/49 断言通过，所有负例 `derived=null`，原 H1/H2 未漂移。下一步只真实采集 `predecessor_result_seq` 与 last/next tick id/相位；新独立验证仍过不了同一 95% 门就停止事件级拟合，转聚合/分布或 SBI。
 
 ## 6. AI 能否比人类近似做得更好
 
@@ -205,7 +205,7 @@ acquisition top2 只用于诊断；规则 SHA=`8e280aa73da5ecff554d22a0c424c9d88
 
 ## 7. 下一批与证伪门
 
-**下一执行批首轮已完成：H1 通过、H2 失败。** 原 depth-2 `85cad455…` 经续跑完成双跑与报告，证明主动选样确实改变了下一步：不再从现有日志拟合事件级 discrepancy，而是定义最小采集契约。后续在同一脚本内加入 synthetic golden，验证 predecessor、right-censor、reset、same-tick 与 tick 相位的可计算性；golden 只证明候选 schema 可运算，不冒充新游戏日志或真实机制。
+**下一执行批两个离线实验均已完成：H1 通过、H2 失败，采集契约 golden 通过。** 原 depth-2 `85cad455…` 经续跑完成日志双跑与报告；第 3 次 golden 断线后由总工接管。主动选样确实改变了下一步：不再从现有日志拟合事件级 discrepancy，而是以最小 schema 采集 predecessor、right-censor、reset、same-tick 与 tick 相位。golden 只证明候选 schema 可运算并 fail-closed，不冒充新游戏日志或真实机制，现有日志 H2=FAIL 保持不变。
 
 并行准备一个严格冻结的下一候选：仅 ice/ether/electric 使用训练折 `delta`，physical 回退零残差；仍由 inner LOBO 选 kappa，不根据本报告 outer 结果重新调网格。只有在 LOBO 与 team 都改善 mixture/Exp 的预注册联合门、最坏 cell 不恶化且分布 NLL 同步改善时，才进入未来 holdout 的一次性确认；否则否决元素规则反哺，转向事件级多保真或 SBI。
 
@@ -229,7 +229,7 @@ acquisition top2 只用于诊断；规则 SHA=`8e280aa73da5ecff554d22a0c424c9d88
 - 独立验收：六模型 overall 最大绝对差 `1.7053025658242404e-13`，12/12 worst-cell 一致；报告附录复现脚本通过，报告 SHA-256=`3db59c8f9b82b9ab2d52157a7a0e527804ae0ac7468a9ed6b1a7e76fc3e77c29`。
 - 干净 worktree 对拍 `1f60c8d5`（pilot 父提交）与 `54a3d28e`：`npx vue-tsc -b` 均为 exit 2、47 个既有 `error TS`，增量 0，本线文件诊断 0。共享工作区瞬时红数变化未当作本线基线。
 - 小批提交：可微探针 `13469b1f`、pilot 生成器 `54a3d28e`、防断线报告草稿 `6bc86280`；最终报告定稿另行提交。每批均显式单路径且 `git show --stat` 只含本线文件。
-- 主动日志审计：`node --check scripts/experiments/disorder/active_log_audit.mjs`，完整运行需显式传上述 rules/diagnostic hashes；worker 双跑字节一致，candidate 注释后总工再跑 exit 0，H1/H2 未漂移。
+- 主动日志审计：`node --check scripts/experiments/disorder/active_log_audit.mjs`，完整运行需显式传上述 rules/diagnostic hashes；worker 首轮双跑一致，总工 golden 最终双跑也字节一致，49/49 断言通过且 H1/H2 未漂移。
 - 未跑 full/core/check/optIn，未全局安装依赖，未改生产 src/replay/DLL/原始日志/manualBoardData。E0–E4 的 5/5 是已恢复报告数字，本轮没有重复跑等价测试。
 
 ## 9. 一手来源与完整引用
@@ -299,4 +299,4 @@ acquisition top2 只用于诊断；规则 SHA=`8e280aa73da5ecff554d22a0c424c9d88
 
 ---
 
-**当前 brief：ready（研究完成，production promotion blocked）。下一长期执行批：首轮日志证伪 ready；最小采集契约 synthetic golden 为紧接的续作。**
+**当前 brief：ready（研究完成，production promotion blocked）。续作：首轮日志证伪 ready；最小采集契约 synthetic golden ready；真实事件级数据门仍 FAIL。**

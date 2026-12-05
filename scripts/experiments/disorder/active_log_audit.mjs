@@ -110,6 +110,50 @@ const FROZEN_RULES = {
   holdout: { read: false, ids: [], policy: 'Only the 16 existing pilot logs are named; no directory discovery and no future holdout.' },
 }
 
+const COLLECTION_CONTRACT = {
+  status: 'candidate',
+  candidate: true,
+  syntheticOnly: true,
+  productionAvailable: false,
+  gameSemanticsConfirmed: false,
+  claimBoundary: 'Candidate collection schema only; no production logger or game-mechanics claim.',
+  eventKey: ['capture_id', 'result_seq'],
+  requiredFields: [
+    { name: 'event_id', type: 'non-empty string', nullable: false, candidate: true, meaning: 'Candidate unique event identifier within capture.' },
+    { name: 'capture_id', type: 'non-empty string', nullable: false, candidate: true, meaning: 'Candidate capture namespace.' },
+    { name: 'result_seq', type: 'positive integer', nullable: false, candidate: true, meaning: 'Candidate deterministic stream sequence.' },
+    { name: 'lineage_id', type: 'non-empty string', nullable: false, candidate: true, meaning: 'Candidate target/element/reset-generation identity; semantics are not game-confirmed.' },
+    { name: 'element', type: 'non-empty string', nullable: false, candidate: true, meaning: 'Candidate recorded element label; no closed enum is imposed.' },
+    { name: 'elapsed_ms', type: 'non-negative integer', nullable: false, candidate: true, meaning: 'Candidate event start timestamp.' },
+    { name: 'predecessor_result_seq', type: 'positive integer or null', nullable: true, candidate: true, meaning: 'Direct predecessor sequence; null is mandatory for apply and after reset.' },
+    { name: 'tick_event_id', type: 'non-empty string or null', nullable: true, candidate: true, meaning: 'Direct tick event identifier; alternative to tick_phase_ms.' },
+    { name: 'tick_phase_ms', type: 'finite number >= 0 or null', nullable: true, candidate: true, meaning: 'Direct phase observation; alternative to tick_event_id.' },
+    { name: 'end_reason', type: 'overwrite | natural_end | battle_right_censor | reset', nullable: false, candidate: true, meaning: 'Candidate interval termination/censor label.' },
+    { name: 'event_kind', type: 'apply | overwrite', nullable: false, candidate: true, meaning: 'Candidate lifecycle operation.' },
+    { name: 'end_elapsed_ms', type: 'non-negative integer >= elapsed_ms', nullable: false, candidate: true, meaning: 'Candidate observed interval end or battle censor time.' },
+  ],
+  optionalNonLinkFields: [
+    { name: 'result_ptr', candidate: true, acceptedAsLink: false, reason: 'Diagnostic pooled address only; never a predecessor substitute.' },
+  ],
+  deterministicOrder: ['elapsed_ms ascending', 'result_seq ascending', 'event_id ascending'],
+  intervalRules: [
+    'Every required field must be present, including explicit nulls where allowed.',
+    'capture_id/result_seq and event_id must be unique within a capture.',
+    'apply requires predecessor_result_seq=null; overwrite requires a direct active predecessor with matching lineage and element.',
+    'An overwrite starts exactly at the predecessor end_elapsed_ms; age is current elapsed_ms minus predecessor elapsed_ms.',
+    'reset clears the active predecessor; a later overwrite cannot link across it.',
+    'natural_end is observed completion; battle_right_censor is right-censored and must be the last record.',
+    'Each record needs a direct tick_event_id or finite tick_phase_ms; result_ptr and nearest-neighbour timing are forbidden fallbacks.',
+    'Any invalid record rejects the whole synthetic scenario; no partial recovery is promoted.',
+  ],
+  futureRealDataGate: {
+    pooled: 0.95,
+    perBattle: 0.95,
+    requires: ['direct predecessor', 'direct tick phase or tick event id'],
+    goldenCanChangeRealGate: false,
+  },
+}
+
 function canonical(value) {
   if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']'
   if (value && typeof value === 'object') {
@@ -119,6 +163,180 @@ function canonical(value) {
 }
 function sha256(value) {
   return crypto.createHash('sha256').update(value).digest('hex')
+}
+const COLLECTION_CONTRACT_SHA256 = sha256(canonical(COLLECTION_CONTRACT))
+const CONTRACT_END_REASONS = new Set(['overwrite', 'natural_end', 'battle_right_censor', 'reset'])
+function collectionEvent(overrides = {}) {
+  return {
+    event_id: 'event-1', capture_id: 'capture-synthetic', result_seq: 1,
+    lineage_id: 'lineage-a', element: 'electric', elapsed_ms: 1000,
+    predecessor_result_seq: null, tick_event_id: 'tick-1', tick_phase_ms: 250,
+    end_reason: 'natural_end', event_kind: 'apply', end_elapsed_ms: 2000,
+    ...overrides,
+  }
+}
+function validateCollectionScenario(records) {
+  const errors = []
+  const error = (code, event_id = null) => errors.push({ code, event_id })
+  if (!Array.isArray(records) || records.length === 0) {
+    error('EMPTY_SCENARIO')
+    return { accepted: false, errors, derived: null }
+  }
+  const required = COLLECTION_CONTRACT.requiredFields.map(x => x.name)
+  for (const event of records) {
+    for (const field of required) if (!Object.hasOwn(event, field)) error('MISSING_REQUIRED_FIELD', event.event_id ?? null)
+    for (const field of ['event_id', 'capture_id', 'lineage_id', 'element']) {
+      if (typeof event[field] !== 'string' || event[field].length === 0) error('INVALID_' + field.toUpperCase(), event.event_id ?? null)
+    }
+    if (!Number.isInteger(event.result_seq) || event.result_seq <= 0) error('INVALID_RESULT_SEQ', event.event_id ?? null)
+    if (!Number.isInteger(event.elapsed_ms) || event.elapsed_ms < 0) error('INVALID_ELAPSED_MS', event.event_id ?? null)
+    if (!Number.isInteger(event.end_elapsed_ms) || event.end_elapsed_ms < 0) error('INVALID_END_ELAPSED_MS', event.event_id ?? null)
+    if (Number.isFinite(event.elapsed_ms) && Number.isFinite(event.end_elapsed_ms) && event.end_elapsed_ms < event.elapsed_ms) error('INVALID_INTERVAL', event.event_id ?? null)
+    if (!['apply', 'overwrite'].includes(event.event_kind)) error('INVALID_EVENT_KIND', event.event_id ?? null)
+    if (!CONTRACT_END_REASONS.has(event.end_reason)) error('INVALID_END_REASON', event.event_id ?? null)
+    if (event.predecessor_result_seq !== null && (!Number.isInteger(event.predecessor_result_seq) || event.predecessor_result_seq <= 0)) error('INVALID_PREDECESSOR_SEQ', event.event_id ?? null)
+    if (event.tick_event_id !== null && (typeof event.tick_event_id !== 'string' || event.tick_event_id.length === 0)) error('INVALID_TICK_EVENT_ID', event.event_id ?? null)
+    if (event.tick_phase_ms !== null && (!Number.isFinite(event.tick_phase_ms) || event.tick_phase_ms < 0)) error('INVALID_TICK_PHASE', event.event_id ?? null)
+  }
+  const ordered = records.slice().sort((a, b) =>
+    (Number(a.elapsed_ms) - Number(b.elapsed_ms)) ||
+    (Number(a.result_seq) - Number(b.result_seq)) ||
+    String(a.event_id).localeCompare(String(b.event_id)))
+  const eventKeys = new Set()
+  const eventIds = new Set()
+  const byCaptureSeq = new Map()
+  for (const event of ordered) {
+    const key = String(event.capture_id) + '/' + String(event.result_seq)
+    if (eventKeys.has(key)) error('DUPLICATE_EVENT_KEY', event.event_id ?? null)
+    eventKeys.add(key)
+    const eventIdKey = String(event.capture_id) + '/' + String(event.event_id)
+    if (eventIds.has(eventIdKey)) error('DUPLICATE_EVENT_ID', event.event_id ?? null)
+    eventIds.add(eventIdKey)
+    if (!byCaptureSeq.has(key)) byCaptureSeq.set(key, event)
+  }
+  const active = new Map()
+  const agesMs = []
+  const durationsMs = []
+  const censoredMs = []
+  const resetLineages = []
+  const tickSources = []
+  for (let index = 0; index < ordered.length; index++) {
+    const event = ordered[index]
+    const lineageKey = String(event.lineage_id) + '/' + String(event.element)
+    let predecessor = null
+    if (event.predecessor_result_seq !== null && event.predecessor_result_seq !== undefined) {
+      predecessor = byCaptureSeq.get(String(event.capture_id) + '/' + String(event.predecessor_result_seq)) ?? null
+    }
+    if (event.event_kind === 'apply' && event.predecessor_result_seq !== null) error('APPLY_HAS_PREDECESSOR', event.event_id)
+    if (event.event_kind === 'overwrite') {
+      if (event.predecessor_result_seq === null || event.predecessor_result_seq === undefined) {
+        error('MISSING_PREDECESSOR', event.event_id)
+      } else if (!predecessor) {
+        error('UNKNOWN_PREDECESSOR', event.event_id)
+      } else if (predecessor.lineage_id !== event.lineage_id || predecessor.element !== event.element) {
+        error('PREDECESSOR_LINEAGE_MISMATCH', event.event_id)
+      } else if (active.get(lineageKey) !== predecessor) {
+        error(predecessor.end_reason === 'reset' ? 'CROSS_RESET_LINK' : 'STALE_PREDECESSOR', event.event_id)
+      } else if (predecessor.end_elapsed_ms !== event.elapsed_ms) {
+        error('OVERWRITE_START_MISMATCH', event.event_id)
+      }
+      if (predecessor && Number.isFinite(event.elapsed_ms) && Number.isFinite(predecessor.elapsed_ms)) agesMs.push(event.elapsed_ms - predecessor.elapsed_ms)
+    }
+    if (event.tick_event_id !== null && event.tick_event_id !== undefined) tickSources.push('event')
+    else if (event.tick_phase_ms !== null && event.tick_phase_ms !== undefined) tickSources.push('phase')
+    else error('MISSING_TICK_LINK', event.event_id)
+    if (event.end_reason === 'battle_right_censor') {
+      if (index !== ordered.length - 1) error('CENSOR_NOT_LAST', event.event_id)
+      if (Number.isFinite(event.end_elapsed_ms) && Number.isFinite(event.elapsed_ms)) censoredMs.push(event.end_elapsed_ms - event.elapsed_ms)
+    }
+    if (event.end_reason === 'reset') resetLineages.push(event.lineage_id)
+    if (Number.isFinite(event.end_elapsed_ms) && Number.isFinite(event.elapsed_ms)) durationsMs.push(event.end_elapsed_ms - event.elapsed_ms)
+    active.set(lineageKey, event)
+    if (['reset', 'natural_end', 'battle_right_censor'].includes(event.end_reason)) active.delete(lineageKey)
+  }
+  if (errors.length) return { accepted: false, errors, derived: null }
+  return {
+    accepted: true, errors: [],
+    derived: {
+      orderedEventIds: ordered.map(x => x.event_id), agesMs, durationsMs, censoredMs, resetLineages, tickSources,
+      failClosed: true, inferredLinksUsed: 0,
+    },
+  }
+}
+const VALID_COLLECTION_SCENARIOS = [
+  { id: 'overwrite_age', records: [
+    collectionEvent({ event_id: 'apply-1', result_seq: 1, end_elapsed_ms: 2500, end_reason: 'overwrite' }),
+    collectionEvent({ event_id: 'overwrite-2', result_seq: 2, event_kind: 'overwrite', elapsed_ms: 2500, end_elapsed_ms: 4000, predecessor_result_seq: 1, tick_event_id: 'tick-2', tick_phase_ms: 500 }),
+  ], expect: { agesMs: [1500], durationsMs: [1500, 1500], orderedEventIds: ['apply-1', 'overwrite-2'] } },
+  { id: 'natural_end', records: [collectionEvent({ end_elapsed_ms: 4000 })], expect: { agesMs: [], durationsMs: [3000] } },
+  { id: 'battle_right_censor', records: [collectionEvent({ end_elapsed_ms: 5000, end_reason: 'battle_right_censor' })], expect: { censoredMs: [4000] } },
+  { id: 'reset_generation', records: [
+    collectionEvent({ event_id: 'old-apply', result_seq: 1, lineage_id: 'lineage-old', end_elapsed_ms: 2000, end_reason: 'reset' }),
+    collectionEvent({ event_id: 'new-apply', result_seq: 2, lineage_id: 'lineage-new', elapsed_ms: 2000, end_elapsed_ms: 3500 }),
+  ], expect: { resetLineages: ['lineage-old'], agesMs: [], orderedEventIds: ['old-apply', 'new-apply'] } },
+  { id: 'same_tick_order', records: [
+    collectionEvent({ event_id: 'same-2', result_seq: 2, lineage_id: 'lineage-b', end_elapsed_ms: 3000 }),
+    collectionEvent({ event_id: 'same-1', result_seq: 1, lineage_id: 'lineage-a', end_elapsed_ms: 2500 }),
+  ], expect: { orderedEventIds: ['same-1', 'same-2'] } },
+  { id: 'tick_phase_only', records: [collectionEvent({ tick_event_id: null, tick_phase_ms: 375 })], expect: { tickSources: ['phase'] } },
+  { id: 'tick_event_only', records: [collectionEvent({ tick_phase_ms: null })], expect: { tickSources: ['event'] } },
+]
+const INVALID_COLLECTION_SCENARIOS = [
+  { id: 'missing_predecessor', expected: 'MISSING_PREDECESSOR', records: [collectionEvent({ event_kind: 'overwrite' })] },
+  { id: 'cross_reset_link', expected: 'CROSS_RESET_LINK', records: [
+    collectionEvent({ event_id: 'old-apply', result_seq: 1, end_elapsed_ms: 2000, end_reason: 'reset' }),
+    collectionEvent({ event_id: 'bad-overwrite', result_seq: 2, event_kind: 'overwrite', predecessor_result_seq: 1, elapsed_ms: 2000, end_elapsed_ms: 3500 }),
+  ] },
+  { id: 'duplicate_event_key', expected: 'DUPLICATE_EVENT_KEY', records: [
+    collectionEvent({ event_id: 'key-1', result_seq: 1 }),
+    collectionEvent({ event_id: 'key-2', result_seq: 1, lineage_id: 'lineage-b' }),
+  ] },
+  { id: 'pointer_or_nearest_fallback', expected: 'MISSING_PREDECESSOR', records: [collectionEvent({ event_kind: 'overwrite', result_ptr: '0xpooled', nearest_event_id: 'not-a-link' })] },
+  { id: 'missing_tick_link', expected: 'MISSING_TICK_LINK', records: [collectionEvent({ tick_event_id: null, tick_phase_ms: null })] },
+  { id: 'duplicate_event_id', expected: 'DUPLICATE_EVENT_ID', records: [
+    collectionEvent({ event_id: 'duplicate-id', result_seq: 1 }),
+    collectionEvent({ event_id: 'duplicate-id', result_seq: 2, lineage_id: 'lineage-b' }),
+  ] },
+  { id: 'overwrite_start_mismatch', expected: 'OVERWRITE_START_MISMATCH', records: [
+    collectionEvent({ event_id: 'apply-1', result_seq: 1, end_elapsed_ms: 2000, end_reason: 'overwrite' }),
+    collectionEvent({ event_id: 'overwrite-2', result_seq: 2, event_kind: 'overwrite', predecessor_result_seq: 1, elapsed_ms: 2500, end_elapsed_ms: 4000 }),
+  ] },
+  { id: 'censor_not_last', expected: 'CENSOR_NOT_LAST', records: [
+    collectionEvent({ event_id: 'censored', result_seq: 1, end_elapsed_ms: 2000, end_reason: 'battle_right_censor' }),
+    collectionEvent({ event_id: 'later', result_seq: 2, lineage_id: 'lineage-b', elapsed_ms: 3000, end_elapsed_ms: 4000 }),
+  ] },
+  { id: 'invalid_interval', expected: 'INVALID_INTERVAL', records: [collectionEvent({ elapsed_ms: 1000, end_elapsed_ms: 500 })] },
+]
+function runCollectionGolden(realH2Pass) {
+  const checks = []
+  const check = (id, pass) => checks.push({ id, pass: pass === true })
+  const valid = VALID_COLLECTION_SCENARIOS.map(scenario => {
+    const result = validateCollectionScenario(scenario.records)
+    check('valid/' + scenario.id + '/accepted', result.accepted)
+    for (const [key, expected] of Object.entries(scenario.expect)) {
+      check('valid/' + scenario.id + '/' + key, canonical(result.derived?.[key]) === canonical(expected))
+    }
+    return { id: scenario.id, accepted: result.accepted, errors: result.errors, derived: result.derived }
+  })
+  const rejected = INVALID_COLLECTION_SCENARIOS.map(scenario => {
+    const result = validateCollectionScenario(scenario.records)
+    check('negative/' + scenario.id + '/rejected', !result.accepted)
+    check('negative/' + scenario.id + '/expected_error', result.errors.some(x => x.code === scenario.expected))
+    check('negative/' + scenario.id + '/fail_closed', result.derived === null)
+    return { id: scenario.id, accepted: result.accepted, expected: scenario.expected, errors: result.errors, derived: result.derived }
+  })
+  check('contract/independent_hash', COLLECTION_CONTRACT_SHA256 !== RULES_SHA256)
+  check('contract/golden_cannot_change_real_gate', COLLECTION_CONTRACT.futureRealDataGate.goldenCanChangeRealGate === false)
+  check('real_data/H2_remains_FAIL', realH2Pass === false)
+  const passedAssertions = checks.filter(x => x.pass).length
+  return {
+    status: passedAssertions === checks.length ? 'PASS' : 'FAIL',
+    syntheticOnly: true, contractSha256: COLLECTION_CONTRACT_SHA256,
+    validScenarios: valid.length, rejectedScenarios: rejected.length,
+    assertions: checks.length, passedAssertions, failedAssertions: checks.length - passedAssertions,
+    valid, rejected, checks,
+    realDataClaim: 'No real logger field or game semantic is validated; existing H2 remains FAIL.',
+  }
 }
 const RULES_SHA256 = sha256(canonical(FROZEN_RULES))
 const args = process.argv.slice(2)
@@ -417,15 +635,17 @@ const h1ValidationGate = diagnosticOnly ? null : gate(validationBattles, 'H1')
 const h2ValidationGate = diagnosticOnly ? null : gate(validationBattles, 'H2')
 const h1Pass = diagnosticOnly ? null : h1DiagnosticGate.pass && h1ValidationGate.pass
 const h2Pass = diagnosticOnly ? false : h2DiagnosticGate.pass && h2ValidationGate.pass
+const collectionGolden = runCollectionGolden(h2Pass)
 const result = {
   schemaVersion: 1,
   experiment: 'Falsifiable observability audit of Disorder event time, apply/overwrite predecessor, and tick phase',
-  status: diagnosticOnly ? 'diagnostic-only' : 'ready',
+  status: collectionGolden.status !== 'PASS' ? 'blocked' : diagnosticOnly ? 'diagnostic-only' : 'ready',
   protocol: {
     twoStageFrozen: true,
     diagnosticCompletedBeforeValidation: true,
     rulesSha256: RULES_SHA256,
     rulesCanonicalJson: canonical(FROZEN_RULES),
+    collectionContractSha256: COLLECTION_CONTRACT_SHA256,
     diagnosticOnlyResultsSha256: diagnosticOnly ? null : diagnosticResultsSha,
     validationContaminated: false,
     contaminationPolicy: 'Any semantic bug fix after opening validation marks validation contaminated and requires a new candidate; none was made.',
@@ -475,6 +695,8 @@ const result = {
     },
   },
   eventLevelModelDataBasis: diagnosticOnly ? 'PENDING_VALIDATION' : h1Pass && h2Pass ? 'PASS' : 'FAIL',
+  collectionContract: COLLECTION_CONTRACT,
+  collectionContractGolden: collectionGolden,
   battles: {
     diagnostic: diagnosticBattles,
     validation: validationBattles,
@@ -485,6 +707,8 @@ const result = {
     stopGate: 'No full-run decision yet.',
   } : {
     supportsEventLevelDiscrepancyModel: h1Pass && h2Pass,
+    collectionContractGolden: collectionGolden.status,
+    goldenChangesRealDataGate: false,
     nextExecutableExperiment: 'New logging candidate only: capture per-target anomaly apply/overwrite event ids, predecessor result_seq, and last/next tick event id or phase; inspect two new diagnostic captures, freeze a new link contract, then validate on new independent captures.',
     stopGate: 'If the new logger still cannot provide unique predecessor and tick-phase links at the frozen 95% gate, stop event-level discrepancy fitting from combat logs; retain aggregate/distributional or SBI models and do not use nearest-neighbour imputation or future holdout to rescue it.',
   },
@@ -501,4 +725,7 @@ console.log(JSON.stringify({
   H1: result.hypotheses.H1.status,
   H2: result.hypotheses.H2.status,
   eventLevelModelDataBasis: result.eventLevelModelDataBasis,
+  collectionContractGolden: collectionGolden.status,
+  collectionGoldenAssertions: collectionGolden.passedAssertions + '/' + collectionGolden.assertions,
 }, null, 2))
+if (collectionGolden.status !== 'PASS') process.exitCode = 1
