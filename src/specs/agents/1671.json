@@ -19,34 +19,41 @@
           "id": "resource_ex1",
           "trigger": "强化特殊技01 发动",
           "countSource": "exSpecialCount",
-          "amountPerCount": 2,
+          "amountPerCount": 3,
           "status": "implemented",
-          "formula": "= state.exSpecialCount × 2（原文 desc/0:2）"
+          "formula": "= state.exSpecialCount × 3（base 3.5.1 /passive/level/1671507/desc/0:2）"
         },
         {
-          "id": "resource_ult",
-          "trigger": "终结技 发动",
-          "countSource": "ultimateCount",
-          "amountPerCount": 2,
-          "status": "implemented"
+          "id": "resource_follow",
+          "trigger": "追加强化特殊技攻击命中",
+          "amountPerCount": 1,
+          "status": "implemented",
+          "formula": "= secilia.ts#computeSeciliaCycle 的 followChances × 1（模块派生计数，无合法state/cfg标量；/passive/level/1671507/desc/0:2）"
+        },
+        {
+          "id": "resource_leftover_chance",
+          "trigger": "前奏状态期间其他角色命中失衡精英，兑换全部剩余追加机会",
+          "amountPerCount": 1,
+          "status": "implemented_approximation",
+          "formula": "= secilia.ts#computeSeciliaCycle 的 convertedChanceCount × 1；每次前奏最多触发一次（模块派生计数，无合法state/cfg标量；/skill/special/description/1/desc:7-8）"
         }
       ],
       "spendRules": [
         {
           "id": "resource_spend_bonus",
-          "trigger": "副歌状态内前台角色重击命中（1 秒最多一次）",
+          "trigger": "副歌状态内前台角色重击命中（2 秒最多一次）",
           "cost": 1,
-          "result": "对范围内敌人造成风属性伤害 + 200% 代理人攻击力额外风属性伤害",
+          "result": "对范围内敌人造成 450% 代理人攻击力的风属性伤害",
           "deduct": true,
           "status": "implemented_approximation",
-          "note": "总量口径：攒够就花；窗口上限 = 副歌总时长 × 1/秒"
+          "note": "3.5.1 副歌固定 18 秒；每次耗 1 点，耗点视为发动一次强化特殊技，耗尽结束副歌（/passive/level/1671507/desc/0:3-5）"
         }
       ],
       "properties": {
         "initial": 0,
         "max": 5
       },
-      "note": "追加强化特殊技 +1 / 协同普通攻击 +1 / 连携 +1 三条获取与消耗规则由模块 secilia.ts#computeSeciliaCycle 实现（追加强特次数 = 强特01 次数 × 2 × 前奏覆盖率滑块；协同 = 副歌窗口 5 秒/次 × 覆盖滑块；连携取 state.chainCountTotal）。模块角色的 spec resources 无引擎消费者（规则 4，validate:specs 强制），此处只登记引擎侧可验证的强特/终结来源与上限。"
+      "note": "3.5.1 由 secilia.ts#computeSeciliaCycle 统一记账：强特01 +3、追加命中 +1、剩余机会兑换各 +1；原文不再列连携/终结/协同产资源，故不记这些来源。强特02仅在资源达上限时发动，副歌固定 18 秒；协同普攻因无次数/CD 通道不物化。资源上限原文未给数值，现有 max=5 仅保留旧假设，见 notes/7。模块角色的 spec resources 无引擎消费者（规则 4）。"
     }
   ],
   "rowFusions": [],
@@ -56,15 +63,70 @@
   "notes": [
     "来源：nanoka 正式服 3.5.0+20896750（抓于 2026-11-28，manifest.new.character=[1671]）；raw 原文 data/raw/nanoka_missing/full/1671.json。gachabase beta 缓存 data/raw/gachabase/1671.json（构建 3.4.5+20713015）用于倍率交叉验证。证据契约 = data/recordings/1671.json。",
     "身份：S 级风属性·支援（element 204 风、weapon_type 支援），妄想天使（camp 13），hit_type 斩击/穿透。中文名 nanoka 仍返回占位 `Avatar_Female_Size03_Secilia`（正式服实装首日），catalog 暂用该占位串；社区通用译名「塞西莉亚」，待官方放名字后重导。",
-    "核心被动（Lv.7 原文）：全队攻击 +400；塞西莉亚暴击率超过 50% 时每超过 1% 再加 24 点（全队）。个人资源：强特01 +2、追加强特 +1、协同普攻 +1、连携 +1、终结 +2；副歌状态内前台重击命中消耗 1 点 ⇒ 风属性伤害 + 200% 代理人攻击力额外风属性伤害（1 秒最多一次）；消耗时视为发动一次[强化特殊技]。资源达上限或处于副歌时新获资源暂存，副歌结束时清空持有量并结算暂存。",
-    "强化特殊技01（60 能量）：发动后进入[前奏状态]，每次发动得 2 次追加攻击机会；主控触发极限闪避/支援突击/命中时入场发动[追加强化特殊技]，每次消耗 1 次机会（闪避/突击触发后 5s、命中触发后 8s 间隔）。发动时全队获得[全队增益]：暴伤 +30%（Lv.12 = 0.18 + LV×0.01）、塞西莉亚额外 +15%（0.09 + LV×0.005），持续 30 秒刷新。",
-    "强化特殊技02：个人资源满 或 队友打进失衡后换入时发动，卷起风场造成伤害并开启[副歌状态]（基础 5 秒 + 每点资源 2.5 秒）；副歌期间队友攻击 ⇒ 她入场发动[协同普通攻击]（5 段），后台命中消耗 1 次追加机会并 +1 资源。",
-    "额外能力（Lv.7 原文）：队伍存在[强攻]/[击破]/同阵营时触发。① 进入或切换为当前操作角色时能量不足 60 ⇒ 立即回到 60，180 秒一次（整局 1 次，走 initialEnergyGift）；② 强特01/02 命中 ⇒ 目标失衡易伤 +25%，40 秒刷新（满覆盖，走 stunDmgMultiplierBonus）。",
-    "未建模（对应契约 out_of_scope）：① [协同弹刀支援] 1671024——nanoka 3.5.0 assist 分组无该招 param 行，原文未给次数来源（剩余协同次数/冷却口径缺失），收益 < 2% 全队伤害；② 格挡点（4 点、7.5 秒恢复、改风刃显影）纯防御面；③ 影画 1~6——nanoka talent 全为 `TestKey_PlaceHolder`、gachabase mindscapes 全空，无原文不建模。",
-    "实现口径 [已确认·假设]：个人资源上限取 5（原文未给数值，引用 `rp_max`/`rp_recover` 均为 0）。可观察失败 = 实机副歌时长/协同段数显著高于模型。若官方放出上限，改 `SECILIA_RESOURCE_MAX` 一处即可（副作用只有副歌时长与协同段数）。",
-    "实现：src/mechanics/agents/secilia.ts（applyPanel / teamPanelEffects / applyTeamConfig / buildCharConfig / patchExecutions / buildResourceResult / resourceSections）+ 本 spec。判据 src/mechanics/__tests__/secilia.test.ts。"
+    "核心被动（3.5.1 Lv.7 原文）：全队攻击 +250；塞西莉亚初始暴击率超过 50% 时每超过 1 个百分点，全队攻击额外 +18，额外部分最多 900。强特01 +3 资源、追加强特命中 +1；副歌内前台重击命中耗 1 资源造成 450% 攻击的风伤，2 秒最多一次；耗点视为发动一次强化特殊技，资源耗尽时副歌结束。原文：/passive/level/1671507/desc/0:0-5。",
+    "强化特殊技01（3.5.1）：开启[前奏]，每次发动获得 3 次追加机会；追加由闪避/支援突击触发间隔 5 秒、攻击命中触发间隔 10 秒，且副歌期间不触发。其他角色命中失衡精英时消耗全部剩余机会，每个机会 +1 资源，每次前奏仅一次。发动时全队暴伤 +20%、塞西莉亚额外 +20%（Lv.12 = 0.08 + LV×0.01），持续 50 秒刷新。原文：/skill/special/description/1/desc:1-10。",
+    "强化特殊技02（3.5.1）：仅在[个人资源]达到上限时发动，开启[以太帷幕]并进入固定 18 秒的[副歌]，发动时刷新全队增益。副歌期间[强攻]队友攻击可触发[协同普通攻击]，但原文未给次数/CD，当前不物化，也不再从协同或追加机会产资源。原文：/skill/special/description/2/desc:0-4。",
+    "额外能力（3.5.1 Lv.7 原文）：队伍存在[强攻]/[击破]/同阵营时触发。① 进入或切换为当前操作角色时能量不足 80 ⇒ 回复至 80，180 秒最多一次；② 强特01/02 命中 ⇒ 目标失衡易伤 +20%，持续 50 秒刷新；③ 初始暴击超 50 每点给自身异常掌控 +2，最多 +100；④ 任意角色触发[净化]后全队增伤 15%，持续 50 秒，因缺净化事件窗未建模。原文：/passive/level/1671507/desc/1:0-5。",
+    "未建模（对应契约 out_of_scope）：① [协同弹刀支援] 1671024——原文未给次数来源；② 格挡点（4 点、7.5 秒恢复、改风刃显影）纯防御面；③ C4/C6 在 base 3.5.1+21067791 与 nanoka 同构建均仅 `(Test1)`，C3/C5 仅通用技能等级；④ 净化后全队增伤 15%/50 秒缺净化事件窗；⑤ EX2/C1 帷幕缺自定义次数输入；⑥ 3.5.1 协同普攻移除机会上限后无次数/CD 通道；⑦ 终结技喧响在 base/nanoka 同构建文本冲突，不任选实现。",
+    "实现口径 [保留旧假设·非原文数值]：3.5.1 只说[个人资源]达到上限，未给上限数值；本 spec 现有 max=5 按本轮缺直接证据则保留的要求未改。生产模块当前使用 6 也不是本段原文直出，需另行以实测证据统一，不能把任一数值伪装成原文。可观察失败 = 实机可持有资源数与假设不符。",
+    "实现：src/mechanics/agents/secilia.ts（teamPanelEffects / applyTeamConfig / patchExecutions / nextRoundFeedback）。强特02本体使用 1671012；强特02与耗点经 ModuleFeedback 计强特等价，普通强特01不重复。判据 src/mechanics/__tests__/seciliaBase351.test.ts 与 src/scripts/__tests__/gachabaseSync351.test.ts。",
+    "保留近似：3.5.1 暴伤由真实 EX cast、失衡易伤由真实 EX hit 刷新 50 秒；追加机会采用聚合计数与 cooldownTriggerCap，剩余机会按每次 EX1 在每个整数失衡窗最多兑换一次投影，未建逐事件轴。EX2 先由资源增益推导，再排除完全落入副歌的追加；协同、净化、帷幕自定义次数保持未建模。",
+    "3.5.1 C1：进入/切换为当前操作角色后下一次 EX1 开启以太帷幕；全队所有伤害无视 12% 全属性抗性。实现位置：secilia.ts#applySeciliaTeamPanelEffects，直伤/异常双通道；帷幕次数因 teamVeilCount 输入不足未建模。",
+    "3.5.1 C2：全队增伤 20%，塞西莉亚额外 30%（同一增伤区加算，自身合计 50%）。实现位置：secilia.ts#applySeciliaTeamPanelEffects。"
   ],
-  "teamBuffs": [],
+  "teamBuffs": [
+    {
+      "id": "secilia_core_team_atk",
+      "name": "塞西莉亚｜核心被动·全队攻击",
+      "source": "核心被动",
+      "description": "全队攻击力提升250点；初始暴击率超过50%后每点额外提升18点，额外部分最多900点。",
+      "target": "team",
+      "coverage": 1,
+      "effects": [
+        {
+          "stat": "atkFlat",
+          "mode": "flat",
+          "value": 250
+        }
+      ],
+      "status": "implemented_approximation",
+      "note": "effects仅登记固定250；完整公式250 + min(900, floor(max(0,初始暴击-50))×18)。实现位置：secilia.ts#applySeciliaTeamPanelEffects；原文/passive/level/1671507/desc/0:0-1。"
+    },
+    {
+      "id": "secilia_ex_team_crit_dmg",
+      "name": "塞西莉亚｜强特全队暴伤",
+      "source": "强化特殊技01/02",
+      "description": "Lv.12发动时全队暴击伤害提升20%，塞西莉亚额外提升20%；持续50秒，重复触发刷新。",
+      "target": "team",
+      "coverage": 1,
+      "effects": [
+        {
+          "stat": "critDamageBonus",
+          "mode": "flat",
+          "value": 20
+        }
+      ],
+      "status": "implemented_approximation",
+      "note": "由真实EX1/EX2 cast刷新，不采用满覆盖。effects仅登记全队20%；塞西莉亚额外20%由模块只给owner叠加，不能用target=team表达而误给队友，schema也无target=self，故并入本note。实现位置：secilia.ts#applySeciliaTeamPanelEffects；原文/skill/special/description/1/desc:9-10。"
+    },
+    {
+      "id": "secilia_additional_stun_vuln",
+      "name": "塞西莉亚｜额外能力·失衡易伤",
+      "source": "额外能力",
+      "description": "强特01/02命中使目标失衡易伤倍率提升20%，持续50秒，重复触发刷新。",
+      "target": "enemy",
+      "coverage": 1,
+      "effects": [
+        {
+          "stat": "stunDmgMultiplierBonus",
+          "mode": "flat",
+          "value": 20
+        }
+      ],
+      "status": "implemented_approximation",
+      "note": "由真实EX1/EX2 hit窗口生成，额外能力条件由additionalAbility.teamConditions门控。实现位置：secilia.ts#applySeciliaTeamPanelEffects；原文/passive/level/1671507/desc/1:3。"
+    }
+  ],
   "additionalAbility": {
     "teamConditions": [
       {
@@ -83,6 +145,14 @@
         "type": "sameFactionAsSelf"
       }
     ],
-    "note": "额外能力（原文 `/passive/level/1671507/desc/1:0`）：队伍中存在[强攻]、[击破]或与自身阵营（妄想天使）相同的角色时触发——① 进场能量兜底 60（180s/次）；② 强特01/02 命中使目标失衡易伤 +25%（40 秒刷新）。声明式条件，引擎判定写 panel.additionalAbilityActive；本模块 teamPanelEffects 按该标记开/关。"
+    "entryEnergyGift": 80,
+    "entryEnergyCooldownSeconds": 180,
+    "stunVulnerabilityPct": 20,
+    "stunVulnerabilityWindowSeconds": 50,
+    "initialCritOverflowMasteryPerPoint": 2,
+    "initialCritOverflowMasteryCap": 100,
+    "purifyTeamDmgBonusPct": 15,
+    "purifyTeamDmgWindowSeconds": 50,
+    "note": "3.5.1额外能力（/passive/level/1671507/desc/1:0-5）：进场能量不足80则补至80，180秒最多一次；强特01/02命中造成20%失衡易伤、50秒；初始暴击超50每点给自身异常掌控+2、上限100；净化后全队增伤15%、50秒因缺净化事件窗未建模。声明式条件写panel.additionalAbilityActive，模块按该标记开关。"
   }
 }

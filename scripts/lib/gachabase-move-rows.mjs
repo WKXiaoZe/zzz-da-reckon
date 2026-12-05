@@ -17,6 +17,8 @@ export const FIELD_ROWS = [
 ]
 
 export const NEW_ROW_META = {
+  decibel_recovery: { kind: 'decibel', label: { zhCN: '喧响回复', en: 'Decibel Recovery' } },
+  anomaly_buildup: { kind: 'anomaly', label: { zhCN: '异常积蓄', en: 'Anomaly Buildup' } },
   gash_buildup: { kind: 'gash', label: { zhCN: '残痕积累', en: 'Gash Buildup' } },
   sharpness_gain: { kind: 'sharpness', label: { zhCN: '锐能回复', en: 'Sharpness Gain' } },
   flash_energy_recovery: { kind: 'flashEnergy', label: { zhCN: '闪能回复', en: 'Adrenaline (Flash Energy)' } },
