@@ -9,6 +9,8 @@ import {
   type SerializedBoardState,
 } from '@/composables/manualBoard'
 import {
+  LEGACY_MANUAL_BOARD_COPY_KEY,
+  LEGACY_MANUAL_BOARD_KEY,
   MANUAL_BOARD_COPY_KEY,
   MANUAL_BOARD_KEY,
   useManualBoardStore,
@@ -245,6 +247,54 @@ const invalidImports: Array<[string, (raw: MutableSerialized) => void]> = [
   }],
   ['缺 baseRef', raw => { raw.points[0]!.scene!.baseRef = 'missing-base' }],
 ]
+
+describe('人工记录板 v3 键与 quota 原子性', () => {
+  it('优先 v3、缺省只读迁移 v1；保存副本永不覆盖或删除 v1', () => {
+    const f = fixture()
+    const legacyBase = JSON.stringify({ schemaVersion: 1, points: [point('legacy-base', f.sceneA, f.poolA)] })
+    const legacyCopy = JSON.stringify({ schemaVersion: 1, points: [point('legacy-copy', f.sceneB, f.poolB)] })
+    values.set(LEGACY_MANUAL_BOARD_KEY, legacyBase)
+    values.set(LEGACY_MANUAL_BOARD_COPY_KEY, legacyCopy)
+    const store = useManualBoardStore()
+    expect(store.points.map(point => point.id)).toEqual(['legacy-base', 'legacy-copy'])
+    store.savePoint({ scene: f.sceneA, evaluation: evaluation(300), provenance: provenance(), label: 'v3新点' })
+    expect(values.get(LEGACY_MANUAL_BOARD_KEY)).toBe(legacyBase)
+    expect(values.get(LEGACY_MANUAL_BOARD_COPY_KEY)).toBe(legacyCopy)
+    expect(values.get(MANUAL_BOARD_COPY_KEY)).toContain('v3新点')
+  })
+
+  it('savePoint quota 抛错时 points 与所有旧键保持不变', () => {
+    const f = fixture()
+    const store = useManualBoardStore()
+    store.savePoint({ scene: f.sceneA, evaluation: evaluation(100), provenance: provenance() })
+    const beforePoints = JSON.stringify(store.points)
+    const beforeStorage = [...values.entries()]
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: () => { throw new DOMException('quota', 'QuotaExceededError') },
+      removeItem: (key: string) => { values.delete(key) },
+    })
+    expect(() => store.savePoint({ scene: f.sceneB, evaluation: evaluation(200), provenance: provenance() })).toThrow()
+    expect(JSON.stringify(store.points)).toBe(beforePoints)
+    expect([...values.entries()]).toEqual(beforeStorage)
+  })
+
+  it('import quota 抛错时 override/copies 内存与旧键均不变', () => {
+    const f = fixture()
+    const store = useManualBoardStore()
+    store.savePoint({ scene: f.sceneA, evaluation: evaluation(100), provenance: provenance() })
+    const beforePoints = JSON.stringify(store.points)
+    const beforeStorage = [...values.entries()]
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => values.get(key) ?? null,
+      setItem: () => { throw new DOMException('quota', 'QuotaExceededError') },
+      removeItem: (key: string) => { values.delete(key) },
+    })
+    expect(() => store.importBoard(serializeBoard({ schemaVersion: 3, points: [point('imported', f.sceneB, f.poolB)] }))).toThrow()
+    expect(JSON.stringify(store.points)).toBe(beforePoints)
+    expect([...values.entries()]).toEqual(beforeStorage)
+  })
+})
 
 describe('人工记录板导入原子性', () => {
   it.each(invalidImports)('%s：导入抛错且 points/localStorage 零部分写入', (_name, mutate) => {

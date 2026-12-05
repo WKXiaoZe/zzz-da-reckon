@@ -21,9 +21,11 @@ import { TOTAL_KEY } from '@/composables/freeCompare/metrics'
 import { applyOverridesToState } from '@/composables/pointOverride'
 
 /** 本机覆盖键（只读数据源；改键名 = 旧覆盖失效） */
-export const MANUAL_BOARD_KEY = 'zzz-manual-board:v1'
+export const MANUAL_BOARD_KEY = 'zzz-manual-board:v3'
+export const LEGACY_MANUAL_BOARD_KEY = 'zzz-manual-board:v1'
 /** 用户从工坊显式生成的副本；与覆盖分离，避免一份副本吞掉整张正式图。 */
-export const MANUAL_BOARD_COPY_KEY = 'zzz-manual-board:axis-copies:v1'
+export const MANUAL_BOARD_COPY_KEY = 'zzz-manual-board:axis-copies:v3'
+export const LEGACY_MANUAL_BOARD_COPY_KEY = 'zzz-manual-board:axis-copies:v1'
 
 export interface SaveWorkbenchPointInput {
   scene: PointScene
@@ -45,10 +47,17 @@ function readPoints(key: string): BoardPoint[] {
   }
 }
 
+function readMigratedPoints(key: string, legacyKey: string): BoardPoint[] {
+  try {
+    if (localStorage.getItem(key) !== null) return readPoints(key)
+  } catch { return [] }
+  return readPoints(legacyKey)
+}
+
 export const useManualBoardStore = defineStore('manualBoard', () => {
   const seed = computed<BoardPoint[]>(() => normalizeBoardState({ points: MANUAL_BOARD_POINTS }).points)
-  const override = ref<BoardPoint[]>(readPoints(MANUAL_BOARD_KEY))
-  const copies = ref<BoardPoint[]>(readPoints(MANUAL_BOARD_COPY_KEY))
+  const override = ref<BoardPoint[]>(readMigratedPoints(MANUAL_BOARD_KEY, LEGACY_MANUAL_BOARD_KEY))
+  const copies = ref<BoardPoint[]>(readMigratedPoints(MANUAL_BOARD_COPY_KEY, LEGACY_MANUAL_BOARD_COPY_KEY))
   const basePoints = computed<BoardPoint[]>(() => (override.value.length > 0 ? override.value : seed.value))
   /** 正式 / 覆盖数据之后追加用户副本，原图、筛选、表格与支配关系共用这一份集合。 */
   const points = computed<BoardPoint[]>(() => [...basePoints.value, ...copies.value])
@@ -63,8 +72,10 @@ export const useManualBoardStore = defineStore('manualBoard', () => {
     return points.value.find(p => p.id === id)
   }
 
-  function persistCopies(): void {
-    localStorage.setItem(MANUAL_BOARD_COPY_KEY, serializeBoard({ schemaVersion: BOARD_SCHEMA_VERSION, points: copies.value }))
+  function persistCopies(next: BoardPoint[]): void {
+    const serialized = serializeBoard({ schemaVersion: BOARD_SCHEMA_VERSION, points: next })
+    localStorage.setItem(MANUAL_BOARD_COPY_KEY, serialized)
+    copies.value = next
   }
 
   function teamOf(scene: PointScene): Array<{ agentId: string }> {
@@ -105,8 +116,7 @@ export const useManualBoardStore = defineStore('manualBoard', () => {
       createdAt: new Date().toISOString().slice(0, 10),
       dpsSource: 'engine',
     }
-    copies.value = [...copies.value, point]
-    persistCopies()
+    persistCopies([...copies.value, point])
     focusPointId.value = id
     return point
   }
@@ -130,19 +140,18 @@ export const useManualBoardStore = defineStore('manualBoard', () => {
     copy.dpsSource = 'engine'
     copy.note = input.evaluation.environmentSummary
     delete copy.stunProfile
-    copies.value = [...copies.value, copy]
-    persistCopies()
+    persistCopies([...copies.value, copy])
     focusPointId.value = copy.id
     return copy
   }
 
   function updateEvaluation(id: string, evaluation: BoardEvaluation): void {
     validDps(evaluation)
-    copies.value = copies.value.map(point => point.id === id
+    const next = copies.value.map(point => point.id === id
       ? { ...point, dps: evaluation.metrics[TOTAL_KEY], evaluation: cloneConfigState(evaluation) }
       : point)
-    if (!copies.value.some(point => point.id === id)) throw new Error('只有本机操作台副本可更新求值')
-    persistCopies()
+    if (!next.some(point => point.id === id)) throw new Error('只有本机操作台副本可更新求值')
+    persistCopies(next)
   }
 
   function exportBoard(): string {
@@ -180,10 +189,10 @@ export const useManualBoardStore = defineStore('manualBoard', () => {
       }
     }
     const serialized = serializeBoard(next)
-    override.value = next.points
-    copies.value = []
     localStorage.setItem(MANUAL_BOARD_KEY, serialized)
     localStorage.removeItem(MANUAL_BOARD_COPY_KEY)
+    override.value = next.points
+    copies.value = []
     return { count: next.points.length }
   }
 
