@@ -7,7 +7,8 @@ STATUS: ready
   "status": "promotion_blocked",
   "files": [
     "scripts/experiments/disorder/bidirectional_calibration.mjs",
-    "scripts/experiments/disorder/differentiable_boundary_probe.mjs"
+    "scripts/experiments/disorder/differentiable_boundary_probe.mjs",
+    "scripts/experiments/disorder/active_log_audit.mjs"
   ],
   "stopGates": [
     {
@@ -16,6 +17,13 @@ STATUS: ready
       "reason": "Retrospective 16-battle pilot is not independent external evidence; future holdout remains unconsumed and no production default is changed.",
       "evidence": ["docs-local/disorder-bidirectional-calibration-20261205/pilot-results.json"],
       "marker": "HOLDOUT_NOT_CONSUMED"
+    },
+    {
+      "id": "event-level-data-basis",
+      "state": "blocked",
+      "reason": "H2 FAIL: existing logs have no unambiguous direct predecessor or tick-phase links; aggregate candidates only.",
+      "evidence": ["docs-local/disorder-bidirectional-calibration-20261205/active-log-audit-results.json"],
+      "marker": "eventLevelModelDataBasis"
     }
   ]
 }
@@ -174,6 +182,21 @@ LOBO 的 acquisition 只消费 outer-train 模型和 outer-test 预测时可见�
 
 前五都由 electric cell 主导，说明当前分歧集中在该子组，也提示继续只采同类日志可能冗余。排序冻结后的回顾显示：Battle 11 相对 Exp 改善 4.722606 pp、却相对 mixture 退化 0.573231 pp；Battle 9 相对 Exp 改善 3.776249 pp、相对 mixture 退化 7.230272 pp。它们确有模型区分度，但回顾误差不参与 acquisition。
 
+### 5.4 下一执行批首轮：主动选样后的可观测性证伪
+
+acquisition top2 只用于诊断；规则 SHA=`8e280aa73da5ecff554d22a0c424c9d8894bc9862dff840c3af3dd7f991670e5`、diagnostic-only SHA=`468385d3bb4594132439f731fab95e28e05e1f33112836af0dc28cab665f00da` 冻结后才跑验证，`validationContaminated=false`。H1 要求原始 `elapsed_ms` 与 hits 内唯一 `(capture_id,result_seq)` 达 100%；H2 要求 predecessor、tick phase 及 joint 直接链接 pooled/逐场均 ≥95%。
+
+| 分组 | 有效行 | H1 | predecessor | tick phase | joint |
+|---|---:|---:|---:|---:|---:|
+| top2 诊断 | 14 | **14/14 PASS** | 0/14 FAIL | 0/14 FAIL | 0/14 FAIL |
+| 其余 6 场卡薇蕾独立验证 | 65 | **65/65 PASS** | 0/65 FAIL | 0/65 FAIL | 0/65 FAIL |
+| 其余 8 场 secondary | 132 | **132/132 PASS** | 0/132 FAIL | 0/132 FAIL | 0/132 FAIL |
+| 合计 | 211 | **211/211** | **0/211** | **0/211** | **0/211** |
+
+同时刻 Anomaly proc、AbnormalBuff detach 对齐大量存在，但 `result_ptr` 复用也为 14/14、65/65、132/132，且 schema 明确其 pooled/reused；这些只能列 inferred，不得补成 direct。事件时间可恢复不等于事件年龄/相位可识别，故 `eventLevelModelDataBasis=FAIL`，现有日志不支持无猜测事件级模型。
+
+完整报告 `docs-local/disorder-bidirectional-calibration-20261205/active-log-audit.md` SHA=`876b1693638bebe169acdbc5d4d488529b4892b8cee511cdbfc58437c547b886`；candidate 标记后结果 SHA=`dc5b38858d65cc7e073454fc6fc6d292ff56ee741482538a94de3bc49a8fc21d`。下一步改为新采集 `predecessor_result_seq` 与 last/next tick id/相位；新独立验证仍过不了同一 95% 门就停止事件级拟合，转聚合/分布或 SBI。
+
 ## 6. AI 能否比人类近似做得更好
 
 **可以，但有条件。** AI 更适合高维连续/组合搜索、复杂交互的近似条件分布、重复摊销推断和大候选集排序；人类给出的算术与守恒则是关键结构先验。目标不是让 AI 取代这套思想，而是让它在合法结构内发现人类未写出的剩余结构，并用同一白盒闭环结算。若元素/相位/隐状态残差在新场稳定复现，AI 候选可以优于手工近似；若只记住队伍、幸存者偏差或特定版本，它会更差且更自信。
@@ -182,7 +205,7 @@ LOBO 的 acquisition 只消费 outer-train 模型和 outer-test 预测时可见�
 
 ## 7. 下一批与证伪门
 
-**下一执行批已启动（depth-2 `85cad455-7c2c-49c7-947c-c4e8df39918a`），不是仅留建议。** 它先只在 Battle 11/Battle 9 诊断 H1（Disorder 精确事件时间可直接观测）与 H2（apply/overwrite predecessor 或 tick 相位有无歧义直接链接），冻结字段规则和证伪阈值后，才在其余 6 场卡薇蕾验证，其余 8 场仅 secondary。新脚本为 `scripts/experiments/disorder/active_log_audit.mjs`，结果/报告写入本任务 docs-local；本批仍在途，不并入上述 pilot 数字。若直接链接不足，事件级模型门失败并转向采集缺失字段，不用自由网络吞掉。
+**下一执行批首轮已完成：H1 通过、H2 失败。** 原 depth-2 `85cad455…` 经续跑完成双跑与报告，证明主动选样确实改变了下一步：不再从现有日志拟合事件级 discrepancy，而是定义最小采集契约。后续在同一脚本内加入 synthetic golden，验证 predecessor、right-censor、reset、same-tick 与 tick 相位的可计算性；golden 只证明候选 schema 可运算，不冒充新游戏日志或真实机制。
 
 并行准备一个严格冻结的下一候选：仅 ice/ether/electric 使用训练折 `delta`，physical 回退零残差；仍由 inner LOBO 选 kappa，不根据本报告 outer 结果重新调网格。只有在 LOBO 与 team 都改善 mixture/Exp 的预注册联合门、最坏 cell 不恶化且分布 NLL 同步改善时，才进入未来 holdout 的一次性确认；否则否决元素规则反哺，转向事件级多保真或 SBI。
 
@@ -206,6 +229,7 @@ LOBO 的 acquisition 只消费 outer-train 模型和 outer-test 预测时可见�
 - 独立验收：六模型 overall 最大绝对差 `1.7053025658242404e-13`，12/12 worst-cell 一致；报告附录复现脚本通过，报告 SHA-256=`3db59c8f9b82b9ab2d52157a7a0e527804ae0ac7468a9ed6b1a7e76fc3e77c29`。
 - 干净 worktree 对拍 `1f60c8d5`（pilot 父提交）与 `54a3d28e`：`npx vue-tsc -b` 均为 exit 2、47 个既有 `error TS`，增量 0，本线文件诊断 0。共享工作区瞬时红数变化未当作本线基线。
 - 小批提交：可微探针 `13469b1f`、pilot 生成器 `54a3d28e`、防断线报告草稿 `6bc86280`；最终报告定稿另行提交。每批均显式单路径且 `git show --stat` 只含本线文件。
+- 主动日志审计：`node --check scripts/experiments/disorder/active_log_audit.mjs`，完整运行需显式传上述 rules/diagnostic hashes；worker 双跑字节一致，candidate 注释后总工再跑 exit 0，H1/H2 未漂移。
 - 未跑 full/core/check/optIn，未全局安装依赖，未改生产 src/replay/DLL/原始日志/manualBoardData。E0–E4 的 5/5 是已恢复报告数字，本轮没有重复跑等价测试。
 
 ## 9. 一手来源与完整引用
@@ -275,4 +299,4 @@ LOBO 的 acquisition 只消费 outer-train 模型和 outer-test 预测时可见�
 
 ---
 
-**当前 brief：ready（研究完成，production promotion blocked）。下一长期执行批：active（主动选样日志可观测性证伪已启动）。**
+**当前 brief：ready（研究完成，production promotion blocked）。下一长期执行批：首轮日志证伪 ready；最小采集契约 synthetic golden 为紧接的续作。**
