@@ -2,9 +2,9 @@
   "id": 14165,
   "code_name": "Weapon_S_1651",
   "name": "蛛蜕遗歌",
-  "desc": "...",
+  "desc": "蛛络交错纠缠，而她蛰伏其中，静候着猎物的自投罗网。\n「结局已经注定，所有的挣扎都毫无意义…」\n「接下来…该说再见了。」",
   "desc2": "装备后可提升[异常]代理人的战斗能力",
-  "desc3": "...",
+  "desc3": "顶尖的捕猎者，恰恰会以猎物的形态出现。",
   "rarity": 4,
   "icon": "Assets/NapResources/UI/Sprite/A1DynamicLoad/ItemIconWeapon/UnPacker/Weapon_S_1651.png",
   "weapon_type": {
@@ -359,23 +359,23 @@
   "talents": {
     "1": {
       "name": "千丝娑罗",
-      "desc": "装备者发动<color=#FFFFFF>[强化特殊技]</color>造成<color=#2EB6FF>电属性伤害</color>时，自身异常精通提升<color=#2BAD00>30</color>点，持续30秒，最多叠加3层，每层效果单独结算持续时间，同一招式最多触发1次。拥有3层效果时，自身造成的伤害提升<color=#2BAD00>30%</color>，<color=#FFFFFF>[紊乱]</color>伤害提升<color=#2BAD00>15%</color>。"
+      "desc": "装备者发动<color=#FFFFFF>[强化特殊技]</color>造成<color=#2EB6FF>电属性伤害</color>时，自身异常精通提升<color=#2BAD00>30</color>点，持续30秒，最多叠加3层，每层效果单独结算持续时间，同一招式最多触发1次。拥有3层效果时，自身造成的伤害提升<color=#2BAD00>35%</color>，<color=#FFFFFF>[紊乱]</color>伤害提升<color=#2BAD00>15%</color>。"
     },
     "2": {
       "name": "千丝娑罗",
-      "desc": "装备者发动<color=#FFFFFF>[强化特殊技]</color>造成<color=#2EB6FF>电属性伤害</color>时，自身异常精通提升<color=#2BAD00>35</color>点，持续30秒，最多叠加3层，每层效果单独结算持续时间，同一招式最多触发1次。拥有3层效果时，自身造成的伤害提升<color=#2BAD00>35%</color>，<color=#FFFFFF>[紊乱]</color>伤害提升<color=#2BAD00>17%</color>。"
+      "desc": "装备者发动<color=#FFFFFF>[强化特殊技]</color>造成<color=#2EB6FF>电属性伤害</color>时，自身异常精通提升<color=#2BAD00>35</color>点，持续30秒，最多叠加3层，每层效果单独结算持续时间，同一招式最多触发1次。拥有3层效果时，自身造成的伤害提升<color=#2BAD00>40.3%</color>，<color=#FFFFFF>[紊乱]</color>伤害提升<color=#2BAD00>17%</color>。"
     },
     "3": {
       "name": "千丝娑罗",
-      "desc": "装备者发动<color=#FFFFFF>[强化特殊技]</color>造成<color=#2EB6FF>电属性伤害</color>时，自身异常精通提升<color=#2BAD00>39</color>点，持续30秒，最多叠加3层，每层效果单独结算持续时间，同一招式最多触发1次。拥有3层效果时，自身造成的伤害提升<color=#2BAD00>39%</color>，<color=#FFFFFF>[紊乱]</color>伤害提升<color=#2BAD00>20%</color>。"
+      "desc": "装备者发动<color=#FFFFFF>[强化特殊技]</color>造成<color=#2EB6FF>电属性伤害</color>时，自身异常精通提升<color=#2BAD00>39</color>点，持续30秒，最多叠加3层，每层效果单独结算持续时间，同一招式最多触发1次。拥有3层效果时，自身造成的伤害提升<color=#2BAD00>45.5%</color>，<color=#FFFFFF>[紊乱]</color>伤害提升<color=#2BAD00>20%</color>。"
     },
     "4": {
       "name": "千丝娑罗",
-      "desc": "装备者发动<color=#FFFFFF>[强化特殊技]</color>造成<color=#2EB6FF>电属性伤害</color>时，自身异常精通提升<color=#2BAD00>44</color>点，持续30秒，最多叠加3层，每层效果单独结算持续时间，同一招式最多触发1次。拥有3层效果时，自身造成的伤害提升<color=#2BAD00>44%</color>，<color=#FFFFFF>[紊乱]</color>伤害提升<color=#2BAD00>22%</color>。"
+      "desc": "装备者发动<color=#FFFFFF>[强化特殊技]</color>造成<color=#2EB6FF>电属性伤害</color>时，自身异常精通提升<color=#2BAD00>44</color>点，持续30秒，最多叠加3层，每层效果单独结算持续时间，同一招式最多触发1次。拥有3层效果时，自身造成的伤害提升<color=#2BAD00>50.8%</color>，<color=#FFFFFF>[紊乱]</color>伤害提升<color=#2BAD00>22%</color>。"
     },
     "5": {
       "name": "千丝娑罗",
-      "desc": "装备者发动<color=#FFFFFF>[强化特殊技]</color>造成<color=#2EB6FF>电属性伤害</color>时，自身异常精通提升<color=#2BAD00>48</color>点，持续30秒，最多叠加3层，每层效果单独结算持续时间，同一招式最多触发1次。拥有3层效果时，自身造成的伤害提升<color=#2BAD00>48%</color>，<color=#FFFFFF>[紊乱]</color>伤害提升<color=#2BAD00>24%</color>。"
+      "desc": "装备者发动<color=#FFFFFF>[强化特殊技]</color>造成<color=#2EB6FF>电属性伤害</color>时，自身异常精通提升<color=#2BAD00>48</color>点，持续30秒，最多叠加3层，每层效果单独结算持续时间，同一招式最多触发1次。拥有3层效果时，自身造成的伤害提升<color=#2BAD00>56%</color>，<color=#FFFFFF>[紊乱]</color>伤害提升<color=#2BAD00>24%</color>。"
     }
   }
 }

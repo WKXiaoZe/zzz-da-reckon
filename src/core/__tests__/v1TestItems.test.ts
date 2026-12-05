@@ -94,11 +94,11 @@ describe('v1 占位条目：目录契约', () => {
     // 3.4 正式音擎（14160/14166）上线后：先 --clear 这两条，再按常规导入正式 id。
     expect(getWEngine('14160v1').ownerAgentId).toBe('1601')
     expect(getWEngine('14166v1').ownerAgentId).toBe('1661')
-    // 正式 id 留给正式包：v1 只占自己的槽
-    expect(getWEngine('14160')).toBeUndefined()
-    expect(getWEngine('14166')).toBeUndefined()
-    expect(setsMap.has('34300')).toBe(false)
-    expect(setsMap.has('34400')).toBe(false)
+    // 正式 id 与 v1 历史占位共存：v1 只占自己的槽
+    expect(getWEngine('14160')).toBeDefined()
+    expect(getWEngine('14166')).toBeDefined()
+    expect(setsMap.has('34300')).toBe(true)
+    expect(setsMap.has('34400')).toBe(true)
   })
 })
 

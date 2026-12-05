@@ -2,10 +2,11 @@
 /**
  * 从 nanoka 导入音擎到 catalog.json（幂等：已存在则更新）。
  *
- * 用法：node scripts/import-nanoka-wengine.mjs <id> [<id>...] [--force] [--version <v>] [--tag vN]
+ * 用法：node scripts/import-nanoka-wengine.mjs <id> [<id>...] [--force] [--version <v>] [--tag vN] [--dry-run]
  *   （不带参数 = 补录 catalog 里缺的音擎）
  *   --force：data/raw 存档已存在也重抓（重爬正式服数据用）
  *   --version <v>：显式指定 nanoka 构建（录测试服数据必须显式给，如 '3.4.1+19836465'）
+ *   --dry-run：重抓/更新 raw 并打印将写入的条目，但不写 catalog
  *   --tag vN：测试服版本占位——id/名字加后缀（`14160` → `14160v1`），与 beta 快照同一命名纪律，
  *             让 v1 与正式服同 id 同时存在；`verification` 里钉 dataVersion + sourceVersion
  *
@@ -32,6 +33,8 @@ const catalogPath = resolve(root, 'public/static/catalog.json')
 const STATIC = 'https://static.nanoka.cc'
 /** --force：raw 存档已存在也重抓（重爬正式服数据用；默认跳过 = 幂等） */
 const force = process.argv.includes('--force')
+/** --dry-run：允许先更新 raw 证据并审查条目，但不写 catalog（与驱动盘导入器同口径） */
+const dryRun = process.argv.includes('--dry-run')
 /** --version <v>：显式指定 nanoka 构建版本（录测试服角色专武用，如 '3.3.2+18895034'；缺省 = manifest.zzz.live） */
 const verIdx = process.argv.indexOf('--version')
 const explicitVersion = verIdx >= 0 ? process.argv[verIdx + 1] : ''
@@ -149,6 +152,12 @@ const MANUAL_EFFECTS = {
     effects: [fixed('nanoka_13021_dmg', 'dmgBonus', 24, 40)],
     desc: '装备者暴击率大于100%时，每超出1%暴击率，造成的伤害提升0.48%/0.56%/0.64%/0.72%/0.8%，至多提升24%/28%/32%/36%/40%（默认满溢出值）。',
   },
+  '13024': { // 3.5.1+21067791 满分观众：自身增伤 + 强特后全队攻击
+    effects: [fixed('nanoka_13024_dmg', 'dmgBonus', 15, 24,
+      { modificationValues: { value: [15, 17.3, 19.5, 21.8, 24] } })],
+    teamEffects: [fixed('nanoka_13024_team_atk', 'atkPct', 6, 9.6)],
+    desc: '装备者造成的伤害提升15%/17.3%/19.5%/21.8%/24%；发动[强化特殊技]时，全队角色攻击力提升6%/6.9%/7.8%/8.7%/9.6%，持续25秒，重复触发刷新持续时间（默认满覆盖）。',
+  },
   '13112': { // 比格气缸：减伤 + 防御力附伤（未建模）
     effects: [],
     desc: '受到的伤害降低7.5%/9%/10.5%/12%（减伤未建模）；受到敌方攻击后，下一次攻击命中敌人时额外造成装备者600%/690%/780%/870%/960%防御力的伤害且必定暴击（防御力附伤未建模）。',
@@ -218,7 +227,7 @@ const MANUAL_EFFECTS = {
     ],
     desc: '装备者异常精通提升90/99/108/117/126点；队伍中任意角色对敌人造成的属性异常伤害产生暴击时，装备者造成的火属性伤害提升40%/44%/48%/52%/56%，持续20秒，重复触发刷新（菲欧妮自身即全队异常暴击制造者→默认满覆盖）。',
   },
-  '14165': { // 3.4.5+20691792 卡芙卡专武「蛛蜕遗歌」——精炼阶梯非等差（30/35/39/44/48），直接给数组不走 lin()
+  '14165': { // 3.5.1+21067791 卡芙卡专武「蛛蜕遗歌」——精通/满层增伤均为非等差阶梯，直接给数组不走 lin()
     effects: [
       {
         id: 'nanoka_14165_ap', type: 'stacked', target: { kind: 'default' }, stat: 'anomalyProficiency', mode: 'flat',
@@ -229,7 +238,7 @@ const MANUAL_EFFECTS = {
       },
       {
         id: 'nanoka_14165_dmg3', type: 'fixed', target: { kind: 'default' }, stat: 'dmgBonus', mode: 'pct',
-        value: 30, modificationValues: { value: [30, 35, 39, 44, 48] },
+        value: 35, modificationValues: { value: [35, 40.3, 45.5, 50.8, 56] },
         coverage: cov,
         condition: '拥有 3 层时自身伤害提升；默认满 3 层',
       },
@@ -240,23 +249,22 @@ const MANUAL_EFFECTS = {
         condition: '拥有 3 层时[紊乱]伤害提升；默认满 3 层',
       },
     ],
-    desc: '装备者发动[强化特殊技]造成电属性伤害时，自身异常精通提升30/35/39/44/48点，持续30秒，最多叠加3层，每层单独结算持续时间，同一招式最多触发1次；拥有3层效果时，自身造成的伤害提升30%/35%/39%/44%/48%，[紊乱]伤害提升15%/17%/20%/22%/24%。（三层按默认满覆盖建模：卡芙卡强特高频，实战按满层口径）',
+    desc: '装备者发动[强化特殊技]造成电属性伤害时，自身异常精通提升30/35/39/44/48点，持续30秒，最多叠加3层，每层单独结算持续时间，同一招式最多触发1次；拥有3层效果时，自身造成的伤害提升35%/40.3%/45.5%/50.8%/56%，[紊乱]伤害提升15%/17%/20%/22%/24%。（三层按默认满覆盖建模：卡芙卡强特高频，实战按满层口径）',
   },
-  // ---- 3.4.1+19836465 测试服首版（v1 占位：id/名字带 v1 后缀，正式包落地后另录正式 id）----
-  '14160': { // 挽昼（1601·锋御）专武：暴击率 + [强化] 状态下火伤/火锐化
+  // ---- v1 与正式 id 共用建模键；catalog 的 v1 条目保留历史值，正式重导不覆盖 ----
+  '14160': { // 3.5.1+21067791 挽昼专武「蜃炎梦火」：暴击率 + 强特/进战后火伤/火锐化
     effects: [
       fixed('nanoka_14160_crit', 'critRate', 20, 28, { mode: 'flat' }),
-      fixed('nanoka_14160_fire', 'fireDmg', 22, 35.2),
+      fixed('nanoka_14160_fire', 'fireDmg', 20, 32),
       fixed('nanoka_14160_fire_sharp', 'fireSharpDmg', 10, 16),
     ],
-    desc: '装备者暴击率提升20%/22%/24%/26%/28%；装备者发动[强化特殊技]时获得[强化]效果（进入接战状态直接获得），持续25秒，重复触发刷新；拥有[强化]时装备者造成的火属性伤害提升22%/25.3%/28.6%/31.9%/35.2%，火属性锐化伤害提升10%/11.5%/13%/14.5%/16%（默认满覆盖）。',
+    desc: '装备者暴击率提升20%/22%/24%/26%/28%；发动[强化特殊技]或进入接战状态时，自身火属性伤害提升20%/23%/26%/29%/32%，火属性锐化伤害提升10%/11.5%/13%/14.5%/16%，持续25秒，重复触发刷新持续时间（默认满覆盖）。',
   },
-  '14167': { // 3.5.0 塞西莉亚（1671·风·支援）专武「沧心遗珠」——效果取 talents.1..5 精炼阶梯
+  '14167': { // 3.5.1+21067791 塞西莉亚专武「沧心遗珠」——风抗改为随精炼提升
     effects: [
       // 每层：装备者额外 +8%（与全队那 12% 叠加 ⇒ 装备者自己每层 12+8=20%）
       stacked('nanoka_14167_self_dmg', 'dmgBonus', 8, 12.8, 2),
-      // 「拥有 2 层效果时，装备者造成的风属性伤害无视目标 15% 风抗」——15% 不随精炼变化（精1/精5 同为 15）
-      fixed('nanoka_14167_wind_res', 'enemyWindResReduction', 15, 15),
+      fixed('nanoka_14167_wind_res', 'enemyWindResReduction', 10, 16),
     ],
     teamEffects: [
       stacked('nanoka_14167_team_dmg', 'dmgBonus', 12, 19.2, 2),
@@ -264,17 +272,26 @@ const MANUAL_EFFECTS = {
       fixed('nanoka_14167_team_atk', 'atkPct', 10, 16),
     ],
     desc: '装备者发动[强化特殊技]造成风属性伤害时获得 1 层：每层全队伤害 +12%/13.8%/15.6%/17.4%/19.2%、'
-      + '装备者额外 +8%/9.2%/10.4%/11.6%/12.8%，持续 25 秒、最多叠 2 层、重复触发刷新；'
-      + '拥有 2 层时全队攻击力 +10%/11.5%/13%/14.5%/16%，装备者造成的风属性伤害无视目标 15% 风属性抗性（全队唯一）。'
+      + '装备者额外 +8%/9.2%/10.4%/11.6%/12.8%，持续 30 秒、最多叠 2 层、重复触发刷新；'
+      + '拥有 2 层时全队攻击力 +10%/11.5%/13%/14.5%/16%，装备者造成的风属性伤害无视目标 10%/11.5%/13%/14.5%/16% 风属性抗性（全队唯一）。'
       + '（2 层条件按默认满层建模：塞西莉亚唯一的付费强特每次 60 能量、循环内持续刷新）',
   },
-  '14166': { // 知更鸟（1661·防护）专属音擎：护盾→全队防御；追加攻击→全队增伤
+  '14166': { // 3.5.1+21067791 知更鸟专武「星韵流彩」：护盾量（未建模）+ 全队锐暴/增伤
     effects: [],
     teamEffects: [
-      fixed('nanoka_14166_team_def', 'inCombatDefPct', 10, 16),
-      stacked('nanoka_14166_team_dmg', 'dmgBonus', 10, 16, 2),
+      fixed('nanoka_14166_team_sharp_crit', 'sharpCritDmg', 15, 24,
+        { mode: 'flat', modificationValues: { value: [15, 17.3, 19.5, 21.8, 24] } }),
+      stacked('nanoka_14166_team_dmg', 'dmgBonus', 8.5, 13.6, 2,
+        { modificationValues: { valuePerStack: [8.5, 9.8, 11, 12.3, 13.6] } }),
     ],
-    desc: '装备者施加护盾时，使全队防御力提升10%/11.5%/13%/14.5%/16%，持续10秒，重复触发延长持续时间（最高25秒），该效果全队唯一；装备者发动[追加攻击]时，使全队伤害提升10%/11.5%/13%/14.5%/16%，持续15秒，最多叠加2层，重复触发刷新持续时间，该效果全队唯一（默认满覆盖/满2层）。',
+    desc: '装备者施加的护盾值提升15%/17.3%/19.5%/21.8%/24%（护盾量未建模）；施加护盾时，全队角色锐暴伤害提升15%/17.3%/19.5%/21.8%/24%，持续20秒，重复触发延长持续时间（最高30秒），该效果全队唯一；装备者发动[追加攻击]时，全队角色伤害提升8.5%/9.8%/11%/12.3%/13.6%，持续20秒，最多叠加2层，重复触发刷新持续时间，该效果全队唯一（默认满覆盖/满2层）。',
+  },
+  '14169': { // 3.5.1+21067791：原名与效果名仍为 "..."，不编名
+    effects: [
+      fixed('nanoka_14169_crit_dmg', 'critDmg', 48, 48, { mode: 'flat' }),
+      stacked('nanoka_14169_ice_sheer', 'iceSheerDmg', 8, 8, 3),
+    ],
+    desc: '装备者暴击伤害提升48%；发动[强化特殊技]时，冰属性贯穿伤害提升8%，持续15秒，最多叠加3层，重复触发刷新持续时间（默认满3层）。',
   },
 }
 
@@ -415,6 +432,13 @@ for (const id of ids) {
     catalog.wEngines.push(entry)
     console.log(`ADD  ${entry.id} ${entry.name.zhCN} (${entry.rarity} ${entry.specialty})`)
   }
+}
+if (dryRun) {
+  // 已有条目是原位 UPD，不会移动到数组尾部 ⇒ 按本次 id 显式取回。
+  const touched = ids.map(id => catalog.wEngines.find(w => String(w.id) === (explicitTag ? `${id}${explicitTag}` : String(id))))
+  console.log(JSON.stringify(touched, null, 2))
+  console.log('(dry-run：未写 catalog)')
+  process.exit(0)
 }
 writeJsonCompact(catalogPath, catalog)
 console.log('written', catalogPath)
