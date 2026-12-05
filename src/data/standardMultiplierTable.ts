@@ -24,7 +24,7 @@ export const STANDARD_S_AGENT_IDS = new Set(['1021', '1041', '1101', '1141', '11
  */
 export const STANDARD_S_WENGINE_IDS = new Set(['14102', '14104', '14110', '14114', '14118', '14121'])
 
-/** 参与演算的倍率表行 id（catalog SkillRow.id） */
+/** 有标准式、参与比值演算的倍率表行 id（catalog SkillRow.id）；无标准式的专属资源只登记在 RESOURCE_ROW_IDS。 */
 export type StandardRowId =
   | 'damage'
   | 'daze'
@@ -32,7 +32,6 @@ export type StandardRowId =
   | 'decibel_recovery'
   | 'anomaly_buildup'
   | 'ether_purify'
-  | 'attack_data_0'
 
 export const STANDARD_ROW_IDS: StandardRowId[] = [
   'damage',
@@ -41,7 +40,6 @@ export const STANDARD_ROW_IDS: StandardRowId[] = [
   'decibel_recovery',
   'anomaly_buildup',
   'ether_purify',
-  'attack_data_0',
 ]
 
 /**
