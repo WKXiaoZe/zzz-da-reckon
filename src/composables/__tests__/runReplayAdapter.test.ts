@@ -170,6 +170,20 @@ describe('runReplayAdapter 橘福福raw执行行翻译', () => {
     expect(member.observedMoveInStunCounts?.['1391006']).toBeCloseTo(2, 8)
   })
 
+  it('1391007 EX保留孤立raw切片，B35 rowCall=3.85=0.5内+3.35外', () => {
+    const pkg = config()
+    pkg.CharacterConfig = [{ ...character(1), agentId: '1391' }]
+    const hits = [
+      ...Array.from({ length: 7 }, (_, i) => ({ seq: 10 + i, time_s: 4 + i * 0.1, damage_owner_id: '1391', moveId: '1391007', attack_tags: 'AttackSpecial|ExSp', hit_split: 0.15, during_stun: 'No' })),
+      ...Array.from({ length: 10 }, (_, i) => ({ seq: 30 + i, time_s: 5 + i * 0.1, damage_owner_id: '1391', moveId: '1391007', attack_tags: 'AttackSpecial|ExSp', hit_split: 0.2, during_stun: 'No' })),
+      ...Array.from({ length: 2 }, (_, i) => ({ seq: 50 + i, time_s: 6 + i * 0.1, damage_owner_id: '1391', moveId: '1391007', attack_tags: 'AttackSpecial|ExSp', hit_split: 0.3, during_stun: i === 0 ? 'Yes' : 'No' })),
+      { seq: 60, time_s: 7, damage_owner_id: '1391', moveId: '1391007', attack_tags: 'AttackSpecial|ExSp', hit_split: 0.2, during_stun: 'Yes' },
+      { seq: 100, time_s: 7, damage_owner_id: '1391', moveId: '1391006', attack_tags: 'AttackSpecial|NormalSp', hit_split: 9, during_stun: 'Yes' },
+    ]
+    const member = adaptRunReplay(pkg, { format: 'calculator-replay/1', meta: { durationSeconds: 10 }, hits }).team[0]!
+    expect(member.observedMoveCounts?.['1391007']).toBeCloseTo(3.85, 8)
+    expect(member.observedMoveInStunCounts?.['1391007']).toBeCloseTo(0.5, 8)
+
 describe('runReplayAdapter 三态与 null 契约', () => {
   it('① observed 直接用、derived 标反解值、modeled 标假设值并保留 affectedRows', () => {
     const pkg = config()
