@@ -136,3 +136,52 @@ describe('freeCompare Worker 协议与生命周期', () => {
     expect(FakeWorker.instances).toHaveLength(0)
   })
 })
+
+type WorkbenchClientPayload = Parameters<ReturnType<typeof createFreeCompareWorkerClient>['runWorkbench']>[0]
+const workbenchPayload = (): WorkbenchClientPayload => ({
+  configState: { team: [] },
+  fusionRules: [],
+  betaEnabled: false,
+  catalogGeneratedAt: 'test-catalog',
+  options: {
+    scenes: [{
+      id: 'a', kind: 'agent', members: ['1171'], code: { cinema: 0, wengine: 1 },
+      scenario: { scene: { base: { team: [] }, delta: {} } },
+    }],
+    variable: { id: 'scenario', label: '场景', kind: 'scenario', options: [{ id: 'only', label: '唯一场景' }] },
+    metricId: 'teamTotalDamage',
+    catalogGeneratedAt: 'test-catalog',
+    protocolVersion: 'manual-board-workbench/v1',
+  },
+})
+
+describe('人工操作台 runWorkbench 生命周期', () => {
+  it('abort 立即 terminate 并以 AbortError 结束，迟到结果不发布', async () => {
+    const { client, worker } = setup()
+    const controller = new AbortController()
+    const pending = client.runWorkbench(workbenchPayload(), { signal: controller.signal })
+    const w = worker()
+    expect(w.sent[0]).toMatchObject({ type: 'runWorkbench', runId: 1 })
+    controller.abort()
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
+    expect(w.terminateCalls).toBe(1)
+    expect(() => w.emit({ type: 'result', runId: 1, result: result(9) })).not.toThrow()
+  })
+
+  it('新 runWorkbench 停掉旧 Worker，旧 runId 的迟到 result 不覆盖新运行', async () => {
+    const { client, worker } = setup()
+    const first = client.runWorkbench(workbenchPayload())
+    const old = worker()
+    const second = client.runWorkbench(workbenchPayload())
+    const current = worker()
+    await expect(first).rejects.toMatchObject({ name: 'AbortError' })
+    expect(old.terminateCalls).toBe(1)
+
+    expect(() => old.emit({ type: 'result', runId: 1, result: result(1) })).not.toThrow()
+    current.emit({ type: 'result', runId: 1, result: result(1) })
+    const expected = result(2)
+    current.emit({ type: 'result', runId: 2, result: expected })
+    await expect(second).resolves.toBe(expected)
+    expect(current.terminateCalls).toBe(1)
+  })
+})

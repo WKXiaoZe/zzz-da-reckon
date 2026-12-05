@@ -30,6 +30,7 @@ async function withWorkerScenario<T>(
   const catalog = useCatalogStore()
   catalog.setBetaEnabled(request.betaEnabled)
   await catalog.load()
+  await catalog.loadBossPresets()
   await catalog.loadTeammateBuffs()
   await catalog.loadBuildRecommendations()
   if (!catalog.teammateBuffsReady) throw new Error('Worker 队友 Buff 数据未就绪')
