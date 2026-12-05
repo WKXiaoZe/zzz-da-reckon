@@ -36,7 +36,7 @@
           <n-checkbox v-model:checked="showAvatars">头像</n-checkbox>
         </div>
         <div class="mb-tools-right">
-          <span class="mb-source">{{ store.source === 'override' ? '本机覆盖数据' : '正式数据' }}</span>
+          <span class="mb-source">{{ store.source === 'override' ? '本机覆盖数据' : '正式数据' }}{{ store.copyCount ? ` + ${store.copyCount} 轴副本` : '' }}</span>
           <span class="muted">{{ chart.plottedCount }} 点 · {{ allLines.length }} 条线</span>
         </div>
       </div>
@@ -144,6 +144,7 @@
               v-for="p in line.points"
               :key="p.point.id"
               class="mb-point"
+              :data-point-id="p.point.id"
               :class="{ 'mb-covered': p.coveredById !== null, 'mb-killed': isAboveKillLine(p) }"
               @click="selectedId = p.point.id"
             >
@@ -235,6 +236,156 @@
           同一条线上没有「更晚且更低」的点——这个点还没被后面的记录超过。
         </div>
       </div>
+    </n-card>
+
+    <!-- ================= P2 人工对账操作台：保留上方旧记录图 ================= -->
+    <n-card size="small" :bordered="true" class="mb-block manual-workbench-chart" data-testid="manual-workbench">
+      <template #header><span>人工对账操作台 · 新旧场景双图</span></template>
+      <template #header-extra>
+        <div class="wb-io-actions">
+          <n-button size="tiny" @click="exportWorkbenchBoard">导出记录 JSON</n-button>
+          <n-button size="tiny" @click="openWorkbenchImport">导入记录 JSON</n-button>
+          <n-button size="tiny" :disabled="!workbenchDisplayResult" @click="exportWorkbenchCsv">导出双图 CSV</n-button>
+        </div>
+      </template>
+      <input ref="workbenchImportInput" class="wb-file-input" type="file" accept="application/json,.json" @change="importWorkbenchBoard" />
+      <div v-if="workbenchIoError" class="wb-error" role="alert">{{ workbenchIoError }}</div>
+      <div v-if="workbenchIoNotice" class="wb-notice" role="status">{{ workbenchIoNotice }}</div>
+
+      <div class="wb-sourcebar">
+        <label>
+          <span>旧点 / 只读来源</span>
+          <n-select
+            v-model:value="workbenchSourceId"
+            size="small"
+            filterable
+            :options="workbenchPointOptions"
+            :disabled="workbenchRunning"
+            placeholder="选择旧记录点"
+          />
+        </label>
+        <n-button size="small" type="primary" secondary :disabled="!workbenchSourcePoint?.scene && !workbenchSourcePoint?.poolScene" @click="cloneWorkbench">
+          clone 新场景
+        </n-button>
+        <span v-if="workbenchSourcePoint && !workbenchSourcePoint.scene && !workbenchSourcePoint.poolScene" class="wb-legacy">
+          legacy 无 scene：只读展示原人工 DPS；不能 clone、改房间或保存为引擎副本。
+        </span>
+        <span v-else-if="workbenchSourcePoint" class="muted">旧点逐位不可变；clone 后的新场景独立编辑，完整有效求值后才能另存。</span>
+      </div>
+
+      <template v-if="workbenchDraft">
+        <div class="wb-editor-grid">
+          <section class="wb-editor-section">
+            <h3>新场景房间</h3>
+            <WorkbenchRoomPicker v-model="workbenchRoom" :file="catalogStore.bossPresetFile" :disabled="workbenchRunning" />
+          </section>
+          <section class="wb-editor-section">
+            <WorkbenchParams
+              v-model:name="workbenchName"
+              v-model:codes="workbenchCodes"
+              v-model:overrides="workbenchOverrides"
+              :scene="workbenchDraft.scenario.scene"
+              :slot-names="workbenchSlotNames"
+              :disabled="workbenchRunning"
+              :running="workbenchRunning"
+              @recompute="runWorkbench"
+            />
+          </section>
+        </div>
+
+        <div class="wb-runbar">
+          <label><span>21Y 指标</span><n-select v-model:value="workbenchMetricId" size="small" :options="workbenchMetricOptions" /></label>
+          <label><span>分人槽位（空 = 全队）</span><n-select v-model:value="workbenchSlots" size="small" multiple :options="workbenchSlotOptions" /></label>
+          <n-radio-group v-model:value="workbenchExecution" size="small">
+            <n-radio-button value="worker">Worker</n-radio-button>
+            <n-radio-button value="main">main-worker / 主线程</n-radio-button>
+          </n-radio-group>
+          <span class="wb-cost">{{ workbenchCost }} 格 × 21Y；预计 {{ workbenchCost }} 次完整求值，切 Y / 图例 / delta 不重复求值。</span>
+          <n-button size="small" type="primary" :disabled="workbenchRunning || workbenchCost === 0" @click="runWorkbench">运行完整对比</n-button>
+          <n-button size="small" :disabled="!workbenchRunning" @click="cancelWorkbench">取消</n-button>
+        </div>
+      </template>
+
+      <div v-if="workbenchProgress" class="wb-progress" role="status">
+        <progress :value="workbenchProgress.pct" max="1"></progress>
+        <span>{{ Math.round(workbenchProgress.pct * 100) }}% · {{ workbenchProgress.text }}</span>
+      </div>
+      <div v-if="workbenchRunError" class="wb-error" role="alert">{{ workbenchRunError }}</div>
+      <div v-if="workbenchNotice" class="wb-notice" role="status">{{ workbenchNotice }}</div>
+      <div v-for="row in workbenchEvaluationErrors" :key="row" class="wb-error" role="alert">{{ row }}</div>
+
+      <template v-if="workbenchDisplayResult">
+        <div class="wb-result-meta">
+          <span v-if="workbenchStale" class="wb-stale" data-testid="workbench-stale">stale · 场景已改或尚未完成有效求值；旧读数仅参考，不能保存</span>
+          <span v-else-if="workbenchCachedResult">本次 {{ workbenchCachedResult.evaluations }} 格完整求值 · {{ (workbenchCachedResult.durationMs / 1000).toFixed(1) }}s</span>
+          <span v-else>已存 / legacy 读数 · 尚未在本次会话重算</span>
+          <span>null 断线且绝不补 0；同值可选，旧 = 实线圆点，新 = 虚线菱形。</span>
+        </div>
+        <ChartLegend
+          :items="workbenchDisplayResult.series"
+          :color-of="workbenchColorOf"
+          :is-visible="workbenchLegend.isVisible"
+          hint="点击图例显隐；delta 基准仍保留旧场景"
+          show-all
+          @toggle="workbenchLegend.toggle"
+          @show-all="workbenchLegend.showAll"
+        />
+        <div class="wb-environments">
+          <div v-for="series in workbenchDisplayResult.series" :key="series.id">
+            <b>{{ series.label }} · environmentSummary</b>
+            <span>{{ series.environmentSummary || 'N/A · legacy 无环境声明' }}</span>
+          </div>
+        </div>
+        <div v-if="workbenchDeclaredOnly.length > 0" class="wb-declared" data-testid="workbench-declared-only">
+          <b>declaredOnly</b><span v-for="row in workbenchDeclaredOnly" :key="row">{{ row }}</span>
+        </div>
+        <div class="wb-chart-grid">
+          <section>
+            <h3>绝对图 · {{ workbenchDisplayResult.metricLabel }}</h3>
+            <FreeCompareLineChart
+              :levels="workbenchDisplayResult.levels"
+              :series="workbenchVisibleSeries"
+              :format="formatWorkbenchValue"
+              :higher-better="workbenchMetricDef.higherBetter"
+              :show-step-gain="false"
+              :step-label-all="false"
+              @select="selectWorkbenchCell"
+            />
+          </section>
+          <section>
+            <h3>delta 图 · 相对旧场景</h3>
+            <FreeCompareLineChart
+              :levels="workbenchDisplayResult.levels"
+              :series="workbenchVisibleDeltaSeries"
+              :format="formatDeltaPercent"
+              :higher-better="true"
+              :show-step-gain="false"
+              :step-label-all="false"
+              @select="selectWorkbenchCell"
+            />
+          </section>
+        </div>
+        <div class="wb-savebar">
+          <span v-if="workbenchSelectedEvaluation">
+            已选 {{ workbenchSelection?.seriesId }} / x={{ workbenchSelection?.xIndex }} · {{ workbenchSelectedEvaluation.environmentSummary }}
+          </span>
+          <span v-else>N/A · 请在绝对图或 delta 图选择新场景的有效点</span>
+          <n-button size="small" type="primary" :disabled="!workbenchCanSave" @click="saveWorkbenchSelection">另存为新记录副本</n-button>
+        </div>
+        <div class="wb-split-actions">
+          <n-button size="small" :disabled="!workbenchCachedResult || workbenchStale || workbenchSplitRunning" @click="runWorkbenchSplit">
+            {{ workbenchSplitRunning ? '正在计算同帧四格…' : '计算贡献分解' }}
+          </n-button>
+          <span>点对选择后懒算；非伤害 / 跨帧 / 缺读数 = N/A，HP 或时长不一致由核心改展总伤。</span>
+        </div>
+        <div v-if="workbenchSplitError" class="wb-error" role="alert">{{ workbenchSplitError }}</div>
+        <WorkbenchCinemaBreakdown
+          :rows="workbenchSplit?.rows ?? []"
+          :eligible="workbenchSplit?.eligible ?? false"
+          :reason="workbenchSplitReason"
+        />
+      </template>
+      <div v-else class="wb-empty">选择旧点后可查看 legacy 读数；有 scene 的点先 clone，再运行双场景对比。</div>
     </n-card>
 
     <!-- ================= 明细 ================= -->
@@ -341,7 +492,17 @@
           <n-radio-button value="pool">池视图</n-radio-button>
           <n-radio-button value="axis" :disabled="!selectedPoint?.stunProfile?.axisPreset">随点轴视图</n-radio-button>
         </n-radio-group>
-        <span class="muted">两种模式分别重放、分别登记覆盖；图表仍只读存档，不被重算结果替换。</span>
+        <span class="muted">图表只读存档；送工坊后可改轴，再到「轴对比」并排算伤害；草稿不回写正式点。</span>
+        <n-button
+          size="small"
+          type="primary"
+          secondary
+          data-testid="send-axis-workshop"
+          title="载入该点现场；在失衡轴页编辑，再到轴对比页并排查看不同序列伤害"
+          @click="sendSelectedToAxisWorkshop"
+        >
+          {{ selectedPoint?.stunProfile?.axisPreset ? '编辑此轴 / 多轴对比' : '去工坊捏轴 / 多轴对比' }}
+        </n-button>
       </div>
       <InteractionTierComparison
         v-if="selectedScene"
@@ -444,8 +605,9 @@
  *  左上角不用标注主c，不然后面多了就不好看了。可以有附加功能，比如点旁边显示对应三人小头像，
  *  斩杀线视角，表达一个点右下角区域被覆盖的，更晚更低伤害的点不如这个左上角的点。」
  *
- * ⇒ 本页**没有**录入表单、没有导入/导出、没有删除；左上也**没有**主 C 图例（改成右上的一行统计 +
- *  右上角多选筛选，线与点旁不再有文字标注）。数据源 = `data/manualBoardData.ts`（agent 写）。
+ * ⇒ 上方旧记录图**没有**录入表单、没有删除；左上也**没有**主 C 图例（改成右上的一行统计 +
+ *  右上角多选筛选，线与点旁不再有文字标注）。正式数据源 = `data/manualBoardData.ts`（agent 写）。
+ *  P2 操作台独立提供显式 JSON 导入/导出与 clone；工坊改轴和本页有效求值都只保存独立副本，不改旧点。
  *
  * ## 三个附加功能
  * ① **三人小头像**：每个点右侧三个圆（主 C 在前）。有图（点的 `avatars`）就画图，没图画属性色首字圆点——
@@ -458,6 +620,12 @@
  * ## 图表读数与详情重放
  * 图表和覆盖关系只读取点上已存的 DPS / 偏差；打开详情后才按该点结构化 scene 在隔离场景重放。
  * 点覆盖也只在该 scene 上重算，不改 UI store，不替换图表读数。
+ *
+ * 2026-12-02 新增唯一显式写回入口：点击「编辑此轴」才把随点轴 scene 恢复到主配置并进入排轴工坊；
+ * 工坊与多序列对比里的用户草稿不回写正式记录点。普通池/轴详情重放仍严格隔离。
+ *
+ * @fact ui:人工记录板/轴编辑入口 口径: 正式点保持只读；仅点击编辑此轴才恢复随点轴scene到主配置并进入排轴工坊，多序列草稿不回写正式点 | 据 用户@2026-12-02「方便用户改轴，看看不同轴分别是什么伤害」 | 验 src/composables/__tests__/manualBoardAxisWorkshop.test.ts + scripts/ui-check.mjs人工板到排轴工坊实机路径 | 锚 src/views/ManualBoardPage.vue#sendSelectedToAxisWorkshop | 信 确认
+ * ⟳复核: 若新增其他会恢复主配置或保存草稿的入口、工坊跳转或隔离重放通道改变，或用户复现未点「编辑此轴」就污染当前队伍，则实机走正式点→编辑→工坊→多序列→返回，重核唯一显式移交边界并修掉绕路写回；草稿不得写正式点 | 到期 2026-12-31
  */
 import { computed, h, onBeforeUnmount, ref, watch } from 'vue'
 import { NButton, NCard, NCheckbox, NDataTable, NInputNumber, NRadioButton, NRadioGroup, NSelect } from 'naive-ui'
@@ -501,7 +669,9 @@ import ResourcePoolView from '@/components/ResourcePoolView.vue'
 import { usePointOverride } from '@/composables/usePointOverride'
 import { usePointOverrideStore } from '@/stores/pointOverride'
 import InteractionTierComparison from '@/components/InteractionTierComparison.vue'
-import { withAnalysisScenario } from '@/composables/analysisScenario'
+import { cloneConfigState, withAnalysisScenario } from '@/composables/analysisScenario'
+import { restoreStateDelta } from '@/composables/configDelta'
+import { useUiStore } from '@/stores/ui'
 import {
   computeInteractionTierRows,
   type InteractionTier,
@@ -511,11 +681,40 @@ import { INTERACTION_COUNT_KEYS } from '@/composables/interactionControls'
 import { interactionFieldTypeOf } from '@/composables/agentMechanicView'
 import type { InteractionItem, TeamPreset } from '@/types/teamPreset'
 import type { PointScene } from '@/types/configDelta'
-import type { PointRecomputeResult } from '@/types/pointOverride'
+import type { PointOverride, PointRecomputeResult } from '@/types/pointOverride'
+import WorkbenchRoomPicker from '@/components/manualBoard/WorkbenchRoomPicker.vue'
+import WorkbenchParams, {
+  cloneManualBoardScenario,
+  saveManualBoardDerivedCell,
+  withManualBoardRoom,
+  workbenchCellForSave,
+} from '@/components/manualBoard/WorkbenchParams.vue'
+import WorkbenchCinemaBreakdown from '@/components/manualBoard/WorkbenchCinemaBreakdown.vue'
+import FreeCompareLineChart from '@/components/charts/FreeCompareLineChart.vue'
+import ChartLegend from '@/components/charts/ChartLegend.vue'
+import { runWorkbenchComparison } from '@/workers/freeCompareClient'
+import { projectWorkbenchResult, workbenchCellAt, type FreeCompareResult } from '@/composables/freeCompare/engine'
+import type { SeriesSpec, WorkbenchScenario, WorkbenchSetupCode } from '@/composables/freeCompare/axes'
+import type { WorkbenchRoomSelection } from '@/composables/bossRoom'
+import {
+  manualBoardDataset,
+  manualBoardDeltaPanels,
+  manualBoardResultFromPoints,
+  manualBoardSeriesSpec,
+  manualBoardVariable,
+} from '@/composables/manualBoardDataset'
+import { datasetCsv } from '@/composables/analysis/dataset'
+import { METRICS, formatMetric, metricDef, metricOptions } from '@/composables/freeCompare/metrics'
+import { formatDeltaPercent } from '@/composables/freeCompare/views'
+import { useSeriesFilter } from '@/composables/seriesFilter'
+import { colorOf as workbenchColorOf } from '@/composables/charts/agentPresentation'
+import { runWorkbenchTwoFactorSplit, type TwoFactorDamageSplit } from '@/composables/manualBoardCinemaSplit'
+import type { EvaluateWorkbenchPointInput, EvaluateWorkbenchPointResult } from '@/composables/pointRecompute'
 
 const store = useManualBoardStore()
 const catalogStore = useCatalogStore()
 const configStore = useConfigStore()
+const uiStore = useUiStore()
 
 /** 版本轴注入：与时间图表页同一份数据（data/versionTimeline） */
 const axis: ReleaseAxis = {
@@ -862,6 +1061,13 @@ const selectedRanges = computed(() => selectedStunProfile.value?.bounds?.ranges 
 
 const selectedPool = useCurvePointPool()
 const selectedMode = ref<'pool' | 'axis'>('pool')
+// 从工坊保存副本后回到原图：副本已带全局轴 DPS，默认打开轴视图，避免拿池场景核对轴读数。
+watch(() => store.focusPointId, id => {
+  if (!id || !store.pointById(id)) return
+  selectedId.value = id
+  selectedMode.value = store.pointById(id)?.stunProfile?.axisPreset ? 'axis' : 'pool'
+  store.focusPointId = ''
+}, { immediate: true })
 const activeOverrideId = ref('')
 const ownedOverrideKeys = new Set<string>()
 const pointOverride = usePointOverride(() => activeOverrideId.value, { title: '修改这一点（局部重算）' })
@@ -936,7 +1142,7 @@ const selectedBaseDamage = computed(() => {
   const point = selectedPoint.value
   const battleTime = battleTimeOf(selectedScene.value)
   if (!point || battleTime === null || battleTime <= 0) return null
-  const dps = selectedMode.value === 'axis' ? point.stunProfile?.axisDps : point.dps
+  const dps = selectedMode.value === 'axis' ? point.stunProfile?.axisDps : (point.stunProfile?.poolDps ?? point.dps)
   return typeof dps === 'number' ? dps * battleTime : null
 })
 const selectedReplayError = computed(() => {
@@ -1050,8 +1256,396 @@ async function runTierComparison(): Promise<void> {
   }
 }
 
+// ---------------------------------------------------------------- P2 新旧场景操作台
+interface WorkbenchDraftState {
+  sourceId: string
+  name: string
+  scenario: WorkbenchScenario
+}
+const EMPTY_WORKBENCH_ROOM: WorkbenchRoomSelection = { boss: null, layerSource: null, layerBoss: null, periodCardIndex: null }
+const workbenchSourceId = ref('')
+const workbenchSourcePoint = computed(() => workbenchSourceId.value ? store.pointById(workbenchSourceId.value) : undefined)
+const workbenchPointOptions = computed(() => store.points.map(point => ({
+  value: point.id,
+  label: `${point.label || point.id} · ${point.scene || point.poolScene ? '可 clone' : 'legacy 只读'}`,
+})))
+const workbenchDraft = ref<WorkbenchDraftState | null>(null)
+const workbenchCachedResult = ref<FreeCompareResult | null>(null)
+const workbenchMetricId = ref('teamTotalDamage')
+const workbenchMetricOptions = metricOptions()
+const workbenchSlots = ref<number[]>([])
+const workbenchSlotOptions = [
+  { value: 0, label: '槽 1 / 主 C' },
+  { value: 1, label: '槽 2' },
+  { value: 2, label: '槽 3' },
+]
+const workbenchSlotNames = computed(() => workbenchSourcePoint.value ? membersOf(workbenchSourcePoint.value).map(displayName) : [])
+const workbenchExecution = ref<'worker' | 'main'>('worker')
+const workbenchRunning = ref(false)
+const workbenchProgress = ref<{ pct: number, text: string } | null>(null)
+const workbenchRunError = ref('')
+const workbenchNotice = ref('')
+const workbenchIoError = ref('')
+const workbenchIoNotice = ref('')
+const workbenchRevision = ref(0)
+const workbenchEvaluatedRevision = ref(-1)
+const workbenchSelection = ref<{ seriesId: string, xIndex: number } | null>(null)
+const workbenchImportInput = ref<HTMLInputElement | null>(null)
+const workbenchSplit = ref<TwoFactorDamageSplit | null>(null)
+const workbenchSplitRunning = ref(false)
+const workbenchSplitError = ref('')
+let workbenchSplitSerial = 0
+let workbenchRunSerial = 0
+let workbenchController: AbortController | null = null
+
+const workbenchVariable = computed(() => manualBoardVariable(workbenchSourcePoint.value ? [workbenchSourcePoint.value] : []))
+const workbenchScenes = computed<SeriesSpec[]>(() => {
+  const point = workbenchSourcePoint.value
+  const draft = workbenchDraft.value
+  const option = workbenchVariable.value.options[0]
+  if (!point || !draft || !option) return []
+  const previous = manualBoardSeriesSpec(point)
+  const previousScenarioMap = previous.scenario && !('scene' in previous.scenario)
+    ? previous.scenario as Record<string, WorkbenchScenario>
+    : null
+  const previousScenario = previousScenarioMap?.[option.id]
+  if (previousScenarioMap && previousScenario && point.provenance?.roomApplied === false) {
+    const withoutRoom = { ...previousScenario }
+    delete withoutRoom.room
+    previous.scenario = { ...previousScenarioMap, [option.id]: withoutRoom }
+  }
+  previous.lineStyle = 'solid'
+  previous.pointShape = 'circle'
+  const id = `${previous.id}:workbench-draft`
+  return [
+    previous,
+    {
+      ...previous,
+      id,
+      scenarioId: id,
+      label: draft.name || `${point.label} · 新场景`,
+      scenario: { [option.id]: draft.scenario },
+      lineStyle: 'dashed',
+      pointShape: 'diamond',
+    },
+  ]
+})
+const workbenchDraftSeriesId = computed(() => workbenchScenes.value[1]?.id ?? '')
+const workbenchCost = computed(() => workbenchScenes.value.length * workbenchVariable.value.options.length)
+const workbenchStale = computed(() => Boolean(workbenchDraft.value) && workbenchEvaluatedRevision.value !== workbenchRevision.value)
+const workbenchDisplayResult = computed<FreeCompareResult | null>(() => {
+  const point = workbenchSourcePoint.value
+  if (!point) return null
+  const cached = workbenchCachedResult.value
+  if (cached && workbenchDraft.value && workbenchScenes.value.length > 0) {
+    return projectWorkbenchResult(
+      cached,
+      workbenchScenes.value,
+      workbenchVariable.value,
+      workbenchMetricId.value,
+      workbenchSlots.value.length > 0 ? workbenchSlots.value : undefined,
+    )
+  }
+  return manualBoardResultFromPoints([point], workbenchMetricId.value)
+})
+const workbenchMetricDef = computed(() => metricDef(workbenchDisplayResult.value?.metricId ?? workbenchMetricId.value) ?? METRICS[0]!)
+function formatWorkbenchValue(value: number): string { return formatMetric(workbenchMetricDef.value, value) }
+const workbenchLegend = useSeriesFilter(() => (workbenchDisplayResult.value?.series ?? []).map(series => ({ id: series.id, name: series.label })))
+const workbenchVisibleSeries = computed(() => workbenchLegend.filter(workbenchDisplayResult.value?.series ?? []))
+const workbenchDeltaSeries = computed(() => {
+  const result = workbenchDisplayResult.value
+  if (!result) return []
+  const panel = manualBoardDeltaPanels(result)[0]
+  return (panel?.series ?? []).map(delta => {
+    const metadata = result.series.find(series => series.id === delta.id)
+    return { ...metadata, ...delta, buffTitle: metadata?.buffTitle ?? null }
+  })
+})
+const workbenchVisibleDeltaSeries = computed(() => workbenchLegend.filter(workbenchDeltaSeries.value))
+const workbenchDeclaredOnly = computed(() => {
+  const evaluations = workbenchDisplayResult.value?.workbenchEvaluations ?? {}
+  return [...new Set(Object.values(evaluations).flatMap(rows => rows.flatMap(evaluation => evaluation?.declaredOnly ?? [])))]
+})
+const workbenchEvaluationErrors = computed(() => {
+  const result = workbenchCachedResult.value
+  if (!result) return []
+  return Object.entries(result.workbenchErrors ?? {}).flatMap(([seriesId, rows]) => rows.flatMap((message, xIndex) => {
+    if (!message) return []
+    const label = result.series.find(series => series.id === seriesId)?.label ?? seriesId
+    return [`${label} / x=${xIndex}：${message}（N/A，不补 0）`]
+  }))
+})
+
+function markWorkbenchEdited(scenario: WorkbenchScenario): void {
+  const draft = workbenchDraft.value
+  if (!draft) return
+  workbenchDraft.value = { ...draft, scenario }
+  workbenchRevision.value += 1
+  workbenchSplitSerial += 1
+  workbenchSplit.value = null
+  workbenchSplitError.value = ''
+  workbenchSelection.value = null
+  workbenchRunError.value = ''
+  workbenchNotice.value = ''
+}
+const workbenchRoom = computed<WorkbenchRoomSelection>({
+  get: () => workbenchDraft.value?.scenario.room ?? EMPTY_WORKBENCH_ROOM,
+  set: room => { if (workbenchDraft.value) markWorkbenchEdited(withManualBoardRoom(workbenchDraft.value.scenario, room)) },
+})
+const workbenchName = computed({
+  get: () => workbenchDraft.value?.name ?? '',
+  set: name => { if (workbenchDraft.value) workbenchDraft.value = { ...workbenchDraft.value, name } },
+})
+const workbenchCodes = computed<Partial<Record<number, WorkbenchSetupCode>>>({
+  get: () => workbenchDraft.value?.scenario.slotCodes ?? {},
+  set: slotCodes => {
+    const draft = workbenchDraft.value
+    if (draft) markWorkbenchEdited({ ...draft.scenario, slotCodes: cloneConfigState(slotCodes) })
+  },
+})
+const workbenchOverrides = computed<PointOverride[]>({
+  get: () => [...(workbenchDraft.value?.scenario.overrides ?? [])],
+  set: overrides => {
+    const draft = workbenchDraft.value
+    if (draft) markWorkbenchEdited({ ...draft.scenario, overrides: cloneConfigState(overrides) })
+  },
+})
+function cloneWorkbench(): void {
+  const point = workbenchSourcePoint.value
+  if (!point) return
+  const scenario = cloneManualBoardScenario(point)
+  if (!scenario) {
+    workbenchNotice.value = 'legacy 无 scene：只能只读，不能 clone。'
+    return
+  }
+  cancelWorkbench()
+  workbenchDraft.value = { sourceId: point.id, name: `${point.label || point.id} · 新场景`, scenario }
+  workbenchCachedResult.value = null
+  workbenchRevision.value += 1
+  workbenchEvaluatedRevision.value = -1
+  workbenchSelection.value = null
+  workbenchRunError.value = ''
+  workbenchNotice.value = '已深拷旧场景；默认三槽 01，可点「全 21」只改新场景。'
+}
+async function runWorkbench(): Promise<void> {
+  const draft = workbenchDraft.value
+  if (!draft || workbenchScenes.value.length === 0 || workbenchRunning.value) return
+  const serial = ++workbenchRunSerial
+  const controller = new AbortController()
+  workbenchController = controller
+  const revision = workbenchRevision.value
+  const scenes = cloneConfigState(workbenchScenes.value)
+  const variable = cloneConfigState(workbenchVariable.value)
+  workbenchRunning.value = true
+  workbenchProgress.value = { pct: 0, text: '加载 Boss 房间目录…' }
+  workbenchRunError.value = ''
+  workbenchNotice.value = ''
+  try {
+    await catalogStore.loadBossPresets()
+    if (serial !== workbenchRunSerial || controller.signal.aborted) return
+    const result = await runWorkbenchComparison({
+      scenes,
+      variable,
+      metricId: workbenchMetricId.value,
+      ...(workbenchSlots.value.length > 0 ? { slots: [...workbenchSlots.value] } : {}),
+      preferWorker: workbenchExecution.value === 'worker',
+      signal: controller.signal,
+      onProgress: progress => {
+        if (serial === workbenchRunSerial) workbenchProgress.value = { pct: progress.pct, text: progress.text }
+      },
+    })
+    if (serial !== workbenchRunSerial || controller.signal.aborted) return
+    workbenchCachedResult.value = result
+    workbenchSplitSerial += 1
+    workbenchSplitRunning.value = false
+    workbenchSplit.value = null
+    workbenchSplitError.value = ''
+    workbenchEvaluatedRevision.value = revision
+    workbenchSelection.value = { seriesId: scenes[1]?.id ?? '', xIndex: 0 }
+    workbenchNotice.value = '完整求值已返回；21Y、图例与 delta 均为纯投影。'
+  } catch (error) {
+    if (serial !== workbenchRunSerial || controller.signal.aborted) return
+    workbenchRunError.value = error instanceof Error ? error.message : String(error)
+  } finally {
+    if (serial === workbenchRunSerial) {
+      workbenchRunning.value = false
+      workbenchProgress.value = null
+      workbenchController = null
+    }
+  }
+}
+function cancelWorkbench(): void {
+  workbenchRunSerial += 1
+  workbenchController?.abort()
+  workbenchController = null
+  if (workbenchRunning.value) workbenchNotice.value = '已取消；本次部分结果未发布，已有有效读数保留。'
+  workbenchRunning.value = false
+  workbenchProgress.value = null
+}
+function selectWorkbenchCell(seriesId: string, xIndex: number): void {
+  workbenchSelection.value = { seriesId, xIndex }
+  workbenchRunError.value = ''
+}
+const workbenchSelectedEvaluation = computed(() => {
+  const selection = workbenchSelection.value
+  const result = workbenchDisplayResult.value
+  return selection && result ? workbenchCellAt(result, selection.seriesId, selection.xIndex)?.evaluation ?? null : null
+})
+const workbenchCanSave = computed(() => {
+  const selection = workbenchSelection.value
+  return Boolean(selection && !workbenchRunning.value && workbenchCellForSave(
+    workbenchCachedResult.value,
+    selection.seriesId,
+    selection.xIndex,
+    workbenchDraftSeriesId.value,
+    workbenchStale.value,
+  ))
+})
+function saveWorkbenchSelection(): void {
+  const selection = workbenchSelection.value
+  const draft = workbenchDraft.value
+  if (!selection || !draft) return
+  const saved = saveManualBoardDerivedCell(
+    store,
+    draft.sourceId,
+    workbenchCachedResult.value,
+    selection.seriesId,
+    selection.xIndex,
+    workbenchDraftSeriesId.value,
+    workbenchStale.value,
+    draft.name,
+  ) as { id?: string } | null
+  if (!saved) {
+    workbenchRunError.value = '只有新场景在当前 revision 下完整、有效且无覆盖缺口的求值单元才能保存。'
+    return
+  }
+  workbenchNotice.value = `已另存新副本${saved.id ? `：${saved.id}` : ''}；旧点未修改。`
+}
+function splitInput(cell: EvaluateWorkbenchPointResult): Omit<EvaluateWorkbenchPointInput, 'analysis'> {
+  return {
+    scene: cloneConfigState(cell.scene),
+    ...(cell.provenance.roomApplied !== false ? { room: cloneConfigState(cell.provenance.room) } : {}),
+    slotCodes: cloneConfigState(cell.provenance.slotCodes),
+    overrides: cloneConfigState(cell.provenance.overrides),
+    sceneSource: cell.provenance.sceneSource,
+    ...(cell.provenance.origin ? { origin: cloneConfigState(cell.provenance.origin) } : {}),
+    engineInstanceId: cell.provenance.engineInstanceId,
+  }
+}
+async function runWorkbenchSplit(): Promise<void> {
+  const cached = workbenchCachedResult.value
+  const previousId = workbenchScenes.value[0]?.id
+  const nextId = workbenchScenes.value[1]?.id
+  if (!cached || !previousId || !nextId || workbenchStale.value || workbenchSplitRunning.value) return
+  const before = workbenchCellAt(cached, previousId, 0)
+  const after = workbenchCellAt(cached, nextId, 0)
+  if (!before || !after) {
+    workbenchSplitError.value = '新旧同 x 都有完整求值单元后才能分解；缺失保持 N/A。'
+    return
+  }
+  const serial = ++workbenchSplitSerial
+  workbenchSplitRunning.value = true
+  workbenchSplit.value = null
+  workbenchSplitError.value = ''
+  try {
+    const split = await runWorkbenchTwoFactorSplit({
+      before: splitInput(before),
+      after: splitInput(after),
+      metricId: workbenchMetricId.value,
+      ...(workbenchSlots.value.length > 0 ? { slots: [...workbenchSlots.value] } : {}),
+    })
+    if (serial === workbenchSplitSerial) workbenchSplit.value = split
+  } catch (error) {
+    if (serial === workbenchSplitSerial) workbenchSplitError.value = error instanceof Error ? error.message : String(error)
+  } finally {
+    if (serial === workbenchSplitSerial) workbenchSplitRunning.value = false
+  }
+}
+watch([workbenchRevision, workbenchMetricId, workbenchSlots], () => {
+  workbenchSplitSerial += 1
+  workbenchSplitRunning.value = false
+  workbenchSplit.value = null
+  workbenchSplitError.value = ''
+})
+const workbenchSplitReason = computed(() => {
+  const split = workbenchSplit.value
+  if (split) return split.reason ?? (split.eligible ? '同帧四格已闭合；φA/φO 各摊 I/2' : 'N/A')
+  return workbenchStale.value ? 'stale：先重新完成有效求值' : '尚未计算；不伪造 A0/O0/I'
+})
+
+function openWorkbenchImport(): void { workbenchImportInput.value?.click() }
+function downloadWorkbenchText(text: string, filename: string, type: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type }))
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = filename
+  document.body.appendChild(anchor)
+  anchor.click()
+  anchor.remove()
+  URL.revokeObjectURL(url)
+}
+function exportWorkbenchBoard(): void {
+  workbenchIoError.value = ''
+  workbenchIoNotice.value = ''
+  try {
+    downloadWorkbenchText(store.exportBoard(), 'zzz-manual-board.json', 'application/json;charset=utf-8')
+    workbenchIoNotice.value = '记录 JSON 已导出。'
+  } catch (error) { workbenchIoError.value = error instanceof Error ? error.message : String(error) }
+}
+function exportWorkbenchCsv(): void {
+  workbenchIoError.value = ''
+  workbenchIoNotice.value = ''
+  try {
+    const result = workbenchDisplayResult.value
+    if (!result) return
+    downloadWorkbenchText(datasetCsv(manualBoardDataset(result)), 'zzz-manual-workbench.csv', 'text/csv;charset=utf-8')
+    workbenchIoNotice.value = '双图共用长表 CSV 已导出（null 保持空值）。'
+  } catch (error) { workbenchIoError.value = error instanceof Error ? error.message : String(error) }
+}
+async function importWorkbenchBoard(event: Event): Promise<void> {
+  const input = event.target as HTMLInputElement
+  const file = input.files?.[0]
+  if (!file) return
+  workbenchIoError.value = ''
+  workbenchIoNotice.value = ''
+  try {
+    const result = store.importBoard(await file.text())
+    workbenchIoNotice.value = `已原子导入 ${result.count} 个点；坏文件不会部分写入。`
+  } catch (error) {
+    workbenchIoError.value = `导入失败：${error instanceof Error ? error.message : String(error)}`
+  } finally { input.value = '' }
+}
+
+watch(() => store.points.map(point => point.id), () => {
+  if (workbenchSourceId.value && store.pointById(workbenchSourceId.value)) return
+  workbenchSourceId.value = store.points.find(point => point.scene || point.poolScene)?.id ?? store.points[0]?.id ?? ''
+}, { immediate: true })
+watch(workbenchSourceId, () => {
+  cancelWorkbench()
+  workbenchDraft.value = null
+  workbenchCachedResult.value = null
+  workbenchSelection.value = null
+  workbenchRevision.value += 1
+  workbenchEvaluatedRevision.value = -1
+  workbenchRunError.value = ''
+  workbenchNotice.value = ''
+})
+
+/** 唯一显式移交：优先送随点轴；无轴点送池现场，工坊从空白草稿捏轴。 */
+function sendSelectedToAxisWorkshop() {
+  const point = selectedPoint.value
+  if (!point) return
+  const scene = point.stunProfile?.axisPreset ? pointAxisSceneOf(point) : pointPoolSceneOf(point)
+  if (!scene) return
+  store.workshopSourceId = point.id
+  restoreStateDelta(configStore, scene.base, scene.delta)
+  uiStore.activeTab = 'stunAxis'
+}
+
 onBeforeUnmount(() => {
   tierRunSerial += 1
+  cancelWorkbench()
+  workbenchSplitSerial += 1
   cleanupOverrides()
   selectedPool.clear()
 })
@@ -1429,4 +2023,33 @@ const selectedCover = computed(() => {
     text-align: left;
   }
 }
+
+/* P2 操作台：双图只复用通用 SVG，不在本页新增图形算法。 */
+.wb-io-actions, .wb-sourcebar, .wb-runbar, .wb-savebar, .wb-result-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wb-file-input { display: none; }
+.wb-sourcebar { margin-bottom: 10px; }
+.wb-sourcebar label { display: grid; gap: 4px; flex: 1 1 340px; color: var(--fg-2); font-size: 11px; }
+.wb-editor-grid { display: grid; gap: 10px; }
+.wb-editor-section { min-width: 0; padding: 9px; border: 1px solid var(--app-border); border-radius: var(--radius-sm); background: var(--app-panel); }
+.wb-editor-section h3, .wb-chart-grid h3 { margin: 0 0 8px; color: var(--app-text-solid); font-size: 13px; }
+.wb-runbar { margin-top: 10px; padding: 8px; border: 1px solid var(--app-border); border-radius: var(--radius-sm); background: var(--app-inset); }
+.wb-runbar label { display: grid; gap: 4px; min-width: 180px; color: var(--fg-2); font-size: 11px; }
+.wb-cost { flex: 1 1 260px; color: var(--fg-3); font-size: 11px; line-height: 1.5; }
+.wb-progress { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--fg-2); font-size: 12px; }
+.wb-progress progress { width: min(360px, 60%); accent-color: var(--app-primary); }
+.wb-result-meta { margin-top: 10px; color: var(--fg-3); font-size: 11px; }
+.wb-stale, .wb-legacy { color: var(--c-warning-strong); font-size: 11px; }
+.wb-error { margin-top: 7px; padding: 7px 9px; border-radius: var(--radius-sm); color: var(--c-danger-strong); background: var(--c-danger-soft); font-size: 12px; overflow-wrap: anywhere; }
+.wb-notice { margin-top: 7px; color: var(--c-success-strong); font-size: 12px; }
+.wb-environments { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; margin: 7px 0; }
+.wb-environments > div { min-width: 0; padding: 7px 9px; border: 1px solid var(--app-border); border-radius: var(--radius-sm); color: var(--fg-3); font-size: 11px; line-height: 1.55; overflow-wrap: anywhere; }
+.wb-environments b { display: block; color: var(--app-text); }
+.wb-declared { display: grid; gap: 3px; margin: 7px 0; padding: 7px 9px; border: 1px solid var(--c-warning); border-radius: var(--radius-sm); color: var(--c-warning-strong); background: var(--c-warning-soft); font-size: 11px; overflow-wrap: anywhere; }
+.wb-chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.wb-chart-grid > section { min-width: 0; padding: 8px; border: 1px solid var(--app-border); border-radius: var(--radius-sm); }
+.wb-split-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; color: var(--fg-3); font-size: 11px; }
+.wb-savebar { justify-content: space-between; margin: 9px 0; padding: 8px; background: var(--app-inset); border-radius: var(--radius-sm); color: var(--fg-2); font-size: 11px; }
+.wb-savebar > span { overflow-wrap: anywhere; }
+.wb-empty { padding: 16px 4px; color: var(--fg-3); font-size: 12px; }
+@media (max-width: 1100px) { .wb-chart-grid, .wb-environments { grid-template-columns: 1fr; } }
 </style>
