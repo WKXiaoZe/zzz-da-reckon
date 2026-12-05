@@ -6,6 +6,7 @@ import { setupHarness, TRAINING_DUMMY_ENEMY } from '@/test/harness'
 import { useResourceCalc } from '@/composables/useResourceCalc'
 import { buildDamagePoolRows, type DamagePoolContext } from '@/composables/resourceCalc/damagePool'
 import type { DisorderApproximationOption, ExplicitAnomalyLifecycleEvent } from '@/types/resource'
+import { DISORDER_EXPONENTIAL_OVERWRITE_FULL_FIT, DISORDER_GLOBAL_MEAN_FULL_FIT, DISORDER_NESTED_MEAN_EXP_FULL_FIT } from '@/core/anomalyPool/disorderApproximation'
 
 function inputOf(giftedTriggerCounts: Record<string, number>, option?: DisorderApproximationOption): AnomalyPoolInput {
   return {
@@ -84,6 +85,29 @@ describe('Disorder algorithm options · production seams', () => {
     expect(electric.effectiveDoTSeconds).toBeCloseTo(10 - 7.25, 12)
     expect(fire.effectiveTicksPerInstance).toBeCloseTo(16.375, 12)
     expect(electric.effectiveTicksPerInstance).toBeCloseTo(2.75, 12)
+  })
+
+  it('命名 nested full-fit 组合经生产接缝生效，并与两个原子选项的 0.6/0.4 对拍', () => {
+    const mean = runPool({ fire: 2, electric: 1 }, DISORDER_GLOBAL_MEAN_FULL_FIT)
+    const exponential = runPool({ fire: 2, electric: 1 }, DISORDER_EXPONENTIAL_OVERWRITE_FULL_FIT)
+    const mixed = runPool({ fire: 2, electric: 1 }, DISORDER_NESTED_MEAN_EXP_FULL_FIT)
+    for (const element of ['fire', 'electric']) {
+      const meanDetail = detailOf(mean, element)
+      const exponentialDetail = detailOf(exponential, element)
+      const mixedDetail = detailOf(mixed, element)
+      expect(mixedDetail.algorithm).toBe('weighted-mixture')
+      expect(mixedDetail.modelVersions).toEqual(['nested-mean-exp-full-fit-20261205', 'full-fit-20261205'])
+      expect(mixedDetail.expectedTicks).toBeCloseTo(0.6 * meanDetail.expectedTicks! + 0.4 * exponentialDetail.expectedTicks!, 12)
+      // detail.remainingTime 是 3 位展示舍入；未舍入精确加权由 pure resolver 测试覆盖。
+      expect(mixedDetail.remainingTime).toBeCloseTo(0.6 * meanDetail.remainingTime + 0.4 * exponentialDetail.remainingTime, 2)
+      expect(mixedDetail.remainingTickMultiplier).toBeCloseTo(
+        0.6 * meanDetail.remainingTickMultiplier! + 0.4 * exponentialDetail.remainingTickMultiplier!, 12,
+      )
+      expect(mixed.pool.coverage.aggregateDotBudgets![element].disorderRemainingSeconds).toBeCloseTo(
+        0.6 * mean.pool.coverage.aggregateDotBudgets![element].disorderRemainingSeconds
+        + 0.4 * exponential.pool.coverage.aggregateDotBudgets![element].disorderRemainingSeconds, 12,
+      )
+    }
   })
 
   it('显式 apply/overwrite 生命周期优先于候选，结果与无候选逐位一致', () => {
