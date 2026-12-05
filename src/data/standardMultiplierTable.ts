@@ -108,6 +108,7 @@ export type MoveType =
   | 'ultimateStun' // 击破终结技
   | 'ultimateAnomaly' // 异常终结技
 
+// @fact ui:倍率系数/终结技职业标签 口径: ultimateAttack通用标签与公式覆盖强攻/支援/防护/命破/锋御，击破与异常仍分别使用ultimateStun/ultimateAnomaly | 据 用户@2026-12-05 | 验 src/composables/__tests__/hugieMoveTypeRoleLabels.test.ts | 锚 src/data/standardMultiplierTable.ts#MOVE_TYPE_LABELS | 信 确认
 export const MOVE_TYPE_LABELS: Record<MoveType, string> = {
   basic: '普攻',
   special: '特殊技',
@@ -123,7 +124,7 @@ export const MOVE_TYPE_LABELS: Record<MoveType, string> = {
   parryHeavy: '重招架',
   parryChain: '连续招架',
   chain: '连携技',
-  ultimateAttack: '终结技(强攻/支援/防护)',
+  ultimateAttack: '终结技(强攻/支援/防护/命破/锋御)',
   ultimateStun: '终结技(击破)',
   ultimateAnomaly: '终结技(异常)',
 }

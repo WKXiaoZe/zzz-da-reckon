@@ -97,7 +97,10 @@ export function isCleanVerticalType(moveType: MoveType | 'other'): boolean {
     && moveType !== 'other'
 }
 
-/** 招式分类：定点覆盖 + 名称前缀 + 类别 + timeType + energyCost + 职业 → 标准表行单位 */
+/**
+ * 招式分类：定点覆盖 + 名称前缀 + 类别 + timeType + energyCost + 职业 → 标准表行单位。
+ * @fact data:1691025/强化特殊技终结一击分类 口径: category=special且timeType非ultimate时，名称含“终结”不得覆盖强化特殊技类别；decibel_recovery只作数值行，不作ultimate分类依据 | 据 用户@2026-12-05 | 验 src/composables/__tests__/hugieMoveTypeRoleLabels.test.ts | 锚 src/composables/multiplierCoefficients.ts#classifyMove | 信 确认
+ */
 export function classifyMove(move: SkillMove, categoryId: string, specialty: string): MoveType | 'other' {
   const override = MOVE_TYPE_OVERRIDES[move.id]
   if (override) return override
@@ -106,7 +109,8 @@ export function classifyMove(move: SkillMove, categoryId: string, specialty: str
   if (COUNTER_ASSIST_MOVE_IDS.has(move.id)) return 'counterAssist'
   if (COUNTER_ASSIST_FOLLOW_UP_MOVE_IDS.has(move.id)) return 'counterAssistFollowUp'
   const name = move.name.zhCN ?? ''
-  if (move.timeType === 'ultimate' || name.includes('终结')) {
+  // special类别的“终结一击”仍是强化特殊技；名称兜底不得覆盖上游类别。
+  if (move.timeType === 'ultimate' || (categoryId !== 'special' && name.includes('终结'))) {
     if (specialty === 'stun') return 'ultimateStun'
     if (specialty === 'anomaly') return 'ultimateAnomaly'
     return 'ultimateAttack'
