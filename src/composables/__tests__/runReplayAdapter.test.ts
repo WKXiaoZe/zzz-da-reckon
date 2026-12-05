@@ -120,6 +120,26 @@ describe('runReplayAdapter 橘福福raw执行行翻译', () => {
   })
 })
 
+  it('1391022只按explicit Rush ID归一并保留raw窗外/窗内，不借ChainAttack凑数', () => {
+    const pkg = config()
+    pkg.CharacterConfig = [{ ...character(1), agentId: '1391' }]
+    const replay: CalculatorReplayPackage = {
+      format: 'calculator-replay/1',
+      meta: { durationSeconds: 10 },
+      hits: [
+        { seq: 1, time_s: 1, damage_owner_id: '1391', moveId: '1391022', attack_tags: 'AttackNormal|Rush', hit_split: 1, during_stun: 'No' },
+        { seq: 2, time_s: 2, damage_owner_id: '1391', moveId: '1391022', attack_tags: 'AttackNormal|Rush', hit_split: 1, during_stun: 'Yes' },
+        { seq: 3, time_s: 3, damage_owner_id: '1391', moveId: '1391022', attack_tags: 'AttackNormal|Rush', hit_split: 1, during_stun: 'No' },
+        { seq: 4, time_s: 4, damage_owner_id: '1391', moveId: null, attack_tags: 'Fire|ChainAttack', hit_split: 9, during_stun: 'Yes' },
+        { seq: 5, time_s: 5, damage_owner_id: '1471', moveId: '1391022', attack_tags: 'AttackNormal|Rush', hit_split: 9, during_stun: 'Yes' },
+      ],
+    }
+    const member = adaptRunReplay(pkg, replay).team[0]!
+    expect(member.observedMoveCounts?.['1391022']).toBe(3)
+    expect(member.observedMoveInStunCounts?.['1391022']).toBe(1)
+    expect(member.observedMoveCounts?.['1391013']).toBe(9)
+  })
+
 describe('runReplayAdapter 三态与 null 契约', () => {
   it('① observed 直接用、derived 标反解值、modeled 标假设值并保留 affectedRows', () => {
     const pkg = config()
