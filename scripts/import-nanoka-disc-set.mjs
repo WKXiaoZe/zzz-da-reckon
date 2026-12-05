@@ -63,46 +63,41 @@ function fixed(id, stat, value, extra = {}) {
  * 未建模的套装不写 MANUAL_SETS —— 导入时只落文本，buff 留空。
  */
 const MANUAL_SETS = {
-  // ---- 3.4.1+19836465 测试服首版（v1 占位）----
+  // ---- 3.5.1+21067791：34300/34400 正式 id 的最新机读效果 ----
   '34300': { // 2pc 防御 / 4pc 暴击 + 火属性锐化伤害无视防御
     twoPiece: [fixed('nanoka_34300_2pc_def', 'defPct', 16)],
     fourPiece: {
       self: [
         fixed('nanoka_34300_4pc_crit', 'critRate', 12, { mode: 'flat' }),
-        fixed('nanoka_34300_4pc_fire_def', 'enemyFireDefReduction', 16, {
+        fixed('nanoka_34300_4pc_fire_def', 'enemyFireDefReduction', 20, {
           condition: '装备者造成火属性锐化伤害时（锋御角色的火属性输出即锐化伤害，默认常驻）',
         }),
       ],
       condition: '暴击率常驻；无视防御按火属性防御区结算（引擎无「锐化专属防御区」通道，见 modelingNotes）',
       modelingNotes: {
-        zhCN: '「火属性锐化伤害无视16%防御」落到 enemyFireDefReduction（火属性防御区）：'
+        zhCN: '「火属性锐化伤害无视20%防御」落到 enemyFireDefReduction（火属性防御区）：'
           + '引擎的防御区只有元素维度没有「锐化伤害」维度，锋御角色的火属性伤害即锐化伤害，'
           + '故按元素通道近似；若将来引擎补锐化专属防御区，本条改挂该通道。',
       },
     },
   },
-  '34400': { // 2pc 回能 / 4pc 暴击率门槛的暴伤+失衡，击破角色全队锐化增伤
+  '34400': { // 2pc 回能 / 4pc 常驻暴伤+失衡，击破且局外暴击≥50%时全队锐化增伤
     twoPiece: [fixed('nanoka_34400_2pc_regen', 'energyRegen', 20)],
     fourPiece: {
       self: [
-        fixed('nanoka_34400_4pc_critdmg', 'critDmg', 30, {
-          mode: 'flat',
-          requirement: { outOfCombatStat: { stat: 'critRate', min: 50 } },
-          condition: '装备者暴击率 ≥ 50%（按局外面板判定，与山大王 4pc 同口径）',
-        }),
-        fixed('nanoka_34400_4pc_stun', 'stunBuildUpBonus', 5, {
-          mode: 'flat',
-          requirement: { outOfCombatStat: { stat: 'critRate', min: 50 } },
-          condition: '装备者暴击率 ≥ 50%（按局外面板判定）',
-        }),
+        fixed('nanoka_34400_4pc_critdmg', 'critDmg', 30, { mode: 'flat' }),
+        fixed('nanoka_34400_4pc_stun', 'stunBuildUpBonus', 5, { mode: 'flat' }),
       ],
       team: [
         fixed('nanoka_34400_4pc_team_sharp', 'sharpDmgBonus', 8, {
-          condition: '击破位装备者发动强化特殊技/连携技后（持续25秒，默认满覆盖）',
+          condition: '击破装备者局外暴击率 ≥50%，发动强化特殊技/连携技后（持续25秒，默认满覆盖）',
         }),
       ],
-      teamRequirement: { specialty: 'stun' },
-      condition: '暴伤/失衡按装备者暴击率门槛判定；全队锐化增伤要求装备者为击破角色',
+      teamRequirement: {
+        specialty: 'stun',
+        outOfCombatStat: { stat: 'critRate', min: 50 },
+      },
+      condition: '暴伤/失衡常驻；全队锐化增伤要求击破装备者局外暴击率 ≥50%',
     },
   },
 }
