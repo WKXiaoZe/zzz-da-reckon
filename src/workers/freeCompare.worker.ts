@@ -1,8 +1,5 @@
 /** 自由对比真实 Worker：求值不占用页面主线程；只装配请求队伍，绝不同步回落。 */
-import '@/mechanics'
-import { runFreeCompareWorkerRequest, runWorkbenchWorkerRequest } from '@/composables/freeCompare/runner'
 import type { FreeCompareWorkerMessage, FreeCompareWorkerRequest } from '@/workers/freeCompareProtocol'
-import { ensureAgentMechanics } from '@/mechanics/ensure'
 
 function requestAgentIds(request: FreeCompareWorkerRequest['request']): string[] {
   const ids: string[] = []
@@ -41,6 +38,11 @@ ctx.onmessage = async event => {
     const progress = (value: { pct: number; text: string }) => {
       if (isCurrent(runId)) ctx.postMessage({ type: 'progress', runId, progress: value })
     }
+    progress({ pct: 0, text: 'Worker：加载求值模块…' })
+    const [{ runFreeCompareWorkerRequest, runWorkbenchWorkerRequest }, { ensureAgentMechanics }] = await Promise.all([
+      import('@/composables/freeCompare/runner'),
+      import('@/mechanics/ensure'),
+    ])
     progress({ pct: 0, text: 'Worker：按需装配请求队伍…' })
     await ensureAgentMechanics(requestAgentIds(event.data.request))
     if (!isCurrent(runId)) return
