@@ -16,7 +16,8 @@ import { resolveAnomalyCorrosion, resolveAnomalyCorrosionEvents } from './anomal
 import { panelAt, emptyPanel } from './panel'
 import { ANOMALY_DURATION, ANOMALY_TICK, TURBULENCE_CD_SECONDS } from './anomalyPool/scenarioRows'
 import { calcDisorderDamage, calcTurbulenceDamage, calcCoweringDot } from './anomalyPool/damageSummary'
-import { disorderRemainingFraction, disorderRemainingTime } from './anomalyPool/eventWindows'
+import { disorderRemainingFraction } from './anomalyPool/eventWindows'
+import { resolveDisorderApproximation } from './anomalyPool/disorderApproximation'
 import { distributeIntegerByWeight, calcPerSlotAnomalyTriggers, calcPerSlotDisorderTriggers, calcPerSlotAnomalyOwnDecibel, calcPerHitBuildUp, simulateTriggerCount, round, getAnomalyDuration, getMainApplierSlot, calcCoverage, planDisorderEvents, defaultAnomalyDuration, windCoverageRateOf, standardDot, dotTicksAfterOpeningGap, windEffectiveTriggerCount } from './anomalyPool/helpers'
 import { enemyResistanceOf } from '@/utils/elementStatKeys'
 import type { AnomalyPoolInput } from './anomalyPool/helpers'
@@ -348,9 +349,10 @@ export function calcAnomalyPool(input: AnomalyPoolInput): AnomalyPoolResult {
       dotTimeLostPerElement[p.element] = (dotTimeLostPerElement[p.element] ?? 0)
         + p.events * duration * disorderRemainingFraction(normalNonWindElements, p.element)
       const applierPanel = panelAt(panels, p.applierSlot) ?? emptyPanel()
-      const perEventRemaining = disorderRemainingTime(
-        normalNonWindElements, p.element, getAnomalyDuration(applierPanel, p.element), openingGapSeconds, hasWindChar,
-      )
+      const perEventRemaining = resolveDisorderApproximation(
+        normalNonWindElements, p.element, getAnomalyDuration(applierPanel, p.element),
+        openingGapSeconds, hasWindChar, input.disorderApproximation,
+      ).remainingTime
       aggregateDisorderRemainingPerElement[p.element] = (aggregateDisorderRemainingPerElement[p.element] ?? 0) + p.events * perEventRemaining
     }
   }
@@ -483,7 +485,11 @@ export function calcAnomalyPool(input: AnomalyPoolInput): AnomalyPoolResult {
       dmgConfig: { enemyDefense, enemyDefReduction, enemyResistances, enemyResReduction, stunned, stunMultiplier, coweringConfig: input.coweringConfig },
       // 非风时间窗内的紊乱：紊乱需要2种以上元素交替触发（新异常覆盖老异常），wind不参与
       disorder: normalNonWindElements.length >= 2 && disorderCount > 0
-        ? { elements: normalNonWindElements, count: disorderCount } : undefined,
+        ? {
+            elements: normalNonWindElements,
+            count: disorderCount,
+            ...(input.disorderApproximation ? { approximation: input.disorderApproximation } : {}),
+          } : undefined,
       turbulence: hasWindChar
         ? { elements: turbulenceNonWindElements, windSlot: windCharSlot, windTriggerCount: elementTriggerCounts.wind ?? 0, cap: turbulenceCap }
         : undefined,
@@ -530,7 +536,7 @@ export function calcAnomalyPoolDamage(
     disorderDamage: disorder && calcDisorderDamage(
       disorder.elements, disorder.count, damagePanels, config,
       inputs.openingGapSeconds ?? 0, inputs.hasWindChar ?? false,
-      disorder.explicitEvents,
+      disorder.explicitEvents, disorder.approximation,
     ),
     turbulenceDamage: turbulence && calcTurbulenceDamage(
       turbulence.elements, turbulence.windSlot, damagePanels, turbulenceConfig, turbulence.windTriggerCount, turbulence.cap, env.teamMechanics),

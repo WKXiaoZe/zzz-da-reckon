@@ -223,8 +223,10 @@ export function emitAnomalyRows(env: AnomalyRowsEnv): void {
       element: detail.element,
       applierPanel,
       triggerPanel,
-      // detail.remainingTime 是 round() 过的展示值；用它重算与池内单发同源（同一份 T）
+      // detail.remainingTime 是 round() 过的展示值；物理秒数 bonus 沿用该口径。
       remainingTime: detail.remainingTime,
+      // 非默认候选必须复用池内 fractional / model tick；缺省字段不存在，helper 内回落旧 floor。
+      remainingTickMultiplier: detail.remainingTickMultiplier,
       stunned,
       config: { ...dmgCfg, globalAnomalyMultiplier },
     })

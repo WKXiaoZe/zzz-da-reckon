@@ -43,7 +43,7 @@ import type { PanelValues } from '@/types/catalog'
 import type {
   AnomalyProgress, AnomalyContribution,
   AnomalyCoverageResult,
-  AnomalyElementTriggers, CoweringConfig, DamageCalcConfig,
+  AnomalyElementTriggers, CoweringConfig, DamageCalcConfig, DisorderApproximationOption,
 } from '@/types/resource'
 import { fmt } from '@/utils/format'
 import { getBaseElement, anomalyBuildUpAfterMasteryAndEfficiency } from '@/data/anomalyElement'
@@ -126,6 +126,8 @@ export interface AnomalyPoolInput {
    * 由用户标注后经编排层传入；只影响覆盖率展示与 DoT 时间账。
    */
   openingGapSeconds?: number
+  /** 显式选择紊乱近似；缺省 undefined 逐位保持 legacy α。 */
+  disorderApproximation?: DisorderApproximationOption
   /** 各角色的面板 */
   panels: PanelValues[]
   /** boss自身系数（影响积蓄上限，通常1-1.5） */
@@ -940,12 +942,14 @@ export function calcDisorderEventSettlement(
   triggerPanel: PanelValues,
   remainingTime: number,
   config: DamageCalcConfig,
+  /** 候选 resolver 的同一 remainingTickMultiplier；缺省保留旧 floor。物理畏缩秒数 bonus 仍读 remainingTime。 */
+  remainingTickMultiplierOverride?: number,
 ): DisorderEventSettlement {
   const baseElement = getBaseElement(element)
   let disorderMultiplier =
     (DISORDER_BASE_MULTIPLIER[baseElement] ?? DISORDER_BASE_MULTIPLIER.ice) +
     applierPanel.disorderBaseMultiplierBonus +
-    remainingTickMultiplier(baseElement, remainingTime)
+    (remainingTickMultiplierOverride ?? remainingTickMultiplier(baseElement, remainingTime))
   if (baseElement === 'physical' && config.coweringConfig) {
     disorderMultiplier += Math.min(
       remainingTime * config.coweringConfig.disorderBonusPerSec,
@@ -990,12 +994,14 @@ export function calcDisorderPerEventDamage(input: {
   applierPanel: PanelValues
   triggerPanel: PanelValues
   remainingTime: number
+  /** 轴内 / 轴外重算必须复用池内 profile，禁止候选回退旧 floor。 */
+  remainingTickMultiplier?: number
   stunned: boolean | number
   config: DamageCalcConfig
 }): number {
   return calcDisorderEventSettlement(
     input.element, input.applierPanel, input.triggerPanel, input.remainingTime,
-    { ...input.config, stunned: input.stunned },
+    { ...input.config, stunned: input.stunned }, input.remainingTickMultiplier,
   ).damage
 }
 

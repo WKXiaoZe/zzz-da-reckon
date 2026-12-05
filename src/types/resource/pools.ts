@@ -212,6 +212,21 @@ export interface AnomalyCoverageResult {
 
 // ============ 紊乱伤害 ============
 
+/** 可显式选择的紊乱剩余时间 / tick 近似；weighted-mixture 的 component 只能使用这四种原子算法。 */
+export type DisorderApproximationAtomicOption =
+  | { algorithm: 'legacy-alpha' }
+  | { algorithm: 'continuous-tick' }
+  | { algorithm: 'global-mean'; model: { version: string; datasetHash: string; expectedTicks: number } }
+  | { algorithm: 'exponential-overwrite'; model: { version: string; datasetHash: string; lambda: number } }
+
+export type DisorderApproximationOption = DisorderApproximationAtomicOption | {
+  algorithm: 'weighted-mixture'
+  model: {
+    version: string
+    components: Array<{ weight: number; option: DisorderApproximationAtomicOption }>
+  }
+}
+
 /** 单次紊乱伤害详情 */
 export interface DisorderDamageDetail {
   /** 被覆盖的异常元素 */
@@ -248,6 +263,10 @@ export interface DisorderDamageDetail {
   /** 单跳倍率（%）；总剩余跳倍率 = tickCount × tickMultiplier。 */
   tickMultiplier?: number
   remainingTickMultiplier?: number
+  /** 非默认聚合候选的算法与期望 tick 元数据；legacy 缺省不增加字段。 */
+  algorithm?: DisorderApproximationOption['algorithm']
+  modelVersions?: string[]
+  expectedTicks?: number
 }
 
 /** 紊乱 / 乱流 / 畏缩 DoT 伤害的环境参数（r701 自 core/anomalyPool/helpers.ts 移入：types 层不依赖 core） */
@@ -378,6 +397,8 @@ export interface AnomalyPoolDamageInputs {
     count: number
     /** 完整显式生命周期才启用逐事件结算；缺省保留聚合近似。 */
     explicitEvents?: readonly ExplicitAnomalyLifecycleEvent[]
+    /** 仅 aggregate fallback 消费；显式 apply/overwrite 生命周期始终优先。 */
+    approximation?: DisorderApproximationOption
   }
   /** 风化窗口内改走乱流的非风触发、风属性槽位、风触发次数、乱流次数上限（队伍无风属性时缺省） */
   turbulence?: { elements: AnomalyElementTriggers[]; windSlot: number; windTriggerCount: number; cap: number }

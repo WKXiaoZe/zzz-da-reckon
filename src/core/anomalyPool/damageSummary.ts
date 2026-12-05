@@ -3,7 +3,7 @@ import type { PanelValues } from '@/types/catalog'
 import type { TeamMechanic } from '@/mechanics/types'
 import type {
   AnomalyContribution, AnomalyElementTriggers, CorrosionSource, CoweringDotResult,
-  DamageCalcConfig, DisorderDamageDetail, DisorderDamageResult,
+  DamageCalcConfig, DisorderApproximationOption, DisorderDamageDetail, DisorderDamageResult,
   ExplicitAnomalyLifecycleEvent, TurbulenceDamageDetail, TurbulenceDamageResult,
 } from '@/types/resource'
 import { getBaseElement } from '@/data/anomalyElement'
@@ -13,7 +13,7 @@ import { emptyPanel, panelAt } from '../panel'
 import { resolveExplicitAnomalyLifecycle } from './explicitEvents'
 import { resolveAnomalyCorrosion } from './corrosion'
 import { TURBULENCE_BASE_MULTIPLIER } from './scenarioRows'
-import { disorderRemainingTime } from './eventWindows'
+import { resolveDisorderApproximation } from './disorderApproximation'
 import {
   anomalyTickProfile, calcAnomalyCritExpect, calcAnomalyMass,
   calcDisorderEventSettlement, calcDisorderSettlement, calcEnemySideMultiplier,
@@ -42,7 +42,7 @@ function allocateBoostedEvents(globalTotalEvents: number, elementEvents: number,
 }
 
 /**
- * @fact engine:anomaly/普通紊乱·显式生命周期 口径: 仅当 apply/overwrite 覆盖完整普通紊乱次数时逐事件取 victim naturalEnd−overwrittenAt，tick 按 victim 元素查共享表并 floor；缺时序入口继续 α 聚合近似，explicit details 每行 events=1，不把 trigger/assault/shatter/后台 DoT 当 victim | 据 用户显式事件任务@2026-12-03 + B37/B42 tick锚 | 验 src/core/anomalyPool/__tests__/explicitEvents.test.ts | 锚 src/core/anomalyPool/damageSummary.ts#calcDisorderDamage | 信 高
+ * @fact engine:anomaly/普通紊乱·显式生命周期 口径: 仅当 apply/overwrite 覆盖完整普通紊乱次数时逐事件取 victim naturalEnd−overwrittenAt，tick 按 victim 元素查共享表并 floor；缺时序入口默认继续 α，显式 approximation 仅 aggregate fallback 调 resolver，explicit details 每行 events=1，不把 trigger/assault/shatter/后台 DoT 当 victim | 据 用户显式事件任务@2026-12-03 + B37/B42 tick锚 + disorder-algorithm-options@2026-12-05 | 验 src/core/anomalyPool/__tests__/explicitEvents.test.ts + src/composables/__tests__/anomalyAlgorithmOptions.test.ts | 锚 src/core/anomalyPool/damageSummary.ts#calcDisorderDamage | 信 高
  */
 export function calcDisorderDamage(
   elements: DisorderElementInput[],
@@ -57,6 +57,8 @@ export function calcDisorderDamage(
   hasWindChar = false,
   /** 完整显式生命周期：提供后逐事件结算；缺省保留旧聚合近似，不制造实例精度。 */
   explicitEvents?: readonly ExplicitAnomalyLifecycleEvent[],
+  /** 仅 aggregate fallback 消费；显式生命周期优先且逐位不变。 */
+  disorderApproximation?: DisorderApproximationOption,
 ): DisorderDamageResult | undefined {
   const explicitDisorders = explicitEvents === undefined
     ? undefined
@@ -84,15 +86,18 @@ export function calcDisorderDamage(
     const applierPanel = panelAt(panels, applierSlot) ?? emptyPanel()
     const triggerPanel = panelAt(panels, triggerSlot) ?? emptyPanel()
 
-    // T = 该元素异常在施加者身上的剩余时间（单一出口 `disorderRemainingTime`：
-    // α_e × 完整时长再减开局空窗；α 由积蓄占比决定，见 disorderRemainingFraction）
-    // 异常持续时间加成只影响这里的完整时长，不影响积蓄
-    const T = explicit?.remainingTime ?? disorderRemainingTime(
-      elements, element, getAnomalyDuration(applierPanel, element), openingGapSeconds, hasWindChar,
+    // 显式事件永远优先；只有 aggregate fallback 才调用候选 resolver。
+    // 异常持续时间加成只影响完整时长，不影响积蓄；物理畏缩秒数 bonus 仍读 profile.remainingTime。
+    const profile = explicit ? undefined : resolveDisorderApproximation(
+      elements, element, getAnomalyDuration(applierPanel, element),
+      openingGapSeconds, hasWindChar, disorderApproximation,
     )
-    const tick = anomalyTickProfile(getBaseElement(element), T)
+    const T = explicit?.remainingTime ?? profile!.remainingTime
+    const tick = explicit ? anomalyTickProfile(getBaseElement(element), T) : undefined
 
-    const settled = calcDisorderEventSettlement(element, applierPanel, triggerPanel, T, config)
+    const settled = calcDisorderEventSettlement(
+      element, applierPanel, triggerPanel, T, config, profile?.remainingTickMultiplier,
+    )
     const { anomalyMass, settlementMultiplier, disorderMultiplier } = settled
     const perEventDamage = settled.damage
     const damage = perEventDamage * events * config.globalAnomalyMultiplier
@@ -118,10 +123,17 @@ export function calcDisorderDamage(
         remainingTimeSource: 'explicit-apply-overwrite' as const,
         source: explicit.source,
         applySource: explicit.applySource,
-        tickCount: tick.tickCount,
-        tickInterval: tick.tickInterval,
-        tickMultiplier: tick.tickMultiplier,
-        remainingTickMultiplier: tick.remainingTickMultiplier,
+        tickCount: tick!.tickCount,
+        tickInterval: tick!.tickInterval,
+        tickMultiplier: tick!.tickMultiplier,
+        remainingTickMultiplier: tick!.remainingTickMultiplier,
+      } : profile!.algorithm !== 'legacy-alpha' ? {
+        algorithm: profile!.algorithm,
+        modelVersions: profile!.modelVersions,
+        expectedTicks: profile!.expectedTicks,
+        tickInterval: profile!.tickInterval,
+        tickMultiplier: profile!.tickMultiplier,
+        remainingTickMultiplier: profile!.remainingTickMultiplier,
       } : {}),
     })
 
