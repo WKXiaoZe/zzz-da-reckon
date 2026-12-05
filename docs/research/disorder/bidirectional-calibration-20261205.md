@@ -1,4 +1,4 @@
-STATUS: draft
+STATUS: ready
 <!-- zc-report
 {
   "version": 1,
@@ -25,7 +25,10 @@ STATUS: draft
 
 ## 0. 结论
 
-PENDING_FINAL_CONCLUSIONS
+1. **恢复已完成且已按血缘去重。** 旧评估 worker `c2cd186e…` 在同一 brief 第 3/3 次恢复交回完整报告；P1 原始交付已并入 1228 行 hybrid 的 §9–§12。可微 §七原始结果仍为 `original_missing`，§8.3 是后续补做，本线 synthetic 探针是独立复现，三者没有混记。
+2. **双向靠近可行，但闭环比模型容量重要。** 策划算术/守恒继续约束合法结算，AI 学 discrepancy、隐状态或剩余时序，再把跨折稳定结构变成版本化参数/规则候选，并以分歧/信息增益选下一样本。小样本与偏差日志下，AI 可搜索高维近似，却不能自动识别因果或弥补缺失机制。
+3. **pilot 是有限正结果＋明确不确定性。** residual 的 LOBO abs=10.637587，点估计胜 mean/Exp/mixture；team abs=10.626012，胜 mean/Exp 但输 mixture=9.864712。独立重算无泄漏/无数值不符，然而六条 cluster-bootstrap CI 全跨 0，team 对 mixture 退化 0.761300 pp，故不消费 holdout、不生产晋升。
+4. **下一项先审计最高区分度日志。** 顺序为 2026-11-24/Battle 11 → 2026-11-23/Battle 9，核对 electric 的 tick 相位、同 tick 优先级、右删失和遗漏状态；只有结构得到观测支持并过双 outer/分布门，才考虑一次性未来 holdout。
 
 ## 1. 范围、证据等级与恢复审计
 
@@ -38,11 +41,16 @@ PENDING_FINAL_CONCLUSIONS
 | 工作线 | 最终消息/阶段结论实际状态 | 文件恢复状态 | 本轮处置 |
 |---|---|---|---|
 | 首轮 E0–E4 | 任务书确认首轮代理崩溃、后续总工已完整恢复 | `docs/research/disorder/e0-e4-hybrid-20261204.md`、主探针、AFT、results 均在；后续报告记录 5/5 与独立审计 | 直接纳入既有基线，不重复跑等价 E0–E4 |
-| 1125 行 hybrid ML | 任务书确认收到阶段结论与 Suh 一手来源；不把这句话扩大成所有 worker 的最终交付 | `docs-local/disorder-hybrid-ml-research-20261204.md` 为 1125 行、`STATUS: ready`，含 §8.3、N13/N27/N28 与完整书目 | 文献与推导可恢复并纳入；独立实证仍按有无 artifact 判断 |
-| 可微模拟 worker | 只有“不连续处一阶梯度可能失效、需零阶/混合对照”的阶段结论可确认 | 当前文件检索未找到可归属原 worker 的独立 probe/results；这只是当时文件面，不再判定不可恢复 | 本轮新增 synthetic 探针保留为**独立复现**；原会话返回后去重，不冒充原始交付 |
-| 评估 worker | **完整报告尚未返回，不能算完整交付** | 当前文件检索未找到旧独立报告；主代理已唤醒原 hybrid 总工 `98e13c94-eec1-4184-9ea7-a0824cdd97e3` 续原对话 | PENDING_ORIGINAL_WORKER |
+| P0：1125 行 hybrid 阶段综述 | 起初只确认阶段结论与 Suh 来源，未把阶段结论当旧评估完整交付 | 原文件可恢复；现已由原总工合并为 1228 行/148455 bytes，SHA-256=`fff66016b16aaf887d60358965244ffe2199e95fe297adc15ec2ec588ae52e5d` | 保留主体，只吸收旧评估真正新增内容，不整篇重复 |
+| P1：旧评估 worker 原始交付 | 旧 depth-2 `c2cd186e-cdab-4a41-b3fd-2cc51c1481dc` 在同一 `b-evaluation-repro-shift` 第 **3/3** 次恢复 `status:ready` 并交回完整报告；原总工 `98e13c94…` 经主代理转发到本线，未新派替代 worker | 原 §一–§六、§八与来源 [1]–[20] 已收回；§18 给出去重映射 | 纳入 §9–§12：online-A/B、split/model group、dense/packed、locked audit/OOF/cluster bootstrap、T0/T1/T2、manifest/golden；不再等其直发 |
+| P2：可微模拟原始缺口与后续补做 | 旧 §七可微结果仍明确 `original_missing`，不能倒称原始成果 | 恢复后的 §8.3 是**后续补做**：AD/central-FD/ZO/Suh α-order、CRN/multi-h、tick/reset/末窗及 G1–G6；无实测性能数字 | 本轮 synthetic floor/reset 探针是另一份**独立复现**，与 §8.3 方法互证但不重复记账 |
+| 本轮 pilot 独立评估 | 新派 depth-2 已返回 `status:ready`，仅验收当前 16 场 pilot，不冒充旧评估报告 | `evaluation-audit.md`、六模型重算与 20,000 次 bootstrap 均在 | 无阻断缺陷；六条 CI 跨 0，不晋升 |
 
-### 1.3 既有数据与未消费 holdout
+### 1.3 原报告合并与验证
+
+§18 的来源批次为 P0（阶段综述）/P1（旧原始收回）/P2（许可补做）/P3（主编修正），旧 [1]–[22] 已映射到现有书目，避免双份引用。P3 还包括把误置 §6.5 移回 §6、统一 unordered composition 与五类主对照臂。原总工最终机械校验 exit 0：112 个正文引用 ID、135 个锚点，缺锚/重复锚/本地坏链均 0，围栏 36，draft/APPEND=0；只改该 hybrid 文档，未跑训练/仿真/导出，所以这些新增内容是**研究规范而非性能证据**。
+
+### 1.4 既有数据与未消费 holdout
 
 唯一 pilot 输入是既有 16 场保存结果：219 ratio 行、211 有效 Disorder、35 个 scene×element cells；datasetHash=`94da24a5d66f0c7532249cd7afd18a61a8256ab8130cc38a0f0dc043d264b837`。LOBO 与 exact-team-held-out 继续使用冻结 split。未来新场 holdout **未读取、未用于选模型、选超参、排序或写结论**；本 16 场外折属于回顾性 pilot，因为候选家族的选择已受既有研究启发，不等于独立外部确认。
 
@@ -93,11 +101,15 @@ IG(x) = H[p(q | D)] - E_{y~p(y|x,D)} H[p(q | D,x,y)]
 | F. acquisition | 用训练后模型分歧、后验不确定性/IG 选已有日志审计或新实验 | 不用目标场 actual 误差排序 | 排序冻结后才揭标签，新增样本降低 outer 不确定性 |
 | G. 晋升/否决 | 双 outer、cluster bootstrap、未来 holdout 一次性确认 | 不因只赢 point MAE 或 synthetic 晋升 | 显式默认仍 legacy；负面结果归档 |
 
+原评估 P1 对闭环的增量已去重吸收：①训练/推理 manifest 同时记录 split group 与 model group、dense/packed 映射、模型/数据/simulator/split/export 版本及 golden 矩阵；②报告 macro/micro 与同一样本联合 CRPS，校准器用训练内 OOF 拟合，paired 区间按 battle/team cluster；③未来若做合成预训练，在既有 S→R 主臂内区分 T0 frozen-probe、T1 full-finetune、T2 full-finetune+真实训练内 calibration，induction 与 transduction 不混报；④online-A/B 只能是未来通过离线与 holdout 后的独立阶段，本轮不启动。
+
 ## 4. 可微模拟边界与最小补做
 
 Suh 等原文显示，刚性或不连续可损害一阶估计，并比较零阶与混合 `alpha-order` 估计；这支持“在同一最终目标上比较估计器”，不支持“可微模拟必然更好”。固定分支内 `b(theta)` 分段恒定时，普通 AD 几乎处处看不到 `db/dtheta`；floor/reset 的分支切换点通常不可导。离散类型少时枚举，离散参数用零阶/进化/有限差分，连续与离散混合时用共同随机数和混合估计；soft relaxation 必须另证没有改变同 tick 与资源语义。[SUH2022](#suh2022) [PG1991](#pg1991)
 
-最小 dual-number 探针使用 `J_floor=floor(theta)+0.25theta` 与阈值 2 的 reset，统一中心差分 `h=0.25`：
+恢复报告 §8.3（P2 后续补做）进一步给出等预算四臂：A=pathwise AD，B=多 h central FD，C=Gaussian-smoothed zero-order/antithetic，D=忠实复现 Suh α-order 或明确命名的“离散外层 ZO+固定分支 AD”。plus/minus/antithetic 必须共享 CRN、reset、RNG stream 与 tie-break，最后比较 exact-objective 改善、墙钟和 bias/variance，而不是只报梯度范数。G1–G6 依次拦截实现错误、AD 等预算不胜、跨 h 失稳、smoothed 不迁移 exact/real、reset/RNG 不对称、缺 exact/held-out。**这是一份补做实验规范，没有实测性能。**
+
+本线最小 dual-number 探针只独立验证“固定分支 AD 与跨阈值 FD 会分离”，不替代上述真实模拟器四臂。它使用 `J_floor=floor(theta)+0.25theta` 与阈值 2 的 reset，统一中心差分 `h=0.25`：
 
 | case | 固定分支 AD | 中心 FD | FD−AD |
 |---|---:|---:|---:|
@@ -129,13 +141,24 @@ Suh 等原文显示，刚性或不连续可损害一阶估计，并比较零阶�
 
 因此 residual 在 LOBO 的 abs 相对 mean/Exp/mixture 分别改善 **0.329211/1.159486/0.714892 pp**；team 相对 mean/Exp 改善 **0.989934/1.080089 pp**，但相对 mixture **退化 0.761300 pp**。LOBO residual 的 worst 比 Exp 差 4.947333 pp，team worst 比 Exp 差 10.059551 pp；两个协议均 0/35 clip。
 
-逐折不是一边倒：LOBO residual 胜 mean/Exp/mixture 为 **9/16、9/16、8/16**；team 为 **3/5、4/5、2/5**。inner 选出的 LOBO kappa 分布为 0:4 场、4:5 场、16:7 场；team 为 4:3 队、16:2 队。它说明“整体点伤改善”与“稳定结构/生产晋升”不是同一判据。
+逐折不是一边倒：LOBO residual 胜 mean/Exp/mixture 为 **9/16、9/16、8/16**；team 为 **3/5、4/5、2/5**。inner 选出的 LOBO kappa 分布为 0:4 场、4:5 场、16:7 场；team 为 4:2 队、16:3 队。它说明“整体点伤改善”与“稳定结构/生产晋升”不是同一判据。
 
 分组也保留退化：LOBO 普薇 abs=4.075235、卡薇=12.986770；卡薇虽胜 Exp/mixture，但略输 global mean 的 12.603906。team 普薇 abs=4.800643，输 Exp 的 4.515499；team 卡薇=12.711370，输 mixture 的 11.297467。
 
 可解释反哺候选是 Exp tick 上的元素 `delta`：16 个 LOBO outer fit 中 ice 全正、范围 2.709485–3.437199 tick，ether 全正 0.946869–1.260899，electric 全正 0.501709–1.142294；physical 为 −0.125453–0.251543，接近零且符号不完全稳定。只把前三者列入下一版 candidate 参数，不宣称发现了新的游戏机制。
 
-PENDING_EVALUATION_AUDIT
+独立 depth-2 未复用生成器 overall，六模型两协议重算最大绝对差 `1.7053025658242404e-13`，12/12 worst-cell 一致；未发现 inner/outer 或 acquisition 标签泄漏。20,000 次 paired cluster bootstrap（LOBO 按 battle、team 按 exact team；种子 20261205/20261206）给出：
+
+| protocol | residual−baseline（pp，负值为改善） | 点估计 | 95% percentile CI |
+|---|---|---:|---:|
+| LOBO | Exp | −1.159486 | [−2.913415, +0.855455] |
+| LOBO | mixture | −0.714892 | [−3.643103, +1.899048] |
+| LOBO | mean | −0.329211 | [−6.395657, +5.949075] |
+| TEAM | Exp | −1.080089 | [−2.909548, +0.736771] |
+| TEAM | mixture | +0.761300 | [−0.834903, +2.828240] |
+| TEAM | mean | −0.989934 | [−1.645748, +0.862321] |
+
+**六条 CI 全跨 0。** 所以本轮只能报告点估计与候选结构，不能声称统计确认改善。区间只反映已拟合 fold 的聚类抽样，不含重选模型、参数重拟合、未来场或 simulator 结构不确定性。完整独立验收与复现脚本见 `docs-local/disorder-bidirectional-calibration-20261205/evaluation-audit.md`，报告 SHA-256=`3db59c8f9b82b9ab2d52157a7a0e527804ae0ac7468a9ed6b1a7e76fc3e77c29`。
 
 ### 5.3 主动排序
 
@@ -159,11 +182,11 @@ LOBO 的 acquisition 只消费 outer-train 模型和 outer-test 预测时可见�
 
 ## 7. 下一批与证伪门
 
-**下一批先做已有日志审计，不直接上高容量 AI。** 按冻结顺序先读 Battle 11，再读 Battle 9 的原始事件/tick 相位（只读、不改日志），检验 electric discrepancy 究竟来自起始相位、同 tick 优先级、右删失还是遗漏状态；新增字段仍须标 observed/derived/inferred。若不可解释，记录负面结果，不用自由网络吞掉。
+**下一执行批已启动（depth-2 `85cad455-7c2c-49c7-947c-c4e8df39918a`），不是仅留建议。** 它先只在 Battle 11/Battle 9 诊断 H1（Disorder 精确事件时间可直接观测）与 H2（apply/overwrite predecessor 或 tick 相位有无歧义直接链接），冻结字段规则和证伪阈值后，才在其余 6 场卡薇蕾验证，其余 8 场仅 secondary。新脚本为 `scripts/experiments/disorder/active_log_audit.mjs`，结果/报告写入本任务 docs-local；本批仍在途，不并入上述 pilot 数字。若直接链接不足，事件级模型门失败并转向采集缺失字段，不用自由网络吞掉。
 
 并行准备一个严格冻结的下一候选：仅 ice/ether/electric 使用训练折 `delta`，physical 回退零残差；仍由 inner LOBO 选 kappa，不根据本报告 outer 结果重新调网格。只有在 LOBO 与 team 都改善 mixture/Exp 的预注册联合门、最坏 cell 不恶化且分布 NLL 同步改善时，才进入未来 holdout 的一次性确认；否则否决元素规则反哺，转向事件级多保真或 SBI。
 
-PENDING_NEXT_BATCH_EVALUATION
+独立 bootstrap 进一步收紧了决策：**当前候选不进入 holdout，也不改生产默认。** 先完成上述原始日志审计；若 electric 结构不能被观测支持，直接否决。若后续新候选仍在双 outer 上输 mixture 或 CI 跨 0，继续收集区分性样本/改结构，不用反复看 holdout 弥补开发集不确定性。
 
 ### 长期停止门
 
@@ -176,7 +199,14 @@ PENDING_NEXT_BATCH_EVALUATION
 
 ## 8. 复现、文件与验证
 
-PENDING_VERIFICATION
+- 指导/预注册：`docs-local/disorder-bidirectional-calibration-20261205/guidance.md`；恢复明细：`recovery-audit.md`；独立验收：`evaluation-audit.md`；一手来源与访问证据：`literature.md`（均位于同一 docs-local 目录）。文献 worker 最后核对时失败且无独立报告，总工已按实际打开页面与恢复书目补齐，未伪称收到。
+- 可微边界：`node --check scripts/experiments/disorder/differentiable_boundary_probe.mjs && node scripts/experiments/disorder/differentiable_boundary_probe.mjs`；工人两次运行 exit 0，JSON SHA-256=`e0787f45d41637a1b68799eb60318fb241002bcbb60d2dd80b59d4ba9f25c65b`。
+- pilot：`node --check scripts/experiments/disorder/bidirectional_calibration.mjs && node scripts/experiments/disorder/bidirectional_calibration.mjs`；最终两次 exit 0，结果字节一致，SHA-256=`9f931ed3b5a6c7d8c5ccb887352ba2732f7a88927145ade420a25d0f2f3da04e`。
+- 输入 SHA-256=`36623bd7d263fb11385b21b0a3e844341674963272c0304c39e9d94ee5d8dcf1`；dataset/split hashes 与冻结研究一致，`HOLDOUT_NOT_CONSUMED=true`。
+- 独立验收：六模型 overall 最大绝对差 `1.7053025658242404e-13`，12/12 worst-cell 一致；报告附录复现脚本通过，报告 SHA-256=`3db59c8f9b82b9ab2d52157a7a0e527804ae0ac7468a9ed6b1a7e76fc3e77c29`。
+- 干净 worktree 对拍 `1f60c8d5`（pilot 父提交）与 `54a3d28e`：`npx vue-tsc -b` 均为 exit 2、47 个既有 `error TS`，增量 0，本线文件诊断 0。共享工作区瞬时红数变化未当作本线基线。
+- 小批提交：可微探针 `13469b1f`、pilot 生成器 `54a3d28e`、防断线报告草稿 `6bc86280`；最终报告定稿另行提交。每批均显式单路径且 `git show --stat` 只含本线文件。
+- 未跑 full/core/check/optIn，未全局安装依赖，未改生产 src/replay/DLL/原始日志/manualBoardData。E0–E4 的 5/5 是已恢复报告数字，本轮没有重复跑等价测试。
 
 ## 9. 一手来源与完整引用
 
@@ -245,4 +275,4 @@ PENDING_VERIFICATION
 
 ---
 
-PENDING_FINAL_STATUS
+**当前 brief：ready（研究完成，production promotion blocked）。下一长期执行批：active（主动选样日志可观测性证伪已启动）。**
