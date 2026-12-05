@@ -1,10 +1,9 @@
 /**
  * 时间系统 golden 快照（自顶向下重构·阶段0 等价性脚手架，2026-09-08 立）。
  *
- * 为什么需要它：时间系统重构（单一行模型 → 统一残差 → 单调求解 → 计数投影）**必然**会动
- * 数值（平A时间→回能→次数→伤害）。没有逐队 delta 表，任何重构都只能靠"看起来没变"来赌，
- * 而本仓已经有过两次「重生成基线悄悄吸收别人漂移」的事故。本文件是重构的**唯一验收面**：
- * 每次改时间系统就跑它，差异必须逐条解释（哪队、哪个量、为什么），解释不了的 delta 不许进。
+ * 为什么保留它：纯伤害/次数漂移可以穿过所有恒等式，目标叶需要数值对拍时仍有价值。
+ * 但它不是默认回归网，更不是重构的**唯一验收面**：并行开发下全库精确快照天然互相污染。
+ * 日常默认防线是基线无关不变量；本文件只在显式 opt-in 或认领目标叶时使用。
  *
  * 覆盖：111 预设（`teamPresets` 展开难度变体后；2026-09-11 删 8 条与 auto- 重复的手编预设 127→119，
  *       2026-11-16 补 挽昼/知更鸟 v2、v3 两档各 3 条（beta 快照对比），105→111；含 beta 成员的预设必须开 beta 开关测
@@ -18,7 +17,9 @@
  * 用法：
  *   比对（默认）：npx vitest run src/composables/__tests__/timeGolden.test.ts
  *   重生成：TIME_GOLDEN_UPDATE=1 npx vitest run src/composables/__tests__/timeGolden.test.ts
- *   只看某队：TIME_GOLDEN_FILTER=1591 npx vitest run ...
+ *   只看某队：TIME_GOLDEN_FILTER=1591 npx vitest run ...（也支持完整键前缀 agent:1591 / preset:auto-…）
+ *   只认领某队：TIME_GOLDEN_FILTER=agent:1591 TIME_GOLDEN_UPDATE=1 npx vitest run ...
+ *   （过滤重生成只合并本次采集叶，未触达叶原样保留；不带 FILTER 才是全量替换。）
  * **重生成前必须先跑一次比对**，把 delta 表贴进提交说明/账本（本仓纪律：先归因再改基线）。
  */
 import { execFileSync } from 'node:child_process'
@@ -263,11 +264,32 @@ function dataFilesDirtyVsHead(): boolean {
 
 const measured: Record<string, GoldenEntry> = {}
 
-describe('时间系统 golden 快照（重构等价性验收面）', () => {
+/**
+ * 生成下一份快照用例面。带 FILTER 时只合并本线触达叶，防止把其他并行线的叶整批删掉；
+ * 不带 FILTER 才表示全量替换，此时删除已不存在的陈旧叶是预期行为。元数据键不进入用例面。
+ */
+export function mergeGoldenCases(
+  previous: Record<string, GoldenEntry>,
+  current: Record<string, GoldenEntry>,
+  scoped: boolean,
+): Record<string, GoldenEntry> {
+  const previousCases = Object.fromEntries(Object.entries(previous).filter(([key]) => !key.startsWith('_')))
+  const next = scoped ? { ...previousCases, ...current } : current
+  return Object.fromEntries(Object.entries(next).sort(([a], [b]) => a.localeCompare(b)))
+}
+
+/** 过滤完整快照键；裸数字旧用法仍能同时选中相关角色与预设。 */
+export function goldenFilterMatches(key: string, filter: string): boolean {
+  return !filter || key.includes(filter)
+}
+
+describe('时间系统 golden 快照（显式目标叶对拍工具）', () => {
   it('105 预设：伤害 / 失衡 / 留白 / 逐槽时间账', async () => {
     const presets = teamPresets.filter(p => Array.isArray(p.team) && p.team.length === 3)
+    const measuredBefore = Object.keys(measured).length
     for (const p of presets) {
-      if (FILTER && !p.id.includes(FILTER)) continue
+      const key = `preset:${p.id}`
+      if (!goldenFilterMatches(key, FILTER)) continue
       const hasBeta = p.team.some(isBetaId)
       // ⚠ 每条预设都重装一份 localStorage：它是模块级全局，装一次会泄漏到后面所有预设
       //   （2026-11-16 实测：beta 预设之后的正主预设全部吃到 beta 开关 ⇒ 伤害 −18~23% 的假回归）。
@@ -284,7 +306,7 @@ describe('时间系统 golden 快照（重构等价性验收面）', () => {
         invincibleTime: config.enemy.invincibleTime ?? 0,
         nameOf: () => '',
       })
-      measured[`preset:${p.id}`] = {
+      measured[key] = {
         dmg: String(Math.round(calc.teamTotalDamage.value)),
         stun: calc.stunPoolResult.value?.stunCount ?? 0,
         windowDur: (calc.windowDuration?.value ?? 0).toFixed(3),
@@ -293,12 +315,14 @@ describe('时间系统 golden 快照（重构等价性验收面）', () => {
         slots: rr!.characters.map(c => slotSig(c as never)),
       }
     }
-    expect(Object.keys(measured).length).toBeGreaterThan(0)
+    if (!FILTER) expect(Object.keys(measured).length).toBeGreaterThan(measuredBefore)
   }, 900_000)
 
   it('60 角色 × 命座 0/6：伤害 / 逐槽时间账', async () => {
+    const measuredBefore = Object.keys(measured).length
     for (const agentId of agentIds) {
-      if (FILTER && !agentId.includes(FILTER)) continue
+      const key = `agent:${agentId}`
+      if (!goldenFilterMatches(key, FILTER)) continue
       for (const cinemaLevel of CINEMA_LEVELS) {
         const { config } = await setupHarness([{ agentId, cinemaLevel }])
         const calc = useResourceCalc()
@@ -309,7 +333,7 @@ describe('时间系统 golden 快照（重构等价性验收面）', () => {
           invincibleTime: config.enemy.invincibleTime ?? 0,
           nameOf: () => '',
         })
-        measured[`agent:${agentId}:c${cinemaLevel}`] = {
+        measured[`${key}:c${cinemaLevel}`] = {
           dmg: String(Math.round(calc.teamTotalDamage.value)),
           stun: calc.stunPoolResult.value?.stunCount ?? 0,
           windowDur: (calc.windowDuration?.value ?? 0).toFixed(3),
@@ -319,19 +343,19 @@ describe('时间系统 golden 快照（重构等价性验收面）', () => {
         }
       }
     }
-    expect(Object.keys(measured).length).toBeGreaterThan(0)
+    if (!FILTER) expect(Object.keys(measured).length).toBeGreaterThan(measuredBefore)
   }, 900_000)
 
   it('与 golden 比对（差异必须逐条解释）', () => {
     const keys = Object.keys(measured)
     expect(keys.length, '未采集到任何快照').toBeGreaterThan(0)
     if (UPDATE) {
-      const sorted = Object.fromEntries(keys.sort().map(k => [k, measured[k]]))
+      const sorted = mergeGoldenCases(baseline, measured, Boolean(FILTER))
       writeFileSync(BASELINE_FILE, JSON.stringify({
         _note: '时间系统 golden 快照（阶段0 等价性脚手架）。重生成：TIME_GOLDEN_UPDATE=1 npx vitest run src/composables/__tests__/timeGolden.test.ts —— 重生成前必须先跑比对并把 delta 表贴进账本/提交说明',
         ...sorted,
       }, null, 1) + '\n', 'utf8')
-      console.log(`golden 已重生成：${keys.length} 条`)
+      console.log(`golden 已重生成：本次 ${keys.length} 条，文件合计 ${Object.keys(sorted).length} 条${FILTER ? `（FILTER=${FILTER}，未触达叶保留）` : ''}`)
       return
     }
     const deltas: string[] = []
@@ -414,5 +438,37 @@ describe('diffEntry 归类（R23-N2：dmg → fail 的两侧判据）', () => {
     const r = diffEntry('k', base, slotMoved, true)
     expect(r.fail.join('\n')).toContain('.slot0')
     expect(r.fail.join('\n')).not.toContain('.dmg')
+  })
+})
+
+describe('golden 目标叶重生成合并', () => {
+  const base: GoldenEntry = {
+    dmg: '1000', stun: 3, windowDur: '16.000', slack: '1.000', over: '0.000',
+    slots: ['1.0000|2.0000|0.0000|10.000|20.000|30.000|40.000'],
+  }
+  const previous = {
+    _note: '元数据不得进入用例面',
+    'agent:1011:c0': base,
+    'preset:untouched': { ...base, dmg: '2000' },
+  } as unknown as Record<string, GoldenEntry>
+
+  it('FILTER 模式只覆盖本叶，未触达叶逐位保留', () => {
+    const merged = mergeGoldenCases(previous, { 'agent:1011:c0': { ...base, dmg: '1200' } }, true)
+    expect(merged['agent:1011:c0'].dmg).toBe('1200')
+    expect(merged['preset:untouched']).toEqual(previous['preset:untouched'])
+    expect(Object.keys(merged).sort()).toEqual(['agent:1011:c0', 'preset:untouched'])
+    expect(previous['agent:1011:c0'].dmg).toBe('1000')
+  })
+
+  it('全量模式仍以本次采集面为准，可删除陈旧叶', () => {
+    const merged = mergeGoldenCases(previous, { 'agent:new:c0': base }, false)
+    expect(Object.keys(merged)).toEqual(['agent:new:c0'])
+  })
+
+  it('完整键前缀只选目标命名空间，裸数字保持兼容', () => {
+    expect(goldenFilterMatches('agent:1011:c0', 'agent:1011')).toBe(true)
+    expect(goldenFilterMatches('preset:auto-1011-1031-1491', 'agent:1011')).toBe(false)
+    expect(goldenFilterMatches('preset:auto-1011-1031-1491', '1011')).toBe(true)
+    expect(goldenFilterMatches('agent:1011:c0', '')).toBe(true)
   })
 })
