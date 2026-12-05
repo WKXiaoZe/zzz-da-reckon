@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { MANUAL_BOARD_POINTS } from '@/data/manualBoardData'
+import { normalizeBoardState } from '@/composables/manualBoard'
 import { datasetFromFreeCompare } from '@/composables/analysis/dataset'
 import type { PointScene } from '@/types/configDelta'
 import type { PointOverride } from '@/types/pointOverride'
@@ -168,6 +170,29 @@ describe('人工记录板结果投影', () => {
     const applied = point('applied', { provenance: { ...provenance, roomApplied: true } })
     const appliedSpec = manualBoardSeriesSpec(applied).scenario as Record<string, WorkbenchScenario>
     expect(appliedSpec.v1?.room).toEqual(provenance.room)
+  })
+
+  it('全量正式 seed 可规范化、可克隆装配且不丢系列或 legacy DPS', () => {
+    const points = normalizeBoardState({ points: MANUAL_BOARD_POINTS }).points
+    expect(points).toHaveLength(MANUAL_BOARD_POINTS.length)
+    for (const point of points) {
+      const spec = manualBoardSeriesSpec(point)
+      expect(() => structuredClone(spec)).not.toThrow()
+      expect(spec.sourcePointId).toBe(point.id)
+      if (point.scene ?? point.poolScene) {
+        const scenarios = Object.values(spec.scenario ?? {}) as WorkbenchScenario[]
+        expect(scenarios).toHaveLength(1)
+        expect(scenarios[0]?.scene.base).toBeTypeOf('object')
+        expect(scenarios[0]?.scene.delta).toBeTypeOf('object')
+      }
+    }
+    const result = manualBoardResultFromPoints(points, 'teamTotalDamage')
+    expect(result.series).toHaveLength(points.length)
+    for (const [index, series] of result.series.entries()) {
+      const ownX = result.levels.findIndex(level => level.id === (points[index]?.versionNodeId || 'unknown'))
+      expect(ownX).toBeGreaterThanOrEqual(0)
+      expect(series.values[ownX], points[index]?.id).not.toBeNull()
+    }
   })
 
   it('未知指标拒绝静默投影', () => {
