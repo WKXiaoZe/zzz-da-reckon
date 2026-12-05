@@ -318,22 +318,46 @@ export interface EvaluateWorkbenchPointResult {
   provenance: ScenarioProvenance
 }
 
+export interface PreparedWorkbenchScenario {
+  config: AnalysisScenario['config']
+  calc: AnalysisScenario['calc']
+  catalog: ReturnType<typeof useCatalogStore>
+  room: WorkbenchRoomSelection
+  roomResult: ReturnType<typeof applyWorkbenchRoom>
+  setup: ReturnType<typeof applyWorkbenchSetupCodes>
+  applied: ReturnType<typeof applyOverridesToConfig>
+  before: Record<string, unknown>
+  after: Record<string, unknown>
+  dt: number
+}
+
+/** P3同帧分解也复用此装配；禁止在调用方复制房间/代码/覆盖顺序。 */
+export async function prepareWorkbenchScenario(
+  scenario: AnalysisScenario,
+  input: Omit<EvaluateWorkbenchPointInput, 'analysis'>,
+): Promise<PreparedWorkbenchScenario> {
+  const config = scenario.config
+  restoreStateDelta(config, input.scene.base, input.scene.delta)
+  const before = cloneState(config.$state as unknown as Record<string, unknown>)
+  const catalog = useCatalogStore()
+  const room = input.room ?? { boss: null, layerSource: null, layerBoss: null, periodCardIndex: null }
+  if (!catalog.bossPresetFile) throw new Error('Boss 房间数据尚未加载')
+  const roomResult = input.room
+    ? applyWorkbenchRoom(config, room, catalog.bossPresetFile)
+    : { environmentSummary: '沿用场景已有房间（未重应用 Boss）', declaredOnly: [] }
+  const setup = applyWorkbenchSetupCodes(scenario.calc, config, catalog, input.slotCodes ?? {})
+  const applied = applyOverridesToConfig(config, input.overrides ?? [])
+  const after = config.$state as unknown as Record<string, unknown>
+  const dt = Math.max(1, Number(config.enemy.battleTime) || 180)
+  return { config, calc: scenario.calc, catalog, room, roomResult, setup, applied, before, after, dt }
+}
+
 /** 操作台唯一求值入口：scene → room → slotCodes → overrides → 一次 21Y/约束读取。 */
 export async function evaluateWorkbenchPoint(
   input: EvaluateWorkbenchPointInput,
 ): Promise<EvaluateWorkbenchPointResult> {
   const run = async (scenario: AnalysisScenario): Promise<EvaluateWorkbenchPointResult> => {
-    const config = scenario.config
-    restoreStateDelta(config, input.scene.base, input.scene.delta)
-    const before = cloneState(config.$state as unknown as Record<string, unknown>)
-    const catalog = useCatalogStore()
-    const room = input.room ?? { boss: null, layerSource: null, layerBoss: null, periodCardIndex: null }
-    if (!catalog.bossPresetFile) throw new Error('Boss 房间数据尚未加载')
-    const roomResult = applyWorkbenchRoom(config, room, catalog.bossPresetFile)
-    const setup = applyWorkbenchSetupCodes(scenario.calc, config, catalog, input.slotCodes ?? {})
-    const applied = applyOverridesToConfig(config, input.overrides ?? [])
-    const after = config.$state as unknown as Record<string, unknown>
-    const dt = Math.max(1, Number(config.enemy.battleTime) || 180)
+    const { config, catalog, room, roomResult, setup, applied, before, after, dt } = await prepareWorkbenchScenario(scenario, input)
     const metrics = emptyMetricVector()
     for (const def of METRICS) {
       const vector = def.read(scenario.calc, { hp: config.enemy.hp })
@@ -353,7 +377,7 @@ export async function evaluateWorkbenchPoint(
         ...(row.sourceTag ? { sourceTag: row.sourceTag } : {}),
       }, dt)
     }
-    const catalogGeneratedAt = catalog.bossPresetFile.generatedAt || 'catalog.json'
+    const catalogGeneratedAt = catalog.bossPresetFile?.generatedAt || 'catalog.json'
     const engineInstanceId = input.engineInstanceId ?? 'main-thread'
     const declaredOnly = [...roomResult.declaredOnly]
     const environmentSummary = [roomResult.environmentSummary, ...setup.downgrades.map(row => `下位音擎：${row}`)].join('；')
@@ -371,6 +395,7 @@ export async function evaluateWorkbenchPoint(
       sceneSource: input.sceneSource ?? 'current',
       slotCodes: Object.fromEntries(Object.entries(input.slotCodes ?? {}).flatMap(([slot, code]) => code ? [[slot, cloneConfigState(code)]] : [])) as Record<string, SetupCode>,
       room: cloneConfigState(room),
+      roomApplied: input.room !== undefined,
       catalogGeneratedAt,
       engineInstanceId,
       environmentSummary,

@@ -132,6 +132,8 @@ export interface ScenarioProvenance {
   sceneSource: 'current' | 'archive'
   slotCodes: Record<string, SetupCode>
   room: WorkbenchRoomSelection
+  /** false=沿用原场景房间；true=显式应用Boss或dummy，缺省不得把旧点当木桩。 */
+  roomApplied?: boolean
   catalogGeneratedAt: string
   engineInstanceId: string
   environmentSummary: string
