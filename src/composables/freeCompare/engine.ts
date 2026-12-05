@@ -137,12 +137,16 @@ export interface FreeCompareResult {
   environmentSummary: string
   /** 人工板按系列/x 档保留同一次 21Y、约束与来源链；缺场景的位置为 null。 */
   workbenchEvaluations?: Record<string, Array<BoardEvaluation | null>>
+  workbenchCells?: Record<string, Array<EvaluateWorkbenchPointResult | null>>
+  workbenchErrors?: Record<string, Array<string | null>>
 }
 
 export interface WorkbenchCompareOptions {
   metricId: string
   slots?: number[]
   engineInstanceId?: string
+  catalogGeneratedAt?: string
+  protocolVersion?: string
   evaluate: (input: EvaluateWorkbenchPointInput) => Promise<EvaluateWorkbenchPointResult>
 }
 
@@ -708,6 +712,46 @@ function readWorkbenchMetric(
   return Number.isFinite(value) ? value as number : null
 }
 
+const WORKBENCH_CELL_CACHE_LIMIT = 256
+const workbenchCellCache = new Map<string, EvaluateWorkbenchPointResult>()
+
+function stableWorkbenchKey(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(stableWorkbenchKey).join(',')}]`
+  if (value && typeof value === 'object') {
+    return `{${Object.keys(value as Record<string, unknown>).sort().map(key => `${JSON.stringify(key)}:${stableWorkbenchKey((value as Record<string, unknown>)[key])}`).join(',')}}`
+  }
+  return JSON.stringify(value) ?? 'null'
+}
+
+export function workbenchCellCacheKey(scenario: WorkbenchScenario, opts: Pick<WorkbenchCompareOptions, 'engineInstanceId' | 'catalogGeneratedAt' | 'protocolVersion'>): string {
+  return stableWorkbenchKey({ scenario, engineInstanceId: opts.engineInstanceId ?? 'main-thread', catalogGeneratedAt: opts.catalogGeneratedAt ?? '', protocolVersion: opts.protocolVersion ?? 'manual-board-workbench/v1' })
+}
+
+export function clearWorkbenchCellCache(): void { workbenchCellCache.clear() }
+export function workbenchCellCacheSize(): number { return workbenchCellCache.size }
+
+function cachedWorkbenchCell(key: string): EvaluateWorkbenchPointResult | undefined {
+  const value = workbenchCellCache.get(key)
+  if (value) {
+    workbenchCellCache.delete(key)
+    workbenchCellCache.set(key, value)
+  }
+  return value
+}
+
+function cacheWorkbenchCell(key: string, value: EvaluateWorkbenchPointResult): void {
+  workbenchCellCache.delete(key)
+  workbenchCellCache.set(key, value)
+  while (workbenchCellCache.size > WORKBENCH_CELL_CACHE_LIMIT) {
+    const oldest = workbenchCellCache.keys().next().value
+    if (typeof oldest === 'string') workbenchCellCache.delete(oldest)
+  }
+}
+
+export function workbenchCellAt(result: FreeCompareResult, seriesId: string, xIndex: number): EvaluateWorkbenchPointResult | null {
+  return result.workbenchCells?.[seriesId]?.[xIndex] ?? null
+}
+
 /** 人工板多场景求值：与 FreeCompare 共用结果/图表/数据集，缺场景不补零。 */
 export async function computeWorkbenchFreeCompare(
   scenes: SeriesSpec[],
@@ -720,28 +764,52 @@ export async function computeWorkbenchFreeCompare(
   if (variable.kind !== 'scenario' || variable.options.length === 0) throw new Error('操作台至少需要一个场景档位')
   const levels: AxisLevel[] = variable.options.map((option, x) => ({ id: option.id, label: option.label, x, override: {} }))
   const workbenchEvaluations: NonNullable<FreeCompareResult['workbenchEvaluations']> = {}
+  const workbenchCells: NonNullable<FreeCompareResult['workbenchCells']> = {}
+  const workbenchErrors: NonNullable<FreeCompareResult['workbenchErrors']> = {}
   const series: FreeCompareSeries[] = []
   let evaluations = 0
   let skipped = 0
   for (const [seriesIndex, spec] of scenes.entries()) {
     const values: Array<number | null> = []
     const rows: Array<BoardEvaluation | null> = []
+    const cells: Array<EvaluateWorkbenchPointResult | null> = []
+    const errors: Array<string | null> = []
     let environmentSummary = ''
     for (const option of variable.options) {
       const scenario = workbenchScenarioAt(spec, option.id)
       if (!scenario) {
         values.push(null)
         rows.push(null)
+        cells.push(null)
+        errors.push(null)
         skipped++
         continue
       }
-      const result = await opts.evaluate({ ...scenario, engineInstanceId: opts.engineInstanceId })
-      evaluations++
+      const cacheKey = workbenchCellCacheKey(scenario, opts)
+      let result = cachedWorkbenchCell(cacheKey)
+      if (!result) {
+        try {
+          result = await opts.evaluate({ ...scenario, engineInstanceId: opts.engineInstanceId })
+          evaluations++
+          cacheWorkbenchCell(cacheKey, result)
+        } catch (error) {
+          values.push(null)
+          rows.push(null)
+          cells.push(null)
+          errors.push(String((error as Error)?.message ?? error))
+          skipped++
+          continue
+        }
+      }
       environmentSummary ||= result.evaluation.environmentSummary
       values.push(readWorkbenchMetric(result.evaluation, scenario, opts.metricId, opts.slots))
       rows.push(result.evaluation)
+      cells.push(result)
+      errors.push(null)
     }
     workbenchEvaluations[spec.id] = rows
+    workbenchCells[spec.id] = cells
+    workbenchErrors[spec.id] = errors
     series.push({
       id: spec.id,
       baseId: spec.id,
@@ -773,5 +841,30 @@ export async function computeWorkbenchFreeCompare(
     pickEvaluations: 0,
     environmentSummary,
     workbenchEvaluations,
+    workbenchCells,
+    workbenchErrors,
   }
+}
+
+/** 纯投影：切 Y/槽位/图例不调用引擎，直接读同批单元。 */
+export function projectWorkbenchResult(
+  cached: FreeCompareResult,
+  scenes: SeriesSpec[],
+  variable: WorkBenchVariable,
+  metricId: string,
+  slots?: number[],
+): FreeCompareResult {
+  const metric = metricDef(metricId)
+  if (!metric) throw new Error(`未知操作台指标：${metricId}`)
+  const series = cached.series.map(previous => {
+    const spec = scenes.find(row => row.id === previous.id)
+    const values = variable.options.map((option, index) => {
+      const scenario = spec ? workbenchScenarioAt(spec, option.id) : undefined
+      const evaluation = cached.workbenchCells?.[previous.id]?.[index]?.evaluation ?? cached.workbenchEvaluations?.[previous.id]?.[index]
+      return scenario && evaluation ? readWorkbenchMetric(evaluation, scenario, metricId, slots) : null
+    })
+    return { ...previous, values, skipped: values.filter(value => value === null).length }
+  })
+  const skipped = series.reduce((sum, row) => sum + row.skipped, 0)
+  return { ...cached, series, slices: [{ id: '', label: '', series }], metricId, metricLabel: metric.label, evaluations: 0, skipped, durationMs: 0 }
 }

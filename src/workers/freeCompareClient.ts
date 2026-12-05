@@ -5,7 +5,7 @@
 import { toRaw } from 'vue'
 import type { BatchProgress } from '@/composables/batchTask'
 import { cloneConfigState, createAnalysisScenario } from '@/composables/analysisScenario'
-import { computeWorkbenchFreeCompare, type FreeCompareResult } from '@/composables/freeCompare/engine'
+import { computeWorkbenchFreeCompare, projectWorkbenchResult, type FreeCompareResult } from '@/composables/freeCompare/engine'
 import { evaluateWorkbenchPoint } from '@/composables/pointRecompute'
 import { captureState } from '@/composables/configDelta'
 import { workbenchCompareCacheKey } from '@/composables/freeCompare/runner'
@@ -160,37 +160,41 @@ export interface RunWorkbenchComparisonInput extends WorkbenchWorkerOptions {
 }
 
 const workbenchResultCache = new Map<string, FreeCompareResult>()
+let workbenchWorkerClient: ReturnType<typeof createFreeCompareWorkerClient> | null = null
 
 /** 操作台唯一运行入口：主线程/worker只换执行场所，不换装配与求值算法。 */
 export async function runWorkbenchComparison(input: RunWorkbenchComparisonInput): Promise<FreeCompareResult> {
   const config = useConfigStore()
   const catalog = useCatalogStore()
   const { signal, onProgress, preferWorker = true, useCache = true, ...rawOptions } = input
+  const catalogGeneratedAt = catalog.bossPresetFile?.generatedAt || 'catalog.json'
   const options: WorkbenchWorkerOptions = {
     ...rawOptions,
+    catalogGeneratedAt,
+    protocolVersion: 'manual-board-workbench/v1',
     engineInstanceId: rawOptions.engineInstanceId ?? (preferWorker ? 'freeCompare.worker.ts' : 'main-thread'),
   }
   const payload: WorkbenchWorkerPayload = {
     configState: captureState(config),
     fusionRules: currentRowFusionRules(),
     betaEnabled: catalog.betaEnabled,
-    catalogGeneratedAt: catalog.bossPresetFile?.generatedAt || 'catalog.json',
+    catalogGeneratedAt,
     options,
   }
   const cacheKey = workbenchCompareCacheKey(payload)
   const cached = workbenchResultCache.get(cacheKey)
-  if (useCache && cached) return cached
+  if (useCache && cached) {
+    workbenchResultCache.delete(cacheKey)
+    workbenchResultCache.set(cacheKey, cached)
+    return projectWorkbenchResult(cached, input.scenes, input.variable, input.metricId, input.slots)
+  }
   let result: FreeCompareResult
   if (preferWorker) {
-    const client = createFreeCompareWorkerClient()
-    try {
-      result = await client.runWorkbench(payload, {
-        ...(signal ? { signal } : {}),
-        ...(onProgress ? { onProgress } : {}),
-      })
-    } finally {
-      client.dispose()
-    }
+    workbenchWorkerClient ??= createFreeCompareWorkerClient()
+    result = await workbenchWorkerClient.runWorkbench(payload, {
+      ...(signal ? { signal } : {}),
+      ...(onProgress ? { onProgress } : {}),
+    })
   } else {
     const scenario = createAnalysisScenario(config, catalog)
     try {
@@ -205,6 +209,12 @@ export async function runWorkbenchComparison(input: RunWorkbenchComparisonInput)
       scenario.dispose()
     }
   }
-  if (useCache) workbenchResultCache.set(cacheKey, result)
+  if (useCache) {
+    workbenchResultCache.set(cacheKey, result)
+    while (workbenchResultCache.size > 256) {
+      const oldest = workbenchResultCache.keys().next().value
+      if (typeof oldest === 'string') workbenchResultCache.delete(oldest)
+    }
+  }
   return result
 }

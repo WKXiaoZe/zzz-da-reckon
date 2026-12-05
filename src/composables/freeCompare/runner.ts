@@ -80,5 +80,6 @@ function stableKey(value: unknown): string {
 }
 
 export function workbenchCompareCacheKey(request: WorkbenchWorkerPayload): string {
-  return stableKey(request)
+  const { metricId: _metricId, slots: _slots, ...evaluatedOptions } = request.options
+  return stableKey({ ...request, options: evaluatedOptions })
 }
