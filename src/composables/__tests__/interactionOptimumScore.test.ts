@@ -104,9 +104,13 @@ describe('交互 Score 的同刻可行性缓存', () => {
     expect(result.note).toMatch(/N2真实求值[1-9]\d*/)
     expect(result.note).toMatch(/首个完整轴N2求值[1-9]\d*/)
 
+    // 中间档从残轴重新起步也必须禁用 N2，不能用“已经完整所以跳过”掩盖预算回归。
+    config.setActionCount(0, 'parryCount', 5)
+    config.setActionCount(0, 'dodgeCounterCount', 5)
     const middle = createInteractionOptimumStrategy().allocate({
       calc, configStore: config, interactionOptions: { maximizeNetGains: false, exhaustiveSearch: false },
     })
-    expect(middle.note).toContain('N2真实求值0/6')
+    expect(middle.damage).toBe(initialDamage)
+    expect(middle.note).toContain('N2真实求值0/0')
   })
 })

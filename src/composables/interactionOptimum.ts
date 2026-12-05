@@ -1,6 +1,6 @@
 /**
  * 统一交互边际求解。只通过 TimeWeightStrategy 注册入口运行；调用方提供完整引擎与权重均衡子步。
- * 离散计数的驻点 = 每个可行 ±1 邻居均无正收益；跨失衡/资源节点用自适应步长试探，单轴驻点后再试有界双坐标邻域。
+ * 离散计数的驻点 = 每个可行 ±1 邻居均无正收益；跨失衡/资源节点用自适应步长试探，最高档单轴驻点后再试有界双坐标邻域。
  * 不把失衡/嗔火/窗口数作为目标或下界。手动锁在任何写入之前返回。
  */
 import { ACTION_COUNT_BOUNDS, type ActionCountField } from '@/stores/config'
@@ -249,8 +249,9 @@ export function createInteractionOptimumStrategy(_balance?: (ctx: TimeWeightAllo
        * 实测 40 会让 difficultyLadder.test 从 2 分钟涨到 10 分钟以上。
        */
       const EVAL_BUDGET = ctx.interactionOptions?.maximizeNetGains === false ? 24 : 180
-      // N2 的独立真实求值预算按整次 allocate 共享；incumbent 改变只重置邻域，不重置预算。
-      const N2_EVAL_BUDGET = coords.length * (ctx.interactionOptions?.maximizeNetGains === false ? 1 : 6)
+      // N2 按整次 allocate 共享；中间档禁用：干净五项曲线对拍 546.02→883.68s 仍同红，零质量收益。
+      // 最高档保留 coords×6；incumbent 改变只重置邻域，不重置预算。
+      const N2_EVAL_BUDGET = ctx.interactionOptions?.maximizeNetGains === false ? 0 : coords.length * 6
       let n2Evaluations = 0
       let firstCompleteN2: number | null = null
       let bestCompleteN2: number | null = null
