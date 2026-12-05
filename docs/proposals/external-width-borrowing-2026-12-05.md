@@ -71,6 +71,7 @@ ZSim 在初始化时把 `角色|类型|动作|条件` 编译成优先级与 and/
 
 - [x] 新建 `src/core/apl.ts` 与测试，只暴露编译和选择两个函数；条件值用纯数据 path，动作只用 moveId，结果带源行号与条件解释。未知字段/括号/比较符必须带行号 throw。已提交 `6cae7338`，7 测试全绿、APL 文件类型 0 错。
 - [x] 新建 `composables/aplExecution.ts` adapter，把条件选择与 notReady/ready 分开；等待后重新选择并复核。提交 `a002c609`，与 core 合计 14 测试全绿；覆盖“等待期间首选失效改选 fallback”“非当前角色未 swap 原样报错”及 wait/action 上限。未接 ManualBoard。
+- [x] 新建 `core/zsimApl.ts` 严格导入社区 raw logic / TOML（三引号与单行转义 logic），注入 skill_tag→moveId resolver，转换条件 path/None 并保留原行号。直接读取 ZSim checkout 验收 **9/9 TOML、270/270 规则编译成功**；同时修复数字开头 bare string 被截成数值前缀。探针在 `docs-local/zsim-apl-import-probe.test.ts`。
 
 ## P1：同轮派生事件的可观测性
 

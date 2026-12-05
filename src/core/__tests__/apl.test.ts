@@ -49,6 +49,13 @@ describe('APL 编译与选择', () => {
     expect(result.trace[0]!.conditions.map(x => x.passed)).toEqual([true, true, true])
   })
 
+  it('数字开头的完整 bare string 不被截成数值前缀', () => {
+    const compiled = compileApl('attack | self.last == 1381_E_A and self.ratio == 0.75')
+    const result = selectAplAction(compiled, { 'self.last': '1381_E_A', 'self.ratio': 0.75 })
+    expect(result.selected?.moveId).toBe('attack')
+    expect(result.trace[0]!.conditions.map(x => x.passed)).toEqual([true, true])
+  })
+
   it('语法错误带真实源行号，绝不跳过坏规则', () => {
     expect(() => compileApl('# comment\n\nattack | (x > 1')).toThrow('APL 第 3 行：缺少右括号')
     expect(() => compileApl('attack | x = 1')).toThrow('请写 ==')

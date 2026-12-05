@@ -145,11 +145,16 @@ function tokenize(source: string, line: number): Token[] {
     const numberMatch = /-?(?:\d+(?:\.\d*)?|\.\d+)/.exec(source.slice(i))
     if (numberMatch && numberMatch.index === 0) {
       const text = numberMatch[0]
-      const value = Number(text)
-      if (!Number.isFinite(value)) throw syntaxError(line, '数值不是有限数：' + text)
-      out.push({ kind: 'literal', text, value })
-      i += text.length
-      continue
+      const next = source[i + text.length]
+      // ZSim 的 skill_tag 常以 CID 开头（如 1381_E_A）。只有完整 token 是数值才消费数值，
+      // 否则交给下面的 bare word；不能吃掉 1381 后把 _E_A 当多余 token。
+      if (next === undefined || /[\s()!<>=]/.test(next)) {
+        const value = Number(text)
+        if (!Number.isFinite(value)) throw syntaxError(line, '数值不是有限数：' + text)
+        out.push({ kind: 'literal', text, value })
+        i += text.length
+        continue
+      }
     }
     const start = i
     while (i < source.length && !/[\s()!<>=]/.test(source[i]!)) i++
