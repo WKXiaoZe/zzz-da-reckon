@@ -11,6 +11,7 @@ import type { PanelValues } from '../catalog'
 // 序列内部再带槽号是冗余信息（构造侧 `convergence.ts` 正是 `e.slot` 分组后才 push）。
 import type { StackSequenceEntry } from '@/core/stunAxisStack'
 import type { StunPlanProjection } from './time'
+import type { SkillExecution } from './execution'
 
 /**
  * 虚实对账的**交互次数覆写项**（用户裁决 2026-11-27：只开测试/探针通道，不给用户 UI）。
@@ -74,8 +75,14 @@ export interface ExtraExPlanRow {
 }
 
 export interface CharacterOperationConfig {
+  /** 实测非平 A 招式总 rowCalls；同名多行按原比例分配总量。缺省 = 预测模拟。 */
+  observedMoveCounts?: Readonly<Record<string, number>>
+  /** 实测招式落在失衡窗内的 rowCalls；外窗由总观测数减出，缺省保持时间覆盖估算。 */
+  observedMoveInStunCounts?: Readonly<Record<string, number>>
   /** 各技能类型的实际总等级（含 C3/C5）；enrich 按 moveId 选级，缺省走面板旧推导。 */
   skillLevelsByType?: Readonly<Record<string, number>>
+  /** 由 buildCharConfig 从 catalog 派生：实测行缺失时用于物化，不由人工点重复填写。 */
+  observedMoveMetadata?: Readonly<Record<string, { actionTime: number; category: SkillExecution['category'] }>>
   /** 卡芙卡（1651）[掣电]触发次数（局内手动填；每敌 10s 一次上限） */
   thunderTriggerCount?: number
   /** 槽位 */

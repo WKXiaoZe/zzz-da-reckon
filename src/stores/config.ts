@@ -81,6 +81,10 @@ export interface CharacterConfig {
   /** 实测复刻逐次序列的总次数覆盖；仅由 replay 证据注入。 */
   chainCountTotalOverride?: number
   basicAttackTimeWeight: number // 平A时间分配权重（0=不分配平A时间）
+  /** 实测非平 A 招式总 rowCalls；缺省保持预测模拟。 */
+  observedMoveCounts?: Readonly<Record<string, number>>
+  /** 实测招式落在失衡窗内的 rowCalls；外窗由总观测数减出，缺省保持时间覆盖估算。 */
+  observedMoveInStunCounts?: Readonly<Record<string, number>>
   /** replay 提供的各技能类型实际总等级（含 C3/C5）；缺省保持 catalog Lv12 + 命座推导。 */
   skillLevelsByType?: Readonly<Record<string, number>>
 }

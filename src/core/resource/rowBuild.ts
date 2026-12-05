@@ -569,6 +569,61 @@ export function buildExecutions(
   }
   getAgentMechanic(cfg.agentId)?.patchExecutions?.({ cfg, state, executions, teamFrontlineSeconds })
 
+  // 显式实战重放只覆写次数账；缺省字段时完全不进入本分支，默认模拟逐位不变。
+  if (cfg.observedMoveCounts) {
+    for (const [moveId, rawCount] of Object.entries(cfg.observedMoveCounts)) {
+      const sameMoveRows = executions.filter(exec => exec.moveId === moveId)
+      const rows = sameMoveRows.filter(exec => exec.count > 0)
+      const oldTotal = rows.reduce((sum, exec) => sum + exec.count, 0)
+      const nextTotal = Math.max(0, rawCount)
+      if (!(oldTotal > 0)) {
+        if (nextTotal <= 0) continue
+        const meta = cfg.observedMoveMetadata?.[moveId]
+        const row = sameMoveRows[0] ?? {
+          moveId,
+          moveName: moveId,
+          category: meta?.category ?? 'special',
+          count: 0,
+          actionTime: meta?.actionTime ?? 0,
+          comboAlignRatio: 0,
+          totalTime: 0,
+          totalComboAlignTime: 0,
+          energyConsume: 0,
+          totalEnergyConsume: 0,
+          decibelRecovery: cfg.decibelRecoveryByMoveId[moveId] ?? 0,
+          totalDecibelRecovery: 0,
+          energyRecovery: cfg.energyRecoveryByMoveId[moveId] ?? 0,
+          totalEnergyRecovery: 0,
+          timeBucket: 'necessary' as const,
+        }
+        row.count = nextTotal
+        row.totalTime = nextTotal * row.actionTime
+        row.totalComboAlignTime = row.totalTime * row.comboAlignRatio
+        row.totalEnergyConsume = nextTotal * row.energyConsume
+        row.totalDecibelRecovery = nextTotal * (row.decibelRecovery ?? 0)
+        row.totalEnergyRecovery = nextTotal * (row.energyRecovery ?? 0)
+        row.totalSpecialResourceRecovery = nextTotal * (row.specialResourceRecovery ?? 0)
+        row.totalHealingAmount = nextTotal * (row.healingAmount ?? 0)
+        if (sameMoveRows.length === 0) executions.push(row)
+        continue
+      }
+      for (const row of rows) {
+        const oldCount = row.count
+        const next = nextTotal * oldCount / oldTotal
+        const ratio = next / oldCount
+        row.count = next
+        row.totalTime *= ratio
+        row.totalComboAlignTime *= ratio
+        row.totalEnergyConsume *= ratio
+        row.totalDecibelRecovery = (row.totalDecibelRecovery ?? 0) * ratio
+        row.totalEnergyRecovery = (row.totalEnergyRecovery ?? 0) * ratio
+        row.totalSpecialResourceRecovery = (row.totalSpecialResourceRecovery ?? 0) * ratio
+        row.totalAnomalyBuildUp = (row.totalAnomalyBuildUp ?? 0) * ratio
+        row.totalHealingAmount = (row.totalHealingAmount ?? 0) * ratio
+      }
+    }
+  }
+
   // 合轴率来源（CC-453）：上面 7 处读 cfg.*ComboAlignRatio（= 用户覆盖 ?? 倍率表默认）的行已标 'setting'；
   // 其余（引擎常量行、模块 buildExecutions/patchExecutions 推的行、跟随别的招式比例的衍生行）在此统一标 'fixed'，模块字面量不用改。
   return executions.map(exec => applyExecutionUtilization(cfg, exec.comboAlignSource ? exec : { ...exec, comboAlignSource: 'fixed' }))

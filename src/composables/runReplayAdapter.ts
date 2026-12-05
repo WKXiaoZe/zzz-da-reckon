@@ -3,6 +3,7 @@ import type { CharacterConfig, ConfigModel, EnemyConfig, GlobalBuffRow } from '@
 import type { Catalog, DriveDiscConfig, PanelValues } from '@/types/catalog'
 import { STANDARD_ENEMY_DEBUFF_ELEMENTS } from '@/utils/damageElements'
 import type { ResistanceTable } from '@/utils/enemyDebuffStats'
+import { buildObservedReplayTriggers, type ObservedReplayTriggers, type ReplayTriggerSource } from '@/composables/replayTriggerEvents'
 import type { SourceCastWindow, SourceHitEventWindow, SourceHitWindow } from '@/mechanics/types'
 import { SECILIA_EX2_MOVE_ID, SECILIA_EX_MOVE_ID } from '@/mechanics/agents/secilia'
 import { getAgentMechanic } from '@/mechanics/registry'
@@ -117,12 +118,16 @@ export interface CalculatorConfigPackage {
 }
 
 export interface ReplayHitRecord {
+  readonly seq?: number | null
   readonly damage_owner_id?: string | number | null
   readonly attacker?: string | null
   readonly sourceSlot?: number | null
   readonly moveId?: string | number | null
   readonly calculatorMoveId?: string | number | null
   readonly skill_id?: string | number | null
+  readonly attack_tags?: string | null
+  readonly hit_split?: number | null
+  readonly during_stun?: string | null
   readonly time_s?: number | null
 }
 
@@ -192,6 +197,8 @@ export interface RunReplayAdapterResult {
   readonly sourceCastWindowGap: string | null
   /** 直接传给 computePanelPhases 第七参数的 hit/cast 组合快照。 */
   readonly sourcePanelWindows: readonly SourceHitWindow[] | undefined
+  /** 完整raw hit时钟；缺seq/time/duration时保持undefined，不借局部行伪造全场。 */
+  readonly observedTriggers?: ObservedReplayTriggers
   provenance: ReplayProvenanceDiagnostic[]
   inputGaps: string[]
 }
@@ -614,6 +621,29 @@ export function adaptRunReplay(config: CalculatorConfigPackage, replay?: Calcula
   })
   collectMetaProvenance(replay, provenance)
 
+  const fullTriggerHitClock = !!replay && Array.isArray(replay.hits)
+    && Number.isFinite(replay.meta?.durationSeconds)
+    && replay.hits.every(hit => Number.isInteger((hit as unknown as { seq?: unknown }).seq) && Number.isFinite(hit.time_s))
+  const observedTriggers = fullTriggerHitClock
+    ? buildObservedReplayTriggers(replay as unknown as ReplayTriggerSource)
+    : undefined
+  if (observedTriggers) {
+    for (const member of team) {
+      if (member.agentId === '1391') {
+        const spinCount = observedTriggers.stream.events.filter(event => event.kind === 'jufufuSpinHit').length
+        const tigerChainHits = replay!.hits!.filter(hit => {
+          if (String(hit.damage_owner_id ?? '') !== '1391') return false
+          const moveId = String(hit.moveId ?? hit.calculatorMoveId ?? hit.skill_id ?? '')
+          return moveId === '1391013' || (!moveId && String(hit.attack_tags ?? '').split('|').includes('ChainAttack'))
+        })
+        const tigerChainCount = tigerChainHits.reduce((sum, hit) => sum + (hit.hit_split ?? 1), 0)
+        const tigerChainInStun = tigerChainHits.reduce((sum, hit) => sum + (hit.during_stun === 'Yes' ? (hit.hit_split ?? 1) : 0), 0)
+        member.observedMoveCounts = { ...member.observedMoveCounts, '1391010': spinCount, '1391013': tigerChainCount }
+        member.observedMoveInStunCounts = { ...member.observedMoveInStunCounts, '1391013': tigerChainInStun }
+      }
+    }
+  }
+
   const rejectPaths = new Set((config.nullPolicy?.rejectOnModeled ?? []).map(canonicalPath))
   const rejected = provenance.filter(row => row.source === 'modeled' && rejectPaths.has(row.path))
   const covered = new Set(provenance.map(row => row.path))
@@ -627,6 +657,7 @@ export function adaptRunReplay(config: CalculatorConfigPackage, replay?: Calcula
   if (rejected.length) throw new RunReplayModeledRejectionError(rejected)
 
   const inputGaps: string[] = []
+  if (replay?.hits && !fullTriggerHitClock) inputGaps.push('全场hit/cast时钟未构建：hits缺seq/time_s或meta.durationSeconds；保留未知，不按局部行补齐')
   consumeAnomalyBlocks(enemy, config.EnemyConfig, provenance, inputGaps)
   const discEffectCoverages = normalizeCoverageMap(config.discEffectCoverages)
   for (const row of team) {
@@ -657,6 +688,7 @@ export function adaptRunReplay(config: CalculatorConfigPackage, replay?: Calcula
     ...sourceHitWindowEvidence,
     ...sourceCastWindowEvidence,
     sourcePanelWindows,
+    observedTriggers,
     provenance,
     inputGaps,
   }

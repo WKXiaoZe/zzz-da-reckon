@@ -253,9 +253,17 @@ export function emitCharDirectRows(env: CharRowsEnv, cl: CharLocals): void {
       // CD 驱动的后台自动行（通用机制，如猫又超凶爪印每秒 dot）：不按捏轴认领、无放置语义，
       // 轴模式改按失衡时间占比拆「占比内吃满易伤 / 其余无易伤」（非轴模式本就走全局覆盖率）。
       // 附加在特定招式上的事件不走此路——它们经 attachedEvents 跟随父动作判断是否在轴内。
-      const inUnits = Math.min(totalUnits, Math.round(totalUnits * Math.max(0, Math.min(1, stunCoverage))))
-      emitExecDirect(inUnits, 1, '', ' · 失衡内（CD自动行按占比）')
-      emitExecDirect(totalUnits - inUnits, 0, '-out', ' · 轴外（CD自动行按占比，无易伤）')
+      const observedIn = env.ctx.configs?.find(c => c.slot === slot)?.observedMoveInStunCounts?.[exec.moveId]
+      if (observedIn !== undefined) {
+        // 实战日志的 during_stun 是事件事实，不能用总时长比例或取整后的轴块替代；外窗守恒减出。
+        const inUnits = Math.min(totalUnits, Math.max(0, observedIn))
+        emitExecDirect(inUnits, 1, '', ' · 失衡内（实测 during_stun）')
+        emitExecDirect(totalUnits - inUnits, 0, '-out', ' · 轴外（实测 during_stun，无易伤）')
+      } else {
+        const inUnits = Math.min(totalUnits, Math.round(totalUnits * Math.max(0, Math.min(1, stunCoverage))))
+        emitExecDirect(inUnits, 1, '', ' · 失衡内（CD自动行按占比）')
+        emitExecDirect(totalUnits - inUnits, 0, '-out', ' · 轴外（CD自动行按占比，无易伤）')
+      }
     } else if (isAxis && axisSlots.has(slot) && (rowSplit = mechanic?.directRowAxisSplit?.({
       exec, slot, charResult, axisInUnits: moveId => allocMap[`${slot}:${moveId}`]?.inAxisUnits ?? 0,
     }) ?? null) !== null) {

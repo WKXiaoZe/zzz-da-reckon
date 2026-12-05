@@ -555,6 +555,20 @@ export function buildCharConfig(
       COMBO_ALIGN_PREDICTION_DEFAULTS[char.agentId]?.[moveId] ?? defaultRatio,
     )
 
+  const observedMoveMetadata: Record<string, { actionTime: number; category: SkillExecution['category'] }> = {}
+  if (char.observedMoveCounts) {
+    for (const cat of skills.categories) {
+      for (const move of cat.moves) {
+        const moveId = String(move.id)
+        if (!Object.hasOwn(char.observedMoveCounts, moveId)) continue
+        observedMoveMetadata[moveId] = {
+          actionTime: move.actionTime ?? 0,
+          category: move.skillType ?? cat.id,
+        }
+      }
+    }
+  }
+
   // 音擎周期直伤事件（现仅加农转子）：数据表 src/data/wEnginePeriodicDirect.ts 按 id / legacyIds 查（CC-82）。
   const wEngine = char.wEngineId ? catalogStore.wEnginesMap.get(char.wEngineId) : null
   const wEngineMatchesSpecialty = !!wEngine && wEngine.specialty === agent.specialty
@@ -571,7 +585,10 @@ export function buildCharConfig(
   const cfg: CharacterOperationConfig = {
     slot,
     agentId: char.agentId,
+    observedMoveCounts: char.observedMoveCounts,
+    observedMoveInStunCounts: char.observedMoveInStunCounts,
     ...(char.skillLevelsByType ? { skillLevelsByType: char.skillLevelsByType } : {}),
+    observedMoveMetadata,
     isFlashUser: isFlash,
     panel,
     outOfCombatPanel: panelPhases?.outOfCombat,

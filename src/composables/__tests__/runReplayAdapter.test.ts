@@ -95,6 +95,31 @@ const battle16Team = [
 
 afterEach(() => vi.unstubAllGlobals())
 
+describe('runReplayAdapter 橘福福raw执行行翻译', () => {
+  it('1391013按hit_split与during_stun归一，null ChainAttack归并但手动1391012不混入', () => {
+    const pkg = config()
+    pkg.CharacterConfig = [{ ...character(1), agentId: '1391' }]
+    const replay: CalculatorReplayPackage = {
+      format: 'calculator-replay/1',
+      meta: { durationSeconds: 10 },
+      hits: [
+        { seq: 1, time_s: 1, damage_owner_id: '1391', moveId: '1391010', during_stun: 'Yes' },
+        { seq: 2, time_s: 2, damage_owner_id: '1391', moveId: '1391013', hit_split: 0.2, during_stun: 'Yes' },
+        { seq: 3, time_s: 3, damage_owner_id: '1391', moveId: '1391013', hit_split: 0.4, during_stun: 'No' },
+        { seq: 4, time_s: 4, damage_owner_id: '1391', moveId: null, attack_tags: 'Fire|ChainAttack', hit_split: 0.04, during_stun: 'Yes' },
+        { seq: 5, time_s: 5, damage_owner_id: '1391', moveId: null, attack_tags: 'Fire|ChainAttack', hit_split: 0.04, during_stun: 'No' },
+        { seq: 6, time_s: 6, damage_owner_id: '1391', moveId: '1391012', attack_tags: 'AttackQTE|NormalQTE', hit_split: 0.2, during_stun: 'Yes' },
+        { seq: 7, time_s: 7, damage_owner_id: '1391', moveId: null, attack_tags: 'Fire', hit_split: 9, during_stun: 'Yes' },
+      ],
+    }
+    const member = adaptRunReplay(pkg, replay).team[0]!
+    expect(member.observedMoveCounts).toMatchObject({ '1391010': 1 })
+    expect(member.observedMoveCounts?.['1391013']).toBeCloseTo(0.68, 12)
+    expect(member.observedMoveInStunCounts?.['1391013']).toBeCloseTo(0.24, 12)
+    expect(member.observedMoveCounts?.['1391012']).toBeUndefined()
+  })
+})
+
 describe('runReplayAdapter 三态与 null 契约', () => {
   it('① observed 直接用、derived 标反解值、modeled 标假设值并保留 affectedRows', () => {
     const pkg = config()
