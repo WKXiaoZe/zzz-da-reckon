@@ -381,10 +381,10 @@ function involvesSeciliaCast(row) {
 }
 
 function isSeciliaEventMember(value, buildMember = null) {
-  return /^Secilia(?:\s|\()/.test(String(value ?? '')) || (buildMember !== null && value === buildMember)
+  return /^Secilia(?:$|\s|\()/.test(String(value ?? '')) || (buildMember !== null && value === buildMember)
 }
 
-// @fact engine:replay/1671事件身份 口径: build.agent_id=1671只给build成员名；build漏人时hits.skill_id须/^1671\d{3}$/，实体名须^Secilia(?:\s|\()；casts只认EX/EX2/FOLLOW/五个COOP精确七位ID分词且member不作身份 | 据 Battle9/Battle10多表实测@2026-11-30·复核@2026-12-03 | 验 src/scripts/__tests__/supportReplayEvidence.test.ts#1671缺build身份反例 | 锚 scripts/lib/support-replay-evidence.mjs#deriveSeciliaReplayIdentity | 信 确认
+// @fact engine:replay/1671事件身份 口径: build.agent_id=1671只给build成员名；build漏人时hits.skill_id须/^1671\d{3}$/，实体名须^Secilia(?:$|\s|\()（含精确成员名，不含相似前缀）；casts只认EX/EX2/FOLLOW/五个COOP精确七位ID分词且member不作身份 | 据 Battle9/Battle10多表实测@2026-11-30·复核@2026-12-03 | 验 src/scripts/__tests__/supportReplayEvidence.test.ts#1671缺build身份反例 | 锚 scripts/lib/support-replay-evidence.mjs#deriveSeciliaReplayIdentity | 信 确认
 // ⟳复核: 采集端提供稳定entity↔agent映射或casts覆盖后台entity后，替换名称前缀候选并复核覆盖 | 到期 2027-06-30
 export function deriveSeciliaReplayIdentity(log) {
   const buildRow = decodeSupportTable(log.build).find(row => String(row.agent_id) === SECILIA_AGENT_ID)

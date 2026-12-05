@@ -212,6 +212,21 @@ describe('support-replay-evidence 纯解码', () => {
     expect(result.preludeTiming.eightSecondSource).toBeNull()
   })
 
+  it('1671缺build身份：精确Secilia成员名保留，相似前缀不混入', () => {
+    const result = deriveSeciliaReplayEvidence({
+      resourceEvents: table(resourceColumns, [
+        [0, 'Secilia', 'Note', 1, 1],
+        [1, 'Secilia', 'BackUp_Note', 2, 2],
+        [0, 'SeciliaOther', 'Note', 99, 99],
+        [0, 'OtherSecilia', 'Note', 99, 99],
+      ]),
+      buffSpans: table(['time_s', 'holder'], [[0, 'Secilia'], [0, 'SeciliaOther']]),
+    })
+    expect(result.identity).toMatchObject({ status: 'observed', resourceEventCount: 2, eventMembers: ['Secilia'] })
+    expect(result.resourceState.note.observed).toMatchObject({ eventCount: 1, finalBalance: 1 })
+    expect(result.resourceState.backUpNote.observed).toMatchObject({ eventCount: 1, finalBalance: 2 })
+  })
+
   it('1671缺build身份反例：没有任何多表事件时保持unknown而非全0', () => {
     const result = deriveSeciliaReplayEvidence({
       hits: table(['time_s', 'skill_id'], []),
