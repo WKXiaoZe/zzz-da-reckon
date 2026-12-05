@@ -1,6 +1,6 @@
 # 交互最优：用双坐标变邻域修复单轴搜索的残轴
 
-> 状态：实施与全注册复验中。算法出处是一手论文；迁移方案是针对本仓的工程建议（降级为参考），最终接受仍由完整引擎决定。
+> 状态：干净 HEAD 质量已实测，正在收束曲线归因与提交。算法出处是一手论文；迁移方案是针对本仓的工程建议（降级为参考），最终接受仍由完整引擎决定。
 >
 > ⚠ **尺子纠正**：下方 28.539M→30.118M 与五队 48.83s 是首轮 `.zc` 配置只加载 `mechanics/index`、未执行 `ensureAllAgentMechanics()` 的初测，不能称为完整角色装配。它们只用于发现邻域结构问题；是否交付以文末追加的**全注册、旧算法别名对拍**为准，初测收益不得单独引用。
 
@@ -86,11 +86,11 @@ Audet & Dennis, **2006**, *Mesh Adaptive Direct Search Algorithms for Constraine
 - Boss 池随当轮失衡窗变化，候选每点都必须重算 `bossExcess`，不能仅按坐标上界判可行。
 - 本批只承诺 VNS 风格的额外邻域，**不宣称全局最优或 MADS 理论收敛**。
 
-## 6. 全注册权威对拍与方案修正
+## 6. 共享 WIP 全注册对拍（环境观察，非本提交保证）
 
-修正尺子后，before 使用 `git show HEAD:src/composables/interactionOptimum.ts` 的 `/tmp` 旧文件别名，after 用工作区新算法；两臂都执行 `ensureAllAgentMechanics()`，测试窗口内引擎入口 HEAD `a1bf8c24` 未漂移。原始表：`.zc/perf/depth1-five-full-before.json` 与工人交付的全注册 after 表。
+修正角色注册后，before 使用 `git show HEAD:src/composables/interactionOptimum.ts` 的 `/tmp` 旧文件别名，after 用工作区新算法；两臂都执行 `ensureAllAgentMechanics()`。但这组共享工作区还包含 banyue、core/resource、catalog 等大量**其他工人未提交 WIP**，且工人未钉每次 HEAD，所以只作环境观察，不能作为本提交在干净 HEAD 上的保证。原始表：`.zc/perf/depth1-five-full-before.json` 与当次 after 表。
 
-| 队伍 | 旧算法：damage / skips / eval / wall | 最终 N2：damage / skips / eval / wall | 质量结论 |
+| 队伍 | 旧算法：damage / skips / eval / wall | 共享 WIP N2：damage / skips / eval / wall | 质量结论 |
 |---|---|---|---|
 | auto-1611-1141-1211 | 82,614,821.80 / 4 / 93 / 14.89s | 82,614,821.80 / 4 / 135 / 16.33s | 不变 |
 | auto-1461-1521-1491 | 106,671,024.47 / 16 / 104 / 25.43s | 106,671,024.47 / 16 / 140 / 27.26s | 不变 |
@@ -106,4 +106,23 @@ auto-1611 的 489 个独立双步长候选中，较高伤点仅 82,673,159.44 / 
 - 中间档在初始或经 N1 已完整时跳过 N2，控制曲线成本；**最高档不跳过**，因为 1401 的 +16,551.53 是已实测全精度正收益，不能以“相对旧版不退”为由删除已知改进。
 - 般岳首个 complete 在 **N2 第 1 个真实求值**出现，但只有 86,809,335.36；完成当次 N2 后为 86,999,558.29 / N2=22，仍低于完整继续搜索的 87,094,764.33。故“首个完整即停”和“之后不再进入 N2”均被实测否决，残轴允许后续 N2 至共享预算，并记录 `firstCompleteN2` / `bestCompleteN2`。
 - Search-before-Poll 已单队否决：86,434,801.66 / complete / 98 eval / 55.47s，低于 after-Poll 的 87,094,764.33；N2=48、first=11、best=38。after-Poll 为 first=1、best=41。虽然前置把墙钟从约 126.30s 降到 55.47s，但质量门槛不允许，最终恢复 after-Poll。
-- 最终交付已达到：般岳 complete 与最佳完整伤害保持，1401 的 +0.01997% 也保留；其余逐队质量不变、overflow 全 0。最高档最终合计 812 eval / 227.18s；中间档跳过完整队的曲线触达结果由验收报告记录。
+- 共享 WIP 环境下达到：般岳 complete 与最佳完整伤害保持，1401 的 +0.01997% 也保留；其余逐队质量不变、overflow 全 0。该表不是干净提交验收；干净冻结结果见 §7。
+
+## 7. 干净 HEAD 冻结对拍（本提交权威）
+
+在 detached worktree 固定 `f74341bd`，旧算法 SHA256 `0e9392e9…2991c9`，新算法 `1e22781b…499b54`；两个算法文件都放在 `/tmp`，由别名分别注入，其余源码与 static catalog 完全来自该提交。before→after 顺序运行，HEAD 始终 `f74341bd`。原始表：`.zc/perf/depth1-five-frozen-{before,after}.json`。
+
+| 队伍 | 旧算法：damage / skips / eval / wall | 新算法：damage / skips / eval / wall | 差分结论 |
+|---|---|---|---|
+| auto-1611-1141-1211 | 82,614,821.80 / 4 / 93 / 15.38s | 82,614,821.80 / 4 / 135 / 22.47s | 不变 |
+| auto-1461-1521-1491 | 106,671,024.47 / 16 / 104 / 29.71s | 106,671,024.47 / 16 / 140 / 47.09s | 不变 |
+| banyue-liuyin-lucia | 85,005,774.30 / 3 / 106 / 68.82s | 89,060,511.88 / 3 / 215 / 125.30s | **+4.76996%，partial(3) 不变** |
+| auto-1461-1031-1521 | 76,038,256.91 / 0 / 185 / 68.93s | 76,038,256.91 / 0 / 221 / 68.97s | 不变 |
+| auto-1401-1411-1031 | 75,663,303.13 / 0 / 124 / 42.94s | 75,663,303.13 / 0 / 160 / 48.30s | 不变 |
+| **合计** | **612 / 225.79s** | **871 / 312.13s** | **+42.32% eval / +38.24% wall** |
+
+干净提交的可交付收益是般岳 **+4,054,737.59 / +4.76996%**，轴态、overflow 与其余四队均不退；共享 WIP 的 complete 和 1401 增伤不得写成本提交保证。真实回归采用跨环境门槛：damage ≥87,094,764.33、skips ≤3、overflow 0；干净旧算法 85.0058M 无法通过，干净新算法与共享 WIP 新算法都通过。合成测试继续强制成对方向修复完整轴。
+
+验证：共享工作区 `npm run test:scope -- interactionOptimumScore.test.ts interactionOptimum.test.ts` 为 **2 文件 / 10 测试通过**；干净 `f74341bd` 以 `-t N2` 复验为 **2 测试通过、8 跳过**，真实输出 89,060,511.88 / partial(3) / overflow 0 / 215 eval。工作区与干净 HEAD 的 `npx vue-tsc -b` 均为相同 17 个非本线错误（runReplayAdapter、1601v6、auditMoveFusions），本线类型增量 0。
+
+曲线触达有 `difficultyLadder` 6 红、`difficultyCurve` 6/6 绿；工人已至少复现 points=0 在干净旧算法同红，但六项完整归因以最终报告为准，未分清共享红与 N2 增量前不宣称曲线全绿。

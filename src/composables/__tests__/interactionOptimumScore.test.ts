@@ -55,4 +55,58 @@ describe('交互 Score 的同刻可行性缓存', () => {
     expect(result.damage).toBe(initialTotal)
     expect(resourceReads, '每次引擎求值只读一份同刻资源结果；Score 缓存命中不得暗中重算').toBe(totals.length)
   })
+
+  it('N2：所有单坐标变化都变差时，仍接受异号成对变化的改进', async () => {
+    const { config } = await setupHarness([
+      { agentId: '1051' }, { agentId: '1141' }, { agentId: '1451' },
+    ])
+    config.setActionCount(0, 'parryCount', 5)
+    config.setActionCount(0, 'dodgeCounterCount', 5)
+    const objective = () => {
+      const dx = config.team[0]!.parryCount - 5
+      const dy = config.team[0]!.dodgeCounterCount - 5
+      // 任一轴单独离开原点都严格变差；只有 dx/dy 异号的组合才严格改进。
+      return 100 - dx * dx - dy * dy - 4 * dx * dy
+    }
+    const initialDamage = objective()
+    for (const [field, next] of [['parryCount', 4], ['parryCount', 6], ['dodgeCounterCount', 4], ['dodgeCounterCount', 6]] as const) {
+      const old = config.team[0]![field]
+      config.setActionCount(0, field, next)
+      expect(objective(), field + '=' + next).toBeLessThan(initialDamage)
+      config.setActionCount(0, field, old)
+    }
+    const calc = {
+      teamTotalDamage: computed(objective),
+      resourceResult: computed(() => ({
+        plannedStunCount: 0,
+        convergence: { timeTruncatedSeconds: 0, axisFallback: false, interactionScale: 1 },
+        characters: [], axisOverlapByAction: {},
+      })),
+      stackTraversalResult: computed(() => {
+        const dx = config.team[0]!.parryCount - 5
+        const dy = config.team[0]!.dodgeCounterCount - 5
+        const repaired = dx !== 0 && dy !== 0 && objective() > initialDamage
+        return { skipped: repaired ? [] : [{ reason: 'energy' }], executed: {} }
+      }),
+      damagePoolRows: computed(() => []),
+      stunPoolResult: computed(() => ({ stunCount: 0 })),
+      stunCoverage: computed(() => 0),
+      windowDuration: computed(() => 12),
+      agentNames: computed(() => ({})),
+    } as unknown as TimeWeightAllocationContext['calc']
+
+    const result = createInteractionOptimumStrategy().allocate({
+      calc, configStore: config, interactionOptions: { maximizeNetGains: true, exhaustiveSearch: false },
+    })
+
+    expect(result.damage).toBeGreaterThan(initialDamage)
+    expect(calc.stackTraversalResult.value?.skipped).toHaveLength(0)
+    expect(result.note).toMatch(/N2真实求值[1-9]\d*/)
+    expect(result.note).toMatch(/首个完整轴N2求值[1-9]\d*/)
+
+    const middle = createInteractionOptimumStrategy().allocate({
+      calc, configStore: config, interactionOptions: { maximizeNetGains: false, exhaustiveSearch: false },
+    })
+    expect(middle.note).toContain('N2真实求值0/6')
+  })
 })

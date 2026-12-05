@@ -18,7 +18,7 @@
 
 `interactionOptimum.ts#createInteractionOptimumStrategy` 只在进入整轮远邻扫描前判断 `evaluations >= EVAL_BUDGET`；坐标/方向/步长循环内部没有预算判断，因此单轮可以从 179 次继续到数百次。注释与 note 写的是“跨节点试探预算”，不是总预算，本提案把它视为**成本口径不明确**，不伪报成游戏逻辑 bug。
 
-**全注册复验后的优先级修正**：旧五队求值依次为 **93 / 104 / 82 / 185 / 90**，合计 554、wall 207.86s；只有 `auto-1461-1031-1521` 超过 180，且只超 5 次。故“统一严格 180”不再是高价值独立批，先用本轮数据否决盲改；若以后改预算，必须解释逐槽收尾与远邻门槛的合计语义。
+**全注册复验后的优先级修正**：干净 `f74341bd` 旧五队求值依次为 **93 / 104 / 106 / 185 / 124**，合计 612、wall 225.79s；只有 `auto-1461-1031-1521` 超过 180，且只超 5 次。故“统一严格 180”不再是高价值独立批，先用本轮数据否决盲改；若以后改预算，必须解释逐槽收尾与远邻门槛的合计语义。
 
 ## 成熟做法与具体出处
 
@@ -47,11 +47,11 @@ NOMAD 官方源码快照 `82591f7`（[bbopt/nomad](https://github.com/bbopt/noma
 - 特别观察 `auto-1401-1411-1031`：189 次超预算约对应 4.7s（按本队改前平均 24.78ms/次），但这是**待验证上限**，不是承诺节省。
 - 若严格 180 降质量，不强行使用；可测试含 N2 的显式总预算（如 240），并公开质量/成本 Pareto，而不是把 180 改成更大数字隐瞒。
 
-## 多保真实验与否决记录（全注册，旧算法别名对拍）
+## 多保真实验与否决记录（全注册共享 WIP，旧算法别名对拍）
 
 成熟出处不是“近似一定可直接交付”：Forrester、Sóbester、Keane **2007**, *Multi-fidelity optimization via surrogate modelling*, DOI [10.1098/rspa.2007.1900](https://doi.org/10.1098/rspa.2007.1900)；Kennedy & O'Hagan **2000**, *Predicting the output from a complex computer code when fast approximations are available*, DOI [10.1093/biomet/87.1.1](https://doi.org/10.1093/biomet/87.1.1)。NOMAD `SgtelibSearchMethod.cpp:132-185` 同样先由模型生成 oracle points，再 `evalTrialPoints` 走真实求值。
 
-本仓已有 `time.balancedFastApproximation`，两臂都用 `git show HEAD:interactionOptimum.ts` 的旧算法别名，HEAD `a1bf8c24` 跑前跑后相同，最终均清近似旗标并重读全精度：
+本仓已有 `time.balancedFastApproximation`，两臂都用 `git show HEAD:interactionOptimum.ts` 的旧算法别名，HEAD `a1bf8c24` 跑前跑后相同，最终均清近似旗标并重读全精度。⚠ 这是含其他未提交机制改动的共享 WIP 观察，不是干净 HEAD 保证；否决结论限定于该装配，未来重开必须在冻结环境复测：
 
 | 队伍 | 近似搜索→直接决算：伤害Δ / wallΔ | 低预算近似暖启动→全精度细化：伤害Δ / wallΔ |
 |---|---|---|
@@ -62,3 +62,11 @@ NOMAD 官方源码快照 `82591f7`（[bbopt/nomad](https://github.com/bbopt/noma
 | auto-1401-1411-1031 | -3.21% / -77.41% | -1.70% / -53.40% |
 
 **结论：两种简单接线均否决，不进生产。** 直接决算有 4/5 队伤害下降；暖启动虽将部分队全精度求值从 185→69、墙钟降低 83.94%，但仍有 3/5 队伤害下降，且另两队变慢。最高档的口径不因提速而降级。若以后重开，必须先证明“代理候选排序对真实最优点的召回率”，再谈 pruning；不能只报近似阶段伤害与速度。
+
+## 补偿求和候选：全预设实测否决
+
+出处已核：Kahan **1965**, DOI [10.1145/363707.363723](https://doi.org/10.1145/363707.363723)；Higham **1993**, *The accuracy of floating point summation*, DOI [10.1137/0914050](https://doi.org/10.1137/0914050)。探针把每个 IEEE-754 伤害行精确转成 `2^-1074` 单位的 BigInt，有理数求和后按最近偶数舍回；转换器另用 1008 个随机/极值用例自检，mismatches=0。比较朴素顺序、Neumaier 补偿与按绝对值升序三种求和。
+
+冻结 `f74341bd`、全机制注册，遍历 **111 个 teamPresets**：75 队朴素和与精确参照不同，最大绝对误差 **4.470348358154297e-8**（`auto-1461-1521-1491`），最大相对误差 **4.36569508911284e-16**；补偿求和在这 75 队均回到最近舍入的精确值。但 **rawRoundDelta=0 的队数占 111/111**，误差也远低于两位小数展示阈值，没有实际整数或展示收益。
+
+**结论：不把补偿求和引入生产。** 它解决的是可测但无用户可见影响的浮点尾差，却增加热路径算术与维护面。原始数据：`.zc/perf/depth1-summation.json`；验证：`npx vitest run --config .zc/perf/vitest.before.config.ts .zc/perf/depth1-summation.probe.test.ts`（冻结 worktree 内，1 测试通过，tests 22.80s）。
