@@ -27,6 +27,25 @@
 - replay-p0-followup/after/B43：bodySize=derived，不得再作为 modeled 拒绝，也不得残留 modeled bodySize openGap。历史 B43 快照不套用这条升级断言。
 - 旧 B27 / B42 / B35 / B32：在 replay-pack-probe、replay-p0-association/after、replay-p0-followup/after 三条已知路径中，必须有 modeled bodySize 或对应 openGap。replay-pack-ylyq/B27 不冒充上述旧场。
 
+## 2026-12-05 更新（X72 字段交付）
+
+当前 **33 项 known stop gates = 旧 23 + X72.B41 10**。新增门只读同场 B41 pack，不声明全局 capture-requirements 5/5 PASS：
+
+| gate | 当前必须保留的判据 |
+|---|---|
+| `X72.B41.saveHeads` | supplied loadout 为 bracketed-identical，双头路径不同且 `before<captureStart<captureEnd<after`；不代替 raw `unproven` |
+| `X72.B41.saveSha` | before/after 各自 `sha256` 均 absent；selected save 顶层 SHA 与 bracketed-identical 均不代替双头 SHA |
+| `X72.B41.EX1.proxyTime` / `EX2.proxyTime` | 65.917 / 77.903 仅为 `resourceSpend` 代理时间，不接原生 cast 时间 |
+| `X72.B41.EX1.parentHitSeq` / `EX2.parentHitSeq` | 各 9 个 linked hits 无有效 `parent_hit_seq`；`absent` 与字面 `null` 分列，任一非空值即 blocked |
+| `X72.B41.EX1.castIdentity` / `EX2.castIdentity` | `castMoveId/castStart_s/castEnd_s=null`、`fullActionBounds=false`，linked hits 无有效 `cast_instance_id`；resourceSpend 不升级 castInstance |
+| `X72.B41.EX1.moveIdCandidate` / `EX2.moveIdCandidate` | 1331010 仅是 `linked-hit-candidate-not-cast-id`；damage_owner_id/skill_id 佐证不升级 reader-cast/exact moveId |
+
+所有旧门原样保留；任一新增门 blocked 不会被其他门抵消。`--check` 的 PASS 仍只表示这些已知状态符合断言，不代表包整体可导入或采集已闭合。
+
+**B43 作用域**：`.zc/replay-p0-followup/after/B43/pack` 是 **2026-11-28 Battle 43**，x72 三人 1431/1481/1491 证据来自 **2026-12-03 Battle 43**。二者不是同一场，因此没有 `X72.B43.*` 包级门，也不对该旧包启用 X72 证据提取；新场 save/parent/template/bodySize/entity mapping 只由独立 raw 审计与交付报告记录，保持无同场 pack 的 blocked 状态。禁止用旧场的 1581/1561/1641、1915 hits 或 supplied 双头替代新场证据。
+
+StartedSkillName、显式 entity→agentId、raw template/observed bodySize、全局五门与机制优先级/8s/Note 上限不由包级门推断。派生 cast 字段不接生产执行轴；`damage_owner_id` 不代替显式实体映射。
+
 ## x51 独立 raw 审计（2026-12-04）
 
 暂存只含 x51 out/b41-replay-new 与 b38-replay-new 的 config/replay/loadout/summary 八个 JSON；脚本直接解析原始 combat-log.json 和暂存包，不采用报告中的验收数字。raw build.rows 提供 member→agent_id，逐项断言 raw teamOrder.order=team.slot=CharacterConfig.slot=每个 resolved actionInstance.slot。
@@ -70,3 +89,9 @@ x51 审计的 DD8C4E… export.py 是历史快照，其 fail-open 不再描述�
     exitCode=0
 
 未做：未修改 adapter、extract/derive、coverage、ARCHITECTURE、COMBAT_RECONCILE、旧 x48 包或外部逆向仓；未自动补 bodySize、save、owner、action 关联或 slot；未把派生 cast 字段升级为生产执行轴；未跑全量检查，未提交。
+
+## 2026-12-05 X72 实测与基线隔离
+
+触达测试为 13/13 通过。真实包当前 A=本 readiness + 当前 adapter WIP：`checked=33 passed=29 failed=4`，新增 10 门全部通过。B=HEAD `77846624c40a640a70890b654edb4e50c41ce1fd` readiness + 同一 adapter WIP：`checked=23 passed=19 failed=4`；A/B 四红签名完全相同，均为 `B41.bodySize`、`B41.slotConflict`、`X51.B41.bodySize`、`X51.B41.teamOrder`，故本改动旧门 delta=0、净增 10 个通过门，不能写成 33/33。C=HEAD readiness + HEAD adapter 在门计算前因 `summarizeReplayActionAssociations is not a function` 退出，不伪写 23/23。未放宽旧门，也未接受 `event outside battle bounds` 充当 bodySize/slot 证据。
+
+独立 `node .zc/x72-readiness-worker/audit.mjs` exit 0：直接解码 B43/B41 raw 与 B41 pack，确认 B43 无同场 pack、B41 EX1/EX2 各 9 个 parent/cast 链接均 absent、B40/B41 StartedSkillName 列均 absent。该 exit 0 仅表示当前 observed/missing 状态符合断言，不是 capture-requirements 5/5 PASS。

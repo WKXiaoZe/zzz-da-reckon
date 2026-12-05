@@ -87,11 +87,45 @@ function syntheticX51Pack(battle: 'B41' | 'B38') {
     }
   })
   replay.summary = { totalDamage: spec.totalDamage, byOwner: { alpha: { hits: spec.hits, damage: spec.totalDamage } } }
-  return {
-    config,
-    replay,
-    save: { source: { evidence: { status: 'bracketed-identical', consistentWithBattle: true, reason: 'synthetic new save evidence' } } },
-    spec,
+  if (battle === 'B41') enrichSyntheticX72B41(replay)
+  const save = { source: { sha256: 'selected-save-sha', evidence: {
+    status: 'bracketed-identical',
+    consistentWithBattle: true,
+    reason: 'synthetic new save evidence',
+    captureStart: '2026-12-03T10:13:44.480000Z',
+    captureEnd: '2026-12-03T10:17:50.898000Z',
+    before: { path: 'F:/before.bin', mtime: '2026-12-03T05:06:44.082000Z' },
+    after: { path: 'F:/after.bin', mtime: '2026-12-03T15:21:56.706000Z' },
+  } } }
+  return { config, replay, save, spec }
+}
+
+function enrichSyntheticX72B41(replay: Record<string, any>) {
+  replay.meta.battle = '2026-12-03 Battle 41'
+  replay.hits = Array.from({ length: 2456 }, (_, index) => ({ seq: index + 1 }))
+  const specs = [
+    { id: 'ex-Vivian-1', start: 65.917, hitSeqs: [812, 814, 816, 817, 819, 820, 821, 822, 824] },
+    { id: 'ex-Vivian-2', start: 77.903, hitSeqs: [968, 970, 972, 977, 979, 980, 981, 982, 984] },
+  ]
+  for (const spec of specs) {
+    const action = replay.axis.actionInstances.find((row: any) => row.instanceId === spec.id)
+    Object.assign(action, {
+      hitSeqs: spec.hitSeqs,
+      start_s: spec.start,
+      resourceSpend_s: spec.start,
+      startBasis: 'resource-spend',
+      moveId: '1331010',
+      moveIdBasis: 'linked-positive-hit-majority',
+      moveIdRole: 'linked-hit-candidate-not-cast-id',
+      castMoveId: null,
+      castMoveIdBasis: 'unavailable-no-reader-cast',
+      castStart_s: null,
+      castEnd_s: null,
+      fullActionBounds: false,
+    })
+    for (const seq of spec.hitSeqs) {
+      Object.assign(replay.hits[seq - 1], { moveId: '1331010', skill_id: 1331010, damage_owner_id: '1331' })
+    }
   }
 }
 
@@ -170,26 +204,27 @@ describe('replayPackReadiness 已知停止门（全合成包）', () => {
 
     const unrelated = inspect(root, 'replay-pack-ylyq/B27/pack', syntheticConfig('derived'), syntheticReplay('derived'))
     expect(gate(unrelated)).toEqual([])
-    expect(evaluateKnownStopGates([], { requireAll: true })).toHaveLength(23)
+    expect(evaluateKnownStopGates([], { requireAll: true })).toHaveLength(33)
   })
 })
 
 
 describe('replayPackReadiness x51 新旧历史门分离（全合成包）', () => {
-  it('x51 B41/B38 各自通过 bodySize/teamOrder/save/counts 四门，旧 B41 门名不复用', () => {
+  it('x51 B41/B38 各保留四门，B41 另叠加 X72 十门且不复用旧门名', () => {
     const root = workspace()
     for (const battle of ['B41', 'B38'] as const) {
       const pack = syntheticX51Pack(battle)
       const row = inspect(root, 'replay-final-x51/' + battle + '/pack', pack.config, pack.replay, pack.save)
       const gates = gate(row)
-      expect(gates).toHaveLength(4)
+      expect(gates).toHaveLength(battle === 'B41' ? 14 : 4)
       expect(gates.every(row => row.state === 'passed')).toBe(true)
-      expect(gates.map(row => row.key)).toEqual([
+      expect(gates.map(row => row.key).filter(key => key.startsWith('X51.'))).toEqual([
         'X51.' + battle + '.bodySize',
         'X51.' + battle + '.counts',
         'X51.' + battle + '.save',
         'X51.' + battle + '.teamOrder',
       ])
+      if (battle === 'B41') expect(gates.filter(row => row.key.startsWith('X72.B41.'))).toHaveLength(10)
       expect(row.diagnostic).toMatchObject({ attempted: true, stage: 'complete', error: null })
       expect(row.replayCounts).toEqual({
         hits: pack.spec.hits,
@@ -232,7 +267,7 @@ describe('replayPackReadiness x51 新旧历史门分离（全合成包）', () =
     expect(gate(bodyRow).find(row => row.key === 'X51.B41.bodySize')?.state).toBe('blocked')
 
     const save = syntheticX51Pack('B41')
-    save.save.source.evidence = { status: 'unproven', consistentWithBattle: false, reason: 'synthetic save 反例' }
+    save.save.source.evidence = { ...save.save.source.evidence, status: 'unproven', consistentWithBattle: false, reason: 'synthetic save 反例' }
     const saveRow = inspect(root, 'replay-final-x51/B41/pack', save.config, save.replay, save.save)
     expect(gate(saveRow).find(row => row.key === 'X51.B41.save')?.state).toBe('blocked')
 
@@ -240,6 +275,105 @@ describe('replayPackReadiness x51 新旧历史门分离（全合成包）', () =
     counts.replay.axis.actionInstances[0].castMoveId = null
     const countsRow = inspect(root, 'replay-final-x51/B41/pack', counts.config, counts.replay, counts.save)
     expect(gate(countsRow).find(row => row.key === 'X51.B41.counts')?.state).toBe('blocked')
+  })
+})
+
+describe('replayPackReadiness X72 字段不可互替', () => {
+  it('B41 EX1/EX2 各九条 parent 缺口保留 absent/null 差异，owner 不代替 parent', () => {
+    const root = workspace()
+    const suffix = 'replay-final-x51/B41/pack'
+    const pack = syntheticX51Pack('B41')
+    const row = inspect(root, suffix, pack.config, pack.replay, pack.save)
+    expect(row.x72?.saveHeads).toMatchObject({
+      status: 'bracketed-identical', consistentWithBattle: true,
+      beforePresent: true, afterPresent: true, beforeSha256Present: false, afterSha256Present: false,
+      pathsDistinct: true, mtimeOrderValid: true,
+    })
+    expect(gate(row).find(row => row.key === 'X72.B41.saveHeads')?.state).toBe('passed')
+    expect(gate(row).find(row => row.key === 'X72.B41.saveSha')?.state).toBe('passed')
+    for (const [id, start] of [['ex-Vivian-1', 65.917], ['ex-Vivian-2', 77.903]] as const) {
+      const proxy = row.x72?.proxies[id]
+      expect(proxy).toMatchObject({
+        start_s: start, resourceSpend_s: start, countUnit: 'resourceSpend',
+        castMoveId: null, castStart_s: null, castEnd_s: null, fullActionBounds: false,
+        moveId: '1331010', moveIdRole: 'linked-hit-candidate-not-cast-id', linkedHits: 9,
+        parentHitSeq: { rows: 9, absent: 9, null: 0, nonNull: 0 },
+        castInstanceId: { rows: 9, absent: 9, null: 0, nonNull: 0 },
+      })
+    }
+
+    const nullable = syntheticX51Pack('B41')
+    for (const action of nullable.replay.axis.actionInstances) {
+      for (const seq of action.hitSeqs ?? []) nullable.replay.hits[seq - 1].parent_hit_seq = null
+    }
+    const nullRow = inspect(root, suffix, nullable.config, nullable.replay, nullable.save)
+    expect(nullRow.x72?.proxies['ex-Vivian-1'].parentHitSeq).toEqual({ rows: 9, absent: 0, null: 9, nonNull: 0 })
+    expect(gate(nullRow).filter(row => row.key.endsWith('.parentHitSeq')).every(row => row.state === 'passed')).toBe(true)
+
+    const forged = syntheticX51Pack('B41')
+    forged.replay.hits[812 - 1].parent_hit_seq = '811'
+    forged.replay.hits[812 - 1].damage_owner_id = '1331'
+    const forgedGates = gate(inspect(root, suffix, forged.config, forged.replay, forged.save))
+    expect(forgedGates.find(row => row.key === 'X72.B41.EX1.parentHitSeq')?.state).toBe('blocked')
+    expect(forgedGates.find(row => row.key === 'X72.B41.EX1.moveIdCandidate')?.state).toBe('passed')
+    expect(forgedGates.find(row => row.key === 'X72.B41.EX2.parentHitSeq')?.state).toBe('passed')
+  })
+
+  it('B41 supplied 双头路径/时间链与逐头 SHA 各自阻断冒充', () => {
+    const root = workspace()
+    const suffix = 'replay-final-x51/B41/pack'
+    const state = (pack: ReturnType<typeof syntheticX51Pack>) => gate(inspect(root, suffix, pack.config, pack.replay, pack.save))
+
+    const sha = syntheticX51Pack('B41')
+    ;(sha.save.source.evidence.before as any).sha256 = 'pretend-exact-head'
+    const shaGates = state(sha)
+    expect(shaGates.find(row => row.key === 'X72.B41.saveSha')?.state).toBe('blocked')
+    expect(shaGates.find(row => row.key === 'X72.B41.saveHeads')?.state).toBe('passed')
+
+    const proven = syntheticX51Pack('B41')
+    proven.save.source.evidence.status = 'observed'
+    const provenGates = state(proven)
+    expect(provenGates.find(row => row.key === 'X72.B41.saveSha')?.state).toBe('blocked')
+    expect(provenGates.find(row => row.key === 'X72.B41.saveHeads')?.state).toBe('blocked')
+
+    const heads = syntheticX51Pack('B41')
+    ;(heads.save.source.evidence as any).after = null
+    const headGates = state(heads)
+    expect(headGates.find(row => row.key === 'X72.B41.saveHeads')?.state).toBe('blocked')
+    expect(headGates.find(row => row.key === 'X72.B41.saveSha')?.state).toBe('passed')
+  })
+
+  it('B41 代理时间、cast 身份与 hit moveId candidate 分别阻断冒充', () => {
+    const root = workspace()
+    const suffix = 'replay-final-x51/B41/pack'
+    const state = (pack: ReturnType<typeof syntheticX51Pack>) => gate(inspect(root, suffix, pack.config, pack.replay, pack.save))
+    const action = (pack: ReturnType<typeof syntheticX51Pack>, id: string) => pack.replay.axis.actionInstances.find((row: any) => row.instanceId === id)
+
+    const proxy = syntheticX51Pack('B41')
+    action(proxy, 'ex-Vivian-1').resourceSpend_s = 0
+    const proxyGates = state(proxy)
+    expect(proxyGates.find(row => row.key === 'X72.B41.EX1.proxyTime')?.state).toBe('blocked')
+    expect(proxyGates.find(row => row.key === 'X72.B41.EX1.castIdentity')?.state).toBe('passed')
+
+    const cast = syntheticX51Pack('B41')
+    action(cast, 'ex-Vivian-1').castStart_s = 65.917
+    const castGates = state(cast)
+    expect(castGates.find(row => row.key === 'X72.B41.EX1.castIdentity')?.state).toBe('blocked')
+    expect(castGates.find(row => row.key === 'X72.B41.EX1.proxyTime')?.state).toBe('passed')
+    expect(castGates.find(row => row.key === 'X72.B41.EX1.moveIdCandidate')?.state).toBe('passed')
+
+    const nativeInstance = syntheticX51Pack('B41')
+    nativeInstance.replay.hits[812 - 1].cast_instance_id = 'pretend-native'
+    const instanceGates = state(nativeInstance)
+    expect(instanceGates.find(row => row.key === 'X72.B41.EX1.castIdentity')?.state).toBe('blocked')
+    expect(instanceGates.find(row => row.key === 'X72.B41.EX1.parentHitSeq')?.state).toBe('passed')
+
+    const exact = syntheticX51Pack('B41')
+    action(exact, 'ex-Vivian-2').moveIdRole = 'reader-cast-exact'
+    const exactGates = state(exact)
+    expect(exactGates.find(row => row.key === 'X72.B41.EX2.moveIdCandidate')?.state).toBe('blocked')
+    expect(exactGates.find(row => row.key === 'X72.B41.EX2.castIdentity')?.state).toBe('passed')
+    expect(exactGates.find(row => row.key === 'X72.B41.EX1.moveIdCandidate')?.state).toBe('passed')
   })
 })
 

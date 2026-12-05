@@ -19,6 +19,12 @@ const OLD_ROOTS = ['replay-pack-probe', 'replay-p0-association/after', 'replay-p
 const OLD_BATTLES = ['B27', 'B42', 'B35', 'B32']
 const B41_SUFFIX = 'replay-pvy-b41/pack/calculator-config.json'
 const B43_SUFFIX = 'replay-p0-followup/after/B43/pack/calculator-config.json'
+const X72_B41_SUFFIX = 'replay-final-x51/B41/pack/calculator-config.json'
+const X72_B41_BATTLE = '2026-12-03 Battle 41'
+const X72_B41_PROXIES = [
+  { id: 'ex-Vivian-1', label: 'EX1', start: 65.917, hitSeqs: [812, 814, 816, 817, 819, 820, 821, 822, 824] },
+  { id: 'ex-Vivian-2', label: 'EX2', start: 77.903, hitSeqs: [968, 970, 972, 977, 979, 980, 981, 982, 984] },
+]
 const X51_BATTLES = [
   {
     battle: 'B41',
@@ -292,6 +298,92 @@ function packSlotAlignmentEvidence(config, replay) {
   return { status: 'observed', checked, mismatches, proxies }
 }
 
+function presence(value) {
+  return value !== null && value !== undefined && (typeof value !== 'string' || value.trim().length > 0)
+}
+
+/** absent、字面 null 与非空值分列；缺列不能被改写成“全 null 已交付”。 */
+function linkFieldEvidence(rows, key) {
+  if (!Array.isArray(rows)) return { rows: null, absent: null, null: null, nonNull: null }
+  return {
+    rows: rows.length,
+    absent: rows.filter(row => !isRecord(row) || !Object.hasOwn(row, key)).length,
+    null: rows.filter(row => isRecord(row) && Object.hasOwn(row, key) && row[key] === null).length,
+    nonNull: rows.filter(row => isRecord(row) && presence(row[key])).length,
+  }
+}
+
+function timestamp(value) {
+  if (!presence(value)) return null
+  const parsed = Date.parse(String(value))
+  return Number.isFinite(parsed) ? parsed : null
+}
+
+function x72SaveHeadEvidence(save) {
+  const alignment = save?.source?.evidence
+  if (!isRecord(alignment)) return null
+  const before = isRecord(alignment.before) ? alignment.before : null
+  const after = isRecord(alignment.after) ? alignment.after : null
+  const beforePath = presence(before?.path) ? posix(before.path).replace(/\/+$/, '').toLowerCase() : null
+  const afterPath = presence(after?.path) ? posix(after.path).replace(/\/+$/, '').toLowerCase() : null
+  const times = [timestamp(before?.mtime), timestamp(alignment.captureStart), timestamp(alignment.captureEnd), timestamp(after?.mtime)]
+  return {
+    status: presence(alignment.status) ? String(alignment.status) : UNAVAILABLE,
+    consistentWithBattle: typeof alignment.consistentWithBattle === 'boolean' ? alignment.consistentWithBattle : null,
+    beforePresent: before !== null,
+    afterPresent: after !== null,
+    beforeSha256Present: presence(before?.sha256),
+    afterSha256Present: presence(after?.sha256),
+    pathsDistinct: beforePath && afterPath ? beforePath !== afterPath : null,
+    mtimeOrderValid: times.every(value => value !== null) ? times[0] < times[1] && times[1] < times[2] && times[2] < times[3] : null,
+  }
+}
+
+function x72ProxyEvidence(replay, spec) {
+  const actions = Array.isArray(replay?.axis?.actionInstances) ? replay.axis.actionInstances : null
+  const action = actions?.find(row => row?.instanceId === spec.id)
+  const hits = Array.isArray(replay?.hits) ? replay.hits : null
+  const hitSeqs = Array.isArray(action?.hitSeqs) ? [...action.hitSeqs] : null
+  const linked = hitSeqs && hits ? hitSeqs.map(seq => hits.find(row => row?.seq === seq)).filter(Boolean) : null
+  const missingHitSeqs = hitSeqs && hits ? hitSeqs.filter(seq => !hits.some(row => row?.seq === seq)) : null
+  const unique = key => linked ? [...new Set(linked.map(row => presence(row?.[key]) ? String(row[key]) : UNAVAILABLE))].sort() : null
+  return {
+    instanceId: spec.id,
+    present: isRecord(action),
+    countUnit: presence(action?.countUnit) ? String(action.countUnit) : null,
+    start_s: typeof action?.start_s === 'number' ? action.start_s : null,
+    resourceSpend_s: typeof action?.resourceSpend_s === 'number' ? action.resourceSpend_s : null,
+    startBasis: presence(action?.startBasis) ? String(action.startBasis) : null,
+    castMoveId: action?.castMoveId,
+    castMoveIdBasis: presence(action?.castMoveIdBasis) ? String(action.castMoveIdBasis) : null,
+    castStart_s: action?.castStart_s,
+    castEnd_s: action?.castEnd_s,
+    fullActionBounds: typeof action?.fullActionBounds === 'boolean' ? action.fullActionBounds : null,
+    moveId: presence(action?.moveId) ? String(action.moveId) : null,
+    moveIdBasis: presence(action?.moveIdBasis) ? String(action.moveIdBasis) : null,
+    moveIdRole: presence(action?.moveIdRole) ? String(action.moveIdRole) : null,
+    agentId: presence(action?.agentId) ? String(action.agentId) : null,
+    slot: typeof action?.slot === 'number' ? action.slot : null,
+    hitSeqs,
+    linkedHits: linked?.length ?? null,
+    missingHitSeqs,
+    parentHitSeq: linkFieldEvidence(linked, 'parent_hit_seq'),
+    castInstanceId: linkFieldEvidence(linked, 'cast_instance_id'),
+    linkedMoveIds: unique('moveId'),
+    linkedSkillIds: unique('skill_id'),
+    linkedOwnerIds: unique('damage_owner_id'),
+  }
+}
+
+/** X72 只整理包内已有载荷；raw 的显式映射/template/observed bodySize 不在此补造。 */
+function x72Evidence(replay, save) {
+  return {
+    battle: presence(replay?.meta?.battle) ? String(replay.meta.battle) : null,
+    saveHeads: x72SaveHeadEvidence(save),
+    proxies: Object.fromEntries(X72_B41_PROXIES.map(spec => [spec.id, x72ProxyEvidence(replay, spec)])),
+  }
+}
+
 function modeledRejectionPaths(error) {
   if (!Array.isArray(error?.issues)) return []
   return error.issues.filter(issue => issue?.source === 'modeled').map(issue => canonicalPath(issue.path))
@@ -366,6 +458,9 @@ export function inspectReplayPack(configPath, options) {
     owner: ownerEvidence(replay, adapterResult),
     provenance: collectProvenance(config, replay, adapterResult),
     bodySize: bodySizeEvidence(config, replay, strict.rejectionPaths),
+    x72: posix(configPath).replace(/^\.zc\//, '').endsWith(X72_B41_SUFFIX)
+      ? x72Evidence(replay, saveRead.value)
+      : null,
   }
 }
 
@@ -386,6 +481,77 @@ function oldBattleForPath(path) {
 
 function gate(key, path, state, reason) {
   return { key, path, state, reason }
+}
+
+function x72ScopePass(row, battle) {
+  return row.x72?.battle === battle
+}
+
+function x72ProxyLinkPass(proxy, spec) {
+  return proxy?.present === true
+    && JSON.stringify(proxy.hitSeqs) === JSON.stringify(spec.hitSeqs)
+    && proxy.linkedHits === spec.hitSeqs.length
+    && Array.isArray(proxy.missingHitSeqs) && proxy.missingHitSeqs.length === 0
+}
+
+function addX72B41Gates(row, gates) {
+  const scope = x72ScopePass(row, X72_B41_BATTLE)
+  const save = row.x72?.saveHeads
+  const supplied = save?.status === 'bracketed-identical' && save.consistentWithBattle === true
+  const headsPass = scope && supplied
+    && save.beforePresent === true && save.afterPresent === true
+    && save.pathsDistinct === true && save.mtimeOrderValid === true
+  gates.push(gate('X72.B41.saveHeads', row.path, headsPass ? 'passed' : 'blocked',
+    headsPass
+      ? 'supplied loadout 双头路径不同且 before<captureStart<captureEnd<after；bracketed-identical 仅属 supplied 证据'
+      : 'X72 B41 supplied 双头路径/严格时间链必须可核；缺头或改 proven/observed 状态须显式复核'))
+  const shaPass = scope && supplied && save.beforeSha256Present === false && save.afterSha256Present === false
+  gates.push(gate('X72.B41.saveSha', row.path, shaPass ? 'passed' : 'blocked',
+    shaPass
+      ? 'before/after 各自 sha256 均 absent；selected save 顶层 SHA 与 bracketed-identical 不代替双头 SHA'
+      : 'X72 B41 双头 SHA 必须保持 absent；填 per-head SHA 或改 proven/observed 状态须显式复核'))
+  for (const spec of X72_B41_PROXIES) {
+    const proxy = row.x72?.proxies?.[spec.id]
+    const prefix = 'X72.B41.' + spec.label + '.'
+    const linked = x72ProxyLinkPass(proxy, spec)
+    const timePass = scope && proxy?.present === true
+      && proxy.start_s === spec.start && proxy.resourceSpend_s === spec.start
+      && proxy.countUnit === 'resourceSpend' && proxy.startBasis === 'resource-spend'
+    gates.push(gate(prefix + 'proxyTime', row.path, timePass ? 'passed' : 'blocked',
+      timePass
+        ? spec.id + ' start/resourceSpend=' + spec.start + ' 仅为 resourceSpend 代理时间'
+        : spec.id + ' 必须保留 resourceSpend 代理时间；原生 cast/exact 时间不得替代'))
+
+    const parent = proxy?.parentHitSeq
+    const parentPass = scope && linked && parent?.rows === spec.hitSeqs.length
+      && parent.nonNull === 0 && parent.absent + parent.null === spec.hitSeqs.length
+    gates.push(gate(prefix + 'parentHitSeq', row.path, parentPass ? 'passed' : 'blocked',
+      parentPass
+        ? spec.id + ' 九个 linked hits 无有效 parent_hit_seq（absent=' + parent.absent + ', null=' + parent.null + '）'
+        : spec.id + ' parent_hit_seq 必须保持 absent/null；任何非空或冒充 observed parent 均阻断'))
+
+    const cast = proxy?.castInstanceId
+    const castPass = scope && linked && proxy?.countUnit === 'resourceSpend'
+      && proxy.castMoveId === null && proxy.castMoveIdBasis === 'unavailable-no-reader-cast'
+      && proxy.castStart_s === null && proxy.castEnd_s === null && proxy.fullActionBounds === false
+      && cast?.rows === spec.hitSeqs.length && cast.nonNull === 0 && cast.absent + cast.null === spec.hitSeqs.length
+    gates.push(gate(prefix + 'castIdentity', row.path, castPass ? 'passed' : 'blocked',
+      castPass
+        ? spec.id + ' 无原生 cast 时间/实例，castMoveId=null；resourceSpend 代理未升级 castInstance'
+        : spec.id + ' 不得由代理或派生字段升级真实 cast；castMoveId/实例/时间/fullActionBounds 各自保持缺口'))
+
+    const movePass = scope && linked && proxy?.moveId === '1331010'
+      && proxy.moveIdBasis === 'linked-positive-hit-majority'
+      && proxy.moveIdRole === 'linked-hit-candidate-not-cast-id'
+      && proxy.castMoveId === null && proxy.fullActionBounds === false
+      && JSON.stringify(proxy.linkedMoveIds) === JSON.stringify(['1331010'])
+      && JSON.stringify(proxy.linkedSkillIds) === JSON.stringify(['1331010'])
+      && JSON.stringify(proxy.linkedOwnerIds) === JSON.stringify(['1331'])
+    gates.push(gate(prefix + 'moveIdCandidate', row.path, movePass ? 'passed' : 'blocked',
+      movePass
+        ? spec.id + ' 1331010 仅是 linked-hit candidate；owner/skill_id 佐证未升级 reader-cast/exact moveId'
+        : spec.id + ' 1331010 必须保留 hit-candidate 限定；reader-cast/exact/castMoveId 冒充均阻断'))
+  }
 }
 
 /** 已知门是“应当仍存在的阻塞/已升级的断言”，不是 readiness 全绿声明。 */
@@ -461,6 +627,7 @@ export function evaluateKnownStopGates(rows, options = {}) {
       gates.push(gate('B43.derivedBodySize', row.path, pass ? 'passed' : 'blocked',
         pass ? 'followup B43 bodySize=derived，未再作为 modeled 拒绝' : 'followup B43 必须是 derived，且不得再出现 modeled bodySize 拒绝/openGap'))
     }
+    if (normalized === X72_B41_SUFFIX) addX72B41Gates(row, gates)
     const old = oldBattleForPath(row.path)
     if (old) {
       const hasGap = row.bodySize.openGaps.length > 0
@@ -475,6 +642,8 @@ export function evaluateKnownStopGates(rows, options = {}) {
       'B41.bodySize',
       'B41.slotConflict',
       'B43.derivedBodySize',
+      ...['saveHeads', 'saveSha'].map(suffix => 'X72.B41.' + suffix),
+      ...X72_B41_PROXIES.flatMap(spec => ['proxyTime', 'parentHitSeq', 'castIdentity', 'moveIdCandidate'].map(suffix => 'X72.B41.' + spec.label + '.' + suffix)),
       ...X51_BATTLES.flatMap(row => ['bodySize', 'teamOrder', 'save', 'counts'].map(gate => 'X51.' + row.battle + '.' + gate)),
       ...OLD_ROOTS.flatMap(root => OLD_BATTLES.map(battle => 'oldBodySize:' + root + '/' + battle)),
     ]

@@ -54,6 +54,53 @@ export interface ReplayPackSlotAlignment {
   mismatches: string[] | null
   proxies: Array<{ instanceId: string; agentId: string; slot: number | null }> | null
 }
+export interface ReplayLinkFieldEvidence {
+  rows: number | null
+  absent: number | null
+  null: number | null
+  nonNull: number | null
+}
+export interface ReplayX72SaveHeadEvidence {
+  status: string
+  consistentWithBattle: boolean | null
+  beforePresent: boolean
+  afterPresent: boolean
+  beforeSha256Present: boolean
+  afterSha256Present: boolean
+  pathsDistinct: boolean | null
+  mtimeOrderValid: boolean | null
+}
+export interface ReplayX72ProxyEvidence {
+  instanceId: string
+  present: boolean
+  countUnit: string | null
+  start_s: number | null
+  resourceSpend_s: number | null
+  startBasis: string | null
+  castMoveId: unknown
+  castMoveIdBasis: string | null
+  castStart_s: unknown
+  castEnd_s: unknown
+  fullActionBounds: boolean | null
+  moveId: string | null
+  moveIdBasis: string | null
+  moveIdRole: string | null
+  agentId: string | null
+  slot: number | null
+  hitSeqs: Array<string | number> | null
+  linkedHits: number | null
+  missingHitSeqs: Array<string | number> | null
+  parentHitSeq: ReplayLinkFieldEvidence
+  castInstanceId: ReplayLinkFieldEvidence
+  linkedMoveIds: string[] | null
+  linkedSkillIds: string[] | null
+  linkedOwnerIds: string[] | null
+}
+export interface ReplayX72Evidence {
+  battle: string | null
+  saveHeads: ReplayX72SaveHeadEvidence | null
+  proxies: Record<string, ReplayX72ProxyEvidence>
+}
 export interface ReplayPackReadinessRow {
   path: string
   teamIds: string[] | null
@@ -80,6 +127,7 @@ export interface ReplayPackReadinessRow {
     observed: ReplayProvenanceEntry[] | null
   }
   bodySize: ReplayBodySizeEvidence
+  x72: ReplayX72Evidence | null
 }
 export interface ReplayPackStopGate {
   key: string
