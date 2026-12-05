@@ -29,12 +29,23 @@
 
 - x51 新包导出为 ok_with_gaps：2456 hits、271269657 总伤、182 条 axis.actionInstances、178 条 castInstance，openGaps=25；resolved/countUnit/timeBasis 均 182/182，castMoveId/fullActionBounds 均 178/182。
 - [runReplayAdapter](../../src/composables/runReplayAdapter.ts) 原先把数值 castMoveId 漏计为 0；修复后 B41 实测为 castMoveId=178/182、fullActionBounds=178/182。字符串 ID 与数值 ID 的便携回归均通过。
-- 四条缺口均为薇薇安额外 exSpecial：65.917 / 77.903 / 106.276 / 175.357s。raw EventName=Vivian_ExSp 已有 4/4 独立见证，但仍无权威 EventName→数字 moveId 映射或共享原生实例外键；四条保持 castMoveId=null、fullActionBounds=false。35 条 reader-cast 重复检查无合格一对一候选，不填 1331010、不删代理。
+- 四条缺口均为薇薇安额外 exSpecial：65.917 / 77.903 / 106.276 / 175.357s。raw EventName=Vivian_ExSp 已有 4/4 独立见证，但仍无权威 EventName→数字 moveId 映射或共享原生实例外键；四条保持 castMoveId=null、fullActionBounds=false。35 条 reader-cast 重复检查无合格一对一候选；不把关联命中候选 1331010 升格为 castMoveId，不删代理。
 - 其余 178 条 reader-cast 来自“产生命中的 animator 状态”，moveId 仍是状态内命中多数派。EventName 名字见证不等于 CastStarted/CastEnded/AbilityInited、原生 cast/move 身份或生产级逐实例执行轴已经闭合。
 - 新 replay-final-x51/B41 的 raw teamOrder 为普(1541)→薇(1331)→柚(1411)，独立审计 188/188 项 team/config/resolved-action slot 对齐、零错位；四条 ex-Vivian-1/2/3/6 均为 slot=1，bodySize-only 诊断不再出现 slot 冲突。旧 replay-pvy-b41 的错位与 B41.slotConflict 是另一历史门，继续保留。
 - 新 B41 save=bracketed-identical、consistentWithBattle=true，只闭合这份新输入；旧 supplied save=unproven 不回写。新 B38 也为 bracketed-identical、openGaps=26，但其 save 改善来自新存档证据，不是 teamOrder 补丁效果。
 - 两新包严格导入仍首先拒绝 bodySize=large/modeled（B41 affectedRows=2456，rejectable=true）；bodySize 停止门继续。可关联不晋升 canonical，派生 cast 字段不升级为生产执行轴。
 - 逆向仓当前 b6b9681 已落盘 fail-closed/raw checker，定向 TeamOrder 三类测试 15/15 通过；x51 的 DD8C4E… fail-open 仅作历史，不再描述当前通用 teamOrder 门。
+
+## x72 字段交付复核（2026-12-05）
+
+证据为逆向仓 `_scratch/dispatch/x72-field-delivery-reply/out/{reply.md,samples.tsv,report.md}`，并直接回查 x51 `calculator-replay.json` 与 B41 raw。**x72 没有关闭任何剩余 B41 停止门，也没有产生可接生产执行轴的新外键。**
+
+- 四个 ex-Vivian 代理各有 9/9 条关联正伤，`moveId=1331010` 但 `moveIdRole=linked-hit-candidate-not-cast-id`；`castMoveId=null`、`castStart_s/castEnd_s=null`、`fullActionBounds=false`。这只是唯一命中候选，不是准确施放 ID 或完整边界。
+- 七条 raw `Vivian_ExSp` 的 elapsed_ms=38094/88016/104500/138703/166078/202235/228500，均共享 event=`0x700F32700C0`；它与四个代理无一一映射，禁止按 ±2s、顺序或共享指针配对。
+- B41 派生命中 cast/parent 链接均为 0/731，全库为 0/136591；`parent_hit_seq/source_event_id/segment_event_id/cast_instance_id` 均未落盘。EX1/EX2 可继续消费的是 replay 代理时间、agentId=1331、slot=1 与派生 hitSeqs，不是原生稳定主键。
+- 可独立消费的敌人字段保持各自来源：B41 defense=952.7999877929688/observed、max_daze=17582.7；有效伤害抗性为 derived，逐击对账 2356/2356，但 base_elements=0。anomaly base=0 仍是 external，bodySize 在 raw 缺失、replay 仍为 large/modeled，均不得升级为 observed。
+- x72 的 B43 只证明单场字段交付：build=3/3、三人 core=7、角色 owner=1212/1212（enemy 151 行另计）、抗性对账 1212/1212；显式 entity→agentId 仍 0/3，双头 save 仍 unproven。它不关闭 B41 门，也不在本线扩改其他角色。
+- 计算器侧因此不改 replay/adapter/执行轴：继续保留现有 `castMoveId/fullActionBounds` 关联诊断与 `bodySize` modeled 拒绝。重开仍需权威 StartedSkillName→数字 ID + 共享原生 instance/sequence 外键、真实 CastStarted/CastEnded，以及 B41 自身 hitbox/collision 或获授权配置身份证据。
 
 ## 次数账与剩余边界
 
