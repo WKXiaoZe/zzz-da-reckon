@@ -14,6 +14,7 @@ import { getTargetedElementStat } from '@/core/buff'
 import { calcPanel } from '@/core/panel'
 import { buildTeammateBuffSourceContext } from '@/core/teammateBuffSource'
 import { setupHarness } from '@/test/harness'
+import { getPanelStat } from '@/utils/panelStat'
 
 const VERSION = '3.5.1+21067791'
 const IDS = ['13024', '14160', '14165', '14166', '14167', '14169'] as const
@@ -37,7 +38,11 @@ beforeAll(async () => {
 })
 
 const getWEngine = (id: string) => byId.get(String(id)) ?? catalog.getWEngine(id)
-const getAgent = (id: string) => catalog.getAgent(id)
+const getAgent = (id: string) => {
+  const agent = catalog.getAgent(id)
+  if (!agent) throw new Error(`缺角色 ${id}`)
+  return agent
+}
 const disc = () => ({ fourPieceSetId: '', twoPieceSetId: '', mainStats: {}, subStatAllocation: {} })
 
 function panelFor(agentId: string, wEngineId?: string, modLevel = 1) {
@@ -94,10 +99,10 @@ describe('3.5.1 音擎原文、元数据与 v1 隔离', () => {
     expect([...byId.keys()].sort()).toEqual([...IDS].sort())
     expect(catalog.getWEngine('14160v1')).toBeDefined()
     expect(catalog.getWEngine('14166v1')).toBeDefined()
-    expect(catalog.getWEngine('14160v1').effect.selfBuff.effects
-      .find((e: any) => e.stat === 'fireDmg').modificationValues.value).toEqual([22, 25.3, 28.6, 31.9, 35.2])
-    expect(catalog.getWEngine('14166v1').effect.teamBuff.effects
-      .find((e: any) => e.stat === 'inCombatDefPct').value).toBe(10)
+    expect((catalog.getWEngine('14160v1')?.effect?.selfBuff?.effects ?? [])
+      .find((e: any) => e.stat === 'fireDmg')?.modificationValues?.value).toEqual([22, 25.3, 28.6, 31.9, 35.2])
+    expect((catalog.getWEngine('14166v1')?.effect?.teamBuff?.effects ?? [])
+      .find((e: any) => e.stat === 'inCombatDefPct')?.value).toBe(10)
   })
 })
 
@@ -112,8 +117,8 @@ describe('13024 满分观众与 14169 占位新条目', () => {
       .toEqual([6, 6.9, 7.8, 8.7, 9.6])
     const noW = teamRun('1131', '13024')
     expect(noW.target.inCombat.atk).toBeGreaterThan(noW.target.outOfCombat.atk)
-    expect(noW.target.inCombat.inCombatAtkPct).toBeCloseTo(6, 6)
-    expect(teamRun('1131', '13024', '1241', 5).target.inCombat.inCombatAtkPct).toBeCloseTo(9.6, 6)
+    expect(getPanelStat(noW.target.inCombat, 'inCombatAtkPct')).toBeCloseTo(6, 6)
+    expect(getPanelStat(teamRun('1131', '13024', '1241', 5).target.inCombat, 'inCombatAtkPct')).toBeCloseTo(9.6, 6)
   })
 
   it('14169 暴伤恒 48，冰贯穿 8×3 层且不随精炼虚增', () => {
@@ -121,7 +126,8 @@ describe('13024 满分观众与 14169 占位新条目', () => {
       const base = panelFor('1691')
       const p = panelFor('1691', '14169', modLevel)
       expect(p.inCombat.critDmg - base.inCombat.critDmg).toBeCloseTo(48, 6)
-      expect((p.inCombat.iceSheerDmg ?? 0) - (base.inCombat.iceSheerDmg ?? 0)).toBeCloseTo(24, 6)
+      expect((getPanelStat(p.inCombat, 'iceSheerDmg') ?? 0)
+        - (getPanelStat(base.inCombat, 'iceSheerDmg') ?? 0)).toBeCloseTo(24, 6)
     }
     expect(effect('14169', 'iceSheerDmg').defaultStacks).toBe(3)
   })
