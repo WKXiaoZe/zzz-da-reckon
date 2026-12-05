@@ -4,16 +4,22 @@
  */
 import { toRaw } from 'vue'
 import type { BatchProgress } from '@/composables/batchTask'
-import { cloneConfigState } from '@/composables/analysisScenario'
-import type { FreeCompareResult } from '@/composables/freeCompare/engine'
+import { cloneConfigState, createAnalysisScenario } from '@/composables/analysisScenario'
+import { computeWorkbenchFreeCompare, type FreeCompareResult } from '@/composables/freeCompare/engine'
+import { evaluateWorkbenchPoint } from '@/composables/pointRecompute'
+import { captureState } from '@/composables/configDelta'
+import { workbenchCompareCacheKey } from '@/composables/freeCompare/runner'
+import { useCatalogStore } from '@/stores/catalog'
+import { useConfigStore } from '@/stores/config'
 import { currentRowFusionRules } from '@/logicEditor/fusion'
-import type { useCatalogStore } from '@/stores/catalog'
 import type { EvalConfig } from '@/stores/config'
 import type {
   FreeCompareWorkerMessage,
   FreeCompareWorkerOptions,
   FreeCompareWorkerPayload,
   FreeCompareWorkerRequest,
+  WorkbenchWorkerOptions,
+  WorkbenchWorkerPayload,
 } from '@/workers/freeCompareProtocol'
 
 export interface FreeCompareWorkerLike {
@@ -82,7 +88,7 @@ export function createFreeCompareWorkerClient(
     previous?.reject(abortError())
   }
 
-  function run(payload: FreeCompareWorkerPayload, hooks: FreeCompareWorkerHooks = {}): Promise<FreeCompareResult> {
+  function start(type: 'run' | 'runWorkbench', payload: FreeCompareWorkerPayload | WorkbenchWorkerPayload, hooks: FreeCompareWorkerHooks = {}): Promise<FreeCompareResult> {
     if (disposed) return Promise.reject(abortError())
     stopActive()
     const worker = factory()
@@ -130,14 +136,75 @@ export function createFreeCompareWorkerClient(
       worker.onmessageerror = event => fail(workerError(event))
       if (hooks.signal?.aborted) { onAbort(); return }
       hooks.signal?.addEventListener('abort', onAbort, { once: true })
-      try { worker.postMessage({ type: 'run', runId, request: freeCompareToCloneable(payload) }) }
+      try { worker.postMessage({ type, runId, request: freeCompareToCloneable(payload) } as FreeCompareWorkerRequest) }
       catch (error) { fail(error) }
     })
   }
 
+  const run = (payload: FreeCompareWorkerPayload, hooks: FreeCompareWorkerHooks = {}) => start('run', payload, hooks)
+  const runWorkbench = (payload: WorkbenchWorkerPayload, hooks: FreeCompareWorkerHooks = {}) => start('runWorkbench', payload, hooks)
+
   return {
     run,
+    runWorkbench,
     cancel: stopActive,
     dispose() { disposed = true; stopActive() },
   }
+}
+
+export interface RunWorkbenchComparisonInput extends WorkbenchWorkerOptions {
+  signal?: AbortSignal
+  onProgress?: (progress: BatchProgress) => void
+  preferWorker?: boolean
+  useCache?: boolean
+}
+
+const workbenchResultCache = new Map<string, FreeCompareResult>()
+
+/** 操作台唯一运行入口：主线程/worker只换执行场所，不换装配与求值算法。 */
+export async function runWorkbenchComparison(input: RunWorkbenchComparisonInput): Promise<FreeCompareResult> {
+  const config = useConfigStore()
+  const catalog = useCatalogStore()
+  const { signal, onProgress, preferWorker = true, useCache = true, ...rawOptions } = input
+  const options: WorkbenchWorkerOptions = {
+    ...rawOptions,
+    engineInstanceId: rawOptions.engineInstanceId ?? (preferWorker ? 'freeCompare.worker.ts' : 'main-thread'),
+  }
+  const payload: WorkbenchWorkerPayload = {
+    configState: captureState(config),
+    fusionRules: currentRowFusionRules(),
+    betaEnabled: catalog.betaEnabled,
+    catalogGeneratedAt: catalog.bossPresetFile?.generatedAt || 'catalog.json',
+    options,
+  }
+  const cacheKey = workbenchCompareCacheKey(payload)
+  const cached = workbenchResultCache.get(cacheKey)
+  if (useCache && cached) return cached
+  let result: FreeCompareResult
+  if (preferWorker) {
+    const client = createFreeCompareWorkerClient()
+    try {
+      result = await client.runWorkbench(payload, {
+        ...(signal ? { signal } : {}),
+        ...(onProgress ? { onProgress } : {}),
+      })
+    } finally {
+      client.dispose()
+    }
+  } else {
+    const scenario = createAnalysisScenario(config, catalog)
+    try {
+      onProgress?.({ pct: 0, text: '主线程独立场景：开始操作台求值…' })
+      const { scenes, variable, ...evaluateOptions } = options
+      result = await computeWorkbenchFreeCompare(scenes, variable, {
+        ...evaluateOptions,
+        evaluate: point => evaluateWorkbenchPoint({ ...point, analysis: scenario }),
+      })
+      onProgress?.({ pct: 1, text: '完成' })
+    } finally {
+      scenario.dispose()
+    }
+  }
+  if (useCache) workbenchResultCache.set(cacheKey, result)
+  return result
 }
