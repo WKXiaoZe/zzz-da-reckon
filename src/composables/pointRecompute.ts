@@ -33,7 +33,7 @@
  * ③ 覆盖只落在场景里：调用后 UI store 的 `team` / `enemy` 一字节没变；
  * ④ 改敌人血量 ⇒ 金数不变、血量项 `changed: true`。
  */
-import { withAnalysisScenario } from '@/composables/analysisScenario'
+import { cloneConfigState, withAnalysisScenario } from '@/composables/analysisScenario'
 import { captureState, restoreStateDelta, stateDeltaOf } from '@/composables/configDelta'
 import { applyOverridesToConfig } from '@/composables/pointOverride'
 import { memberLimitedGold } from '@/composables/limitedGold'
@@ -367,14 +367,14 @@ export async function evaluateWorkbenchPoint(
     }
     const provenance: ScenarioProvenance = {
       sceneSource: input.sceneSource ?? 'current',
-      slotCodes: Object.fromEntries(Object.entries(input.slotCodes ?? {}).flatMap(([slot, code]) => code ? [[slot, structuredClone(code)]] : [])) as Record<string, SetupCode>,
-      room: structuredClone(room),
+      slotCodes: Object.fromEntries(Object.entries(input.slotCodes ?? {}).flatMap(([slot, code]) => code ? [[slot, cloneConfigState(code)]] : [])) as Record<string, SetupCode>,
+      room: cloneConfigState(room),
       catalogGeneratedAt,
       engineInstanceId,
       environmentSummary,
       declaredOnly,
-      overrides: structuredClone([...(input.overrides ?? [])]),
-      ...(input.origin ? { origin: structuredClone(input.origin) } : {}),
+      overrides: cloneConfigState([...(input.overrides ?? [])]),
+      ...(input.origin ? { origin: cloneConfigState(input.origin) } : {}),
     }
     const current = captureState(config)
     return {

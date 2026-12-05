@@ -17,6 +17,7 @@ import type { ConfigModel } from '@/stores/config'
 import { phaseBuffRows, LAYER_BUFF_PREFIX } from '@/utils/phaseBuff'
 import { isTrainingDummyBoss } from '@/data/trainingDummy'
 import { applyPeriodBuff } from '@/composables/runArchiveDeploy'
+import { cloneConfigState } from '@/composables/analysisScenario'
 
 export interface BossRoomRef {
   presetId: string
@@ -63,8 +64,8 @@ export function applyWorkbenchRoom(
 ): WorkbenchRoomResult {
   const state = configStore as unknown as Record<string, unknown>
   const ruleKeys = ['comboAlignOverrides', 'stunAxes', 'stunAxisPlans', 'useStunAxis', 'interactionsLocked'] as const
-  const rules = Object.fromEntries(ruleKeys.map(key => [key, structuredClone(state[key])]))
-  const stunCountLock = structuredClone(configStore.enemy.stunCountLock)
+  const rules = Object.fromEntries(ruleKeys.map(key => [key, cloneConfigState(state[key])]))
+  const stunCountLock = cloneConfigState(configStore.enemy.stunCountLock)
   const declaredOnly: string[] = []
   const parts: string[] = []
   if (!selection.boss) {

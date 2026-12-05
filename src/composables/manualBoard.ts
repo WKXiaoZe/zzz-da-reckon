@@ -251,6 +251,13 @@ export interface SerializedBoardState {
   bases: Record<string, Record<string, unknown>>
   points: Array<Omit<BoardPoint, 'scene' | 'poolScene'> & { scene?: SerializedSceneRef; poolScene?: SerializedSceneRef }>
 }
+function cloneBoardValue<T>(value: T): T {
+  if (value === null || typeof value !== 'object') return value
+  if (Array.isArray(value)) return value.map(item => cloneBoardValue(item)) as T
+  const out: Record<string, unknown> = {}
+  for (const key of Object.keys(value as Record<string, unknown>)) out[key] = cloneBoardValue((value as Record<string, unknown>)[key])
+  return out as T
+}
 function stableSceneJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(stableSceneJson).join(',')}]`
   if (typeof value === 'object' && value !== null) return `{${Object.keys(value as Record<string, unknown>).sort().map(key => `${JSON.stringify(key)}:${stableSceneJson((value as Record<string, unknown>)[key])}`).join(',')}}`
@@ -280,18 +287,18 @@ export function serializeBoardState(state: BoardState): SerializedBoardState {
       for (let n = 2; refJson.has(ref) && refJson.get(ref) !== json; n++) ref = `${stem}-${n}`
       byJson.set(json, ref)
       refJson.set(ref, json)
-      bases[ref] = structuredClone(scene.base)
+      bases[ref] = cloneBoardValue(scene.base)
     }
-    return { baseRef: ref, delta: structuredClone(scene.delta) }
+    return { baseRef: ref, delta: cloneBoardValue(scene.delta) }
   }
   return { schemaVersion: 3, bases, points: state.points.map(point => {
     const { scene, poolScene, ...rest } = point
     const serializedScene = sceneRef(scene)
     const serializedPoolScene = sceneRef(poolScene)
-    return { ...structuredClone(rest), ...(serializedScene ? { scene: serializedScene } : {}), ...(serializedPoolScene ? { poolScene: serializedPoolScene } : {}) }
+    return { ...cloneBoardValue(rest), ...(serializedScene ? { scene: serializedScene } : {}), ...(serializedPoolScene ? { poolScene: serializedPoolScene } : {}) }
   }) }
 }
-export function cloneBoardPoint(point: BoardPoint): BoardPoint { return structuredClone(point) }
+export function cloneBoardPoint(point: BoardPoint): BoardPoint { return cloneBoardValue(point) }
 
 /** 一个点用到的全部成员（主 C 在前，便于展示与判重） */
 export function membersOf(p: Pick<BoardPoint, 'mainAgentId' | 'teammates'>): string[] {
@@ -542,11 +549,11 @@ function pointSceneValue(v: unknown, bases: Record<string, unknown> = {}): Point
 }
 function evaluationValue(v: unknown): BoardEvaluation | undefined {
   if (!isRecord(v) || !isRecord(v.metrics)) return undefined
-  return structuredClone(v) as unknown as BoardEvaluation
+  return cloneBoardValue(v) as unknown as BoardEvaluation
 }
 function provenanceValue(v: unknown): ScenarioProvenance | undefined {
   if (!isRecord(v) || (v.sceneSource !== 'current' && v.sceneSource !== 'archive') || !isRecord(v.room)) return undefined
-  return structuredClone(v) as unknown as ScenarioProvenance
+  return cloneBoardValue(v) as unknown as ScenarioProvenance
 }
 
 function axisPresetValue(v: unknown): StunProfile['axisPreset'] {

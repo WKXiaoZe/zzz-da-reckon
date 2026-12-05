@@ -23,7 +23,7 @@ import { useCatalogStore } from '@/stores/catalog'
 import { downgradeCandidateOf, wearBestWEngine, type DowngradeCandidate } from '@/composables/downgradeWEngine'
 import { downgradePoolFor } from '@/data/downgradeWEngines'
 import type { ResourceCalc } from '@/composables/useResourceCalc'
-import type { AnalysisContext } from '@/composables/analysisScenario'
+import { cloneConfigState, type AnalysisContext } from '@/composables/analysisScenario'
 import { isBatchAborted, type BatchTaskOptions } from '@/composables/batchTask'
 import {
   type AxisId,
@@ -210,7 +210,7 @@ export function applyWorkbenchSetupCodes(
 ): WorkbenchSetupResult {
   const root = config as unknown as Record<string, unknown>
   const rootKeys = ['comboAlignOverrides', 'stunAxes', 'stunAxisPlans', 'useStunAxis', 'interactionsLocked'] as const
-  const rootRules = Object.fromEntries(rootKeys.map(key => [key, structuredClone(root[key])]))
+  const rootRules = Object.fromEntries(rootKeys.map(key => [key, cloneConfigState(root[key])]))
   const memberKeys = [
     'comboAlignRatio', 'parryCount', 'parryNoFollowUpCount', 'parryDecibelOnlyCount',
     'perfectBlockCount', 'dodgeCounterCount', 'blockCount', 'dualCounterCount', 'parryTimeFreeCount',
@@ -218,7 +218,7 @@ export function applyWorkbenchSetupCodes(
   ] as const
   const memberRules = config.team.map(member => {
     const row = member as unknown as Record<string, unknown>
-    return Object.fromEntries(memberKeys.map(key => [key, structuredClone(row[key])]))
+    return Object.fromEntries(memberKeys.map(key => [key, cloneConfigState(row[key])]))
   })
   const resolver = makeDowngradeResolver(calc, config, catalog)
   const downgrades: string[] = []

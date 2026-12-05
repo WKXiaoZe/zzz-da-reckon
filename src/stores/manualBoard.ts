@@ -1,61 +1,198 @@
 /**
- * 人工记录板的数据源（**只读**；录入由 agent 直接改数据文件）。
- *
- * 用户口径（2026-11-29 第二轮）：「录入和导入导出删除不需要，录入我自己让agent做」。
- * ⇒ 本 store **不提供任何写入口**（没有 add/update/remove/import/export/clear）：
- * 页面只读，数据由 agent 写进 `data/manualBoardData.ts`（随包发布）或用 localStorage 覆盖。
- *
- * 读取顺序（后者优先，便于本机试数据而不改代码）：
- * ① `data/manualBoardData.ts` 里的 `MANUAL_BOARD_POINTS`（**唯一正式数据源**，进 git）
- * ② localStorage `zzz-manual-board:v1`（可选覆盖；解析失败静默回落 ①，因为页面空态本身就是可见的）
- *
- * @fact ui:人工记录板/数据归属 口径: 图表始终只展示人工记录的 DPS 与偏差；打开点详情才按该点 scene 在独立场景重放引擎，数据由 agent 写 data/manualBoardData.ts（正式）或用 localStorage 覆盖，store 不导出写入口 | 据 用户@2026-11-29 第三轮「纯展示计算器页面的参数」 | 验 src/composables/__tests__/manualBoardScene.test.ts | 锚 src/stores/manualBoard.ts#useManualBoardStore | 信 确认
- * ⟳复核: 若记录板重新引入页面录入面（表单/导入导出/删除），或数据改从远端接口取，复核「页面只读 + 双数据源」这条归属 | 到期 2027-05-31
+ * 人工记录板操作台存档：正式点只读，新点与派生点写入独立本机 copies。
+ * v3 baseRef 导入先完整验证，任何失败都不改变 points 或 localStorage。
  */
+import { computed, ref } from 'vue'
 import { defineStore } from 'pinia'
-import { computed } from 'vue'
 import {
+  cloneBoardPoint,
   normalizeBoardState,
+  serializeBoard,
+  type BoardEvaluation,
   type BoardPoint,
   type BoardState,
+  type ScenarioProvenance,
+  BOARD_SCHEMA_VERSION,
 } from '@/composables/manualBoard'
 import { MANUAL_BOARD_POINTS } from '@/data/manualBoardData'
+import { cloneConfigState } from '@/composables/analysisScenario'
+import type { PointScene } from '@/types/configDelta'
+import { TOTAL_KEY } from '@/composables/freeCompare/metrics'
+import { applyOverridesToState } from '@/composables/pointOverride'
 
-/** localStorage 覆盖键（改键名 = 本机试数据丢失；带版本后缀） */
+/** 本机覆盖键（只读数据源；改键名 = 旧覆盖失效） */
 export const MANUAL_BOARD_KEY = 'zzz-manual-board:v1'
+/** 用户从工坊显式生成的副本；与覆盖分离，避免一份副本吞掉整张正式图。 */
+export const MANUAL_BOARD_COPY_KEY = 'zzz-manual-board:axis-copies:v1'
 
-/** 读本机覆盖：只认非空 points，其余一律当作「没有覆盖」 */
-function readOverride(): BoardPoint[] {
+export interface SaveWorkbenchPointInput {
+  scene: PointScene
+  evaluation: BoardEvaluation
+  provenance: ScenarioProvenance
+  label?: string
+}
+export interface SaveDerivedPointInput extends SaveWorkbenchPointInput {
+  sceneTarget?: 'pool' | 'both'
+}
+
+function readPoints(key: string): BoardPoint[] {
   try {
-    const raw = localStorage.getItem(MANUAL_BOARD_KEY)
+    const raw = localStorage.getItem(key)
     if (!raw) return []
-    const parsed = normalizeBoardState(JSON.parse(raw))
-    return parsed.points
+    return normalizeBoardState(JSON.parse(raw)).points
   } catch {
     return []
   }
 }
 
 export const useManualBoardStore = defineStore('manualBoard', () => {
-  /** 随包发布的正式数据（agent 录入面） */
   const seed = computed<BoardPoint[]>(() => normalizeBoardState({ points: MANUAL_BOARD_POINTS }).points)
-  /** 本机覆盖（可选） */
-  const override = readOverride()
-
-  /** 页面消费的点集合：有覆盖用覆盖，否则用正式数据 */
-  const points = computed<BoardPoint[]>(() => (override.length > 0 ? override : seed.value))
-
-  /** 数据来源（页头显示：写「正式数据」还是「本机覆盖」，避免以为改代码没生效） */
-  const source: 'seed' | 'override' = override.length > 0 ? 'override' : 'seed'
-
+  const override = ref<BoardPoint[]>(readPoints(MANUAL_BOARD_KEY))
+  const copies = ref<BoardPoint[]>(readPoints(MANUAL_BOARD_COPY_KEY))
+  const basePoints = computed<BoardPoint[]>(() => (override.value.length > 0 ? override.value : seed.value))
+  /** 正式 / 覆盖数据之后追加用户副本，原图、筛选、表格与支配关系共用这一份集合。 */
+  const points = computed<BoardPoint[]>(() => [...basePoints.value, ...copies.value])
+  const source = computed<'seed' | 'override'>(() => override.value.length > 0 ? 'override' : 'seed')
   const count = computed(() => points.value.length)
+  const copyCount = computed(() => copies.value.length)
+
+  /** 保存副本后请求原图聚焦；页面选中并切到轴视图后清除。 */
+  const focusPointId = ref('')
 
   function pointById(id: string): BoardPoint | undefined {
     return points.value.find(p => p.id === id)
   }
 
-  return { points, count, pointById, source }
+  function persistCopies(): void {
+    localStorage.setItem(MANUAL_BOARD_COPY_KEY, serializeBoard({ schemaVersion: BOARD_SCHEMA_VERSION, points: copies.value }))
+  }
+
+  function teamOf(scene: PointScene): Array<{ agentId: string }> {
+    const team = (scene.delta.team ?? scene.base.team) as unknown
+    if (!Array.isArray(team) || team.length !== 3 || team.some(member => typeof member?.agentId !== 'string' || !member.agentId)) {
+      throw new Error('操作台存档需要完整三人队伍')
+    }
+    return team as Array<{ agentId: string }>
+  }
+
+  function validDps(evaluation: BoardEvaluation): number {
+    const dps = evaluation.metrics[TOTAL_KEY]
+    if (!Number.isFinite(dps) || dps < 0) throw new Error('求值 DPS 无效，未保存')
+    return dps
+  }
+
+  function savePoint(input: SaveWorkbenchPointInput): BoardPoint {
+    const team = teamOf(input.scene)
+    const id = `workbench-${globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36)}`
+    const scene = cloneConfigState(input.scene)
+    const point: BoardPoint = {
+      id,
+      scenarioId: `scenario:${id}`,
+      mainAgentId: team[0]!.agentId,
+      teammates: team.slice(1).map(member => member.agentId),
+      versionNodeId: '',
+      label: input.label?.trim() || `${team[0]!.agentId} 队 · ${new Date().toLocaleString()}`,
+      dps: validDps(input.evaluation),
+      dpsDeviation: 0,
+      scene,
+      poolScene: cloneConfigState(scene),
+      evaluation: cloneConfigState(input.evaluation),
+      provenance: cloneConfigState(input.provenance),
+      params: [],
+      adjustments: [],
+      derivedFrom: null,
+      note: input.evaluation.environmentSummary,
+      createdAt: new Date().toISOString().slice(0, 10),
+      dpsSource: 'engine',
+    }
+    copies.value = [...copies.value, point]
+    persistCopies()
+    focusPointId.value = id
+    return point
+  }
+
+  function saveDerived(sourceId: string, input: SaveDerivedPointInput): BoardPoint {
+    const source = pointById(sourceId)
+    if (!source) throw new Error('找不到原记录点')
+    const copy = cloneBoardPoint(source)
+    const sequence = copies.value.filter(point => point.derivedFrom === sourceId).length + 1
+    copy.id = `${sourceId}-derived-${globalThis.crypto?.randomUUID?.() ?? Date.now().toString(36)}`
+    copy.scenarioId = `scenario:${copy.id}`
+    copy.label = input.label?.trim() || `${source.label} · 对照 ${sequence}`
+    copy.scene = input.sceneTarget === 'pool' && source.scene ? cloneConfigState(source.scene) : cloneConfigState(input.scene)
+    copy.poolScene = cloneConfigState(input.scene)
+    copy.evaluation = cloneConfigState(input.evaluation)
+    copy.provenance = cloneConfigState(input.provenance)
+    copy.dps = validDps(input.evaluation)
+    copy.dpsDeviation = 0
+    copy.derivedFrom = sourceId
+    copy.createdAt = new Date().toISOString().slice(0, 10)
+    copy.dpsSource = 'engine'
+    copy.note = input.evaluation.environmentSummary
+    delete copy.stunProfile
+    copies.value = [...copies.value, copy]
+    persistCopies()
+    focusPointId.value = copy.id
+    return copy
+  }
+
+  function updateEvaluation(id: string, evaluation: BoardEvaluation): void {
+    validDps(evaluation)
+    copies.value = copies.value.map(point => point.id === id
+      ? { ...point, dps: evaluation.metrics[TOTAL_KEY], evaluation: cloneConfigState(evaluation) }
+      : point)
+    if (!copies.value.some(point => point.id === id)) throw new Error('只有本机操作台副本可更新求值')
+    persistCopies()
+  }
+
+  function exportBoard(): string {
+    return serializeBoard({ schemaVersion: BOARD_SCHEMA_VERSION, points: points.value })
+  }
+
+  function importBoard(text: string): { count: number } {
+    const raw = JSON.parse(text) as Record<string, unknown>
+    if (![1, 2, 3].includes(Number(raw.schemaVersion))) throw new Error('不支持的记录板 schema 版本')
+    if (raw.schemaVersion === 3 && (!raw.bases || typeof raw.bases !== 'object' || Array.isArray(raw.bases))) throw new Error('schema v3 缺少 bases')
+    if (!Array.isArray(raw.points)) throw new Error('记录板缺少 points')
+    if (raw.schemaVersion === 3) {
+      const bases = raw.bases as Record<string, unknown>
+      for (const item of raw.points) {
+        if (!item || typeof item !== 'object') throw new Error('记录板存在无效点位，未导入')
+        for (const key of ['scene', 'poolScene'] as const) {
+          const scene = (item as Record<string, unknown>)[key]
+          if (scene === undefined) continue
+          if (!scene || typeof scene !== 'object' || Array.isArray(scene)) throw new Error(`${key} 不是 baseRef 引用`)
+          const ref = (scene as Record<string, unknown>).baseRef
+          const delta = (scene as Record<string, unknown>).delta
+          if (typeof ref !== 'string' || !bases[ref] || typeof bases[ref] !== 'object' || !delta || typeof delta !== 'object' || Array.isArray(delta)) {
+            throw new Error(`${key} 引用了不存在的 baseRef`)
+          }
+        }
+      }
+    }
+    const next = normalizeBoardState(raw)
+    if (next.points.length !== raw.points.length) throw new Error('记录板存在无效点位，未导入')
+    for (const point of next.points) {
+      for (const override of point.provenance?.overrides ?? []) {
+        const state: Record<string, unknown> = {}
+        const result = applyOverridesToState(state, [override])
+        if (result.applied !== 1 || result.skipped.length > 0) throw new Error(`覆盖路径不受支持：${override.path}`)
+      }
+    }
+    const serialized = serializeBoard(next)
+    override.value = next.points
+    copies.value = []
+    localStorage.setItem(MANUAL_BOARD_KEY, serialized)
+    localStorage.removeItem(MANUAL_BOARD_COPY_KEY)
+    return { count: next.points.length }
+  }
+
+
+  return {
+    points, count, copyCount, pointById, source,
+    focusPointId,
+    savePoint, saveDerived, updateEvaluation, exportBoard, importBoard,
+  }
 })
 
-/** 导出存档形状（agent 生成数据文件时对照；页面不再提供导入导出 UI） */
 export type { BoardState }
