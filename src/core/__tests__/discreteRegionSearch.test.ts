@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { searchIntegerRegions } from '@/core/discreteRegionSearch'
+import { monomialAffineBound } from '@/core/linearBound'
 
 function oneStepHillClimb(seed: readonly number[], evaluate: (point: readonly number[]) => number) {
   let best = [...seed]
@@ -126,5 +127,59 @@ describe('searchIntegerRegions', () => {
     expect(() => searchIntegerRegions({
       lower: [0, 0], upper: [10, 10], total: 10, seed: [5, 5], evaluate: () => Number.NaN,
     })).toThrow('有限数')
+  })
+
+  it('多项式小空间：LP 安全上界与全枚举同最优点，并减少真实求值', () => {
+    const evaluate = (point: readonly number[]): number =>
+      point[0]! * point[1]! + 2 * point[0]! - 0.5 * point[2]!
+    const regionUpperBound = (lower: readonly number[], upper: readonly number[]): number => {
+      const product = monomialAffineBound([
+        { lower: lower[0]!, upper: upper[0]! },
+        { lower: lower[1]!, upper: upper[1]! },
+      ], 'upper')
+      const weights = [product.weights[0]! + 2, product.weights[1]!, -0.5]
+      return product.constant + weights.reduce((maximum, weight, i) =>
+        maximum + weight * (weight >= 0 ? upper[i]! : lower[i]!), 0)
+    }
+    let oracleValue = Number.NEGATIVE_INFINITY
+    let oraclePoint: number[] = []
+    for (let x = 0; x <= 4; x++) for (let y = 0; y <= 4; y++) {
+      const z = 6 - x - y
+      if (z < 0 || z > 4) continue
+      const point = [x, y, z]
+      const value = evaluate(point)
+      if (value > oracleValue) { oracleValue = value; oraclePoint = point }
+    }
+
+    const common = {
+      lower: [0, 0, 0], upper: [4, 4, 4], total: 6, seed: [2, 2, 2], maxEvaluations: 100,
+    } as const
+    let baselineCalls = 0
+    const baseline = searchIntegerRegions({
+      ...common, evaluate: point => { baselineCalls++; return evaluate(point) },
+    })
+    let boundedCalls = 0
+    const bounded = searchIntegerRegions({
+      ...common,
+      evaluate: point => { boundedCalls++; return evaluate(point) },
+      regionUpperBound,
+    })
+
+    expect(oraclePoint).toEqual([4, 2, 0])
+    expect(oracleValue).toBe(16)
+    expect(baseline.bestPoint).toEqual(oraclePoint)
+    expect(bounded.bestPoint).toEqual(oraclePoint)
+    expect(bounded.bestValue).toBe(oracleValue)
+    expect(boundedCalls).toBe(bounded.evaluations)
+    expect(boundedCalls).toBeLessThanOrEqual(baselineCalls)
+    expect(bounded.regionsPruned).toBeGreaterThan(0)
+    console.info(`[regionUpperBound] oracle=${oracleValue}@${oraclePoint.join(',')}; baseline eval=${baselineCalls}, pruned=${baseline.regionsPruned}; bounded eval=${boundedCalls}, pruned=${bounded.regionsPruned}`)
+  })
+
+  it('非有限安全上界大声失败', () => {
+    expect(() => searchIntegerRegions({
+      lower: [0, 0], upper: [1, 1], total: 1, seed: [1, 0], evaluate: () => 0,
+      regionUpperBound: () => Number.NaN,
+    })).toThrow('regionUpperBound 必须返回有限数')
   })
 })

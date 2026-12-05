@@ -5,7 +5,8 @@
  * 借鉴的是四个结构，而非游戏数值：区域可行性剪枝、伤害/体积双优先队列、代表点、求值缓存。
  * https://github.com/fribbels/hsr-optimizer/tree/098033cd2f4337ee40b3df0c2905d58074560187/src/lib/worker/maxima
  *
- * 这不是带数学上界的 branch-and-bound：代表点伤害只是搜索启发式，不能据此证明全局最优。
+ * 代表点伤害只是搜索启发式，绝不当上界。只有调用方显式提供 regionUpperBound 时，
+ * 才用该回调进行区域优先级排序与安全剪枝；本模块不为生产伤害目标伪造数学证书。
  * 接口刻意只接受一个目标函数；调用方不需要知道队列、区域、缓存或代表点生成方式。
  */
 
@@ -24,6 +25,12 @@ export interface IntegerRegionSearchOptions {
   isValidPoint?: (point: readonly number[]) => boolean
   /** 无需求值即可否决整个区域的约束；只允许保守否决（确定无解才返回 false）。 */
   isRegionFeasible?: (lower: readonly number[], upper: readonly number[]) => boolean
+  /**
+   * 调用方契约：返回 evaluate 在闭区域内所有合法整数点（含 total 与 isValidPoint）的有限安全上界。
+   * 提供后用于开发队列优先级，且仅当返回值严格小于当前 bestValue 才剪枝；缺省时完全不上界剪枝。
+   * 代表点值、近似伤害或未取得安全界的生产公式都不满足此契约。
+   */
+  regionUpperBound?: (lower: readonly number[], upper: readonly number[]) => number
   /** 真实目标函数的最大调用次数；缓存命中不占预算。缺省 80。 */
   maxEvaluations?: number
   /** 连续这么多次真实求值没有改进就停止；缺省 = maxEvaluations。 */
@@ -46,6 +53,7 @@ interface RegionNode {
   upper: number[]
   home: number[]
   value: number
+  upperBound?: number
   logVolume: number
   order: number
   expanded: boolean
@@ -187,25 +195,34 @@ export function searchIntegerRegions(options: IntegerRegionSearchOptions): Integ
     nodeUpper: number[],
     home: number[],
     value: number,
+    upperBound?: number,
   ): RegionNode => {
     const node: RegionNode = {
       lower: nodeLower,
       upper: nodeUpper,
       home,
       value,
+      upperBound,
       logVolume: regionVolume(nodeLower, nodeUpper),
       order: order++,
       expanded: false,
     }
-    damageQueue.push(node, node.value)
-    // 非正伤害不能让体积优先级反转；探索队列只比较区域大小，开发队列才比较伤害。
+    damageQueue.push(node, node.upperBound ?? node.value)
+    // 非正伤害不能让体积优先级反转；探索队列只比较区域大小，开发队列比较伤害或安全上界。
     volumeQueue.push(node, node.logVolume)
     return node
   }
 
+  const readRegionUpperBound = (nodeLower: readonly number[], nodeUpper: readonly number[]): number | undefined => {
+    if (!options.regionUpperBound) return undefined
+    const value: unknown = options.regionUpperBound(nodeLower, nodeUpper)
+    if (typeof value !== 'number' || !Number.isFinite(value)) throw new TypeError('regionUpperBound 必须返回有限数')
+    return value
+  }
+
   const seedValue = readPoint(seed)
   if (seedValue === null) throw new RangeError('无法求值合法 seed')
-  makeNode([...lower], [...upper], [...seed], seedValue)
+  makeNode([...lower], [...upper], [...seed], seedValue, readRegionUpperBound(lower, upper))
 
   const midpointOf = (nodeLower: readonly number[], nodeUpper: readonly number[]): number[] =>
     nodeLower.map((v, i) => v + Math.floor((nodeUpper[i]! - v) / 2))
@@ -214,6 +231,11 @@ export function searchIntegerRegions(options: IntegerRegionSearchOptions): Integ
     if (evaluations >= budget) return
     if (!basicRegionFeasible(nodeLower, nodeUpper, options.total)
       || (options.isRegionFeasible && !options.isRegionFeasible(nodeLower, nodeUpper))) {
+      regionsPruned++
+      return
+    }
+    const upperBound = readRegionUpperBound(nodeLower, nodeUpper)
+    if (upperBound !== undefined && upperBound < bestValue) {
       regionsPruned++
       return
     }
@@ -231,7 +253,7 @@ export function searchIntegerRegions(options: IntegerRegionSearchOptions): Integ
         if (evaluations >= budget) return
         continue
       }
-      makeNode(nodeLower, nodeUpper, point, value)
+      makeNode(nodeLower, nodeUpper, point, value, upperBound)
       return
     }
     regionsPruned++
@@ -284,6 +306,12 @@ export function searchIntegerRegions(options: IntegerRegionSearchOptions): Integ
     const second = preferVolume ? damageQueue : volumeQueue
     const node = popLive(first) ?? popLive(second)
     if (!node) break
+    // best 在节点入队后可能提高；严格小于才剪，等于 best 的区域仍保留找同值点的能力。
+    if (node.upperBound !== undefined && node.upperBound < bestValue) {
+      node.expanded = true
+      regionsPruned++
+      continue
+    }
     expand(node)
   }
 
