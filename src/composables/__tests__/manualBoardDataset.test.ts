@@ -5,6 +5,7 @@ import { datasetFromFreeCompare } from '@/composables/analysis/dataset'
 import type { PointScene } from '@/types/configDelta'
 import type { PointOverride } from '@/types/pointOverride'
 import { deltaPanelsOf } from '@/composables/freeCompare/views'
+import type { WorkbenchScenario } from '@/composables/freeCompare/axes'
 import type { BoardEvaluation, BoardPoint, ScenarioProvenance } from '@/composables/manualBoard'
 import {
   manualBoardDataset,
@@ -189,7 +190,7 @@ describe('人工记录板结果投影', () => {
     const result = manualBoardResultFromPoints(points, 'teamTotalDamage')
     expect(result.series).toHaveLength(points.length)
     for (const [index, series] of result.series.entries()) {
-      const ownX = result.levels.findIndex(level => level.id === (points[index]?.versionNodeId || 'unknown'))
+      const ownX = result.levels.findIndex(level => level.label === (points[index]?.versionNodeId || '版本未知'))
       expect(ownX).toBeGreaterThanOrEqual(0)
       expect(series.values[ownX], points[index]?.id).not.toBeNull()
     }

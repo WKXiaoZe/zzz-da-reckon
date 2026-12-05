@@ -144,7 +144,23 @@ export function computeTwoFactorDamageSplit(input: ComputeTwoFactorInput): TwoFa
     rows: [nullableRow(label)],
   } satisfies Omit<TwoFactorDamageSplit, 'eligible' | 'reason'>
   if (!TWO_FACTOR_DAMAGE_METRICS.has(metricId)) return { ...base, eligible: false, reason: '该指标不是可分解的伤害读数，固定 N/A' }
-  if (!input.sameFrame) return { ...base, eligible: false, reason: '新旧场景不是同一 K/δ 锁定口径，只展总差' }
+  if (!input.sameFrame) {
+    const scale = metricId === 'dmgBossHpRatio'
+      ? (input.hpBefore > 0 && input.hpBefore === input.hpAfter ? 1 / input.hpBefore : Number.NaN)
+      : metricId === 'dmgPerSecond'
+        ? (input.timeBefore > 0 && input.timeBefore === input.timeAfter ? 1 / input.timeBefore : Number.NaN)
+        : 1
+    const d00 = cellValue(input.cells.d00, metricId, input.slots) * scale
+    const d11 = cellValue(input.cells.d11, metricId, input.slots) * scale
+    const totalDelta = d11 - d00
+    return {
+      ...base,
+      eligible: false,
+      reason: '新旧场景不是同一 K/δ 锁定口径，只展总差',
+      ...(Number.isFinite(totalDelta) ? { totalDelta } : {}),
+      totalDeltaPct: d00 !== 0 && Number.isFinite(d00) && Number.isFinite(totalDelta) ? totalDelta / Math.abs(d00) * 100 : null,
+    }
+  }
   if (metricId === 'dmgBossHpRatio' && input.hpBefore !== input.hpAfter) return { ...base, eligible: false, reason: '新旧 HP 不同，HP% 改展总伤分解' }
   if (metricId === 'dmgPerSecond' && input.timeBefore !== input.timeAfter) return { ...base, eligible: false, reason: '新旧有效时长不同，DPS 改展总伤分解' }
   const scale = metricId === 'dmgBossHpRatio'
