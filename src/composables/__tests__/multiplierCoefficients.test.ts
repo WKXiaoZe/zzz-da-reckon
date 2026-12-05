@@ -726,6 +726,134 @@ describe('倍率表系数演算：强化特殊技（逐段评估，不参与纵�
     return report.moves.filter((m) => m.agentId === agentId && m.moveType === 'exSpecial')
   }
 
+  it('琉音三段等效能量双列反解与整链守恒', () => {
+    type AuditRow = {
+      agentId: string
+      moveId: string
+      moveType: string
+      declared: number
+      t: number
+      q: number
+      eDec: number
+      eAnom: number
+      eEff: number
+      relativeDisagreement: number
+      consistent: boolean
+      deviates: boolean
+    }
+    type Family = {
+      familyId: string
+      memberIds: string[]
+      deviatingMemberIds: string[]
+      contiguous: boolean
+      absoluteConservationError: number
+    }
+
+    // 输入只取当前 catalog 派生单元，不读取任何 .claude 报告/JSON 作为答案。
+    const rows = report.moves.flatMap((m): AuditRow[] => {
+      if (m.moveType !== 'exSpecial' || m.energy == null || m.t == null) return []
+      const dec = m.cells.find((c) => c.rowId === 'decibel_recovery' && c.actual > 0 && c.expected != null && !c.dataGap)
+      const anom = m.cells.find((c) => c.rowId === 'anomaly_buildup' && c.actual > 0 && c.expected != null && !c.dataGap)
+      if (!dec || !anom) return []
+      const t = m.t! * (MOVE_TYPE_TIME_SCALE[m.moveType] ?? 1)
+      const q = m.energy.kind === 'flashEnergy' ? 1.2 : 1
+      const eDec = (dec.actual - 41.25 * t) / (1.909 * q)
+      const eAnom = (anom.actual - 135 * t) / (4.86 * q)
+      const relativeDisagreement = Math.abs(eDec - eAnom) / ((Math.abs(eDec) + Math.abs(eAnom)) / 2)
+      const eEff = (eDec + eAnom) / 2
+      return [{
+        agentId: m.agentId,
+        moveId: m.moveId,
+        moveType: m.moveType,
+        declared: m.energy.value,
+        t,
+        q,
+        eDec,
+        eAnom,
+        eEff,
+        relativeDisagreement,
+        consistent: relativeDisagreement < 0.01,
+        deviates: Math.abs(eEff - m.energy.value) > 0.5,
+      }]
+    })
+    // 原双快照为127；并行新增角色只会扩充样本，不能改写原报告的41链历史读数。
+    expect(rows.length).toBeGreaterThanOrEqual(127)
+
+    const expected = [
+      { moveId: '1481011', eDec: 20.016370, eAnom: 20.003086, eEff: 20.009728123443857, approx: 20 },
+      { moveId: '1481012', eDec: 25.015060, eAnom: 24.994856, eEff: 25.00495810402102, approx: 25 },
+      { moveId: '1481013', eDec: 30.028156, eAnom: 30.015432, eEff: 30.021794100718488, approx: 30 },
+    ]
+    const anchorRows = expected.map((want) => {
+      const row = rows.find((r) => r.moveId === want.moveId)
+      expect(row, want.moveId + ' 应取到实际求值单元').toBeDefined()
+      expect(row!.declared).toBe(25)
+      expect(row!.q).toBe(1)
+      expect(row!.relativeDisagreement).toBeLessThan(0.01)
+      expect(row!.eDec).toBeCloseTo(want.eDec, 6)
+      expect(row!.eAnom).toBeCloseTo(want.eAnom, 6)
+      expect(row!.eEff).toBeCloseTo(want.eEff, 6)
+      expectNear(row!.eEff, want.approx, 0.03, want.moveId + ' 分段等效能量')
+      return row!
+    })
+    const anchorTotal = anchorRows.reduce((sum, row) => sum + row.eEff, 0)
+    expect(anchorTotal).toBeCloseTo(75.036480328, 8)
+    expect(Math.abs(anchorTotal - 75)).toBeLessThan(0.5)
+
+    // 与全库分类同一机读口径：同 agent+moveType、最大连续数字 moveId、全部双列一致。
+    // 非数字 synthetic ID 单独列为拒绝链；同族自身贴声明成员仍参与家族合计。
+    const consistentGroups = new Map<string, AuditRow[]>()
+    for (const row of rows.filter((r) => r.consistent)) {
+      const groupKey = row.agentId + '/' + row.moveType
+      const group = consistentGroups.get(groupKey) ?? []
+      group.push(row)
+      consistentGroups.set(groupKey, group)
+    }
+    const families: Family[] = []
+    const addFamily = (members: AuditRow[], contiguous: boolean): void => {
+      const eEffTotal = members.reduce((sum, row) => sum + row.eEff, 0)
+      const declaredTotal = members.reduce((sum, row) => sum + row.declared, 0)
+      families.push({
+        familyId: 'F' + String(families.length + 1).padStart(3, '0'),
+        memberIds: members.map((row) => row.moveId),
+        deviatingMemberIds: members.filter((row) => row.deviates).map((row) => row.moveId),
+        contiguous,
+        absoluteConservationError: Math.abs(eEffTotal - declaredTotal),
+      })
+    }
+    for (const groupKey of [...consistentGroups.keys()].sort((a, b) => a.localeCompare(b))) {
+      const group = consistentGroups.get(groupKey)!
+      const numeric = group.filter((row) => /^\d+$/.test(row.moveId)).sort((a, b) => Number(a.moveId) - Number(b.moveId))
+      let run: AuditRow[] = []
+      for (const row of numeric) {
+        if (run.length && Number(row.moveId) !== Number(run[run.length - 1].moveId) + 1) {
+          addFamily(run, true)
+          run = []
+        }
+        run.push(row)
+      }
+      if (run.length) addFamily(run, true)
+      for (const row of group.filter((r) => !/^\d+$/.test(r.moveId))) addFamily([row], false)
+    }
+    const CONSERVATION_TOLERANCE = 0.5
+    const bucket2At = (tolerance: number): Family[] => families.filter((family) =>
+      family.contiguous && family.deviatingMemberIds.length > 0 && family.absoluteConservationError <= tolerance)
+    const bucket2 = bucket2At(CONSERVATION_TOLERANCE)
+    const controls = families.filter((family) => family.deviatingMemberIds.length === 0)
+    const nonconserved = families.filter((family) => family.contiguous
+      && family.deviatingMemberIds.length > 0 && family.absoluteConservationError > CONSERVATION_TOLERANCE)
+    const rejected = families.filter((family) => !family.contiguous)
+    expect(families.length).toBe(controls.length + nonconserved.length + rejected.length + bucket2.length)
+    expect(bucket2.map((family) => family.familyId)).toEqual(['F032'])
+    expect(bucket2[0].memberIds).toEqual(['1481011', '1481012', '1481013'])
+
+    // 突变护栏：把主容差抄成5.0会误收F038/1601016（误差1.509559），集合断言必红。
+    const widened = bucket2At(5.0)
+    const originalIds = new Set(bucket2.map((family) => family.familyId))
+    expect(widened.map((family) => family.familyId)).toEqual(['F032', 'F038'])
+    expect(widened.filter((family) => !originalIds.has(family.familyId)).flatMap((family) => family.memberIds)).toEqual(['1601016'])
+  })
+
   it('露西(A级, 每段独立计60耗能)各段伤害比值 ≈1', () => {
     const dmg = exMovesOf('1151').flatMap((m) => m.cells.filter((c) => c.rowId === 'damage').map((c) => c.ratio))
     expect(dmg.length).toBe(2)
