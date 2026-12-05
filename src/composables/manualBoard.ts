@@ -569,6 +569,7 @@ export function normalizeBoardState(raw: unknown): BoardState {
       dps: Math.max(0, num(item.dps)),
       dpsDeviation: Math.max(0, num(item.dpsDeviation)),
       ...(pointSceneValue(item.scene) ? { scene: pointSceneValue(item.scene) } : {}),
+      ...(pointSceneValue(item.poolScene) ? { poolScene: pointSceneValue(item.poolScene) } : {}),
       params: paramList(item.params),
       adjustments: strList(item.adjustments),
       derivedFrom: str(item.derivedFrom).trim() || null,

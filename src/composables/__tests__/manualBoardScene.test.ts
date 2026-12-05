@@ -13,9 +13,10 @@ import { axisBlockReplayRows, normalizeBoardState, pointAxisSceneOf, pointPoolSc
 describe('人工记录板点 scene 重放', () => {
   it('规范化保留结构化 scene 与随点存档的预设轴', () => {
     const scene = { base: { team: [] }, delta: { enemy: { hp: 42 } } }
+    const poolScene = { base: { team: [] }, delta: { enemy: { hp: 84 }, useStunAxis: true } }
     const state = normalizeBoardState({
       points: [{
-        id: 'preset-point', mainAgentId: '1371', scene,
+        id: 'preset-point', mainAgentId: '1371', scene, poolScene,
         dps: 100,
         stunProfile: {
           poolDps: 100, coverage: 0.3, axisSource: 'preset',
@@ -25,6 +26,8 @@ describe('人工记录板点 scene 重放', () => {
     })
     const point = state.points[0]!
     expect(point.scene).toEqual(scene)
+    expect(point.poolScene).toEqual(poolScene)
+    expect(pointPoolSceneOf(point)?.delta).toMatchObject({ enemy: { hp: 84 }, stunAxes: [], stunAxisPlans: [], useStunAxis: false })
     expect(pointSceneOf(point)?.delta).toMatchObject({
       enemy: { hp: 42 }, stunAxes: [{ id: 'saved' }], stunAxisPlans: [], useStunAxis: true,
     })
