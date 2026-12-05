@@ -75,6 +75,14 @@ describe('时间账跨路径不变量（全预设库）', () => {
     expect(bad, `时间账跨路径不变量被破（${bad.length}/${presets.length} 队）：\n${bad.join('\n')}`).toEqual([])
   }, 600_000)
 
+  /**
+   * 留白四项分解闭合与绝对数值地板共用本次扫描，分解断言的边际成本为零。
+   * 旧文案把 `basicShrink` 挂在留白之下，实测 `auto-1241-1031-1311` 报 117.57s 而留白为 0.00s；
+   * 这里只接受 `slackHint` 同源的精确四项分解，不接受历史快照或额外容差。
+   *
+   * @fact engine:guards/留白四项分解 口径: 结果页留白归因必须是**精确闭合的四项分解** `slack == 账本虚高 + 平A池没打出来 + 池余额 + 合轴抵扣`（零容差、全量正式预设）；**不得**把 `basicShrink`（= basicTotal − 聚合行，含「池物化成模块行」与「池没打出来」两种相反含义）挂到留白之下当「其中」（实测 21 队 shrink>1s 而留白 ≤1s，`auto-1241-1031-1311` 117.57s vs 0.00s） | 据 闸门实测@2026-09-20（104/104 闭合、偏差 5.7e-14；反向注入两项各自独立变红）·复核@2026-09-25·复核@2026-09-30 | 验 src/composables/__tests__/timeLedgerInvariants.test.ts | 锚 src/composables/teamTimeSummary.ts#slackHint | 信 确认
+   * ⟳复核: 留白分解项增删 / `ledgerInflation` 或 `basicUnspent` 口径变更时，确认本断言仍零容差闭合、覆盖全量正式预设，且结果页四项与 `slackHint` 同源 | 到期 2026-12-31
+   */
   it('绝对数值不变量：语义范围 / 收敛出口 / 留白分解（无历史基线）', async () => {
     // 与原 timeFillRatchet 绝对判据同口径：正式预设、手动队默认配置，不套 interactions/命座。
     const presets = visibleTeamPresets(false).filter(p => Array.isArray(p.team) && p.team.length === 3)
