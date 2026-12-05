@@ -129,6 +129,17 @@ const MOVE_TIME_DIVISOR_OVERRIDES = Object.freeze({ 1051007: 200 })
 const NON_INDEPENDENT_TIME_MOVE_IDS = new Set(['1451024'])
 
 /**
+ * @fact data:招式时间/积蓄加强档 口径: byData=0只表示未满足“秽盾=积蓄+加成”的100/s模型；加强档候选须同moveId raw/catalog同源、E=ether_raw−100B>0、t与E/10000量化一致、R10为非100规整十位数±1、raw整数按已记录取整模式逐位重放，独立语义后才resolved，禁止批量写数 | 据 用户@2026-12-05（1641013=640/s）+全库扫描@2026-12-05 | 验 .claude/reports/data-action-time-enhanced-anomaly-rates-2026-12-05.md | 锚 scripts/lib/type-bonus-time.mjs#resolveMoveActionTime | 信 高
+ *
+ * 全库1026个“正积蓄+正时长”行：100/s档498、非100档528、规整十位数169；
+ * 其中167个仍可反推{0,150,250,500}（含B=0，正B只有13），证明非100速率是普遍形态，
+ * byData的ether−anomaly≈B对它们存在系统性检测盲区，但不证明现值错误。
+ * 正B反推28行里只有13行规整、6行能raw整数逐位重放（全部floor，高于100仅1641013）；
+ * 1641013经用户确认：E=14119，floor(E×6.4)=90361，t=1.4119→catalog 1.412。
+ * 其余候选必须由逐招/招族语义闭合；本注释不改变解析器行为，也不授权批量同步。
+ */
+
+/**
  * catalog/raw 共用的动作时间分派器。输入均为 catalog 刻度（秽盾/积蓄不是爬虫原始整数）。
  * fallback=false 供 patch 使用：推不出可靠特例时保持原值；同步/审计默认走旧名字公式兜底。
  */
