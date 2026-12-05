@@ -7,6 +7,8 @@ import { ACTION_COUNT_BOUNDS } from '@/stores/config'
 import { capabilityGateMissesOf } from '@/composables/capabilityGateNotice'
 import { allocateBossAttackBudget, nonStunSeconds } from '@/core/bossAttackBudget'
 import { effectiveBattleTime } from '@/core/effectiveTime'
+import { teamPresets } from '@/data/teamPresets'
+import { applyTeamToStore } from '@/composables/teamCompare'
 
 describe('统一交互边际策略', () => {
  it('注册于既有策略表，真实队伍伤害不降且逐槽±1无可行正收益', async () => {
@@ -49,6 +51,24 @@ describe('统一交互边际策略', () => {
    }
    config.setActionCount(slot,field,value)
   }
+ },900000)
+ it('N2 真实反例：banyue-liuyin-lucia 从 partial(6) 修复到完整轴', async () => {
+  const preset=teamPresets.find(p=>p.id==='banyue-liuyin-lucia')
+  expect(preset).toBeDefined()
+  const {catalog,config}=await setupHarness(['','',''],{productionBasicWeights:true})
+  await catalog.loadBuildRecommendations()
+  applyTeamToStore(config,preset!)
+  const calc=useResourceCalc()
+  config.setMechanicSetting('time.balancedFastApproximation',0)
+  const r=applyTimeWeightAllocation({calc,configStore:config,
+   interactionOptions:{maximizeNetGains:true,exhaustiveSearch:false}},INTERACTION_OPTIMUM_STRATEGY_ID)
+  console.log('N2_REAL',JSON.stringify({damage:r.damage,skips:calc.stackTraversalResult.value?.skipped.length??0,
+   overflow:r.overflowSeconds,evaluations:r.evaluations,elapsedMs:r.elapsedMs,counts:r.counts,note:r.note}))
+  expect(r.damage).toBeGreaterThanOrEqual(87094764.32670313)
+  expect(calc.stackTraversalResult.value?.skipped.length??0).toBe(0)
+  expect(r.overflowSeconds).toBeLessThanOrEqual(1e-6)
+  expect(r.note).toMatch(/N2真实求值[1-9]\d*/)
+  expect(r.note).toMatch(/首个完整轴N2求值[1-9]\d*/)
  },900000)
  it('两种手动锁均为零写入，保留可截断输入', async () => {
   const {config}=await setupHarness([{agentId:'1471',parryCount:40,dualCounterCount:40},{agentId:'1481'},{agentId:'1451'}])

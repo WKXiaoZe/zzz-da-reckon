@@ -1,6 +1,8 @@
-# 交互最优：用双坐标变邻域补齐单轴驻点漏解
+# 交互最优：用双坐标变邻域修复单轴搜索的残轴
 
-> 状态：已实测反例，待实施。算法出处是一手论文；迁移方案是针对本仓的工程建议（降级为参考），最终接受仍由完整引擎决定。
+> 状态：实施与全注册复验中。算法出处是一手论文；迁移方案是针对本仓的工程建议（降级为参考），最终接受仍由完整引擎决定。
+>
+> ⚠ **尺子纠正**：下方 28.539M→30.118M 与五队 48.83s 是首轮 `.zc` 配置只加载 `mechanics/index`、未执行 `ensureAllAgentMechanics()` 的初测，不能称为完整角色装配。它们只用于发现邻域结构问题；是否交付以文末追加的**全注册、旧算法别名对拍**为准，初测收益不得单独引用。
 
 ## 1. 实测现状（2026-12-05，当前工作区）
 
@@ -11,7 +13,7 @@ DEPTH_SCAN=1 npx vitest run --config .zc/perf/vitest.probe.config.ts \
   .zc/perf/depth1-interaction.probe.test.ts --reporter=verbose
 ```
 
-探针：`.zc/perf/depth1-interaction.probe.test.ts`；原始结果：`.zc/perf/depth1-interaction-auto-1611-1141-1211.json`（两者均为本地测量文件）。队伍 = `auto-1611-1141-1211`，完整引擎，`time.balancedFastApproximation=0`。
+探针：`.zc/perf/depth1-interaction.probe.test.ts`；原始结果：`.zc/perf/depth1-interaction-auto-1611-1141-1211.json`（两者均为本地测量文件）。队伍 = `auto-1611-1141-1211`，真实计算管线但**角色机制未全注册**（见顶部尺子纠正），`time.balancedFastApproximation=0`。
 
 | 搜索臂 | 墙钟 | 完整引擎求值 | 交付伤害 | 轴态 | 溢出 |
 |---|---:|---:|---:|---|---:|
@@ -31,17 +33,19 @@ DEPTH_SCAN=1 npx vitest run --config .zc/perf/vitest.probe.config.ts \
 
 Mladenović & Hansen, **1997**, *Variable neighborhood search*, Computers & Operations Research。DOI：[10.1016/S0305-0548(97)00031-2](https://doi.org/10.1016/S0305-0548(97)00031-2)（Crossref 元数据已核）。VNS 的核心不是“随机多试几次”，而是：一种邻域的局部最优不一定是另一种邻域的局部最优，因此系统地更换邻域。
 
-本仓现状恰好是反例：单坐标邻域已驻点，双坐标 ((+2,-2)) 仍有严格改进且修复轴态。故最小移植是 (N_1=) 现有单轴邻域，(N_2=) 有界双坐标联合邻域；(N_1) 驻点后进入 (N_2)，接受后回到 (N_1)。
+初测环境给出了“单坐标驻点、双坐标仍可改进”的反例；全注册复验进一步把可靠收益定位为**残轴修复**。故最小移植是 `N1` = 现有单轴邻域，`N2` = 有界双坐标联合邻域；`N1` 驻点后进入 `N2`，接受后回到 `N1`。
 
 ### Mesh Adaptive Direct Search（MADS）/ NOMAD
 
 Audet & Dennis, **2006**, *Mesh Adaptive Direct Search Algorithms for Constrained Optimization*, SIAM Journal on Optimization。DOI：[10.1137/040603371](https://doi.org/10.1137/040603371)（Crossref 元数据已核）。NOMAD 官方实现：[bbopt/nomad](https://github.com/bbopt/nomad)。
 
-可借鉴的是 **search/poll 分层**：search 可以自由提出候选，poll/接受仍由真实目标与约束裁决。本批不声称实现 MADS 的收敛理论、不整包引入 C++ 依赖；双坐标候选只是一个确定性 search 层，完整引擎仍是唯一裁决器。
+可借鉴的是 **search/poll 分层**：search 可以自由提出候选，poll/接受仍由真实目标与约束裁决。官方源码快照 `82591f7` 已核：`src/Algos/Mads/Search.cpp:187-240` 逐个执行 SearchMethod、完全成功后停止后续方法；`src/Algos/Mads/VNSSearchMethod.cpp:254-287` 用父 MADS 的 barrier 判定并更新真实 incumbent；`src/Algos/VNSMads/VNS.cpp:116-170` 生成**全空间方向**而非只允许单轴，`:243-248` 以 `dimension × VNS_MADS_SEARCH_MAX_TRIAL_PTS_NFACTOR` 限制真实求值，`:280-287` 在 incumbent 改变后重置邻域参数。
+
+本批不声称实现 MADS 的收敛理论、不整包引入 C++ 依赖；双坐标候选只是一个确定性 search 层，完整引擎仍是唯一裁决器。NOMAD 的“全空间方向 + 成功即停 + 维度化预算”是直接源码依据，不是从算法名字反推的想象。
 
 ### 本批不采用的名词
 
-- **贝叶斯优化 / GP surrogate**：当前只有 181–207 次、每次约 52ms 的实测，先把已证实的 5.53% 邻域漏解修掉；代理模型只能在后续同质量对拍中证明减求值后引入，不能替代真实接受。
+- **贝叶斯优化 / GP surrogate**：全注册旧五队为 554 次、207.86s（加权约 375ms/次）；近似直接决算与近似暖启动两臂均已实测出现质量退化，详见预算提案的否决记录。代理只能在证明真实最优点召回后用于排序，不能替代真实接受。
 - **A* / CP-SAT / 普通 DP**：当前目标是整队非光滑黑盒，约束还随当轮失衡窗数变化；没有已证明的可加代价、显式状态转移或可线性化约束，硬套会另造一个近似引擎。
 - **对吸收率二分**：`difficultyLadder.ts#scanAbsorbGrid` 已实测 `overflow(r)` 非单调（r=0→34.25、0.1→86.39、0.2→36.35），前提不成立，保留线性网格。
 
@@ -52,15 +56,28 @@ Audet & Dennis, **2006**, *Mesh Adaptive Direct Search Algorithms for Constraine
 1. 保留现有单轴扫描、评分缓存、`admissible/better/remember` 与全部手动锁，不重写评分口径。
 2. 在单轴局部扫描和远邻都不能改进时，新增有界 `N2`：选两个不同坐标，同时按 `±1,±2,±4,±8…` 的实际边界内步长变化；其它坐标保持基准点。候选必须重新走 `score()`，禁止代理值直接交付。
 3. 候选顺序确定且近邻优先；同槽对优先于跨槽对只是搜索顺序，不是机制特判。每次双坐标接受后回到单轴扫描。
-4. 给 `N2` 独立、可统计的求值上限，结果 note 增加实际双坐标求值数；不得把 ±1 收尾预算偷偷算作“已收敛”。
+4. 给 `N2` 独立、可统计的整次 allocate 共享预算，note 报实际双坐标求值数及首个/最佳完整轴位置。中间档在初始或经 `N1` 已完整时不扫 `N2`；最高档仍为已知组合伤害改进保留搜索，残轴也允许后续 `N2`，因为实测只扫一轮会损失最佳完整点。
 5. 在 `src/composables/__tests__/interactionOptimumScore.test.ts` 加合成负控：任何单坐标单独变化都不改进，只有成对变化改进；旧邻域结构应失败，新结构必须通过。
-6. 在 `src/composables/__tests__/interactionOptimum.test.ts` 加上述真实队伍反例：交付至少达到 30,118,091.43 或更优 complete 点，溢出 0；不得把断言写成固定某一个交互向量，以免挡住更优解。
+6. 真实回归改用全注册有效反例 `banyue-liuyin-lucia`：旧算法 92,932,093.81 / partial(6)，组合搜索交付至少 87,094,764.33 的 complete(0)、溢出 0；不得固定唯一交互向量。auto-1611 的 30.118M complete 只属于缺机制初测，不得写成生产断言。
 
 ## 4. 预期收益与可测量验收
 
-- **质量主判据**：反例从 28.539M / partial(1) 提升到 ≥30.118M / complete，提升 ≥5.53%；现有测试中的伤害不降、截断不增、手动锁零写入全部保留。
+五队改前基线（`DEPTH_PHASE=before`，同探头、每队一次；HEAD `77846624` 在跑前跑后相同）：
+
+| 队伍 | wallMs | evaluations | damage | skips | overflow |
+|---|---:|---:|---:|---:|---:|
+| auto-1611-1141-1211 | 9974.19 | 181 | 28,539,271.52 | 1 | 0 |
+| auto-1461-1521-1491 | 9554.35 | 203 | 22,801,845.10 | 5 | 0 |
+| banyue-liuyin-lucia | 13443.15 | 194 | 39,894,054.06 | 0 | 0 |
+| auto-1461-1031-1521 | 5964.94 | 231 | 17,809,678.92 | 0 | 0 |
+| auto-1401-1411-1031 | 9143.12 | 369 | 17,588,294.91 | 0 | 0 |
+| **合计** | **48,079.75（测试内 48,833ms）** | **1178** | — | — | — |
+
+⚠ `EVAL_BUDGET=180` 只是远邻门槛，不是总求值上限：逐槽收尾会继续求值，实际已到 369。N2 必须有**整次 allocate 共享的独立总预算**，不能每个 incumbent 重置后无限追加。
+
+- **质量主判据**：般岳从 92.932M / partial(6) 提升到 ≥87.094764M / complete(0)，保持既定 complete 优先；现有伤害不降、截断不增、手动锁零写入全部保留。
 - **成本判据**：同一探针前后各跑默认与 exhaustive 两臂，报告 wallMs / evaluations / N2 evaluations；不能只报“应该更快”。若质量提升但墙钟上升，必须给具体百分比，不以质量收益隐藏成本。
-- **代表面**：再跑 `.zc/perf/interactionFastSearch.probe.test.ts` 的五队前后对拍，逐队比较伤害、轴态、溢出、求值数；有退化就归因，不用总分平均掩盖。
+- **代表面**：用 `.zc/perf/depth1-interaction-five.probe.test.ts` 在全注册下做五队旧算法别名对拍，逐队比较伤害、轴态、溢出、求值数；有退化就归因，不用总分平均掩盖。
 
 ## 5. 风险
 
@@ -68,3 +85,25 @@ Audet & Dennis, **2006**, *Mesh Adaptive Direct Search Algorithms for Constraine
 - `better` 是逐步接受门，`remember` 是完整轴优先的全局候选记录，两者不可合并成一个“伤害最大”比较器。
 - Boss 池随当轮失衡窗变化，候选每点都必须重算 `bossExcess`，不能仅按坐标上界判可行。
 - 本批只承诺 VNS 风格的额外邻域，**不宣称全局最优或 MADS 理论收敛**。
+
+## 6. 全注册权威对拍与方案修正
+
+修正尺子后，before 使用 `git show HEAD:src/composables/interactionOptimum.ts` 的 `/tmp` 旧文件别名，after 用工作区新算法；两臂都执行 `ensureAllAgentMechanics()`，测试窗口内引擎入口 HEAD `a1bf8c24` 未漂移。原始表：`.zc/perf/depth1-five-full-before.json` 与工人交付的全注册 after 表。
+
+| 队伍 | 旧算法：damage / skips / eval / wall | 最终 N2：damage / skips / eval / wall | 质量结论 |
+|---|---|---|---|
+| auto-1611-1141-1211 | 82,614,821.80 / 4 / 93 / 14.89s | 82,614,821.80 / 4 / 135 / 16.33s | 不变 |
+| auto-1461-1521-1491 | 106,671,024.47 / 16 / 104 / 25.43s | 106,671,024.47 / 16 / 140 / 27.26s | 不变 |
+| banyue-liuyin-lucia | 92,932,093.81 / 6 / 82 / 67.36s | 87,094,764.33 / 0 / 161 / 98.97s | **partial→complete，接受层级改善** |
+| auto-1461-1031-1521 | 76,038,256.91 / 0 / 185 / 61.04s | 76,038,256.91 / 0 / 221 / 44.54s | 不变 |
+| auto-1401-1411-1031 | 82,855,861.99 / 0 / 90 / 39.13s | 82,872,413.51 / 0 / 155 / 40.09s | **+16,551.53 / +0.01997%，保留** |
+| **合计** | **554 / 207.85s** | **812 / 227.18s** | **成本 +46.57% eval / +9.30% wall** |
+
+auto-1611 的 489 个独立双步长候选中，较高伤点仅 82,673,159.44 / partial(4)（+0.0706%），未发现 complete；这证伪缺机制初测的 30.118M complete 外推，不得保留旧断言。墙钟是共享工作区单次读数：同一质量路径的另一轮 after 合计曾为 301.27s，故成本主判据用确定性的 554→812 次，墙钟如实并列而不挑单轮最优。
+
+### 实测驱动的收紧
+
+- 中间档在初始或经 N1 已完整时跳过 N2，控制曲线成本；**最高档不跳过**，因为 1401 的 +16,551.53 是已实测全精度正收益，不能以“相对旧版不退”为由删除已知改进。
+- 般岳首个 complete 在 **N2 第 1 个真实求值**出现，但只有 86,809,335.36；完成当次 N2 后为 86,999,558.29 / N2=22，仍低于完整继续搜索的 87,094,764.33。故“首个完整即停”和“之后不再进入 N2”均被实测否决，残轴允许后续 N2 至共享预算，并记录 `firstCompleteN2` / `bestCompleteN2`。
+- Search-before-Poll 已单队否决：86,434,801.66 / complete / 98 eval / 55.47s，低于 after-Poll 的 87,094,764.33；N2=48、first=11、best=38。after-Poll 为 first=1、best=41。虽然前置把墙钟从约 126.30s 降到 55.47s，但质量门槛不允许，最终恢复 after-Poll。
+- 最终交付已达到：般岳 complete 与最佳完整伤害保持，1401 的 +0.01997% 也保留；其余逐队质量不变、overflow 全 0。最高档最终合计 812 eval / 227.18s；中间档跳过完整队的曲线触达结果由验收报告记录。

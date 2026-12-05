@@ -1,6 +1,6 @@
 /**
  * 统一交互边际求解。只通过 TimeWeightStrategy 注册入口运行；调用方提供完整引擎与权重均衡子步。
- * 离散计数的驻点 = 每个可行 ±1 邻居均无正收益；跨失衡/资源节点用自适应步长试探，整步按总伤判定。
+ * 离散计数的驻点 = 每个可行 ±1 邻居均无正收益；跨失衡/资源节点用自适应步长试探，单轴驻点后再试有界双坐标邻域。
  * 不把失衡/嗔火/窗口数作为目标或下界。手动锁在任何写入之前返回。
  */
 import { ACTION_COUNT_BOUNDS, type ActionCountField } from '@/stores/config'
@@ -249,6 +249,11 @@ export function createInteractionOptimumStrategy(_balance?: (ctx: TimeWeightAllo
        * 实测 40 会让 difficultyLadder.test 从 2 分钟涨到 10 分钟以上。
        */
       const EVAL_BUDGET = ctx.interactionOptions?.maximizeNetGains === false ? 24 : 180
+      // N2 的独立真实求值预算按整次 allocate 共享；incumbent 改变只重置邻域，不重置预算。
+      const N2_EVAL_BUDGET = coords.length * (ctx.interactionOptions?.maximizeNetGains === false ? 1 : 6)
+      let n2Evaluations = 0
+      let firstCompleteN2: number | null = null
+      let bestCompleteN2: number | null = null
       const initial = capture()
       const initialScore = score()
       /**
@@ -360,13 +365,65 @@ export function createInteractionOptimumStrategy(_balance?: (ctx: TimeWeightAllo
        * 记录候选：**完整轴优先、partial 只作兜底**。
        * 两档都按同一 `compareCandidates` 择优（截断优先、其次伤害、再其次动作数）。
        */
-      const remember = () => {
-        if (isFallback(current)) return
-        if (current.axisBroken) {
-          if (compareCandidates(current, bestFallen.s) > 0) bestFallen = { s: current, state: capture() }
+      const remember = (candidate: Score = current, state: SearchState = capture(), floor?: Score) => {
+        if (isFallback(candidate)) return
+        // N2 也记录未移动的候选，但截断与全队 Boss 池这些交付硬约束不能因此被绕过。
+        if (floor && (candidate.overflow > floor.overflow + TIME_EPS || candidate.bossExcess > 1e-9)) return
+        if (candidate.axisBroken) {
+          if (compareCandidates(candidate, bestFallen.s) > 0) bestFallen = { s: candidate, state }
           return
         }
-        if (!bestIntact || compareCandidates(current, bestIntact.s) > 0) bestIntact = { s: current, state: capture() }
+        if (!bestIntact || compareCandidates(candidate, bestIntact.s) > 0) bestIntact = { s: candidate, state }
+      }
+      /**
+       * N2：两个不同坐标联合变化。同槽组优先只是确定性顺序启发；步长按 1/2/4… 近邻优先。
+       * 每个候选都由完整 score() 裁决并进入完整轴优先的 remember()；首个可接受改进即停并回 N1。
+       * 只有 Score 缓存未命中才消耗真实求值预算，缓存命中仍执行同一接受与记录流程。
+       */
+      const tryPairNeighborhood = (): boolean => {
+        // 中间档已有完整轴则省掉 N2；最高档质量优先，即使完整也继续寻找真实全精度改进。
+        if ((ctx.interactionOptions?.maximizeNetGains === false && bestIntact) || coords.length < 2 || n2Evaluations >= N2_EVAL_BUDGET) return false
+        const base = capture()
+        const pairs: Array<[number, number]> = []
+        for (let a = 0; a < coords.length; a++) for (let b = a + 1; b < coords.length; b++) pairs.push([a, b])
+        const pairGroups = [
+          pairs.filter(([a, b]) => coords[a]!.slot === coords[b]!.slot),
+          pairs.filter(([a, b]) => coords[a]!.slot !== coords[b]!.slot),
+        ]
+        const maxRange = coords.reduce((m, c) => Math.max(m, c.max - c.min), 0)
+        const seen = new Set<string>()
+        for (const group of pairGroups) for (let step = 1; step <= maxRange; step *= 2) {
+          for (const [a, b] of group) {
+            const ca = coords[a]!, cb = coords[b]!
+            const valueA = base.counts[a]!, valueB = base.counts[b]!
+            for (const da of [-step, step]) for (const db of [-step, step]) {
+              if (n2Evaluations >= N2_EVAL_BUDGET) { restore(base); return false }
+              const nextA = Math.max(ca.min, Math.min(ca.max, valueA + da))
+              const nextB = Math.max(cb.min, Math.min(cb.max, valueB + db))
+              if (nextA === valueA && nextB === valueB) continue
+              const key = a + ':' + b + ':' + nextA + ':' + nextB
+              if (seen.has(key)) continue
+              seen.add(key)
+              restore(base)
+              config.setActionCount(ca.slot, ca.field, nextA)
+              config.setActionCount(cb.slot, cb.field, nextB)
+              const before = evaluations
+              const trial = score()
+              n2Evaluations += evaluations - before
+              remember(trial, capture(), current)
+              if (!trial.axisBroken && bestIntact?.s === trial) {
+                if (firstCompleteN2 === null) firstCompleteN2 = n2Evaluations
+                bestCompleteN2 = n2Evaluations
+              }
+              if (better(trial, current)) {
+                current = trial
+                return true
+              }
+            }
+          }
+        }
+        restore(base)
+        return false
       }
       remember()
       // 自适应坐标搜索：每轮先穷尽 ±1；驻点时沿各坐标做对数级跨节点试探，避免把局部平坦误作节点无收益。
@@ -395,7 +452,10 @@ export function createInteractionOptimumStrategy(_balance?: (ctx: TimeWeightAllo
           }
         }
         if (moved) continue
-        if (evaluations >= EVAL_BUDGET) break
+        if (evaluations >= EVAL_BUDGET) {
+          if (tryPairNeighborhood()) continue
+          break
+        }
         const base = capture()
         let jumpState: SearchState | undefined
         let jumpScore = current
@@ -443,6 +503,7 @@ export function createInteractionOptimumStrategy(_balance?: (ctx: TimeWeightAllo
         if (!jumpState) for (const d of deferred) scanDirection(d, true)
         }
         if (jumpState) { restore(jumpState); current = jumpScore; remember(); continue }
+        if (tryPairNeighborhood()) continue
         break
       }
       }
@@ -501,7 +562,7 @@ export function createInteractionOptimumStrategy(_balance?: (ctx: TimeWeightAllo
         slotLabels,
         requestedOf: (slot, field) => Number(config.team[slot]?.[field] ?? 0),
       }))
-      return result(applied, `逐槽±1无可行正收益${evaluations >= EVAL_BUDGET ? '（跨节点试探达预算）' : ''}${screenedDirections > 0 ? `（${screenedDirections}个远邻方向经方向粗筛）` : ''}${tierNote}；失衡次数为分配结果${gateNote ? `；${gateNote}` : ''}${budgetNote ? `；${budgetNote}` : ''}`, evaluations)
+      return result(applied, `逐槽±1无可行正收益${evaluations >= EVAL_BUDGET ? '（跨节点试探达预算）' : ''}${screenedDirections > 0 ? `（${screenedDirections}个远邻方向经方向粗筛）` : ''}；N2真实求值${n2Evaluations}/${N2_EVAL_BUDGET}${firstCompleteN2 === null ? '' : `；首个完整轴N2求值${firstCompleteN2}；最好完整轴N2求值${bestCompleteN2}`}${tierNote}；失衡次数为分配结果${gateNote ? `；${gateNote}` : ''}${budgetNote ? `；${budgetNote}` : ''}`, evaluations)
     },
   }
 }
