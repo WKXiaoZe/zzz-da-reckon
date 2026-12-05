@@ -24,6 +24,8 @@ import { emptyPanel } from '@/core/panel'
 import { getAnomalyCritStats } from '@/core/anomalyPool/helpers'
 import { calcAnomalyDamage } from '@/core/damage'
 import { clampActionCount } from '@/stores/config'
+import { frontlineOccupationBreakdown } from '@/core/resource/timeOccupation'
+import type { SkillExecution } from '@/types/resource'
 
 const baseConfig = {
   wEngineId: '', wEngineModLevel: 5,
@@ -97,18 +99,54 @@ describe('菲欧妮（1641）3.3.12 v12 正式录入', () => {
   it('资源区块：[灼蚀] 暴击/焚罪/燎斩/烬火追魂计数与执行行同源', async () => {
     await setup(['1641', '1171', ''], 0)
     const calc = useResourceCalc()
-    const phoenix = calc.resourceResult.value!.characters.find(c => c.agentId === '1641')!
+    const result = calc.resourceResult.value!
+    const phoenix = result.characters.find(c => c.agentId === '1641')!
     const cycle = phoenix.phoenixCycle!
     expect(cycle.coreProficiency).toBe(85)
     expect(cycle.scorchCritDmg).toBe(40) // 25 + 额外能力15（1171 柏妮思=异常队友）
     expect(cycle.emberCap).toBe(120)
     expect(cycle.chargedCount).toBeGreaterThanOrEqual(0)
-    // 烬火追魂行存在且计数 = 终结次数
+    // 生产侧：计数 = 终结次数，且默认无合轴的时长真实进入毛前台占用，不是只改展示字段
     const entry = phoenix.executions.find(e => e.moveId === '1641019')
-    if (cycle.entryCount > 0 && entry) {
-      expect(entry.count).toBe(cycle.entryCount)
-      expect(entry.totalTime).toBe(0) // 收尾追加攻击不占前台时间
+    expect(cycle.entryCount, '本生产场景必须有终结后的烬火追魂').toBeGreaterThan(0)
+    expect(entry).toBeTruthy()
+    expect(entry!.count).toBe(cycle.entryCount)
+    expect(entry!.actionTime).toBeCloseTo(0.338, 6)
+    expect(entry!.totalTime).toBeCloseTo(entry!.count * entry!.actionTime, 6)
+    const withoutEntry = {
+      ...result,
+      characters: result.characters.map(c => c.agentId === '1641'
+        ? { ...c, executions: c.executions.filter(e => e.moveId !== '1641019') }
+        : c),
     }
+    const grossDelta = frontlineOccupationBreakdown(result).grossFrontline
+      - frontlineOccupationBreakdown(withoutEntry).grossFrontline
+    expect(grossDelta, '资源毛前台占用必须包含烬火追魂整行时长').toBeCloseTo(entry!.totalTime, 6)
+  })
+
+  it('执行行：烬火追魂默认前台账 = 终结次数 × 0.338s', () => {
+    const executions: SkillExecution[] = []
+    phoenixMechanic.buildExecutions!({
+      cfg: {
+        battleTime: 180,
+        invincibleTime: 0,
+        perfectBlockCount: 0,
+        parryCount: 0,
+        dodgeCounterCount: 0,
+        phoenixCombustionMeta: {},
+        phoenixBasicCycle: [],
+        phoenixEntryMeta: { moveId: '1641019', actionTime: 0.338, damage: 191.2, decibelRecovery: 0, energyCost: 0 },
+      },
+      state: { basicAttackTime: 0, exSpecialCount: 0, ultimateCount: 2, chainCountTotal: 0 },
+      executions,
+    } as any)
+    const entry = executions.find(e => e.moveId === '1641019')
+    expect(entry).toBeTruthy()
+    expect(entry!.count).toBe(2)
+    expect(entry!.actionTime).toBe(0.338)
+    expect(entry!.totalTime).toBeCloseTo(0.676, 6)
+    expect(entry!.comboAlignRatio, '本线不新造逐招合轴抵扣').toBe(0)
+    expect(entry!.totalComboAlignTime).toBe(0)
   })
 
   it('执行行：眩焰（通用强特）+ 坠阳（40 能量）+ 燎斩（0 能量）三行按同一次数收敛', async () => {

@@ -25,8 +25,8 @@
  * - 影画2：[灼烧]持续时间 +2 秒；对[灼蚀] 敌人造成的伤害 +30%（dmgBonus）。
  * - 影画4：焚罪/烬火追魂终结一击额外一次异放 600%。
  * - 影画6：无视目标 15% 全属性伤害抗性；眩焰获得 1 点升变；异放无视 40% 防御力。
- * - [烬火追魂]（1641019，191.2%）不占前台时间（收尾追加攻击，卢西娅 1451007 先例），
- *   计数 = 终结次数（[生竭] → 下一次换入前场触发）。
+ * - [烬火追魂]（1641019，191.2%）可合轴；默认无合轴仍按普通招式占前台，
+ *   totalTime = 终结次数 × 0.338s（用户裁决 2026-12-05），计数 = 终结次数（[生竭] → 下一次换入前场触发）。
  *
  * 未建模（spec notes 在册）：[生竭]/[重明] 状态机本体（回血无乘区）、[枯荣] 逐时序状态机
  * （按「每轮眩焰→坠阳→燎斩」稳态口径）、[灼烧] 持续时间 +2 秒的 DPS 折算（异常 DPS 走引擎异常池）。
@@ -627,7 +627,7 @@ function buildPhoenixExecutions({ cfg, state, executions }: AgentResourceInput):
       skillTableNote: `消耗[升变] ×${exCount}（坠阳产出 1 点/轮，不耗能量）`,
     }))
   }
-  // 烬火追魂（1641019）：[生竭] → 下一次换入前场发动，计数 = 终结次数；收尾追加攻击不占前台时间
+  // 烬火追魂（1641019）：可合轴，但默认无合轴也按普通招式占前台（用户裁决 2026-12-05）
   const entryMeta = cfg.phoenixEntryMeta
   if (entryMeta && ultCount > 0) {
     executions.push(moduleExecRow({
@@ -637,7 +637,8 @@ function buildPhoenixExecutions({ cfg, state, executions }: AgentResourceInput):
       element: 'fire',
       count: ultCount,
       actionTime: entryMeta.actionTime,
-      skillTableNote: `[生竭]后换入发动 ×${ultCount}（计数=终结次数；收尾追加攻击不占前台时间）`,
+      totalTime: ultCount * entryMeta.actionTime,
+      skillTableNote: `[生竭]后换入发动 ×${ultCount}（计数=终结次数；默认无合轴仍占前台）`,
     }))
   }
 }

@@ -3105,22 +3105,22 @@
       "trigger": "[生竭] 状态下，下一次普通换入/快速支援/招架支援换入前场时",
       "target": "[烬火追魂] 1641019 执行行（191.2%）",
       "gate": "每次终结技进入[生竭]一次 ⇒ 计数 = 终结次数",
-      "formula": "count = state.ultimateCount；不占前台时间（totalTime = 0）；不扣喧响",
-      "field": "SkillExecution.count（moveId 1641019）/ axisMoveFreeOfDecibel",
+      "formula": "count = state.ultimateCount；默认无合轴 totalTime = count × actionTime（catalog 0.338s/次）；不扣喧响",
+      "field": "SkillExecution.count/totalTime（moveId 1641019）/ axisMoveFreeOfDecibel",
       "countSource": "state.ultimateCount",
-      "duration": "瞬时（收尾追加）",
+      "duration": "每次 0.338s（catalog actionTime；默认无合轴计入前台）",
       "cap": "无",
       "assumptions": [
         {
-          "premise": "收尾追加攻击不占前台时间（卢西娅 1451007 同款 0 时间先例）",
-          "falsifier": "若实测占窗口时间，则按 0.338s×终结数计时会低估必要时间"
+          "premise": "可合轴，但不合轴也会占时间，相当于普通招式一个（用户裁决 2026-12-05）；默认无合轴 totalTime = count × 0.338s",
+          "falsifier": "若后续实测默认无合轴不占前台，则当前会高估必要时间；旧 beta 2.4s 缓存不是反证"
         },
         {
           "premise": "「通过连携/终结入场时也触发」是同一结算的另一触发面，按稳定计数口径不重复加",
           "falsifier": "若两条触发面会各自独立结算一次异放，则异放次数少算一倍"
         }
       ],
-      "decisionEvidence": "旧 beta 的 1641019 = 「终结技：入场」1545.8%；v12 改为 [生竭] 触发的[烬火追魂] 191.2%，且原文明确「也可点按快速发动」",
+      "decisionEvidence": "旧 beta 的 1641019 = 「终结技：入场」1545.8%；v12 改为 [生竭] 触发的[烬火追魂] 191.2%，且原文明确「也可点按快速发动」。2026-12-05 用户裁决「烬火追魂可以合轴，但你不合轴也会占时间，相当于普通招式一个」，推翻此前追加免费语义；catalog actionTime=0.338 保持，旧缓存 2.4 不写回",
       "implementation": {
         "spec": "src/specs/agents/1641.json#/notes/10",
         "consumer": "src/mechanics/agents/phoenix.ts#buildPhoenixExecutions"
@@ -3129,10 +3129,19 @@
         {
           "kind": "positive",
           "input": "ultCount > 0",
-          "expected": "entry 行 count = ultCount、totalTime = 0",
+          "expected": "entry 行 count = ultCount、totalTime = ultCount × 0.338；生产毛前台占用包含该时长",
           "test": {
             "file": "src/mechanics/__tests__/phoenix.test.ts",
             "title": "资源区块：[灼蚀] 暴击/焚罪/燎斩/烬火追魂计数与执行行同源"
+          }
+        },
+        {
+          "kind": "boundary",
+          "input": "ultCount = 2、actionTime = 0.338、无逐招合轴",
+          "expected": "totalTime = 0.676、comboAlignRatio = 0、totalComboAlignTime = 0",
+          "test": {
+            "file": "src/mechanics/__tests__/phoenix.test.ts",
+            "title": "执行行：烬火追魂默认前台账 = 终结次数 × 0.338s"
           }
         },
         {
