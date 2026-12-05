@@ -638,12 +638,16 @@ export function adaptRunReplay(config: CalculatorConfigPackage, replay?: Calcula
         })
         const tigerChainCount = tigerChainHits.reduce((sum, hit) => sum + (hit.hit_split ?? 1), 0)
         const tigerChainInStun = tigerChainHits.reduce((sum, hit) => sum + (hit.during_stun === 'Yes' ? (hit.hit_split ?? 1) : 0), 0)
+        const manualChainHits = replay!.hits!.filter(hit => String(hit.damage_owner_id ?? '') === '1391'
+          && String(hit.moveId ?? hit.calculatorMoveId ?? hit.skill_id ?? '') === '1391012')
+        const manualChainCount = manualChainHits.reduce((sum, hit) => sum + (hit.hit_split ?? 1), 0)
+        const manualChainInStun = manualChainHits.reduce((sum, hit) => sum + (hit.during_stun === 'Yes' ? (hit.hit_split ?? 1) : 0), 0)
         const rushHits = replay!.hits!.filter(hit => String(hit.damage_owner_id ?? '') === '1391'
           && String(hit.moveId ?? hit.calculatorMoveId ?? hit.skill_id ?? '') === '1391022')
         const rushCount = rushHits.reduce((sum, hit) => sum + (hit.hit_split ?? 1), 0)
         const rushInStun = rushHits.reduce((sum, hit) => sum + (hit.during_stun === 'Yes' ? (hit.hit_split ?? 1) : 0), 0)
-        member.observedMoveCounts = { ...member.observedMoveCounts, '1391010': spinCount, '1391013': tigerChainCount, '1391022': rushCount }
-        member.observedMoveInStunCounts = { ...member.observedMoveInStunCounts, '1391013': tigerChainInStun, '1391022': rushInStun }
+        member.observedMoveCounts = { ...member.observedMoveCounts, '1391010': spinCount, '1391012': manualChainCount, '1391013': tigerChainCount, '1391022': rushCount }
+        member.observedMoveInStunCounts = { ...member.observedMoveInStunCounts, '1391012': manualChainInStun, '1391013': tigerChainInStun, '1391022': rushInStun }
       }
     }
   }

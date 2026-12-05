@@ -116,7 +116,7 @@ describe('runReplayAdapter 橘福福raw执行行翻译', () => {
     expect(member.observedMoveCounts).toMatchObject({ '1391010': 1 })
     expect(member.observedMoveCounts?.['1391013']).toBeCloseTo(0.68, 12)
     expect(member.observedMoveInStunCounts?.['1391013']).toBeCloseTo(0.24, 12)
-    expect(member.observedMoveCounts?.['1391012']).toBeUndefined()
+    expect(member.observedMoveCounts?.['1391012']).toBeCloseTo(0.2, 8)
   })
 })
 
@@ -138,6 +138,20 @@ describe('runReplayAdapter 橘福福raw执行行翻译', () => {
     expect(member.observedMoveCounts?.['1391022']).toBe(3)
     expect(member.observedMoveInStunCounts?.['1391022']).toBe(1)
     expect(member.observedMoveCounts?.['1391013']).toBe(9)
+  })
+
+  it('1391012按四簇hit_split=2.8全窗内，与ChainAttack和手施放4分账', () => {
+    const pkg = config()
+    pkg.CharacterConfig = [{ ...character(1), agentId: '1391' }]
+    const hits = Array.from({ length: 4 }, (_, cluster) => [
+      { seq: cluster * 10 + 1, time_s: cluster + 1, damage_owner_id: '1391', moveId: '1391012', attack_tags: 'AttackQTE|NormalQTE', hit_split: 0.1, during_stun: 'Yes' },
+      ...Array.from({ length: 3 }, (_, i) => ({ seq: cluster * 10 + 2 + i, time_s: cluster + 1.1 + i * 0.1, damage_owner_id: '1391', moveId: '1391012', attack_tags: 'AttackQTE|NormalQTE', hit_split: 0.2, during_stun: 'Yes' })),
+    ]).flat()
+    hits.push({ seq: 100, time_s: 10, damage_owner_id: '1391', moveId: null, attack_tags: 'Fire|ChainAttack', hit_split: 0.04, during_stun: 'Yes' })
+    const member = adaptRunReplay(pkg, { format: 'calculator-replay/1', meta: { durationSeconds: 10 }, hits }).team[0]!
+    expect(member.observedMoveCounts?.['1391012']).toBeCloseTo(2.8, 8)
+    expect(member.observedMoveInStunCounts?.['1391012']).toBeCloseTo(2.8, 8)
+    expect(member.observedMoveCounts?.['1391013']).toBeCloseTo(0.04, 8)
   })
 
 describe('runReplayAdapter 三态与 null 契约', () => {
