@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "id": "agent:1691v1",
+  "name": "休琪",
+  "agentIds": [
+    "1691v1"
+  ],
+  "status": "implemented_approximation",
+  "attributeConversions": [
+    {
+      "id": "hugie_hp_to_sheer_force",
+      "name": "最大生命值转贯穿力",
+      "sourceStat": "hp",
+      "sourcePanelPhase": "inCombat",
+      "threshold": 0,
+      "stepSize": 1,
+      "targetStat": "sheerForceFlat",
+      "valuePerStep": 0.1,
+      "cap": null,
+      "status": "implemented_approximation",
+      "note": "核心被动F：每1点最大生命值额外提高0.1点贯穿力。实现位置：core/damage.ts 的命破贯穿力基底公式（atk×0.3+hp×0.1+贯穿力提升）；本条目仅作原文记录，严禁spec runtime再次应用。"
+    }
+  ],
+  "resources": [
+    {
+      "id": "hugie_core",
+      "name": "核心/额外能力/影画数值",
+      "nature": "resource",
+      "initialValue": 0,
+      "maxValue": null,
+      "gainRules": [],
+      "spendRules": [],
+      "feedbackGainRules": [],
+      "properties": {
+        "coreSheerDmgBonusPct": 15,
+        "additionalHpThreshold": 12000,
+        "additionalHpStep": 500,
+        "additionalCritPerStepPct": 4,
+        "additionalCritCapPct": 60,
+        "c1IceResIgnorePct": 15,
+        "c2ExDmgBonusPct": 15,
+        "c2ExEnergyCost": 50,
+        "c4DecibelPerTrigger": 270,
+        "c4CooldownSeconds": 20
+      }
+    },
+    {
+      "id": "hugie_signature_14169",
+      "name": "专武14169（名称原文占位...）",
+      "nature": "resource",
+      "initialValue": 0,
+      "maxValue": 3,
+      "gainRules": [],
+      "spendRules": [],
+      "feedbackGainRules": [],
+      "properties": {
+        "critDmgBonusPct": 48,
+        "sheerDmgBonusPerStackPct": 8,
+        "maxStacks": 3,
+        "durationSeconds": 15
+      }
+    }
+  ],
+  "rowFusions": [],
+  "events": [],
+  "verifications": [],
+  "stateMachines": [],
+  "notes": [
+    "来源：base gachabase 3.5.1 D/R21067791（data/raw/gachabase/1691.json）与 nanoka 3.5.1+21067791 原文；25招及基础面板由总工脚本导入，moveId以catalog为准。",
+    "核心F=冰伤均为贯穿伤害且贯穿增伤15%；最大HP×0.1转贯穿力由命破引擎原生公式承载，attributeConversions只记录不重复应用。",
+    "额外能力由additionalAbility门控：初始HP>12000后每500整阶+4%暴击，最多60%；不足/等于12000为0。",
+    "C1冰抗无视15%走直伤总通道；C2全部强化特殊技+15%增伤且地面1691012/空中1691013耗闪能50；C3/C5技能等级由通用引擎处理；C6原文只有(Test1)，未建模。",
+    "C4为L2覆盖近似：默认每次20s冷却均有空中/终结派生命中，+270喧响；hugie.c4Coverage可调，附加油画行不重复计派生招伤害、时间或失衡。",
+    "14169名称与效果名仍为主源...占位，不编名；五阶原文数值相同。48%暴伤恒驻，强特叠层按hugie.signatureStackCoverage线性覆盖，默认3层=24%冰贯穿增伤，15s逐时序未展开。",
+    "out_of_scope：[连击]/[强化连击]、飞行/爆发状态、普通/强化终结一击自动循环、HP消耗/治疗/减伤和无敌输入时序；这些需要逐招命中与HP时序，当前不虚构次数。25招表值仍保留，可在轴模式显式使用。",
+    "beta 冻结副本：源 1691@8ef54e28（nanoka 3.5.1+21067791，2026-12-05）"
+  ],
+  "teamBuffs": [],
+  "additionalAbility": {
+    "teamConditions": [
+      {
+        "type": "specialty",
+        "values": [
+          "support",
+          "stun",
+          "defense"
+        ]
+      }
+    ],
+    "note": "队伍存在支援、击破或防护角色时触发初始生命值阶梯暴击率。"
+  },
+  "beta": true
+}
