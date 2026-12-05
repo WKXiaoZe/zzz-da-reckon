@@ -63,7 +63,7 @@ describe('freeCompare Worker 协议与生命周期', () => {
     expect(request).not.toHaveProperty('options.onProgress')
   })
 
-  it('进度 pct 单调，完整结果发布后终止独占 Worker', async () => {
+  it('进度 pct 单调，成功后保留并复用 Worker，dispose 才终止', async () => {
     const { client, worker } = setup()
     const progress: Array<{ pct: number; text: string }> = []
     const pending = client.run(payload(), { onProgress: p => progress.push(p) })
@@ -78,6 +78,15 @@ describe('freeCompare Worker 协议与生命周期', () => {
     const expected = result(12)
     w.emit({ type: 'result', runId: 1, result: expected })
     await expect(pending).resolves.toBe(expected)
+    expect(w.terminateCalls).toBe(0)
+    const second = client.run(payload())
+    expect(worker()).toBe(w)
+    expect(FakeWorker.instances).toHaveLength(1)
+    expect(w.sent.map(message => message.runId)).toEqual([1, 2])
+    w.emit({ type: 'result', runId: 2, result: result(2) })
+    expect((await second).durationMs).toBe(2)
+    expect(w.terminateCalls).toBe(0)
+    client.dispose()
     expect(w.terminateCalls).toBe(1)
   })
 
@@ -182,6 +191,8 @@ describe('人工操作台 runWorkbench 生命周期', () => {
     const expected = result(2)
     current.emit({ type: 'result', runId: 2, result: expected })
     await expect(second).resolves.toBe(expected)
+    expect(current.terminateCalls).toBe(0)
+    client.dispose()
     expect(current.terminateCalls).toBe(1)
   })
 })

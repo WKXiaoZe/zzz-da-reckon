@@ -1,6 +1,6 @@
 /**
  * 自由对比 Worker 主线程客户端。
- * 新运行 / abort / dispose 立即 terminate；取消不发布部分结果，失败不同步回落主线程。
+ * 成功响应后保留 Worker 复用装配与缓存；新运行 / abort / dispose 立即 terminate，失败不同步回落主线程。
  */
 import { toRaw } from 'vue'
 import type { BatchProgress } from '@/composables/batchTask'
@@ -81,6 +81,7 @@ export function createFreeCompareWorkerClient(
   let nextRunId = 0
   let disposed = false
   let active: { runId: number; reject: (error: DOMException) => void } | null = null
+  let idleWorker: FreeCompareWorkerLike | null = null
 
   const stopActive = () => {
     const previous = active
@@ -91,7 +92,8 @@ export function createFreeCompareWorkerClient(
   function start(type: 'run' | 'runWorkbench', payload: FreeCompareWorkerPayload | WorkbenchWorkerPayload, hooks: FreeCompareWorkerHooks = {}): Promise<FreeCompareResult> {
     if (disposed) return Promise.reject(abortError())
     stopActive()
-    const worker = factory()
+    const worker = idleWorker ?? factory()
+    idleWorker = null
     if (!worker) return Promise.reject(new Error('当前环境无法创建自由对比 Worker'))
     const runId = ++nextRunId
 
@@ -100,13 +102,14 @@ export function createFreeCompareWorkerClient(
       let lastPct = 0
       const entry = { runId, reject: (error: DOMException) => fail(error) }
       active = entry
-      const cleanup = () => {
+      const cleanup = (preserve = false) => {
         hooks.signal?.removeEventListener('abort', onAbort)
         worker.onmessage = null
         worker.onerror = null
         worker.onmessageerror = null
         if (active === entry) active = null
-        try { worker.terminate() } catch { /* 已退出 */ }
+        if (preserve && !disposed) idleWorker = worker
+        else try { worker.terminate() } catch { /* 已退出 */ }
       }
       const fail = (error: unknown) => {
         if (settled) return
@@ -129,7 +132,7 @@ export function createFreeCompareWorkerClient(
         }
         if (message.type === 'error') { fail(new Error(message.error)); return }
         settled = true
-        cleanup()
+        cleanup(true)
         resolve(message.result)
       }
       worker.onerror = event => fail(workerError(event))
@@ -148,7 +151,12 @@ export function createFreeCompareWorkerClient(
     run,
     runWorkbench,
     cancel: stopActive,
-    dispose() { disposed = true; stopActive() },
+    dispose() {
+      disposed = true
+      stopActive()
+      idleWorker?.terminate()
+      idleWorker = null
+    },
   }
 }
 

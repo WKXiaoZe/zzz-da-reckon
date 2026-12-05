@@ -1,11 +1,29 @@
-/** 自由对比真实 Worker：求值不占用页面主线程，也绝不同步回落。 */
+/** 自由对比真实 Worker：求值不占用页面主线程；只装配请求队伍，绝不同步回落。 */
 import '@/mechanics'
 import { runFreeCompareWorkerRequest, runWorkbenchWorkerRequest } from '@/composables/freeCompare/runner'
 import type { FreeCompareWorkerMessage, FreeCompareWorkerRequest } from '@/workers/freeCompareProtocol'
-import { ensureAllAgentMechanics } from '@/mechanics/ensure'
+import { ensureAgentMechanics } from '@/mechanics/ensure'
 
-// Worker 不继承主线程注册表；在挂 onmessage 前完成全量装配。
-await ensureAllAgentMechanics()
+function requestAgentIds(request: FreeCompareWorkerRequest['request']): string[] {
+  const ids: string[] = []
+  const team = (request.configState as { team?: unknown }).team
+  if (Array.isArray(team)) {
+    for (const member of team) {
+      const id = (member as { agentId?: unknown } | null)?.agentId
+      if (typeof id === 'string' && id) ids.push(id)
+    }
+  }
+  const options = request.options as { series?: unknown, scenes?: unknown }
+  for (const list of [options.series, options.scenes]) {
+    if (!Array.isArray(list)) continue
+    for (const series of list) {
+      const members = (series as { members?: unknown }).members
+      if (!Array.isArray(members)) continue
+      for (const id of members) if (typeof id === 'string' && id) ids.push(id)
+    }
+  }
+  return [...new Set(ids)]
+}
 
 const ctx = self as unknown as {
   postMessage(message: FreeCompareWorkerMessage): void
@@ -23,6 +41,9 @@ ctx.onmessage = async event => {
     const progress = (value: { pct: number; text: string }) => {
       if (isCurrent(runId)) ctx.postMessage({ type: 'progress', runId, progress: value })
     }
+    progress({ pct: 0, text: 'Worker：按需装配请求队伍…' })
+    await ensureAgentMechanics(requestAgentIds(event.data.request))
+    if (!isCurrent(runId)) return
     const result = event.data.type === 'runWorkbench'
       ? await runWorkbenchWorkerRequest(event.data.request, progress)
       : await runFreeCompareWorkerRequest(event.data.request, progress)
