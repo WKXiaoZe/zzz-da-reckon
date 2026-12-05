@@ -1,0 +1,332 @@
+{
+  "schemaVersion": 1,
+  "id": "agent:1601v6",
+  "name": "挽昼",
+  "agentIds": [
+    "1601v6"
+  ],
+  "status": "partially_implemented",
+  "attributeConversions": [
+    {
+      "id": "sunbringer_initial_crit_dmg_to_crit_rate",
+      "name": "挽昼｜初始暴伤转化",
+      "sourceStat": "critDmg",
+      "sourceValue": "panel",
+      "sourcePanelPhase": "outOfCombat",
+      "threshold": 0,
+      "stepSize": 1,
+      "stepRounding": "floor",
+      "targetStat": "critRate",
+      "valuePerStep": 0.35,
+      "cap": null,
+      "coverage": 1,
+      "status": "implemented",
+      "note": "核心被动 Lv.7：「挽昼每拥有1%的初始暴击伤害，初始暴击率提升0.35%」。实现位置：src/mechanics/agents/sunbringer.ts#applySunbringerPanel（模块手写，读局外面板、整 1% floor；与克拉蕾同口径）。判据 src/mechanics/__tests__/sunbringer.test.ts。"
+    }
+  ],
+  "resources": [
+    {
+      "id": "sunbringer_sharpness",
+      "name": "锐能",
+      "nature": "resource",
+      "initialValue": 60,
+      "maxValue": null,
+      "gainRules": [
+        {
+          "id": "sharpness_entry",
+          "trigger": "进入战场",
+          "countSource": "none",
+          "amountPerCount": 60,
+          "coverage": 1,
+          "status": "implemented_approximation",
+          "note": "勘域 180s 一次 ⇒ 每局一次。实现位置：src/mechanics/agents/sunbringer.ts#solveSunbringerLoops（buildExecutions 发执行行；判据 sunbringerLoops.test.ts）"
+        },
+        {
+          "id": "sharpness_auto",
+          "trigger": "自动累积",
+          "countSource": "battleTime",
+          "amountPerCount": 1.5,
+          "coverage": 1,
+          "status": "implemented_approximation",
+          "note": "catalog level60.sharpnessRegen = 1.5/s（raw stats.ep_recover=150）。实现位置：src/mechanics/agents/sunbringer.ts#solveSunbringerLoops（buildExecutions 发执行行；判据 sunbringerLoops.test.ts）"
+        }
+      ],
+      "spendRules": [
+        {
+          "id": "sharpness_ex",
+          "trigger": "强化特殊技：焚夜·曦生 / 燃灯·晦尽（含改）",
+          "cost": 30,
+          "result": "每发消耗 30 锐能",
+          "status": "implemented",
+          "note": "raw「锐能消耗 30点」×3 行 + 1 行无 id（属曦生（改））。实现位置：src/mechanics/agents/sunbringer.ts#solveSunbringerLoops（buildExecutions 发执行行；判据 sunbringerLoops.test.ts）"
+        }
+      ],
+      "properties": {
+        "costPerUse": 30
+      }
+    },
+    {
+      "id": "sunbringer_gash",
+      "name": "残痕",
+      "nature": "state_machine",
+      "initialValue": 0,
+      "maxValue": 3,
+      "gainRules": [
+        {
+          "id": "gash_buildup",
+          "trigger": "部分锐化伤害命中",
+          "countSource": "none",
+          "coverage": 1,
+          "status": "implemented",
+          "note": "招式级 gash_buildup 行（gachabase 补入 26 行），每 600 点 = 1 层（用户 2026-10-25 裁决沿用克拉蕾口径）。实现位置：src/mechanics/agents/sunbringer.ts#solveSunbringerLoops（buildExecutions 发执行行；判据 sunbringerLoops.test.ts）"
+        }
+      ],
+      "spendRules": [
+        {
+          "id": "gash_maim",
+          "trigger": "重击命中持有[残痕]的敌人（3.4.4：**消耗目标持有的所有[残痕]**；限定挽昼为操作中的代理人、[愿火]未达上限）",
+          "cost": 1,
+          "result": "每层触发 1 次[毁伤]（同时上限 3 层 ⇒ 每次最多 3 层）",
+          "status": "implemented",
+          "note": "消耗招式：平A四段/强化特殊技/连携/支援突击。实现位置：src/mechanics/agents/sunbringer.ts#solveSunbringerLoops（buildExecutions 发执行行；判据 sunbringerLoops.test.ts）"
+        }
+      ],
+      "properties": {
+        "perLayer": 600,
+        "maxStacks": 3
+      }
+    },
+    {
+      "id": "sunbringer_maim",
+      "name": "毁伤（伤害行）",
+      "nature": "resource",
+      "initialValue": 0,
+      "maxValue": null,
+      "gainRules": [
+        {
+          "id": "maim_count",
+          "trigger": "每消耗 1 层残痕",
+          "countSource": "none",
+          "coverage": 1,
+          "status": "implemented",
+          "note": "毁伤次数 = min(层数, 3×消耗招式次数)。实现位置：src/mechanics/agents/sunbringer.ts#solveSunbringerLoops（buildExecutions 发执行行；判据 sunbringerLoops.test.ts）"
+        }
+      ],
+      "spendRules": [],
+      "properties": {
+        "damageMoveId": "1601114",
+        "damageMultiplierLv12": 336.3
+      }
+    },
+    {
+      "id": "sunbringer_wish",
+      "name": "愿力",
+      "nature": "resource",
+      "initialValue": 0,
+      "maxValue": 160,
+      "gainRules": [
+        {
+          "id": "wish_from_maim",
+          "trigger": "全队触发[毁伤]（每消除 1 层残痕）",
+          "countSource": "none",
+          "amountPerCount": 40,
+          "coverage": 1,
+          "status": "implemented",
+          "note": "每层 +40，上限 160。实现位置：src/mechanics/agents/sunbringer.ts#solveSunbringerLoops（buildExecutions 发执行行；判据 sunbringerLoops.test.ts）"
+        }
+      ],
+      "spendRules": [
+        {
+          "id": "wish_jufeng",
+          "trigger": "普通攻击：执旌·聚锋",
+          "cost": 120,
+          "result": "消耗 120 愿力发动聚锋，并获得[链齿]与[旗令]",
+          "status": "implemented",
+          "note": "实现位置：src/mechanics/agents/sunbringer.ts#solveSunbringerLoops（buildExecutions 发执行行；判据 sunbringerLoops.test.ts）"
+        }
+      ],
+      "properties": {
+        "perMaim": 40,
+        "max": 160,
+        "costPerUse": 120
+      }
+    },
+    {
+      "id": "sunbringer_tokens",
+      "name": "链齿 / 旗令",
+      "nature": "resource",
+      "initialValue": 0,
+      "maxValue": null,
+      "gainRules": [
+        {
+          "id": "tokens_from_jufeng",
+          "trigger": "聚锋发动后",
+          "countSource": "none",
+          "coverage": 1,
+          "status": "implemented",
+          "note": "每次聚锋各 +1（两个 token 同一节奏）。实现位置：src/mechanics/agents/sunbringer.ts#solveSunbringerLoops（buildExecutions 发执行行；判据 sunbringerLoops.test.ts）"
+        }
+      ],
+      "spendRules": [
+        {
+          "id": "link_gears_changan",
+          "trigger": "强化特殊技：焚夜·长暗终焉",
+          "cost": 1,
+          "result": "消耗[链齿]发动高量级强化特殊技",
+          "status": "implemented",
+          "note": "实现位置：src/mechanics/agents/sunbringer.ts#solveSunbringerLoops（buildExecutions 发执行行；判据 sunbringerLoops.test.ts）"
+        },
+        {
+          "id": "flag_ult_a",
+          "trigger": "终结技：此行，共赴前路",
+          "cost": 1,
+          "result": "消耗[旗令] → 获得[愿核]",
+          "status": "implemented",
+          "note": "用户裁决 2026-10-25：旗令**优先给终结技**，永昼之炬本版按 0 次。实现位置：src/mechanics/agents/sunbringer.ts#solveSunbringerLoops（buildExecutions 发执行行；判据 sunbringerLoops.test.ts）"
+        }
+      ],
+      "properties": {
+        "perJufeng": 1
+      }
+    },
+    {
+      "id": "sunbringer_wish_core",
+      "name": "愿核",
+      "nature": "resource",
+      "initialValue": 0,
+      "maxValue": null,
+      "gainRules": [
+        {
+          "id": "core_from_ult_a",
+          "trigger": "终结技：此行，共赴前路 消耗旗令",
+          "countSource": "none",
+          "coverage": 1,
+          "status": "implemented",
+          "note": "实现位置：src/mechanics/agents/sunbringer.ts#solveSunbringerLoops（buildExecutions 发执行行；判据 sunbringerLoops.test.ts）"
+        }
+      ],
+      "spendRules": [
+        {
+          "id": "core_ult_b",
+          "trigger": "终结技：此愿，重塑万象",
+          "cost": 1,
+          "result": "解除二段终结技（不耗喧响）",
+          "status": "implemented",
+          "note": "二段行由引擎既有终结技行承担（moveId 1601011），模块只在 patch 里加烬痕。实现位置：src/mechanics/agents/sunbringer.ts#solveSunbringerLoops（buildExecutions 发执行行；判据 sunbringerLoops.test.ts）"
+        }
+      ],
+      "properties": {}
+    },
+    {
+      "id": "sunbringer_ember",
+      "name": "烬痕",
+      "nature": "resource",
+      "initialValue": 0,
+      "maxValue": null,
+      "gainRules": [
+        {
+          "id": "ember_accumulate",
+          "trigger": "聚锋 / 长暗终焉 / 永昼之炬 / 两个终结技命中",
+          "countSource": "none",
+          "amountPerCount": 0.6,
+          "coverage": 1,
+          "status": "implemented",
+          "note": "3.4.3+20278274 核心被动：**5 个积攒招式按实际伤害的 60%** 累积（沿革 3.4.1 = 75%、v2 = 65%）。用户 2026-10-25 裁决「计入总伤害」。实现位置：src/mechanics/agents/sunbringer.ts#computeEmberScar（判据 sunbringerLoops.test.ts）"
+        },
+        {
+          "id": "ember_from_maim",
+          "trigger": "全队代理人造成的[毁伤]",
+          "countSource": "none",
+          "amountPerCount": 0.4,
+          "coverage": 1,
+          "status": "implemented_approximation",
+          "note": "3.4.3 新增第二条来源（原文「全队代理人造成的[毁伤]也可使目标积攒等同于该次实际伤害35%的[烬痕]」）。已建模 = **本模块自己产出的毁伤行**（1601114 × maimCount × 35%）；队友（其它锋御）打出的毁伤伤害**没有跨槽通道** ⇒ 少算，缺口见 notes 未建模段。影画2 的 ×1.2 对两条来源一视同仁。实现位置：src/mechanics/agents/sunbringer.ts#computeEmberScar（判据 sunbringerLoops.test.ts「毁伤 35% 也积攒烬痕」）"
+        }
+      ],
+      "spendRules": [
+        {
+          "id": "ember_clear",
+          "trigger": "终结技：此愿，重塑万象 终结一击",
+          "cost": "all",
+          "result": "消除全部[烬痕]，直接扣除等量血量（= 等量伤害）",
+          "status": "implemented",
+          "note": "实现位置：src/mechanics/agents/sunbringer.ts#solveSunbringerLoops（buildExecutions 发执行行；判据 sunbringerLoops.test.ts）"
+        }
+      ],
+      "properties": {
+        "rate": 0.6,
+        "maimRate": 0.4
+      }
+    }
+  ],
+  "rowFusions": [],
+  "events": [],
+  "verifications": [],
+  "stateMachines": [],
+  "teamBuffs": [
+    {
+      "id": "sunbringer_unity_sharp_crit",
+      "name": "挽昼｜众愿一心",
+      "source": "额外能力",
+      "description": "队伍中存在[击破]角色、[防护]角色或其他[锋御]角色时触发：进入战斗时，或挽昼发动任意[强化特殊技]、[普通攻击：执旌·聚锋]、[连携技]、[冲刺攻击：巡征·影域穿袭]时，全队[锋御]代理人进入[众愿一心]状态：锐暴伤害提升25%，持续45秒，重复进入刷新持续时间（3.4.4 扩充触发面 ⇒ 满覆盖更稳）。",
+      "target": "team",
+      "coverage": 1,
+      "effects": [
+        {
+          "stat": "sharpCritDmg",
+          "value": 25,
+          "mode": "flat"
+        }
+      ],
+      "status": "implemented_approximation",
+      "note": "接收者限锋御——sharpCritDmg 仅锐化伤害消费 ⇒ 全队施加数值等价（克拉蕾残锋同口径，见 claret.ts debt）。触发 = 强化特殊技（轮转高频）⇒ 满覆盖近似。门控 = 额外能力 teamConditions（见 additionalAbility）。"
+    }
+  ],
+  "notes": [
+    "未建模：失衡轴编辑器尚无挽昼轴内残痕/毁伤推演；其强化E/连携消耗全部层，与克拉蕾斩金断铁/葬血强袭按次消耗不同，且当前缺跨槽事件先后通道。升级路径：按时间合并各槽 sequence 后复用 claret.ts#simulateAxisGashTimeline（增加 slot 区分消耗者）。因此未声明 axisGashResource，避免出现可填但不参与计算的输入框。",
+    "★ 2026-10-25 用户裁决（通用化；多锋御整队分配已于 2026-11-08 接线，判据 `gashMaimDualSharpen.test.ts` / `gashMaimDualPipeline.test.ts`）：残痕/毁伤 = **锋御职业的通用机制**，不是克拉蕾/挽昼的专属——多个锋御同队时共用**同一个 Boss 残痕池**（不是各算各的）。实现方向：抽 `src/mechanics/gashMaim.ts` 团队级单一实现（每槽贡献 gash_buildup → 合并池 → 600 点/层 → 按各槽消耗招式的次数分配毁伤），claret/sunbringer 都改为读它；判定 = `src/mechanics/__tests__/gashMaimTeam.test.ts`（双锋御队：池合并、毁伤总数不翻倍）。另一条：**防御力 buff 必须建模**（锋御以防御力为伤害基底）——1661 知更鸟「离场守护」提供的防御力提升（含 Buff强化点 +25%）要进面板；护盾量本身可以不建。",
+    "(Test1) 占位包（nanoka 3.4.1+19836465），今日增量 = 众愿一心 spec teamBuff + 额外能力门控声明；核心循环明日实录。",
+    "★ 明日实录施工图（原文已核对）：挽昼 = 克拉蕾同族锋御模板——伤害均为锐化伤害、防御力作招式伤害倍率、锐暴替代暴伤、初始暴伤→暴击 0.35%/1%、残痕(≤3层)→重击消耗→毁伤。镜像 claret.ts 架构（D4 资源循环 + D8 毁伤附伤行 + D2 面板），暂定模块名 sunbringer.ts。逐项：①极昼（暴击+40% + 无视20%防御，15s，强化特殊技/聚锋刷新，后场不减 ⇒ 满覆盖近似）；②锐能池（进战回60；强化特殊技消耗，数值看锐能消耗 param 行）；③愿力循环（全队毁伤每层+40，上限160，≥120 发动聚锋→获得链齿+旗令；队友毁伤触发快速支援聚锋 3s CD）；④链齿/旗令 → 长暗终焉/永昼之炬（高量级强化特殊技）；⑤终结技二段链：此行共赴前路（喧响极，旗令→愿核）→ 此愿重塑万象（愿核，消除烬痕=等量扣血——烬痕=特定招式实际伤害75%积累，Boss 战等效增伤通道）；⑥德蕾琪娜招架后支援突击（残痕积蓄+15% / 伤害+20%，moveId 级）；⑦支援突击·灯塔 直接+1层残痕。",
+    "★ 2026-10-25 热更包（nanoka 3.4.1+19850203，上一版 19836465）：①招式倍率整体改动——平A 四段 −18~20%、强化特殊技（曦生/晦尽/含改）−8%、聚锋 +9.1%、长暗终焉 +24.4%、永昼之炬 +27.6%、终结技「此行共赴前路」+25.9%；②**新增 moveId 1601114「毁伤伤害倍率」168%**（basic 分类下，无失衡/喧响/异常行）——这是此前缺失、导致「本期不建模毁伤伤害」的那一行，前提已消失；③新增 moveId 1601016（强化特殊技：焚夜·曦生（改）本体，62350 → Lv12 折算 68.585%）；④影画 1/2 文本首次给出（隐世的虚狩 / 继承者的叛旗），影画 3–6 仍 TestKey_PlaceHolder；⑤基础属性与音擎/驱动盘文本零变化（1661 全部零变化）。",
+    "★ 2026-10-25 进展：①数据缺口已补——gash/sharpness 行来自 **gachabase**（fetch-gachabase-agent 1601 → upsert-gachabase-rows，入库残痕 26 行 / 锐能 16 行）；level60 另补 sharpCritDmg 150 / sharpnessRegen 1.5（level60-rules 新增两条规则，见 commit 4428670a）。②面板层已接线（src/mechanics/agents/sunbringer.ts）：初始暴伤→暴击 0.35%/1%（整 1% floor）+ 极昼（暴击 +40、无视 20% 防御，满覆盖近似）。③资源循环口径已与用户逐条裁定（2026-10-25）：残痕 600 点/层沿用克拉蕾；**本期不建模毁伤伤害**（缺毁伤倍率行，毁伤只出次数）；旗令优先给终结技·此行共赴前路；烬痕按实际伤害 75% 累积且计入总伤害。④待接线：锐能池/残痕→毁伤→愿力→聚锋→链齿·旗令→愿核→烬痕的执行行与资源区块（口径全文见模块头注释 §1–§6）。",
+    "⚠ 影画 1-6 全部 TestKey_PlaceHolder（无命座数据，不标 implemented）。",
+    "数据裁决：basicBenchmarkMoveId=1601003（执旌第3段，艾尔妲底形）；specialty=sharpen（锋御，weapon_type 码 7）。",
+    "★ 2026-10-26 倍率表口径（用户裁决「挽昼加进去」）：四个强化特殊技行（1601106 / 1601006 / 1601016 / 1601115）的 **30 锐能按能量等价**计入强特标准式的 e 通道（`standardMultiplierTable#EX_SHARPNESS_ENERGY`，倍率演算页耗能列标「锐」）——四行 12 个格子反解 e=30.0~30.1、失衡/喧响/积蓄/秽盾全 1.000~1.001、伤害 1.091=她的直伤系数；「（改）」两行伤害与失衡整列 ×1.1。⚠ 克拉蕾的 60 锐能是[猩红铭刻]的入场门禁、不进公式（逐角色登记，不按锋御职业泛化）。判据 `multiplierCoefficients.test.ts::锋御锐能：挽昼`。",
+    "★ 2026-10-30 热更重录（nanoka 3.4.1+19997538，上一版 19850203）：**招式倍率表逐行未变**（36 行 Lv12 伤害/失衡/积蓄/回能逐字相同，`node scripts/sync-nanoka-agent-rows.mjs 1601` 空跑 = 0 处变化可证），新包给的是文本级机制：",
+    "★ 2026-10-30 补录·反制支援公式（用户提问「我在倍率表看到挽昼的反制支援的时间直接用秽盾/100 在算，得出来 6 秒。这里不进行公式计算吗，是不是漏了」——确实是漏了）：1601204「反制支援：希望堡垒」的 `ether_purify = 600`，按 `ether/100` 直读得 **6.0s**；实际它是**反制支援系**，秽盾公式 = **300 + 100t** ⇒ 真值 **(600−300)/100 = 3.0s**。三列独立验证：失衡 919.05→实测 919.3、喧响 200.03→200.145、积蓄 599.40→599.44（反制支援标准式 = 支援突击实录常数 + 20 等效能量奖励，按她的 S 级/锋御系数换算）。根因：基数 300 原先只钉在 `scripts/import-nanoka-v12.mjs#MOVE_ETHER_BASE` 的**逐 id 抄本**里（只有克拉蕾两行），其余导入路径完全不知道这条口径。现收成**单一事实源** `scripts/lib/type-bonus-time.mjs#counterAssistEtherBase`（按名「反制支援 / Counter Assist」+ 定点 id 1611030 琢形识别），导入器 / 增量同步 / `patch-move-action-time` / `validate:data` 四处共用；判据 `counterAssist.test.ts::反制支援秽盾定点基数 300`（全库每个反制支援行都验 + 普通支援突击负控）。⚠ 与**招架支援 250** 的区别：250 是弹刀（Defensive Assist）的类型加成；反制支援是另一招族、基数 300。实测 1601204 按 250 折得 3.5s（三列比值 0.896 / 0.907 / 0.899 明显偏低），按 300 折得 3.0s（1.0003 / 1.0006 / 1.0001）。⚠ 本角色与 1661 的「反制支援 + 专属支援突击」**尚未登记进** `src/data/counterAssists.ts`（那只登记了克拉蕾）⇒ 引擎目前**不会**用它们替换 Boss 控制技组的弹刀，也不会产反制支援行；倍率表/资源卡里只是把它们当普通招式展示。是否接入待定（接入会改变含这两个角色的队伍在带控制技 Boss 下的队伤与难度读数）。",
+    "① **「德蕾琪娜发动[招架支援]造成的失衡值提升50%」——已建模**：`src/mechanics/agents/sunbringer.ts#PARRY_ASSIST_DAZE_BONUS` + `applySunbringerParryDaze`（本角色三段「招架支援」行按表值 ×1.5、经 dazeMultiplierOverride 精确结算，与琥珀 1272 影画4 同款；引擎取哪一段由 findDefensiveAssist 决定 ⇒ 三行一起放大）。判据 `sunbringer.test.ts::招架支援失衡 +50%`。",
+    "② 「挽昼在队伍中时，队伍中角色触发[招架支援]的优先级提升…」= 换人操作面，**无数值不入账**（原文没给任何量）。",
+    "③ 终结技「此愿，重塑万象」新增「招式发动的短时间内敌人的失衡时间不会减少」——**未建模**：原文没给秒数，且引擎的 `enemyStunDurationBonusSeconds` 是「延长窗口」语义、不是「本招不扣失衡时间」语义（要新通道）。已记在下方待办。",
+    "④ 额外能力名补齐为「领袖之证」（纯文本）。⑤ 术语改名 **愿力 → 愿火**（同一版原文；英文标识符 `WISH_*` 不动，中文注释/文档同步——同名物见 GAME_TERM_TO_CODE_FIELD）。",
+    "⚠ 同版把影画 1/2 文本退回 `TestKey_PlaceHolder`（19850203 有「隐世的虚狩 / 继承者的叛旗」且已接线实现）——按用户 2026-10-30 口径「命座回退应该是搞错了，你不管这个就行」，**本版保留既有影画文本与实现，不随新包回退**。",
+    "★ 2026-10-30 反制支援接入（用户裁决「接吧，有反制支援的角色越来越多了，不再是克拉蕾专属」）：counterAssists.ts 登记 1601 = 1601204 希望堡垒 + 1601205 灯塔，两段按 moveFusions.ts#SUNBRINGER_COUNTER_ASSIST **融合成一次动作**（3.0s + 2.0s = 5.0s；伤害 1757.6% + 939.1%、喧响 200.145 + 120.6975）。带控制技的 Boss（40000/40002/40003/40005）下她在场会用反制支援整组化解弹刀，产一行反制支援执行行。灯塔「重击命中敌人时，直接为目标添加 1 层[残痕]」⇒ 每组 +600 点、不吃积蓄效率、受同时存量 3 层上限，已在 sunbringer.ts#solveSunbringerLoops（输入 counterAssistCount）与烬痕同源解里同步；判据 counterAssist.test.ts（开/关替换的毁伤次数差分 + 融合时间/倍率）。",
+    "★ 2026-10-31 倍率表复核·灯塔的等效能量（用户提问「支援突击：灯塔，立于苍穹 (1601205) 挽昼这招式倍率系数说他送了很多等效能量，但是各项数值都很低，是不是赠送能量搞错了」）：**确实搞错了——原实现把克拉蕾专属追击的 @80 当成整族价**，灯塔实际就是普通支援突击基线 **@20、零奖励**。反解：按她自己列系数（失衡 100% / 喧响 100% / 积蓄 100%、直伤 1.091）代入，失衡 20.02 / 喧响 20.05 / 积蓄 20.00（三列独立命中），伤害列 939.1/(111.35+140×2)×2×1.1 = 1.0907 = 她的直伤系数（第四列同证）；套 @80 时四列全被压到 0.51~0.59 的假象。改法：标准式改为**逐招式登记**（`standardMultiplierTable#COUNTER_ASSIST_FOLLOW_UP_EQUIVALENT_ENERGY`，克拉蕾 1611030 = 80 / 挽昼 1601205 = 20），本体 @40 升级为招族价（克拉蕾/挽昼/知更鸟三家一致）；判据 multiplierCoefficients.test.ts::三家反解 + 灯塔零奖励。⚠ 只影响倍率演算页与系数记录，不动引擎数值（灯塔送 1 层残痕的建模与融合时间/倍率未变）。",
+    "★ 2026-11-01 v2（nanoka 3.4.2+20049556）影画/烬痕重定标：核心被动烬痕积攒率 75%→**65%**、积攒招式补**永昼之炬**（共 5 招）；影画1 = 残痕积蓄效率 +10% + 进战 120 愿火 + 无视 15% 火抗（**删**旧「首次聚锋 150%」）；影画2 = 烬痕积攒**整体 ×1.2**（核心被动 65→78%、其他招式（除 5 招外）实际伤害 15→18%，用户 2026-11-01 逐字「2命分别是 78% 和 18%」）（**删**旧「无视 12% 防御」；击溃只对普通/精英敌人生效、Boss 场景不建模）；影画4 = 自身 +15% 伤害 + 进战 1000 喧响；影画6 = 无视 20% 防御 + 额外烬灭（该次终结技积攒烬痕量的 150%）。实现 = src/mechanics/agents/sunbringer.ts（computeEmberScar / applySunbringerPanel / buildSunbringerCharConfig / solveSunbringerLoops）；判据 sunbringerLoops.test.ts + sunbringer.test.ts。",
+    "★ 2026-11-07 v3（nanoka **3.4.3+20278274**；gachabase 补列取 3.4.3 构建 20266797）——数据与机制同批重录：① 数值走 scripts/sync-nanoka-agent-rows.mjs（喧响全招 +5%、多招伤害/失衡/积蓄/秽盾改值）+ upsert-gachabase-rows.mjs（残痕列全表上调，如 1601204 240→255 / 1601205 160→170 / 1601005 33.33→41.07）；② **烬痕 65%→60%**，并新增第二条来源「全队[毁伤]实际伤害 35%」（**2026-11-10 起全队都算**：自己那份按本槽表值、队友锋御那份经 `gashMaim#collectTeamMaimMultiplier` → `ModuleFeedback.sunbringerTeamMaimMultiplier` → converge 写 `cfg.sunbringerTeammateMaimMultiplier` → `computeEmberScar`；⚠ 跨槽用**倍率口径**、未按两槽面板比折算成实际伤害，debt 见该函数头注释）；③ 残痕消耗加限定「**挽昼为操作中的代理人、[愿火]未达上限**」——前者恒成立；后者在稳态里不咬合（愿火银行恒 < 120 < 160，判据 sunbringerLoops.test.ts「愿火未达上限」）；④ 两个招式改名（闪避反击：冷焰回锋→**冷焰凝锋**、潜火重燃→**潜火渐炽**），catalog 中文/英文名同步；⑤ 永昼之炬描述补「并消除敌人所有[烬痕]」、终结技描述补「[愿核]与[喧响值]同时足够时优先释放该招式」（与既有「二段免喧响 + 愿核流向」实现一致）。**未建模（2026-11-07 当时的口径；⒜ 已于 2026-11-08 落地、同一句的支援突击 +15% 于 2026-11-10 补入，见 notes 末条）**：⒜「德蕾琪娜成功招架敌人的攻击时可为敌人积累残痕值」——**已实现**：gachabase 新行 1601206/7/8 的 gash 列 56.64/99.14/99.14 落成模块常量 `SUNBRINGER_PARRY_GASH_BY_ASSIST_MOVE_ID`，次数 = `cfg.parryCount`（引擎按它同时产招架支援行与支援突击行）；⒝ 燎源属性说明「触发[灼烧]效果时，额外为目标累积少量[残痕]，每 15 秒最多一次」（**原文无数值**）；⒞ 敌人被[烬痕]覆盖全部剩余生命时「直接击溃」——只对普通/精英生效，Boss 场景不建模（沿用 v2 口径）。",
+    "★ 2026-11-10 残痕 rate 口径对账（用户 8 场实录：7 场 M0 共 94 次招架 + 1 场 M2，逐招 gash 回放）：① 招架支援基础值 **99.14**（内部整数 9914 ÷100；轻招架 56.64 = 5664）——站点显示没问题；② 残痕的 rate = 1 + 积蓄效率（AddedWoundRatio）：M2 场那 +0.1 来自 `Sunbringer_Talent_01`（= 影画1），同招 99.14×1.1 = 109.054 ⇒ 显示 109.05；③ **支援突击自带 +15%**（原文同句「艾尔妲与林德薇恩发动的[支援突击]残痕积蓄效率提升15%」）——实录里这两条 rate = 1.15、M2 场 = 1.25 = 1.15×1.10，而普攻/连携/EX/冲刺/闪避反击/快速支援只有 1.00/1.10 ⇒ **整条来源此前没进残痕池**，2026-11-10 补入（`SUNBRINGER_ASSIST_FOLLOW_UP_GASH_EFFICIENCY`，次数 = parryCount、在积累括号内与影画1 的 ×1.1 连乘）；④ per_stack = 600（= `gashMaim#GASH_PER_LAYER`）；⑤ `points` 是「当前未成层的余量」（0~588 漂移），**不是基础值**，不建模；⑥ 精度：逐次取整（9914×1.1→10905）与浮点累计+折层 floor（99.14×1.1→109.054）在两位小数下不可区分，实测差 <0.005/次、远小于 600 一档 ⇒ 维持浮点累计。判据 `sunbringerParryGash.test.ts` ⑤/⑤b/⑥/⑦。",
+    "★ 2026-11-16 v4（nanoka **3.4.4+20539349**，gachabase 同构建）——数据与机制同批重录：① 数值：**全招伤害/失衡/喧响/积蓄/秽盾整体下调**（sync-nanoka-agent-rows 1601 共 57 处；聚锋 1581.8→**1033.4**（−35%）、支援突击·灯塔 899.7→**338.4**（−62%，秽盾 200→113 ⇒ 动作时间 2.0→1.13s）、强特 2270→2166.4、终结技·此行共赴前路 3237.8→3013.5）；gachabase 补列同步（upsert-gachabase-rows 1601：残痕 1601104 223.25→237.36 / 1601006 206.84→185.59 / 1601106 212.53→191.28 / 1601205 170→96.05）；② **新增 moveId 1601209「普通攻击：掷盾」**（basic，159.9% / 失衡 114.6 / 喧响 19.9925 / 积蓄 69.15 / 秽盾 69.15 ⇒ 0.692s）——德蕾琪娜形态的平A，已入 catalog；③ 核心被动：烬痕第二来源「全队[毁伤]」**35%→40%**（EMBER_SCAR_MAIM_RATE）；残痕消耗明确为「**消耗目标持有的所有[残痕]**」（同时上限 3 层 ⇒ 与旧「每次最多 3 层」数值等价，只改注释/口径）；④ 影画2 改写：**烬痕量 +30%**（EMBER_SCAR_C2_BONUS 0.2→0.3）+ **其他招式 22%**（0.15→0.22）；删「愿火上限 200」（上限恒 160，本来就没建）；⑤ 影画6 改写：终结技烬灭后自动衔接一发**不造成伤害**的永昼之炬，额外积攒 = 该次终结技烬痕量的 **80%** 后清空再烬灭（EMBER_SCAR_C6_EXTRA_MULT 1.5→0.8）；⑥ 影画4 补「每 60 秒最多触发一次」（链齿免消耗衔接，纯 CD，不建模）；⑦ 额外能力触发面扩到「进入战斗时 / 强特 / 聚锋 / 连携 / 冲刺」——满覆盖近似不变。⑧ 灯塔秽盾 200→113（t 2.0→1.13s）+ 四列整列下调 ⇒ 反制支援融合组时间 5.0s→**4.13s**、伤害 1757.6+939.1→**1583.6+338.4**；倍率表里「灯塔 = 支援突击基线 @20」不再成立（反解 e ≈ −35、低于基线 e=0）⇒ 2026-11-17 用户裁决（「倍率系数都很低…用更少等效能量或者平a基础值」）改按**普攻基础式**定价：登记在 `standardMultiplierTable#BASIC_PRICED_MOVES`，四列对普攻式 1.047 / 1.003 / 1.050 / 1.000（判据 multiplierCoefficients.test.ts::「灯塔按普攻基础式定价」）。判据 sunbringerLoops.test.ts（40% / ×1.3 / 80%）、sunbringerTeammateMaim.test.ts（跨槽通道输入阈值）。",
+    "★ 2026-11-10（第二批，用户裁决）① **[支援突击]造成的伤害 +20% 已建模**（与上面 +15% 残痕同句原文）：招式限定增伤，落点 = 执行行 dmgBonus += 20（同柚叶 1411 影画4 手法，不写全局面板以免外溢到强特/连携/终结），次数 = parryCount ⇒ 「一局弹刀很多次」时权重很大；⚠ 反制支援的专属追击（灯塔，融合行 moveId 1601204）**不**吃这条。② **「招架+支援突击」自合轴率滑块**（默认 60%，id sunbringer.parryComboAlign，0~100 步长 5）：原文「招架支援可以自己接自己、且不打断已有招式」⇒ 她的合轴率作用于自身，落点 = cfg.defensiveAssistComboAlignRatio / cfg.assistFollowUpComboAlignRatio（同一滑块同一个值），这两字段既是 rowBuild 产行比例、也是时间账 comboAlignGeneric 的抵扣项 ⇒ 行与账本同源（不犯 CC-454）。实测：单人队 credit 随滑块线性（30→60 翻倍、0 关断），三人队（1601+1611+1661）总伤害上升；⚠ 单人队「必要+平A=180」物理上限会把回流吃掉（合轴放宽团队预算、不放宽单人时间轴），所以「多打」只在队伍层可见。③ 招架档位口径确认（用户 2026-11-10「默认轻是对的，我们不算重招架」）：引擎 findDefensiveAssist 对 1601 回落 min-id = 1601201（轻档 56.64），不建模重/连续档。",
+    "★ 2026-11-20 v5（gachabase **3.4.5 Rev.20691792**，nanoka live 仍停 3.4.4）——① 倍率：`node scripts/sync-gachabase-agent-rows.mjs 1601 --write` 103 处刷值 + 2 条新增行（1601209 残痕 60.92 / 锐能 1.434）+ 动作时间 10 处（随秽盾同步：1601001 0.315→0.45、1601004 1.599→1.367、1601104 2.91→2.616 等）。伤害整列**上调**（1601106 1042.2→1404.8、1601015 1033.4→1961.8、1601115 1196.2→1524.6），非「改」行失衡不变、两个「（改）」行失衡下调（1601016 645.4→615.9、1601115 715.7→683）。② 影画2：其他招式 22%→**25%**（EMBER_SCAR_OTHER_RATE 0.25），烬痕量 +30% 不变。③ 影画2 另两条 **不建模**：「发动[普通攻击：执旌·聚锋]后额外回复 200 点喧响值」「喧响值上限提升 1000 点」——引擎按 `floor(总喧响 / 单价)` 推终结技次数，上限与单次回能只改**到达上限前的路径**，在总量口径下不掉次数；若日后引入「单局喧响封顶」再补。④ 影画1/4 文本回退为[愿火]表述（与 v3.4.4 同义，实现不变）。",
+    "★ 2026-11-21 送层归属订正（用户裁决）：灯塔（1601205）原文「**发动[反制支援]后，点按[普攻键]发动**：…重击命中敌人时，直接为目标添加1层[残痕]」——送层挂在**支援突击命中**，反制支援本体（1601204）那句**没有**送层。现实现把两段按 moveFusions 融合成一次动作，送层次数取 `counterAssistCount`（化解的控制技组数）。用户 2026-11-21 裁决「**我们假定实战一定接，计算器不用计算那种不接的特殊分支**」⇒ 恒 1:1，数值不变、**不建脱钩分支**；只把注释/@fact 的归属从「化解即送」改成「灯塔命中送」。",
+    "★ 2026-11-21 v5 热更（gachabase **3.4.5 Rev.20694646**，页头 D20694646 | A20699967；上一构建 20691792）——① **倍率行 0 处变化**（40 条 skill_data 逐位相同；`fetch-gachabase-agent.mjs 1601 sunbringer` 重抓后旧新对拍 diff = 0），动作时间/耗能同批未变 ⇒ `sync-gachabase-agent-rows` 无需跑。② **影画2 上调**：其他招式 25%→**30%**（EMBER_SCAR_OTHER_RATE 0.3）、烬痕量 +30%→**+35%**（EMBER_SCAR_C2_BONUS 0.35，原文改成「最终结算的[烬痕]量提升35%」⇒ 三条来源仍**都乘**）。③ **影画4 改写**：自身增伤 15%→**10%**；**新增**「首次聚锋后，下次[燃灯·永昼之炬]或[终结技：「此愿，重塑万象」]积攒烬痕时，影画2 的积攒量提升效果额外 +65%（每局一次）」⇒ 落成 `EMBER_SCAR_C4_EXTRA_BONUS`（那一发从 ×1.35 变 ×2.00，增量 = 该招积攒基数 ×0.65）；**删除**旧句「德蕾琪娜发动[支援突击：灯塔]后可直接衔接[强化特殊技：焚夜·长暗终焉]且无需消耗[链齿]，每 60 秒一次」——该句一直只登记为「纯 CD 不建模」，删句无数值影响。④ **影画6 新增**「首次聚锋**不再获得[旗令]、改为获得[愿核]**」——**未建模**（引擎缺通道，登记在契约 `/talent/6/desc:0` 的 out_of_scope 理由里）：聚合模型里二段终结技次数来自引擎终结技行（按喧响计），愿核不参与封顶；只把「旗令 −1」实现出来会变成**假削弱**（少了那发愿核换来的二段），故整条按 0 效果处理。升级路径 = 轴栈 `axisSwayFlow` 增加「每局一次产出」语义（首聚锋 produce:1）＋聚合侧给二段行一个初始愿核。⑤ **影画6 防御校准**：原文 15%（3.4.4/3.4.5 都写 15%），代码里 20% 是 v2 遗留误录 ⇒ `applySunbringerPanel` 改回 15%（影画6 面板：极昼 20 + 15 = 35%）。⑥ **反制支援文本**「**重击**命中敌人时」→「命中敌人时」：措辞简化，送层仍是 1 次/组（用户 2026-11-21 裁决「假定实战一定接」不变），无数值改动。⑦ 判据：`sunbringerLoops.test.ts`（C2 ×1.35/其他招式 30%、影画4 +65% 三例）＋`sunbringer.test.ts`（影画4 +10%、影画6 15% 校准）。",
+    "★ 2026-11-29 v5 转正（nanoka **3.5.0+20904810**；manifest.zzz.latest，gachabase 同构建 D20904810）——**v5（3.4.5）就是当前实现，本次只按官方包重刷数值与文本**：① 数值（`sync-nanoka-agent-rows 1601 --write`）5 处：1601106 失衡 689.2→**646.7**、1601006 喧响 154.7425→**147.3725**、1601016 积蓄 429.33→**450.8** / 秽盾 210→**220.5**（⇒ 动作时间 2.1→**2.205s**）/ 残痕 178.5→**190.5**（`upsert-gachabase-rows`）；其余 33 招数值零变化（逐招对拍，见提交）。② 招式改名 3 处（官方定稿）：1601209「掷盾」→**「掷光」**、1601016 ↔ 1601115 的「（改）」名互换（1601016 = 燃灯·晦尽（改）、1601115 = 焚夜·曦生（改）——与 gachabase 3.5.0 的 `Sunbringer_Skill_ExSpecial_03_Title` 逐位一致，此前 3.4.4 起这两个名字挂反了）。③ 机制文本：**C4/C6 段落顺序**调整（C4 = 10% 增伤 / 1000 喧响 / 首聚锋后 +65%；C6 = 无视 15% 防御 / 额外整备 / 烬灭后接 80% 永昼之炬），语义与 v5 实现逐条相同；核心被动新增两句 **未建模**：「持有[残痕]的敌人被击败时也会消耗全部残痕」（Boss 不击杀）、击溃口径并入[终结技：此行，共赴前路]；终结技一段新增 **[整备]**（按 0 效果处理，理由见契约 `/skill/chain/description/1/desc:3`）；**灯塔「自动衔接艾尔妲/林德薇恩的[支援突击]」= 2026-11-29 已建模**（用户「没有的你就录入，一次反制会跟2个招式」；见末条 note）。④ 契约 `data/recordings/1601.json` 按 3.5.0 包重建（176 条原文 / **20 机制**，plan+complete 双 PASS）；⑤ 判据 `multiplierCoefficients.test.ts` 四行强特按实测重锚（1601106 失衡 0.938、1601016 因 t+5% 三列 ×1/1.05 ⇒ 0.824/1.019/1.016、直伤 1.2370）。",
+    "★ 3.5.0 新增已建模（2026-11-29 用户裁决「没有的你就录入，一次反制会跟2个招式」）：[支援突击：灯塔]「招式发动后，将自动衔接艾尔妲或林德薇恩的[支援突击]」——一次反制支援的完整动作 = 希望堡垒(1601204) + 灯塔(1601205) + 自动衔接的[支援突击]，共 3 段/2 个后续招式。实现位置：src/mechanics/agents/sunbringer.ts#buildSunbringerExecutions 产行（moveId 取 cfg.assistFollowUpMoveId = 1601013 虔志如初；count = counterAssistCount；2.2s/次，吃「支援突击伤害+20%」与残痕 ×1.15），时间经 extraNecessaryAction: sunbringerCounterAutoFollowUpReserve 进账本（不带 moveId ⇒ 只预留不补行，CC-202 先例）。残痕：追击项 186.98×1.15=215.027/组 进「积累括号」吃影画1 的 ×1.1；消耗：maimDemand += 3×组数（原文「将消耗目标持有的所有[残痕]，最多消耗3层」⇒ 每层 1 次毁伤，由 min(层,需求) 自然兑现）。不进 moveFusions（SUNBRINGER_COUNTER_ASSIST 只收「一次点按被拆成的两段」；这段是自动追击，与知更鸟 1661019 同性质）。判据：src/mechanics/__tests__/sunbringerParryGash.test.ts ⑧（残痕/需求/门控）+ src/composables/__tests__/counterAssist.test.ts「挽昼：反制支援后自动衔接一发[支援突击]」（真管线产行与时长）。残痕来源拆分因此由「五条」变「六条」，资源卡文案同步。",
+    "beta 冻结副本：源 1601@6638b924（nanoka 3.5.0+20904810，2026-12-05）"
+  ],
+  "additionalAbility": {
+    "teamConditions": [
+      {
+        "type": "specialty",
+        "values": [
+          "stun",
+          "defense"
+        ]
+      },
+      {
+        "type": "sameSpecialtyAsSelf"
+      }
+    ],
+    "note": "额外能力（raw 1601 passive Lv.7）：「队伍中存在[击破]角色、[防护]角色或其他[锋御]角色时触发」。sameSpecialtyAsSelf 已排除自身槽位 = 「其他锋御」。"
+  },
+  "beta": true
+}
