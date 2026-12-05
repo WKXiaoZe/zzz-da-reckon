@@ -154,6 +154,22 @@ describe('runReplayAdapter 橘福福raw执行行翻译', () => {
     expect(member.observedMoveCounts?.['1391013']).toBeCloseTo(0.04, 8)
   })
 
+  it('1391006只按explicit普通特殊技归一，B35两簇rowCall=2全窗内', () => {
+    const pkg = config()
+    pkg.CharacterConfig = [{ ...character(1), agentId: '1391' }]
+    const hits = Array.from({ length: 2 }, (_, cluster) => [
+      ...Array.from({ length: 4 }, (_, i) => ({ seq: cluster * 10 + i, time_s: cluster + i * 0.1, damage_owner_id: '1391', moveId: '1391006', attack_tags: 'AttackSpecial|NormalSp', hit_split: 0.125, during_stun: 'Yes' })),
+      ...Array.from({ length: 2 }, (_, i) => ({ seq: cluster * 10 + 4 + i, time_s: cluster + 0.5 + i * 0.1, damage_owner_id: '1391', moveId: '1391006', attack_tags: 'AttackSpecial|NormalSp', hit_split: 0.25, during_stun: 'Yes' })),
+    ]).flat()
+    hits.push(
+      { seq: 100, time_s: 10, damage_owner_id: '1391', moveId: '1391007', attack_tags: 'AttackSpecial|ExSp', hit_split: 9, during_stun: 'Yes' },
+      { seq: 101, time_s: 9.5, damage_owner_id: '1471', moveId: '1391006', attack_tags: 'AttackSpecial|NormalSp', hit_split: 9, during_stun: 'Yes' },
+    )
+    const member = adaptRunReplay(pkg, { format: 'calculator-replay/1', meta: { durationSeconds: 10 }, hits }).team[0]!
+    expect(member.observedMoveCounts?.['1391006']).toBeCloseTo(2, 8)
+    expect(member.observedMoveInStunCounts?.['1391006']).toBeCloseTo(2, 8)
+  })
+
 describe('runReplayAdapter 三态与 null 契约', () => {
   it('① observed 直接用、derived 标反解值、modeled 标假设值并保留 affectedRows', () => {
     const pkg = config()
