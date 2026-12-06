@@ -4,7 +4,6 @@ import { setupHarness } from '@/test/harness'
 import { computeSubstatAllocationForSlot } from '@/composables/substatOptimizer'
 import { useResourceCalc } from '@/composables/useResourceCalc'
 import { panelAt } from '@/core/panel'
-import { searchIntegerRegions } from '@/core/discreteRegionSearch'
 import { CRIT_RATE_STEP } from '@/data/critMultiplier'
 import {
   fitsTopTwoCap, getTemplate, normalizeSubstatAllocation, resolveSubstatBudget,
@@ -117,57 +116,49 @@ function seedOf(h: Harness, slot: number): Alloc {
   })!
 }
 
-describe('整数区域搜索适配判据', () => {
-  it('合成局部最优：k=4/2/1 旧爬山停在 100，区域搜索越过峰谷找到 1000', () => {
-    const objective = (point: readonly number[]): number => {
-      const x = point[0]!
-      if (x === 20) return 100
-      if (x <= 2) return 1000 - Math.abs(x - 1)
-      return -Math.abs(x - 20)
-    }
-    const old = { point: [20, 0], value: objective([20, 0]), evaluations: 1 }
-    for (const k of [4, 2, 1]) {
-      let improved = true
-      while (improved && old.evaluations < 80) {
-        improved = false
-        for (const from of [0, 1]) for (const to of [0, 1]) {
-          if (from === to || old.point[from]! < k || old.evaluations >= 80) continue
-          const candidate = [...old.point]
-          candidate[from]!--
-          candidate[to]!++
-          old.evaluations++
-          const value = objective(candidate)
-          if (value > old.value * (1 + 1e-9)) {
-            old.point = candidate
-            old.value = value
-            improved = true
-            break
+describe('副词条优化独立穷举与回归判据', () => {
+  it('1471 全 208 个结构合法点：真实伤害与暴击同现场，旧解就是全局最优', async () => {
+    const h = await setupHarness([{ agentId: '1471' }, '', ''], { recommendedBuild: true })
+    const shape = shapeOf(h, 0)
+    expect(shape.stats).toEqual(['critRate', 'critDmg', 'hpPct'])
+    const seed = seedOf(h, 0)
+    const reader = realReader(h, 0, shape.stats)
+    const old = legacyRefine(0, h.config, seed, shape.stats, shape.statCap, shape.critCap, reader.reader)
+    const oldDamage = damageOf(h, 0, old)
+    const disc = h.config.team[0]!.driveDisc
+    const original = disc.subStatAllocation
+    let structural = 0
+    let critLegal = 0
+    let best: Alloc | null = null
+    let bestDamage = -Infinity
+    try {
+      for (let critRate = 0; critRate <= shape.statCap; critRate++) {
+        for (let critDmg = 0; critDmg <= shape.statCap; critDmg++) {
+          const hpPct = shape.totalSteps - critRate - critDmg
+          if (hpPct < 0 || hpPct > shape.statCap) continue
+          const candidate = normalizeSubstatAllocation({ critRate, critDmg, hpPct })
+          if (!fitsTopTwoCap(candidate)) continue
+          structural++
+          disc.subStatAllocation = candidate
+          const damage = useResourceCalc().teamTotalDamage.value ?? 0
+          const crit = panelAt(useResourceCalc().panels.value, 0)?.critRate ?? 0
+          if (crit > shape.critCap + CRIT_RATE_STEP + 1e-6) continue
+          critLegal++
+          if (damage > bestDamage) {
+            best = { ...candidate }
+            bestDamage = damage
           }
         }
       }
+    } finally {
+      disc.subStatAllocation = original
     }
-    expect(old.point).toEqual([20, 0])
-    expect(old.value).toBe(100)
-
-    const seen = new Set<string>()
-    const result = searchIntegerRegions({
-      lower: [0, 0], upper: [20, 20], total: 20, seed: old.point,
-      evaluate: point => {
-        expect(point).toHaveLength(2)
-        expect(point[0]! + point[1]!).toBe(20)
-        expect(point.every(n => Number.isInteger(n) && n >= 0 && n <= 20)).toBe(true)
-        const key = point.join(',')
-        expect(seen.has(key)).toBe(false)
-        seen.add(key)
-        return objective(point)
-      },
-      maxEvaluations: 60,
-    })
-    expect(result.bestPoint).toEqual([1, 19])
-    expect(result.bestValue).toBe(1000)
-    expect(result.evaluations).toBe(seen.size)
-    expect(result.cacheHits).toBeGreaterThan(0)
-  })
+    expect(structural).toBe(208)
+    expect(critLegal).toBeGreaterThan(0)
+    expect(best).toEqual(old)
+    expect(bestDamage).toBe(oldDamage)
+    console.log('SUBSTAT_GLOBAL_ORACLE ' + JSON.stringify({ structural, critLegal, best, bestDamage }))
+  }, 180000)
 
   it('真实队伍新旧对拍表：伤害不退、总步数/TOP2/单项上限与 80 次硬上限均保持', async () => {
     const teams: { name: string, agents: Parameters<typeof setupHarness>[0] }[] = [
