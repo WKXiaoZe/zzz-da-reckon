@@ -16,6 +16,8 @@ import { MANUAL_BOARD_POINTS } from '@/data/manualBoardData'
 import type { VersionScenarioLineConfig } from '@/composables/versionScenarioLineConfig'
 import { currentRowFusionRules } from '@/logicEditor/fusion'
 import { setupHarness } from '@/test/harness'
+import { setRecommendationTeamPanelResolver } from '@/stores/config'
+import { installTeamAwareBuildRecommendation } from '@/composables/teamAwareRecommendation'
 import type { WorkbenchWorkerPayload } from '@/workers/freeCompareProtocol'
 
 const nodes: VersionNode[] = [
@@ -183,12 +185,20 @@ describe('P5 有序版本持续线真实Worker对拍', () => {
       protocolVersion: 'manual-board-workbench/v1',
     }
     clearWorkbenchCellCache()
-    const directResult = await runWorkbenchComparison({
-      scenes: schedule.scenes,
-      variable: schedule.variable,
-      metricId: 'teamTotalDamage',
-      preferWorker: false,
-    })
+    const directResult = await (async () => {
+      // 模拟真实Worker没有main.ts全局端口：独立场景仍须从自己的config求推荐，不得靠测试harness残留。
+      setRecommendationTeamPanelResolver(null)
+      try {
+        return await runWorkbenchComparison({
+          scenes: schedule.scenes,
+          variable: schedule.variable,
+          metricId: 'teamTotalDamage',
+          preferWorker: false,
+        })
+      } finally {
+        installTeamAwareBuildRecommendation()
+      }
+    })()
     clearWorkbenchCellCache()
     const workerResult = await runWorkbenchWorkerRequest({
       configState: value.base,

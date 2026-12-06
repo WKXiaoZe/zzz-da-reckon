@@ -17,28 +17,54 @@
  */
 import { getActivePinia } from 'pinia'
 import { useCatalogStore } from '@/stores/catalog'
-import { setRecommendationTeamPanelResolver, useConfigStore } from '@/stores/config'
+import { setRecommendationTeamPanelResolver, useConfigStore, type ConfigModel } from '@/stores/config'
 import { buildMechanicTeamMembers, resolveSlotPanelBuffInputs } from '@/composables/resourceCalc/panelPhases'
 import { buildSourcePanelsBySlot } from '@/core/sourcePanels'
 
+type CatalogStore = ReturnType<typeof useCatalogStore>
+type RecommendationResolver = NonNullable<Parameters<typeof setRecommendationTeamPanelResolver>[0]>
+let installedResolver: RecommendationResolver | null = null
+
+function resolveInputs(slot: number, config: ConfigModel, catalog: CatalogStore) {
+  if (!config.team[slot]?.agentId) return undefined
+  const setInfo = resolveSlotPanelBuffInputs(slot, config, catalog)
+  return {
+    teammateBuffs: setInfo.teammateBuffs,
+    sourcePanelsByOwner: setInfo.sourcePanelsByOwner,
+    effectCoverageMap: setInfo.effectCoverageMap,
+    // panelHooks 要的是**槽位键控**的那份视图，与 `computePanelPhases` 同一份表同一实例
+    sourcePanels: buildSourcePanelsBySlot(setInfo.sourcePanelsByOwner, buildMechanicTeamMembers(config, catalog)),
+  }
+}
+
+/**
+ * 同步装配段的场景内端口。真实 Worker 没有 main.ts 启动安装；main 的全局端口又属于 UI 队，
+ * 两者都不能拿来重放独立场景。run 必须同步，finally 在让出事件循环前恢复原端口。
+ * @fact ui:workbench/推荐端口场景隔离 口径: 设置码重放的副词条推荐只读当前分析场景，不读UI队或Worker空端口；全局端口在同步段后恢复 | 据 P5真实B32/B35 Worker/main对拍@2026-12-06 | 验 versionScenarioLinesWorkerParity | 锚 src/composables/teamAwareRecommendation.ts#withTeamAwareRecommendationResolver | 信 确认
+ */
+export function withTeamAwareRecommendationResolver<T>(config: ConfigModel, catalog: CatalogStore, run: () => T): T {
+  const previous = installedResolver
+  const scoped: RecommendationResolver = slot => resolveInputs(slot, config, catalog)
+  installedResolver = scoped
+  setRecommendationTeamPanelResolver(scoped)
+  try {
+    return run()
+  } finally {
+    installedResolver = previous
+    setRecommendationTeamPanelResolver(previous)
+  }
+}
+
 /** 幂等安装（重复调用只覆盖同一个解析器） */
 export function installTeamAwareBuildRecommendation(): void {
-  setRecommendationTeamPanelResolver((slot) => {
+  const resolver: RecommendationResolver = slot => {
     // ⚠ 必须先确认有 active pinia：`createConfigModel` 支持**无 pinia**的显式装配
     // （stores/__tests__/configModel.test.ts「没有 active Pinia 时仍能装配」），那种上下文里
     // `useConfigStore()` 会直接抛 "no active Pinia" 并把整套装配打断。无 pinia ⇒ 退回旧口径
     // （推荐配装只算角色自身面板）——那里本来也取不到目录 / 队友 buff 选择。
     if (!getActivePinia()) return undefined
-    const config = useConfigStore()
-    const catalog = useCatalogStore()
-    if (!config.team[slot]?.agentId) return undefined
-    const setInfo = resolveSlotPanelBuffInputs(slot, config, catalog)
-    return {
-      teammateBuffs: setInfo.teammateBuffs,
-      sourcePanelsByOwner: setInfo.sourcePanelsByOwner,
-      effectCoverageMap: setInfo.effectCoverageMap,
-      // panelHooks 要的是**槽位键控**的那份视图，与 `computePanelPhases` 同一份表同一实例
-      sourcePanels: buildSourcePanelsBySlot(setInfo.sourcePanelsByOwner, buildMechanicTeamMembers(config, catalog)),
-    }
-  })
+    return resolveInputs(slot, useConfigStore(), useCatalogStore())
+  }
+  installedResolver = resolver
+  setRecommendationTeamPanelResolver(resolver)
 }

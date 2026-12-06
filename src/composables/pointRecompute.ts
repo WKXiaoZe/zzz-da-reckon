@@ -46,6 +46,7 @@ import type { SetupCode } from '@/utils/setupCode'
 import { applyWorkbenchRoom, type WorkbenchRoomSelection } from '@/composables/bossRoom'
 import { applyWorkbenchSetupCodes, type WorkbenchSetupCode } from '@/composables/freeCompare/engine'
 import { METRICS, TOTAL_KEY, type MetricVector } from '@/composables/freeCompare/metrics'
+import { withTeamAwareRecommendationResolver } from '@/composables/teamAwareRecommendation'
 
 interface HitContribution {
   damage: number
@@ -345,7 +346,7 @@ export async function prepareWorkbenchScenario(
   const roomResult = input.room
     ? applyWorkbenchRoom(config, room, catalog.bossPresetFile)
     : { environmentSummary: '沿用场景已有房间（未重应用 Boss）', declaredOnly: [] }
-  const setup = applyWorkbenchSetupCodes(scenario.calc, config, catalog, input.slotCodes ?? {})
+  const setup = withTeamAwareRecommendationResolver(config, catalog, () => applyWorkbenchSetupCodes(scenario.calc, config, catalog, input.slotCodes ?? {}))
   const applied = applyOverridesToConfig(config, input.overrides ?? [])
   const after = config.$state as unknown as Record<string, unknown>
   const dt = Math.max(1, Number(config.enemy.battleTime) || 180)
