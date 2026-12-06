@@ -18,6 +18,7 @@ import { currentRowFusionRules } from '@/logicEditor/fusion'
 import { setupHarness } from '@/test/harness'
 import { setRecommendationTeamPanelResolver } from '@/stores/config'
 import { installTeamAwareBuildRecommendation } from '@/composables/teamAwareRecommendation'
+import { SUBSTAT_CAP_SETTING } from '@/core/substatOptimizer'
 import type { WorkbenchWorkerPayload } from '@/workers/freeCompareProtocol'
 
 const nodes: VersionNode[] = [
@@ -178,6 +179,10 @@ describe('P5 有序版本持续线真实Worker对拍', () => {
     ]
     const schedule = adaptVersionScenarioLines(lines)
     expect(schedule.scenes.map(row => row.scenario === null || typeof row.scenario === 'object')).toEqual([true, true, true])
+    // 让UI出生态预算不同于记录scene，restore必然会排队pre-flush推荐watcher。
+    const oldCap = Number(value.config.mechanicSettings[SUBSTAT_CAP_SETTING] ?? 20)
+    value.config.mechanicSettings[SUBSTAT_CAP_SETTING] = oldCap === 20 ? 19 : 20
+    value.base = captureState(value.config)
     const common = {
       metricId: 'teamTotalDamage',
       engineInstanceId: 'main-thread',
@@ -207,6 +212,9 @@ describe('P5 有序版本持续线真实Worker对拍', () => {
       catalogGeneratedAt: value.file.generatedAt,
       options: { ...common, engineInstanceId: 'freeCompare.worker.ts', scenes: schedule.scenes, variable: schedule.variable },
     })
+    console.log('P5_RECORDED_ERRORS ' + JSON.stringify({ direct: directResult.workbenchErrors, worker: workerResult.workbenchErrors }))
+    expect(directResult.evaluations).toBe(2)
+    expect(workerResult.evaluations).toBe(2)
     console.log('P5_RECORDED_PARITY ' + JSON.stringify(schedule.scenes.map(row => ({
       id: row.id,
       direct: directResult.workbenchCells?.[row.id]?.map(cell => cell?.evaluation.metrics.teamTotalDamage ?? null),
