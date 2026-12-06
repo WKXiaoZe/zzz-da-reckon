@@ -1,9 +1,9 @@
 {
   "source": "https://zzz.gachabase.net/agents/1691/1691/beta?lang=chs",
-  "fetchedAt": "2026-12-05T04:36:25.701Z",
+  "fetchedAt": "2026-12-05T17:16:50.791Z",
   "build": {
     "version": "3.5.1",
-    "designRevision": 21067791
+    "designRevision": 21079778
   },
   "dto": {
     "id": 1691,
@@ -379,7 +379,7 @@
               "key": "Hugie_Skill_ExQTE_Title"
             },
             "description": {
-              "text": "(Test1)喧响等级达到<color=#FFFFFF>[极]</color>时，点按 <IconMap:Icon_UltimateReady> 发动：\n休琪进入<color=#FFFFFF>[飞行状态]</color>，将<color=#FFFFFF>[连击]</color>补充至6点，并转化为<color=#FFFFFF>[强化连击]</color>，召唤纸人困住目标，造成<color=#98EFF0>冰属性伤害；\n招式结束时，休琪进入<color=#FFFFFF>[爆发期]</color>，<color=#FFFFFF>[爆发期]</color>最多持续6秒，期间长按或点按<IconMap:Icon_Normal>会自动进行连击， 无视当前生命值限制并且立即回复连击消耗的生命值，通过<color=#FFFFFF>[强化特殊技：空中派生攻击]</color>与<color=#FFFFFF>[强化特殊技：终结一击派生攻击]</color>获得的<color=#FFFFFF>[连击]</color>提升为2点，松开<IconMap:Icon_Normal>会在当前招式结束时自动衔接[特殊技：回空]；\n招式发动期间拥有无敌效果。",
+              "text": "(Test1)喧响等级达到<color=#FFFFFF>[极]</color>时，点按 <IconMap:Icon_UltimateReady> 发动：\n休琪进入<color=#FFFFFF>[飞行状态]</color>，将<color=#FFFFFF>[连击]</color>补充至6点，并转化为<color=#FFFFFF>[强化连击]</color>，召唤纸人困住目标，造成<color=#98EFF0>冰属性伤害</color>；\n招式结束时，休琪进入<color=#FFFFFF>[爆发期]</color>，<color=#FFFFFF>[爆发期]</color>最多持续6秒，期间长按或点按<IconMap:Icon_Normal>会自动进行连击， 无视当前生命值限制并且立即回复连击消耗的生命值，通过<color=#FFFFFF>[强化特殊技：空中派生攻击]</color>与<color=#FFFFFF>[强化特殊技：终结一击派生攻击]</color>获得的<color=#FFFFFF>[连击]</color>提升为2点，松开<IconMap:Icon_Normal>会在当前招式结束时自动衔接[特殊技：升空]；\n招式发动期间拥有无敌效果。",
               "key": "Hugie_Skill_ExQTE_Desc"
             }
           }
@@ -639,8 +639,8 @@
     },
     {
       "id": 1691007,
-      "damage_multiplier_base": 107240,
-      "damage_multiplier_step": 9750,
+      "damage_multiplier_base": 152040,
+      "damage_multiplier_step": 13830,
       "daze_multiplier_base": 24200,
       "daze_multiplier_step": 1100,
       "energy_gain_base": 0,
@@ -815,8 +815,8 @@
     },
     {
       "id": 1691016,
-      "damage_multiplier_base": 82230,
-      "damage_multiplier_step": 7480,
+      "damage_multiplier_base": 91540,
+      "damage_multiplier_step": 8330,
       "daze_multiplier_base": 20720,
       "daze_multiplier_step": 950,
       "energy_gain_base": 0,
@@ -837,8 +837,8 @@
     },
     {
       "id": 1691017,
-      "damage_multiplier_base": 210000,
-      "damage_multiplier_step": 19100,
+      "damage_multiplier_base": 170340,
+      "damage_multiplier_step": 15490,
       "daze_multiplier_base": 18340,
       "daze_multiplier_step": 840,
       "energy_gain_base": 0,
@@ -1013,8 +1013,8 @@
     },
     {
       "id": 1691025,
-      "damage_multiplier_base": 61880,
-      "damage_multiplier_step": 5630,
+      "damage_multiplier_base": 73640,
+      "damage_multiplier_step": 6700,
       "daze_multiplier_base": 24200,
       "daze_multiplier_step": 1100,
       "energy_gain_base": 0,

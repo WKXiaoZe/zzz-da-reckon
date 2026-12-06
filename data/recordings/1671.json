@@ -6,11 +6,11 @@
     "source": {
       "raw": "data/raw/gachabase/1671.json",
       "nouns": "data/raw/nanoka_missing/noun_3.5.0.json",
-      "build": "3.5.1+21067791"
+      "build": "3.5.1+21079778"
     },
     "passiveLevel": 7,
     "hashes": {
-      "raw": "100b83f0baae0b143520510cbe4b9cd692686bd5fcb88fa87a0412bca0792ab5",
+      "raw": "26d8e9d294a1ac760553e036362bb559869707e38a6214c3165a17a980bbb017",
       "nouns": "1c47dd12d951915ab849318e7324e4dc4bd5074f378d04a25502049057b81ad0",
       "moves": "4f7ae8733623ee5d9f7e4d87dca213046efbab26f565f2bb58fd4f45e9e26511"
     },
@@ -1388,23 +1388,23 @@
         "title": "(Test1)强化特殊技02",
         "category": "special",
         "quote": "(Test1)[个人资源]达到上限时，点按 [Icon_SpecialReady] 发动：",
-        "context": "(Test1)[个人资源]达到上限时，点按 [Icon_SpecialReady] 发动：\n卷起风场，造成风属性伤害，开启[以太帷幕]并进入[副歌状态]。[副歌状态]持续18秒；\n[副歌状态]期间，队伍中[强攻]队友发动攻击时，塞西莉亚会入场发动[协同普通攻击]；\n发动本招式时，全队角色获得[全队增益]效果，重复触发时刷新持续时间。"
+        "context": "(Test1)[个人资源]达到上限时，点按 [Icon_SpecialReady] 发动：\n卷起风场，造成风属性伤害，开启[以太帷幕]并进入[副歌状态]，[副歌状态]持续18秒；塞西莉亚重复开启[以太帷幕]前，将关闭已有的[以太帷幕]；\n[副歌状态]期间，队伍中[强攻]队友发动攻击时，塞西莉亚会入场发动[协同普通攻击]；\n发动本招式时，全队角色获得[全队增益]效果，重复触发时刷新持续时间。"
       },
       {
         "id": "/skill/special/description/2/desc:1",
         "pointer": "/skill/special/description/2/desc",
         "title": "(Test1)强化特殊技02",
         "category": "special",
-        "quote": "卷起风场，造成风属性伤害，开启[以太帷幕]并进入[副歌状态]。",
-        "context": "(Test1)[个人资源]达到上限时，点按 [Icon_SpecialReady] 发动：\n卷起风场，造成风属性伤害，开启[以太帷幕]并进入[副歌状态]。[副歌状态]持续18秒；\n[副歌状态]期间，队伍中[强攻]队友发动攻击时，塞西莉亚会入场发动[协同普通攻击]；\n发动本招式时，全队角色获得[全队增益]效果，重复触发时刷新持续时间。"
+        "quote": "卷起风场，造成风属性伤害，开启[以太帷幕]并进入[副歌状态]，[副歌状态]持续18秒；",
+        "context": "(Test1)[个人资源]达到上限时，点按 [Icon_SpecialReady] 发动：\n卷起风场，造成风属性伤害，开启[以太帷幕]并进入[副歌状态]，[副歌状态]持续18秒；塞西莉亚重复开启[以太帷幕]前，将关闭已有的[以太帷幕]；\n[副歌状态]期间，队伍中[强攻]队友发动攻击时，塞西莉亚会入场发动[协同普通攻击]；\n发动本招式时，全队角色获得[全队增益]效果，重复触发时刷新持续时间。"
       },
       {
         "id": "/skill/special/description/2/desc:2",
         "pointer": "/skill/special/description/2/desc",
         "title": "(Test1)强化特殊技02",
         "category": "special",
-        "quote": "[副歌状态]持续18秒；",
-        "context": "(Test1)[个人资源]达到上限时，点按 [Icon_SpecialReady] 发动：\n卷起风场，造成风属性伤害，开启[以太帷幕]并进入[副歌状态]。[副歌状态]持续18秒；\n[副歌状态]期间，队伍中[强攻]队友发动攻击时，塞西莉亚会入场发动[协同普通攻击]；\n发动本招式时，全队角色获得[全队增益]效果，重复触发时刷新持续时间。"
+        "quote": "塞西莉亚重复开启[以太帷幕]前，将关闭已有的[以太帷幕]；",
+        "context": "(Test1)[个人资源]达到上限时，点按 [Icon_SpecialReady] 发动：\n卷起风场，造成风属性伤害，开启[以太帷幕]并进入[副歌状态]，[副歌状态]持续18秒；塞西莉亚重复开启[以太帷幕]前，将关闭已有的[以太帷幕]；\n[副歌状态]期间，队伍中[强攻]队友发动攻击时，塞西莉亚会入场发动[协同普通攻击]；\n发动本招式时，全队角色获得[全队增益]效果，重复触发时刷新持续时间。"
       },
       {
         "id": "/skill/special/description/2/desc:3",
@@ -1412,7 +1412,7 @@
         "title": "(Test1)强化特殊技02",
         "category": "special",
         "quote": "[副歌状态]期间，队伍中[强攻]队友发动攻击时，塞西莉亚会入场发动[协同普通攻击]；",
-        "context": "(Test1)[个人资源]达到上限时，点按 [Icon_SpecialReady] 发动：\n卷起风场，造成风属性伤害，开启[以太帷幕]并进入[副歌状态]。[副歌状态]持续18秒；\n[副歌状态]期间，队伍中[强攻]队友发动攻击时，塞西莉亚会入场发动[协同普通攻击]；\n发动本招式时，全队角色获得[全队增益]效果，重复触发时刷新持续时间。"
+        "context": "(Test1)[个人资源]达到上限时，点按 [Icon_SpecialReady] 发动：\n卷起风场，造成风属性伤害，开启[以太帷幕]并进入[副歌状态]，[副歌状态]持续18秒；塞西莉亚重复开启[以太帷幕]前，将关闭已有的[以太帷幕]；\n[副歌状态]期间，队伍中[强攻]队友发动攻击时，塞西莉亚会入场发动[协同普通攻击]；\n发动本招式时，全队角色获得[全队增益]效果，重复触发时刷新持续时间。"
       },
       {
         "id": "/skill/special/description/2/desc:4",
@@ -1420,7 +1420,7 @@
         "title": "(Test1)强化特殊技02",
         "category": "special",
         "quote": "发动本招式时，全队角色获得[全队增益]效果，重复触发时刷新持续时间。",
-        "context": "(Test1)[个人资源]达到上限时，点按 [Icon_SpecialReady] 发动：\n卷起风场，造成风属性伤害，开启[以太帷幕]并进入[副歌状态]。[副歌状态]持续18秒；\n[副歌状态]期间，队伍中[强攻]队友发动攻击时，塞西莉亚会入场发动[协同普通攻击]；\n发动本招式时，全队角色获得[全队增益]效果，重复触发时刷新持续时间。"
+        "context": "(Test1)[个人资源]达到上限时，点按 [Icon_SpecialReady] 发动：\n卷起风场，造成风属性伤害，开启[以太帷幕]并进入[副歌状态]，[副歌状态]持续18秒；塞西莉亚重复开启[以太帷幕]前，将关闭已有的[以太帷幕]；\n[副歌状态]期间，队伍中[强攻]队友发动攻击时，塞西莉亚会入场发动[协同普通攻击]；\n发动本招式时，全队角色获得[全队增益]效果，重复触发时刷新持续时间。"
       },
       {
         "id": "/skill/special/description/3/desc:0",
@@ -1435,32 +1435,32 @@
         "pointer": "/passive/level/1671507/desc/0",
         "title": "(Test1)核心被动",
         "category": "passive",
-        "quote": "(Test1)全队角色的攻击力提升250点。",
-        "context": "(Test1)全队角色的攻击力提升250点。塞西莉亚的初始暴击率超过50%时，每超过1%，全队角色的攻击力额外提升18点，额外提升的攻击力不超过900点；\n塞西莉亚发动[强化特殊技01]时获得3点[个人资源]，发动[追加强化特殊技]攻击命中敌人时获得1点[个人资源]；\n在[副歌状态]期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点[个人资源]，消耗1点[个人资源]，对范围内敌人造成450%代理人攻击力的风属性伤害，2秒内最多触发一次。每次消耗[个人资源]时，视为塞西莉亚发动一次[强化特殊技]；当[个人资源]耗尽时，[副歌状态]结束。"
+        "quote": "(Test1)全队角色的攻击力提升200点。",
+        "context": "(Test1)全队角色的攻击力提升200点。塞西莉亚的初始暴击率超过50%时，每超过1%，全队角色的攻击力额外提升20点，额外提升的攻击力不超过1000点；\n塞西莉亚发动[强化特殊技01]时获得3点[个人资源]，发动[追加强化特殊技]时获得1点[个人资源]；\n在[副歌状态]期间以及前台[强攻]角色重击命中敌人时，若塞西莉亚拥有至少1点[个人资源]，消耗1点[个人资源]，对范围内敌人造成450%代理人攻击力的风属性伤害，2秒内最多触发一次。每次消耗[个人资源]时，视为塞西莉亚发动一次[强化特殊技]；当[个人资源]耗尽时，[副歌状态]结束。"
       },
       {
         "id": "/passive/level/1671507/desc/0:1",
         "pointer": "/passive/level/1671507/desc/0",
         "title": "(Test1)核心被动",
         "category": "passive",
-        "quote": "塞西莉亚的初始暴击率超过50%时，每超过1%，全队角色的攻击力额外提升18点，额外提升的攻击力不超过900点；",
-        "context": "(Test1)全队角色的攻击力提升250点。塞西莉亚的初始暴击率超过50%时，每超过1%，全队角色的攻击力额外提升18点，额外提升的攻击力不超过900点；\n塞西莉亚发动[强化特殊技01]时获得3点[个人资源]，发动[追加强化特殊技]攻击命中敌人时获得1点[个人资源]；\n在[副歌状态]期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点[个人资源]，消耗1点[个人资源]，对范围内敌人造成450%代理人攻击力的风属性伤害，2秒内最多触发一次。每次消耗[个人资源]时，视为塞西莉亚发动一次[强化特殊技]；当[个人资源]耗尽时，[副歌状态]结束。"
+        "quote": "塞西莉亚的初始暴击率超过50%时，每超过1%，全队角色的攻击力额外提升20点，额外提升的攻击力不超过1000点；",
+        "context": "(Test1)全队角色的攻击力提升200点。塞西莉亚的初始暴击率超过50%时，每超过1%，全队角色的攻击力额外提升20点，额外提升的攻击力不超过1000点；\n塞西莉亚发动[强化特殊技01]时获得3点[个人资源]，发动[追加强化特殊技]时获得1点[个人资源]；\n在[副歌状态]期间以及前台[强攻]角色重击命中敌人时，若塞西莉亚拥有至少1点[个人资源]，消耗1点[个人资源]，对范围内敌人造成450%代理人攻击力的风属性伤害，2秒内最多触发一次。每次消耗[个人资源]时，视为塞西莉亚发动一次[强化特殊技]；当[个人资源]耗尽时，[副歌状态]结束。"
       },
       {
         "id": "/passive/level/1671507/desc/0:2",
         "pointer": "/passive/level/1671507/desc/0",
         "title": "(Test1)核心被动",
         "category": "passive",
-        "quote": "塞西莉亚发动[强化特殊技01]时获得3点[个人资源]，发动[追加强化特殊技]攻击命中敌人时获得1点[个人资源]；",
-        "context": "(Test1)全队角色的攻击力提升250点。塞西莉亚的初始暴击率超过50%时，每超过1%，全队角色的攻击力额外提升18点，额外提升的攻击力不超过900点；\n塞西莉亚发动[强化特殊技01]时获得3点[个人资源]，发动[追加强化特殊技]攻击命中敌人时获得1点[个人资源]；\n在[副歌状态]期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点[个人资源]，消耗1点[个人资源]，对范围内敌人造成450%代理人攻击力的风属性伤害，2秒内最多触发一次。每次消耗[个人资源]时，视为塞西莉亚发动一次[强化特殊技]；当[个人资源]耗尽时，[副歌状态]结束。"
+        "quote": "塞西莉亚发动[强化特殊技01]时获得3点[个人资源]，发动[追加强化特殊技]时获得1点[个人资源]；",
+        "context": "(Test1)全队角色的攻击力提升200点。塞西莉亚的初始暴击率超过50%时，每超过1%，全队角色的攻击力额外提升20点，额外提升的攻击力不超过1000点；\n塞西莉亚发动[强化特殊技01]时获得3点[个人资源]，发动[追加强化特殊技]时获得1点[个人资源]；\n在[副歌状态]期间以及前台[强攻]角色重击命中敌人时，若塞西莉亚拥有至少1点[个人资源]，消耗1点[个人资源]，对范围内敌人造成450%代理人攻击力的风属性伤害，2秒内最多触发一次。每次消耗[个人资源]时，视为塞西莉亚发动一次[强化特殊技]；当[个人资源]耗尽时，[副歌状态]结束。"
       },
       {
         "id": "/passive/level/1671507/desc/0:3",
         "pointer": "/passive/level/1671507/desc/0",
         "title": "(Test1)核心被动",
         "category": "passive",
-        "quote": "在[副歌状态]期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点[个人资源]，消耗1点[个人资源]，对范围内敌人造成450%代理人攻击力的风属性伤害，2秒内最多触发一次。",
-        "context": "(Test1)全队角色的攻击力提升250点。塞西莉亚的初始暴击率超过50%时，每超过1%，全队角色的攻击力额外提升18点，额外提升的攻击力不超过900点；\n塞西莉亚发动[强化特殊技01]时获得3点[个人资源]，发动[追加强化特殊技]攻击命中敌人时获得1点[个人资源]；\n在[副歌状态]期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点[个人资源]，消耗1点[个人资源]，对范围内敌人造成450%代理人攻击力的风属性伤害，2秒内最多触发一次。每次消耗[个人资源]时，视为塞西莉亚发动一次[强化特殊技]；当[个人资源]耗尽时，[副歌状态]结束。"
+        "quote": "在[副歌状态]期间以及前台[强攻]角色重击命中敌人时，若塞西莉亚拥有至少1点[个人资源]，消耗1点[个人资源]，对范围内敌人造成450%代理人攻击力的风属性伤害，2秒内最多触发一次。",
+        "context": "(Test1)全队角色的攻击力提升200点。塞西莉亚的初始暴击率超过50%时，每超过1%，全队角色的攻击力额外提升20点，额外提升的攻击力不超过1000点；\n塞西莉亚发动[强化特殊技01]时获得3点[个人资源]，发动[追加强化特殊技]时获得1点[个人资源]；\n在[副歌状态]期间以及前台[强攻]角色重击命中敌人时，若塞西莉亚拥有至少1点[个人资源]，消耗1点[个人资源]，对范围内敌人造成450%代理人攻击力的风属性伤害，2秒内最多触发一次。每次消耗[个人资源]时，视为塞西莉亚发动一次[强化特殊技]；当[个人资源]耗尽时，[副歌状态]结束。"
       },
       {
         "id": "/passive/level/1671507/desc/0:4",
@@ -1468,7 +1468,7 @@
         "title": "(Test1)核心被动",
         "category": "passive",
         "quote": "每次消耗[个人资源]时，视为塞西莉亚发动一次[强化特殊技]；",
-        "context": "(Test1)全队角色的攻击力提升250点。塞西莉亚的初始暴击率超过50%时，每超过1%，全队角色的攻击力额外提升18点，额外提升的攻击力不超过900点；\n塞西莉亚发动[强化特殊技01]时获得3点[个人资源]，发动[追加强化特殊技]攻击命中敌人时获得1点[个人资源]；\n在[副歌状态]期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点[个人资源]，消耗1点[个人资源]，对范围内敌人造成450%代理人攻击力的风属性伤害，2秒内最多触发一次。每次消耗[个人资源]时，视为塞西莉亚发动一次[强化特殊技]；当[个人资源]耗尽时，[副歌状态]结束。"
+        "context": "(Test1)全队角色的攻击力提升200点。塞西莉亚的初始暴击率超过50%时，每超过1%，全队角色的攻击力额外提升20点，额外提升的攻击力不超过1000点；\n塞西莉亚发动[强化特殊技01]时获得3点[个人资源]，发动[追加强化特殊技]时获得1点[个人资源]；\n在[副歌状态]期间以及前台[强攻]角色重击命中敌人时，若塞西莉亚拥有至少1点[个人资源]，消耗1点[个人资源]，对范围内敌人造成450%代理人攻击力的风属性伤害，2秒内最多触发一次。每次消耗[个人资源]时，视为塞西莉亚发动一次[强化特殊技]；当[个人资源]耗尽时，[副歌状态]结束。"
       },
       {
         "id": "/passive/level/1671507/desc/0:5",
@@ -1476,7 +1476,7 @@
         "title": "(Test1)核心被动",
         "category": "passive",
         "quote": "当[个人资源]耗尽时，[副歌状态]结束。",
-        "context": "(Test1)全队角色的攻击力提升250点。塞西莉亚的初始暴击率超过50%时，每超过1%，全队角色的攻击力额外提升18点，额外提升的攻击力不超过900点；\n塞西莉亚发动[强化特殊技01]时获得3点[个人资源]，发动[追加强化特殊技]攻击命中敌人时获得1点[个人资源]；\n在[副歌状态]期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点[个人资源]，消耗1点[个人资源]，对范围内敌人造成450%代理人攻击力的风属性伤害，2秒内最多触发一次。每次消耗[个人资源]时，视为塞西莉亚发动一次[强化特殊技]；当[个人资源]耗尽时，[副歌状态]结束。"
+        "context": "(Test1)全队角色的攻击力提升200点。塞西莉亚的初始暴击率超过50%时，每超过1%，全队角色的攻击力额外提升20点，额外提升的攻击力不超过1000点；\n塞西莉亚发动[强化特殊技01]时获得3点[个人资源]，发动[追加强化特殊技]时获得1点[个人资源]；\n在[副歌状态]期间以及前台[强攻]角色重击命中敌人时，若塞西莉亚拥有至少1点[个人资源]，消耗1点[个人资源]，对范围内敌人造成450%代理人攻击力的风属性伤害，2秒内最多触发一次。每次消耗[个人资源]时，视为塞西莉亚发动一次[强化特殊技]；当[个人资源]耗尽时，[副歌状态]结束。"
       },
       {
         "id": "/passive/level/1671507/desc/1:0",
@@ -1531,24 +1531,24 @@
         "pointer": "/talent/1/desc",
         "title": "(Test1)影画一",
         "category": "talent",
-        "quote": "(Test1)塞西莉亚作为当前操作角色进入接战状态，或在接战状态下切换为当前操作角色后，下一次发动[强化特殊技01]时，将开启[以太帷幕]。",
-        "context": "(Test1)塞西莉亚作为当前操作角色进入接战状态，或在接战状态下切换为当前操作角色后，下一次发动[强化特殊技01]时，将开启[以太帷幕]。队伍中所有角色造成的伤害无视敌人12%的全属性伤害抗性。"
+        "quote": "(Test1)塞西莉亚的[全队增益]持续期间，全队角色造成的伤害提升15%，塞西莉亚造成的伤害额外提升15%；",
+        "context": "(Test1)塞西莉亚的[全队增益]持续期间，全队角色造成的伤害提升15%，塞西莉亚造成的伤害额外提升15%；[核心被动]提供的全队攻击力加成提升30%。"
       },
       {
         "id": "/talent/1/desc:1",
         "pointer": "/talent/1/desc",
         "title": "(Test1)影画一",
         "category": "talent",
-        "quote": "队伍中所有角色造成的伤害无视敌人12%的全属性伤害抗性。",
-        "context": "(Test1)塞西莉亚作为当前操作角色进入接战状态，或在接战状态下切换为当前操作角色后，下一次发动[强化特殊技01]时，将开启[以太帷幕]。队伍中所有角色造成的伤害无视敌人12%的全属性伤害抗性。"
+        "quote": "[核心被动]提供的全队攻击力加成提升30%。",
+        "context": "(Test1)塞西莉亚的[全队增益]持续期间，全队角色造成的伤害提升15%，塞西莉亚造成的伤害额外提升15%；[核心被动]提供的全队攻击力加成提升30%。"
       },
       {
         "id": "/talent/2/desc:0",
         "pointer": "/talent/2/desc",
         "title": "(Test1)影画二",
         "category": "talent",
-        "quote": "(Test1)队伍中所有角色造成的伤害提升20%，塞西莉亚造成的伤害额外提升30%。",
-        "context": "(Test1)队伍中所有角色造成的伤害提升20%，塞西莉亚造成的伤害额外提升30%。"
+        "quote": "(Test1)队伍中所有角色攻击敌人时无视15%全属性伤害抗性。",
+        "context": "(Test1)队伍中所有角色攻击敌人时无视15%全属性伤害抗性。"
       },
       {
         "id": "/talent/3/desc:0",
@@ -1787,11 +1787,9 @@
     },
     {
       "sourceId": "/skill/special/description/2/desc:2",
-      "status": "modeled",
-      "reason": "",
-      "mechanics": [
-        "resource_cycle"
-      ]
+      "status": "out_of_scope",
+      "reason": "现有模型从未物化以太帷幕或其叠加次数，EX2只物化本体、18秒副歌与资源账；重复开启前关闭旧帷幕因此零数值变化，不新增帷幕状态机。",
+      "mechanics": []
     },
     {
       "sourceId": "/skill/special/description/2/desc:3",
@@ -1918,7 +1916,7 @@
       "status": "modeled",
       "reason": "",
       "mechanics": [
-        "c1_all_res_ignore"
+        "c1_team_dmg_core_atk"
       ]
     },
     {
@@ -1926,7 +1924,7 @@
       "status": "modeled",
       "reason": "",
       "mechanics": [
-        "c1_all_res_ignore"
+        "c1_team_dmg_core_atk"
       ]
     },
     {
@@ -1934,7 +1932,7 @@
       "status": "modeled",
       "reason": "",
       "mechanics": [
-        "c2_team_dmg"
+        "c2_team_res_ignore"
       ]
     },
     {
@@ -1975,13 +1973,13 @@
       "trigger": "队伍面板阶段，读塞西莉亚局外初始暴击率",
       "target": "全队含塞西莉亚",
       "gate": "无额外门控",
-      "formula": "250 + min(900, floor(max(0,初始暴击率-50))×18)",
+      "formula": "200 + min(1000, floor(max(0,初始暴击率-50))×20)；C1时由c1_team_dmg_core_atk将总量×1.3",
       "field": "teamPanelEffects.atkFlat",
       "countSource": "不适用：固定面板效果",
       "duration": "按原文；无时限则常驻",
-      "cap": "额外攻击900；初始暴击率100时总攻击1150",
+      "cap": "额外攻击1000；初始暴击率100时C0总攻击1200，C1总攻击1560",
       "assumptions": [],
-      "decisionEvidence": "base 3.5.1+21067791 与 nanoka 同构建原文直接给出数值。",
+      "decisionEvidence": "base 3.5.1+21079778 Lv7原文直接给出200/20/1000；Lv1~7原文逐级复核，skill_data零变化。",
       "implementation": {
         "spec": "src/specs/agents/1671.json#/notes/2",
         "consumer": "src/mechanics/agents/secilia.ts#applySeciliaTeamPanelEffects"
@@ -1989,29 +1987,29 @@
       "cases": [
         {
           "kind": "positive",
-          "input": "初始暴击率75",
-          "expected": "atkFlat=250+25×18=700",
+          "input": "C0初始暴击率75",
+          "expected": "atkFlat=200+25×20=700",
           "test": {
-            "file": "src/mechanics/__tests__/seciliaBase351.test.ts",
-            "title": "3.5.1 核心被动：250+超出50暴击×18且额外900封顶"
+            "file": "src/mechanics/__tests__/seciliaHotfix351.test.ts",
+            "title": "21079778 核心Lv7：200+20每点且额外1000封顶，C1总量×1.3"
           }
         },
         {
           "kind": "negative",
-          "input": "初始暴击率49.9",
-          "expected": "atkFlat=250，超额部分0",
+          "input": "C0初始暴击率49.9",
+          "expected": "atkFlat=200，超额部分0，旧250基值不保留",
           "test": {
-            "file": "src/mechanics/__tests__/seciliaBase351.test.ts",
-            "title": "3.5.1 核心被动：250+超出50暴击×18且额外900封顶"
+            "file": "src/mechanics/__tests__/seciliaHotfix351.test.ts",
+            "title": "21079778 核心Lv7：200+20每点且额外1000封顶，C1总量×1.3"
           }
         },
         {
           "kind": "boundary",
-          "input": "初始暴击率100",
-          "expected": "额外部分封顶900，总atkFlat=1150",
+          "input": "C0初始暴击率100",
+          "expected": "额外部分封顶1000，总atkFlat=1200；C1总量1560",
           "test": {
-            "file": "src/mechanics/__tests__/seciliaBase351.test.ts",
-            "title": "3.5.1 核心被动：250+超出50暴击×18且额外900封顶"
+            "file": "src/mechanics/__tests__/seciliaHotfix351.test.ts",
+            "title": "21079778 核心Lv7：200+20每点且额外1000封顶，C1总量×1.3"
           }
         }
       ]
@@ -2233,15 +2231,14 @@
         "/passive/level/1671507/desc/0:4",
         "/passive/level/1671507/desc/0:5",
         "/skill/special/description/2/desc:0",
-        "/skill/special/description/2/desc:1",
-        "/skill/special/description/2/desc:2"
+        "/skill/special/description/2/desc:1"
       ],
       "dimension": "D4",
       "certainty": "L2",
-      "trigger": "强特01发动、追加强特命中、失衡精英兑换；资源满后强特02",
+      "trigger": "强特01发动、追加强特发动、失衡精英兑换；资源满后强特02",
       "target": "个人资源与强特02/副歌次数",
       "gate": "无额外门控",
-      "formula": "获取=3×EX1+追加命中+剩余机会兑换；EX2=floor(获取/6)；连携/终结/协同均+0",
+      "formula": "获取=3×EX1+追加发动+剩余机会兑换；EX2=floor(获取/6)；连携/终结/协同均+0",
       "field": "seciliaCycle.noteGainBySource/seciliaEx2Count",
       "countSource": "聚合exCount、10秒CD、失衡窗数；无逐事件时点",
       "duration": "副歌固定18秒；资源耗尽提前结束",
@@ -2252,7 +2249,7 @@
           "falsifier": "实战出现未满6也发动EX2、单次EX1重复兑换，或连携/终结/协同仍增加个人资源。"
         }
       ],
-      "decisionEvidence": "3.5.1删除旧连携/终结/协同产资源句，新增EX1+3与剩余机会兑换；持有上限6来自既有Battle9/Battle10证据。",
+      "decisionEvidence": "base 3.5.1+21079778将追加获资源由命中改为发动；生产followChances本就是追加发动/物化行计数，聚合计数无独立命中次数，故公式数值不变。EX2新关旧帷幕句不属资源账。",
       "implementation": {
         "spec": "src/specs/agents/1671.json#/resources/0",
         "consumer": "src/mechanics/agents/secilia.ts#computeSeciliaCycle"
@@ -2261,10 +2258,10 @@
         {
           "kind": "positive",
           "input": "EX1=2、战斗20秒、覆盖100%、1个失衡窗",
-          "expected": "追加2+兑换3，总获取11，EX2=1，消耗9，期末持有2",
+          "expected": "追加发动2+兑换3，总获取11，EX2=1，消耗9，期末持有2",
           "test": {
             "file": "src/mechanics/__tests__/seciliaBase351.test.ts",
-            "title": "3.5.1 资源循环：仅强特01追加与剩余机会产资源"
+            "title": "3.5.1 资源循环：仅强特01追加发动与剩余机会产资源"
           }
         },
         {
@@ -2273,7 +2270,7 @@
           "expected": "获取=0、EX2=0",
           "test": {
             "file": "src/mechanics/__tests__/seciliaBase351.test.ts",
-            "title": "3.5.1 资源循环：仅强特01追加与剩余机会产资源"
+            "title": "3.5.1 资源循环：仅强特01追加发动与剩余机会产资源"
           }
         },
         {
@@ -2282,7 +2279,7 @@
           "expected": "前者获取6、EX2=1、消耗6且持有0；后者获取5、EX2=0且持有5",
           "test": {
             "file": "src/mechanics/__tests__/seciliaBase351.test.ts",
-            "title": "3.5.1 资源循环：仅强特01追加与剩余机会产资源"
+            "title": "3.5.1 资源循环：仅强特01追加发动与剩余机会产资源"
           }
         }
       ]
@@ -2361,21 +2358,21 @@
       ],
       "dimension": "D4",
       "certainty": "L2",
-      "trigger": "副歌内前台重击且至少1点个人资源",
+      "trigger": "副歌内前台[强攻]角色重击且至少1点个人资源；聚合模型以存在强攻队友为门控",
       "target": "范围内敌人；额外强特等价计数",
-      "gate": "无额外门控",
-      "formula": "每次消耗1资源物化1671_spend_bonus=450%攻击；次数=min(资源获取,floor(副歌总秒/2))",
+      "gate": "hasAttackTeammate=true；实际前台身份与逐重击时点无引擎通道，保留聚合近似",
+      "formula": "有强攻队友时，每次消耗1资源物化1671_spend_bonus=450%攻击；次数=min(资源获取,floor(副歌总秒/2))；无强攻队友=0",
       "field": "executions/moveId=1671_spend_bonus；nextRoundFeedback.extraExSpecialHitCount",
-      "countSource": "资源循环与副歌总秒；无逐重击时点",
+      "countSource": "资源循环、副歌总秒与已有hasAttackTeammate；无逐前台身份/重击时点",
       "duration": "2秒最多一次；资源耗尽副歌结束",
-      "cap": "消耗不超过资源获取；连携不再+2资源",
+      "cap": "消耗不超过资源获取；无强攻队友不耗点；连携不再+2资源",
       "assumptions": [
         {
-          "premise": "沿用无逐重击载体的全局失衡占比拆分易伤，2秒CD按floor窗口保守计数。",
-          "falsifier": "真实重击时点证明floor口径系统性少计，或附伤倍率/等价强特计数与原文不符。"
+          "premise": "仍要求副歌，不把“以及”扩成副歌外独立触发；沿用无逐重击载体的全局失衡占比拆分易伤，2秒CD按floor窗口保守计数，以队内存在强攻代理前台强攻条件。",
+          "falsifier": "用户实机确认副歌外也可独立触发，或无强攻也能触发、有强攻但未前台时仍应触发，或逐重击时点与floor口径显著偏离。"
         }
       ],
-      "decisionEvidence": "3.5.1核心被动明确450%、2秒与每次消耗视为发动一次强化特殊技。",
+      "decisionEvidence": "base 3.5.1+21079778核心被动新增前台[强攻]限定；450%、2秒与耗点视同强特不变。",
       "implementation": {
         "spec": "src/specs/agents/1671.json#/resources/0/spendRules/0",
         "consumer": "src/mechanics/agents/secilia.ts#patchSeciliaExecutions"
@@ -2383,7 +2380,7 @@
       "cases": [
         {
           "kind": "positive",
-          "input": "资源6且副歌18秒、失衡占比100%",
+          "input": "有强攻队友、资源6且副歌18秒、失衡占比100%",
           "expected": "附伤6次，每次450%，耗点等价6，含EX2总反馈7",
           "test": {
             "file": "src/mechanics/__tests__/seciliaBase351.test.ts",
@@ -2392,16 +2389,16 @@
         },
         {
           "kind": "negative",
-          "input": "资源0或副歌0",
-          "expected": "附伤0且等价0",
+          "input": "无强攻队友，即使EX2=1且副歌18秒",
+          "expected": "附伤0、耗点0；EX2本体次数仍保留",
           "test": {
-            "file": "src/mechanics/__tests__/seciliaBase351.test.ts",
-            "title": "3.5.1 资源消耗：450%附伤与2秒CD及强特等价"
+            "file": "src/mechanics/__tests__/seciliaHotfix351.test.ts",
+            "title": "21079778 耗点附伤：前台强攻门控与追加发动资源口径"
           }
         },
         {
           "kind": "boundary",
-          "input": "资源至少9但副歌被战斗截为10秒",
+          "input": "有强攻队友、资源至少9但副歌被战斗截为10秒",
           "expected": "最多floor(10/2)=5次附伤",
           "test": {
             "file": "src/mechanics/__tests__/seciliaBase351.test.ts",
@@ -2411,23 +2408,23 @@
       ]
     },
     {
-      "id": "c1_all_res_ignore",
+      "id": "c1_team_dmg_core_atk",
       "sources": [
         "/talent/1/desc:0",
         "/talent/1/desc:1"
       ],
       "dimension": "D1",
       "certainty": "L0",
-      "trigger": "命座等级至少1",
-      "target": "全队所有伤害",
-      "gate": "无额外门控",
-      "formula": "enemyResIgnoreDirect +=12 且 enemyResIgnoreAnomaly +=12",
-      "field": "teamPanelEffects两类抗性无视通道",
-      "countSource": "不适用：固定面板效果",
-      "duration": "按原文；无时限则常驻",
-      "cap": "不适用：固定12%；C1帷幕计数因teamVeilCount输入缺EX2/命座而另报未建模",
+      "trigger": "命座等级至少1；核心攻击提升常驻，增伤仅在EX1/EX2的全队增益持续期间",
+      "target": "全队含塞西莉亚；塞西莉亚增伤额外一份",
+      "gate": "全队增益沿用真实EX cast 50秒窗口；cast资料unavailable才保留满覆盖近似",
+      "formula": "核心总攻击=(200+min(1000,floor(max(0,初始暴击率-50))×20))×1.3；增益窗内队友dmgBonus+15，自身+15+15=30",
+      "field": "teamPanelEffects.atkFlat/dmgBonus",
+      "countSource": "不适用：固定倍率与既有EX cast窗口",
+      "duration": "核心攻击提升常驻；增伤50秒并随EX1/EX2发动刷新",
+      "cap": "初始暴击100时核心总攻击1560；增伤固定15%+自身15%，旧12%双通道无视删除",
       "assumptions": [],
-      "decisionEvidence": "base 3.5.1+21067791 与 nanoka 同构建原文直接给出数值。",
+      "decisionEvidence": "base 3.5.1+21079778影画一整段替换：删除下一次EX1开幕与12%双通道无视，新增全队增益增伤与核心攻击×1.3。",
       "implementation": {
         "spec": "src/specs/agents/1671.json#/notes/10",
         "consumer": "src/mechanics/agents/secilia.ts#applySeciliaTeamPanelEffects"
@@ -2435,50 +2432,50 @@
       "cases": [
         {
           "kind": "positive",
-          "input": "C1目标队友",
-          "expected": "直伤与异常无视均+12",
+          "input": "C1、初始暴击75且EX cast在50秒内",
+          "expected": "队友atk=700×1.3=910且dmgBonus=15；自身dmgBonus=30",
           "test": {
-            "file": "src/mechanics/__tests__/seciliaBase351.test.ts",
-            "title": "3.5.1 C1：全队直伤与异常均无视12%全属性抗性"
+            "file": "src/mechanics/__tests__/seciliaHotfix351.test.ts",
+            "title": "21079778 C1：增益窗全队15%自身额外15%，核心攻击×1.3"
           }
         },
         {
           "kind": "negative",
-          "input": "C0目标队友",
-          "expected": "两类均+0",
+          "input": "C1且真实cast完整空数组",
+          "expected": "核心攻击仍910，dmgBonus=0；旧12%直伤/异常无视均为0",
           "test": {
-            "file": "src/mechanics/__tests__/seciliaBase351.test.ts",
-            "title": "3.5.1 C1：全队直伤与异常均无视12%全属性抗性"
+            "file": "src/mechanics/__tests__/seciliaHotfix351.test.ts",
+            "title": "21079778 C1：增益窗全队15%自身额外15%，核心攻击×1.3"
           }
         },
         {
           "kind": "boundary",
-          "input": "C6目标自身",
-          "expected": "仍只+12，不随命座线性叠加",
+          "input": "C6、初始暴击100且EX cast在50秒内",
+          "expected": "核心攻击=1200×1.3=1560，自身增伤仍30不随命座重复叠加",
           "test": {
-            "file": "src/mechanics/__tests__/seciliaBase351.test.ts",
-            "title": "3.5.1 C1：全队直伤与异常均无视12%全属性抗性"
+            "file": "src/mechanics/__tests__/seciliaHotfix351.test.ts",
+            "title": "21079778 C1：增益窗全队15%自身额外15%，核心攻击×1.3"
           }
         }
       ]
     },
     {
-      "id": "c2_team_dmg",
+      "id": "c2_team_res_ignore",
       "sources": [
         "/talent/2/desc:0"
       ],
       "dimension": "D1",
       "certainty": "L0",
-      "trigger": "命座等级至少2",
-      "target": "全队；塞西莉亚额外",
+      "trigger": "命座等级至少2，队伍角色攻击敌人",
+      "target": "全队直接伤害；异常伤害不吃攻击时无视通道",
       "gate": "无额外门控",
-      "formula": "队友dmgBonus+20；自身+20+30=+50（同一增伤区加算）",
-      "field": "teamPanelEffects.dmgBonus",
+      "formula": "enemyResIgnoreDirect+=15；enemyResIgnoreAnomaly+=0",
+      "field": "teamPanelEffects.enemyResIgnoreDirect",
       "countSource": "不适用：固定面板效果",
       "duration": "按原文；无时限则常驻",
-      "cap": "不适用：固定百分比",
+      "cap": "固定15%；旧C2全队20%与自身额外30%增伤删除",
       "assumptions": [],
-      "decisionEvidence": "base 3.5.1+21067791 与 nanoka 同构建原文直接给出数值。",
+      "decisionEvidence": "base 3.5.1+21079778影画二整段替换；按GAME_TERM_TO_CODE_FIELD§5.1“攻击敌人时”落直伤无视，不写异常通道。",
       "implementation": {
         "spec": "src/specs/agents/1671.json#/notes/11",
         "consumer": "src/mechanics/agents/secilia.ts#applySeciliaTeamPanelEffects"
@@ -2487,28 +2484,28 @@
         {
           "kind": "positive",
           "input": "C2目标队友",
-          "expected": "dmgBonus+20",
+          "expected": "enemyResIgnoreDirect=15，enemyResIgnoreAnomaly=0",
           "test": {
-            "file": "src/mechanics/__tests__/seciliaBase351.test.ts",
-            "title": "3.5.1 C2：全队增伤20%且自身额外30%"
+            "file": "src/mechanics/__tests__/seciliaHotfix351.test.ts",
+            "title": "21079778 C2：全队攻击直伤无视15%，旧增伤与旧C1负控"
           }
         },
         {
           "kind": "negative",
           "input": "C1目标队友/自身",
-          "expected": "dmgBonus+0",
+          "expected": "C2未解锁时直伤无视0；C2时旧20%/50%增伤均为0",
           "test": {
-            "file": "src/mechanics/__tests__/seciliaBase351.test.ts",
-            "title": "3.5.1 C2：全队增伤20%且自身额外30%"
+            "file": "src/mechanics/__tests__/seciliaHotfix351.test.ts",
+            "title": "21079778 C2：全队攻击直伤无视15%，旧增伤与旧C1负控"
           }
         },
         {
           "kind": "boundary",
-          "input": "C2目标塞西莉亚",
-          "expected": "dmgBonus+50而非乘算56",
+          "input": "C6目标自身",
+          "expected": "直伤无视仍15，异常无视0，不随命座线性叠加",
           "test": {
-            "file": "src/mechanics/__tests__/seciliaBase351.test.ts",
-            "title": "3.5.1 C2：全队增伤20%且自身额外30%"
+            "file": "src/mechanics/__tests__/seciliaHotfix351.test.ts",
+            "title": "21079778 C2：全队攻击直伤无视15%，旧增伤与旧C1负控"
           }
         }
       ]

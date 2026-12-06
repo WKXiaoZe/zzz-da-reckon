@@ -48,17 +48,17 @@ function entryEnergy(initial: number, additional: boolean) {
 
 function patchRows(exCount: number, backstageTime: number) {
   const executions: any[] = []
-  const cfg: any = { slot: 2, seciliaEx2Count: 1, seciliaEx2ActionTime: 2, seciliaFollowDamage: 0, invincibleTime: 0 }
+  const cfg: any = { slot: 2, seciliaEx2Count: 1, seciliaEx2ActionTime: 2, seciliaFollowDamage: 0, invincibleTime: 0, seciliaHasAttackTeammate: true }
   const state: any = { exSpecialCount: exCount, chainCountTotal: 0, ultimateCount: 0, frontlineTime: 0, backstageTime, invincibleTime: 0 }
   seciliaMechanic.patchExecutions!({ cfg, state, executions } as any)
   return executions
 }
 
 describe('塞西莉亚 base 3.5.1', () => {
-  it('3.5.1 核心被动：250+超出50暴击×18且额外900封顶', () => {
+  it('3.5.1 核心被动：200+超出50暴击×20且额外1000封顶', () => {
     expect(seciliaTeamAtkBonus(75)).toBe(700)
-    expect(seciliaTeamAtkBonus(49.9)).toBe(250)
-    expect(seciliaTeamAtkBonus(100)).toBe(1150)
+    expect(seciliaTeamAtkBonus(49.9)).toBe(200)
+    expect(seciliaTeamAtkBonus(100)).toBe(1200)
     expect(panelAt({ critRate: 75, windows: [] }).atk).toBe(700)
   })
 
@@ -89,7 +89,7 @@ describe('塞西莉亚 base 3.5.1', () => {
     expect(panelAt({ critRate: 100, additional: true, self: true, windows: [] }).anomalyMastery).toBe(100)
   })
 
-  it('3.5.1 资源循环：仅强特01追加与剩余机会产资源', () => {
+  it('3.5.1 资源循环：仅强特01追加发动与剩余机会产资源', () => {
     const positive = computeSeciliaCycle({ ...baseCycle, exCount: 2, battleTime: 20, stunCount: 1, chainCount: 4, ultimateCount: 2 })
     expect(positive.noteGainBySource).toMatchObject({ EX01: 6, followUp: 2, leftoverConversion: 3, chain: 0, ultimate: 0, coop: 0 })
     expect(positive.resourceGain).toBe(11)
@@ -134,21 +134,30 @@ describe('塞西莉亚 base 3.5.1', () => {
     expect(boundary.spendBonusCount).toBe(5)
   })
 
-  it('3.5.1 C1：全队直伤与异常均无视12%全属性抗性', () => {
-    const c1 = panelAt({ cinema: 1, windows: [] })
-    expect(c1.enemyResIgnoreDirect).toBe(12)
-    expect(c1.enemyResIgnoreAnomaly).toBe(12)
-    const c0 = panelAt({ cinema: 0, windows: [] })
-    expect(c0.enemyResIgnoreDirect).toBe(0)
-    expect(c0.enemyResIgnoreAnomaly).toBe(0)
-    const c6 = panelAt({ cinema: 6, self: true, windows: [] })
-    expect(c6.enemyResIgnoreDirect).toBe(12)
-    expect(c6.enemyResIgnoreAnomaly).toBe(12)
+  it('3.5.1 C1：增益窗全队增伤15%自身额外15%且核心攻击×1.3', () => {
+    const c1 = panelAt({ cinema: 1, critRate: 75, windows: castAt(100) })
+    expect(c1.atk).toBeCloseTo(910, 10)
+    expect(c1.dmgBonus).toBe(15)
+    expect(c1.enemyResIgnoreDirect).toBe(0)
+    expect(c1.enemyResIgnoreAnomaly).toBe(0)
+    const self = panelAt({ cinema: 1, critRate: 75, self: true, windows: castAt(100) })
+    expect(self.dmgBonus).toBe(30)
+    const closed = panelAt({ cinema: 1, critRate: 75, windows: [] })
+    expect(closed.atk).toBeCloseTo(910, 10)
+    expect(closed.dmgBonus).toBe(0)
+    const c0 = panelAt({ cinema: 0, critRate: 75, windows: castAt(100) })
+    expect(c0.atk).toBe(700)
+    expect(c0.dmgBonus).toBe(0)
   })
 
-  it('3.5.1 C2：全队增伤20%且自身额外30%', () => {
-    expect(panelAt({ cinema: 2, windows: [] }).dmgBonus).toBe(20)
-    expect(panelAt({ cinema: 2, self: true, windows: [] }).dmgBonus).toBe(50)
-    expect(panelAt({ cinema: 1, self: true, windows: [] }).dmgBonus).toBe(0)
+  it('3.5.1 C2：全队攻击直伤无视15%且旧增伤移除', () => {
+    const c2 = panelAt({ cinema: 2, windows: [] })
+    expect(c2.enemyResIgnoreDirect).toBe(15)
+    expect(c2.enemyResIgnoreAnomaly).toBe(0)
+    expect(c2.dmgBonus).toBe(0)
+    const self = panelAt({ cinema: 2, self: true, windows: [] })
+    expect(self.enemyResIgnoreDirect).toBe(15)
+    expect(self.dmgBonus).toBe(0)
+    expect(panelAt({ cinema: 1, self: true, windows: [] }).enemyResIgnoreDirect).toBe(0)
   })
 })

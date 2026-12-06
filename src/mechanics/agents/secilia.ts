@@ -1,17 +1,18 @@
 /**
- * 塞西莉亚 / Secilia（1671·风·支援，妄想天使）—— base 3.5.1 / D21067791。
+ * 塞西莉亚 / Secilia（1671·风·支援，妄想天使）—— base 3.5.1 / D21079778。
  * 原文证据：data/raw/gachabase/1671.json + data/recordings/1671.json；
- * nanoka 3.5.1+21067791 用于交叉核对。C4/C6 均为 (Test1) 占位，不猜机制。
+ * nanoka 3.5.1+21067791 仅作旧版交叉核对。C4/C6 均为 (Test1) 占位，不猜机制。
  *
- * 3.5.1 实装：全队攻击 250 + 初始暴击超 50 每点 18（额外 900 封顶）；
- * EX1 每次 3 次追加机会、命中 CD 10s，EX1 +3 资源，追加命中 +1；
+ * 3.5.1 热更：全队攻击 200 + 初始暴击超 50 每点 20（额外 1000 封顶）；
+ * EX1 每次 3 次追加机会、命中 CD 10s，EX1 +3 资源，追加发动 +1；
  * EX2 仅在资源满入口发动，副歌固定 18s；耗点附伤 450%、CD 2s。
  * EX1/EX2 发动给全队暴伤 20%（Lv12），自身再 20%，50s；额外能力失衡易伤 20%/50s、
  * 进场能量补到 80，并将初始暴击超 50 部分按每点 2 转为自身异常掌控（100 封顶）。
- * C1 全队所有伤害无视 12% 全属性抗性；C2 全队增伤 20%，自身额外 30%。
+ * C1 核心全队攻击总量 ×1.3，全队增益期间全队增伤 15%、自身额外 15%；C2 全队攻击无视 15% 直伤抗性。
  *
  * 明确未建模：净化后增伤（缺净化事件窗）、终结技喧响（base/nanoka 文本冲突）、
- * EX2/C1 帷幕次数（teamVeilCount 输入不足）、协同普攻（3.5.1 移除机会上限后无次数/CD 通道）。
+ * EX2 帷幕次数（未物化，重复关旧幕零数值变化）、协同普攻（缺次数/CD 通道）。
+ * 耗点附伤仍要求副歌，新增前台[强攻]以队伍强攻存在作聚合门控；副歌外独立触发语义待用户裁决。
  */
 import type {
   AgentCharConfigInput, AgentMechanicModule, AgentNextRoundFeedbackInput, AgentPanelInput,
@@ -38,10 +39,10 @@ export const SECILIA_FOLLOW_MOVE_ID = '1671014'
 export const SECILIA_COOP_MOVE_IDS = ['1671006', '1671007', '1671008', '1671009', '1671025'] as const
 export type SeciliaCoopMoveId = typeof SECILIA_COOP_MOVE_IDS[number]
 
-export const SECILIA_CORE_TEAM_ATK = 250
-export const SECILIA_CORE_ATK_PER_CRIT_PCT = 18
+export const SECILIA_CORE_TEAM_ATK = 200
+export const SECILIA_CORE_ATK_PER_CRIT_PCT = 20
 export const SECILIA_CORE_CRIT_THRESHOLD = 50
-export const SECILIA_CORE_ATK_CAP = 900
+export const SECILIA_CORE_ATK_CAP = 1000
 export const SECILIA_TEAM_CRIT_DMG = 20
 export const SECILIA_SELF_CRIT_DMG = 20
 export const SECILIA_EX1_CRIT_WINDOW_SECONDS = 50
@@ -50,9 +51,10 @@ export const SECILIA_EX_STUN_WINDOW_SECONDS = 50
 export const SECILIA_FIELD_ENTRY_ENERGY = 80
 const SECILIA_MASTERY_PER_CRIT = 2
 const SECILIA_MASTERY_CAP = 100
-const SECILIA_C1_ALL_RES_IGNORE = 12
-const SECILIA_C2_TEAM_DMG = 20
-const SECILIA_C2_SELF_EXTRA_DMG = 30
+const SECILIA_C1_CORE_ATK_MULTIPLIER = 1.3
+const SECILIA_C1_TEAM_DMG = 15
+const SECILIA_C1_SELF_EXTRA_DMG = 15
+const SECILIA_C2_DIRECT_RES_IGNORE = 15
 
 export const SECILIA_RESOURCE_MAX = 6
 export const SECILIA_RESOURCE_EX_GAIN = 3
@@ -215,7 +217,7 @@ function seciliaMasteryBonus(critRate: number): number {
 }
 
 /**
- * @fact 1671/3.5.1聚合计数 近似: EX1=3机会、命中CD10s；每次EX1在每失衡精英窗最多兑换一次剩余机会；资源满即EX2，副歌固定18s。无逐事件时点，先推EX2再排除全副歌覆盖追加 | 据 base3.5.1+21067791原文@2026-12-05 | 验 src/mechanics/__tests__/seciliaBase351.test.ts#资源循环 | 锚 src/mechanics/agents/secilia.ts#computeSeciliaCycle | 信 中
+ * @fact 1671/3.5.1聚合计数 近似: EX1=3机会、命中CD10s；每次EX1在每失衡精英窗最多兑换一次剩余机会；资源满即EX2，副歌固定18s。无逐事件时点，先推EX2再排除全副歌覆盖追加 | 据 base3.5.1+21079778原文@2026-12-05 | 验 src/mechanics/__tests__/seciliaBase351.test.ts#资源循环 | 锚 src/mechanics/agents/secilia.ts#computeSeciliaCycle | 信 中
  * 持有上限 6 沿用 Battle9/Battle10 resourceEvents；3.5.1 协同/连携/终结不再产资源。
  */
 export function computeSeciliaCycle(input: SeciliaCycleInput): SeciliaCycleResult351 {
@@ -260,7 +262,10 @@ export function computeSeciliaCycle(input: SeciliaCycleInput): SeciliaCycleResul
     ult: noteGainBySource.ultimate,
   }
   const resourceGain = Object.values(noteGainBySource).reduce((sum, v) => sum + v, 0)
-  const spendBonusCount = Math.min(resourceGain, floor0(secretChorusSeconds / SECILIA_SPEND_BONUS_CD_SECONDS))
+  // 21079778 新增前台[强攻]限定；聚合输入只有队伍是否存在强攻，没有实际前台身份/逐重击时点。
+  const spendBonusCount = hasAttackTeammate
+    ? Math.min(resourceGain, floor0(secretChorusSeconds / SECILIA_SPEND_BONUS_CD_SECONDS))
+    : 0
   const resourceSpend = spendBonusCount
   const resourceHeldEnd = Math.max(0, resourceGain - resourceSpend)
   const chanceUnused = Math.max(0, chancePool - followChances - convertedChanceCount)
@@ -405,13 +410,15 @@ function seciliaCastWindows(windows: readonly SourceHitWindow[] | undefined): re
   return windows.filter((event): event is SourceCastWindow => 'lastCastAt' in event)
 }
 
-// @fact 1671/3.5.1EX窗口 口径: EX1/EX2真实cast刷新50s全队20%暴伤且自身再20%；真实hit刷新50s失衡易伤20%；单类unavailable仅该类保留满覆盖近似，两类完整[]才关闭 | 据 base3.5.1+21067791@2026-12-05 | 验 src/mechanics/__tests__/seciliaBase351.test.ts#强特暴伤 | 锚 src/mechanics/agents/secilia.ts#applySeciliaTeamPanelEffects | 信 确认
+// @fact 1671/3.5.1EX窗口 口径: EX1/EX2真实cast刷新50s全队20%暴伤且自身再20%；真实hit刷新50s失衡易伤20%；单类unavailable仅该类保留满覆盖近似，两类完整[]才关闭 | 据 base3.5.1+21079778@2026-12-05 | 验 src/mechanics/__tests__/seciliaBase351.test.ts#强特暴伤 | 锚 src/mechanics/agents/secilia.ts#applySeciliaTeamPanelEffects | 信 确认
 function applySeciliaTeamPanelEffects({
   agent, panel, sourcePanels, slot, targetSlot, cinemaLevel, report, sourceHitWindows,
 }: AgentTeamPanelEffectInput): void {
   if (agent.id !== SECILIA_AGENT_ID) return
+  const cinema = cinemaLevelOf(cinemaLevel)
   const critRate = outOfCombatStat(panelOfSlot(sourcePanels, slot, 'outOfCombat'), 'critRate')
-  const atk = seciliaTeamAtkBonus(critRate)
+  const baseAtk = seciliaTeamAtkBonus(critRate)
+  const atk = baseAtk * (cinema >= 1 ? SECILIA_C1_CORE_ATK_MULTIPLIER : 1)
   applyStat(panel, 'atkFlat', atk, 'flat')
   report?.({ stat: 'atkFlat', value: atk, mode: 'flat' })
 
@@ -437,20 +444,17 @@ function applySeciliaTeamPanelEffects({
     report?.({ stat: 'anomalyMastery', value: mastery, mode: 'flat' })
   }
 
-  const cinema = cinemaLevelOf(cinemaLevel)
-  if (cinema >= 1) {
-    applyStat(panel, 'enemyResIgnoreDirect', SECILIA_C1_ALL_RES_IGNORE, 'flat')
-    applyStat(panel, 'enemyResIgnoreAnomaly', SECILIA_C1_ALL_RES_IGNORE, 'flat')
-    report?.({ stat: 'enemyResIgnoreDirect', value: SECILIA_C1_ALL_RES_IGNORE, mode: 'flat' })
-    report?.({ stat: 'enemyResIgnoreAnomaly', value: SECILIA_C1_ALL_RES_IGNORE, mode: 'flat' })
+  if (cinema >= 1 && exCritActive) {
+    applyStat(panel, 'dmgBonus', SECILIA_C1_TEAM_DMG, 'flat')
+    report?.({ stat: 'dmgBonus', value: SECILIA_C1_TEAM_DMG, mode: 'flat' })
+    if (targetSlot === slot) {
+      applyStat(panel, 'dmgBonus', SECILIA_C1_SELF_EXTRA_DMG, 'flat')
+      report?.({ stat: 'dmgBonus', value: SECILIA_C1_SELF_EXTRA_DMG, mode: 'flat' })
+    }
   }
   if (cinema >= 2) {
-    applyStat(panel, 'dmgBonus', SECILIA_C2_TEAM_DMG, 'flat')
-    report?.({ stat: 'dmgBonus', value: SECILIA_C2_TEAM_DMG, mode: 'flat' })
-    if (targetSlot === slot) {
-      applyStat(panel, 'dmgBonus', SECILIA_C2_SELF_EXTRA_DMG, 'flat')
-      report?.({ stat: 'dmgBonus', value: SECILIA_C2_SELF_EXTRA_DMG, mode: 'flat' })
-    }
+    applyStat(panel, 'enemyResIgnoreDirect', SECILIA_C2_DIRECT_RES_IGNORE, 'flat')
+    report?.({ stat: 'enemyResIgnoreDirect', value: SECILIA_C2_DIRECT_RES_IGNORE, mode: 'flat' })
   }
 }
 
@@ -506,7 +510,7 @@ function patchSeciliaExecutions({ cfg, state, executions }: AgentResourceInput):
       category: 'special', element: 'wind', count: cycle.spendBonusCount, ...RECOVERY_OFF,
       timeBucket: 'backstage', autoSplitByStun: true,
       damageMultiplier: SECILIA_SPEND_BONUS_MULTIPLIER, damageMultiplierOverride: true,
-      skillTableNote: '3.5.1核心被动：消耗1点个人资源造成450%攻击，2秒内最多一次',
+      skillTableNote: '3.5.1核心被动：副歌内前台[强攻]重击消耗1点个人资源造成450%攻击，2秒内最多一次',
     }))
   }
 }
@@ -540,8 +544,8 @@ function seciliaNextRoundFeedback({ slot, teamResult }: AgentNextRoundFeedbackIn
 export const seciliaMechanic: AgentMechanicModule = {
   id: 'agent:secilia', agentIds: [SECILIA_AGENT_ID], name: '塞西莉亚',
   substatTemplate: { stats: ['critRate', 'atkPct', 'critDmg'] },
-  description: '3.5.1：核心全队250攻击+初始暴击转化；EX1三次机会/10s CD，EX2资源满入口与18s副歌；'
-    + 'Lv12全队20%暴伤、自身再20%；额外能力20%失衡易伤/80能量/异常掌控转化；C1/C2已录，C4/C6占位。',
+  description: '3.5.1 hotfix：核心全队200攻击+每点20/额外1000；EX1三次机会/10s CD，EX2资源满入口与18s副歌；'
+    + 'Lv12全队20%暴伤、自身再20%；C1核心攻击×1.3与增益窗增伤，C2直伤无视15%；C4/C6占位。',
   applyPanel: applySeciliaPanel,
   teamPanelEffects: applySeciliaTeamPanelEffects,
   applyTeamConfig: applySeciliaTeamConfig,

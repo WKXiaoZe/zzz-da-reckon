@@ -1,9 +1,9 @@
 {
   "source": "https://zzz.gachabase.net/agents/1671/1671/beta?lang=chs",
-  "fetchedAt": "2026-12-05T04:36:20.165Z",
+  "fetchedAt": "2026-12-05T17:16:51.212Z",
   "build": {
     "version": "3.5.1",
-    "designRevision": 21067791
+    "designRevision": 21079778
   },
   "dto": {
     "id": 1671,
@@ -24,7 +24,7 @@
               "key": "Secilia_UniqueSkill_Title"
             },
             "description": {
-              "text": "(Test1)全队角色的攻击力提升<color=#2BAD00>125</color>点。塞西莉亚的初始暴击率超过50%时，每超过1%，全队角色的攻击力额外提升<color=#2BAD00>9</color>点，额外提升的攻击力不超过<color=#2BAD00>450</color>点；\n塞西莉亚发动<color=#FFFFFF>[强化特殊技01]</color>时获得3点<color=#FFFFFF>[个人资源]</color>，发动<color=#FFFFFF>[追加强化特殊技]</color>攻击命中敌人时获得1点<color=#FFFFFF>[个人资源]</color>；\n在<color=#FFFFFF>[副歌状态]</color>期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点<color=#FFFFFF>[个人资源]</color>，消耗1点<color=#FFFFFF>[个人资源]</color>，对范围内敌人造成450%代理人攻击力的<color=#A6C5FD>风属性伤害</color>，2秒内最多触发一次。每次消耗<color=#FFFFFF>[个人资源]</color>时，视为塞西莉亚发动一次<color=#FFFFFF>[强化特殊技]</color>；当<color=#FFFFFF>[个人资源]</color>耗尽时，<color=#FFFFFF>[副歌状态]</color>结束。",
+              "text": "(Test1)全队角色的攻击力提升<color=#2BAD00>100</color>点。塞西莉亚的初始暴击率超过50%时，每超过1%，全队角色的攻击力额外提升<color=#2BAD00>10.5</color>点，额外提升的攻击力不超过<color=#2BAD00>525</color>点；\n塞西莉亚发动<color=#FFFFFF>[强化特殊技01]</color>时获得3点<color=#FFFFFF>[个人资源]</color>，发动<color=#FFFFFF>[追加强化特殊技]</color>时获得1点<color=#FFFFFF>[个人资源]</color>；\n在<color=#FFFFFF>[副歌状态]</color>期间以及前台<color=#FFFFFF>[强攻]</color>角色重击命中敌人时，若塞西莉亚拥有至少1点<color=#FFFFFF>[个人资源]</color>，消耗1点<color=#FFFFFF>[个人资源]</color>，对范围内敌人造成450%代理人攻击力的<color=#A6C5FD>风属性伤害</color>，2秒内最多触发一次。每次消耗<color=#FFFFFF>[个人资源]</color>时，视为塞西莉亚发动一次<color=#FFFFFF>[强化特殊技]</color>；当<color=#FFFFFF>[个人资源]</color>耗尽时，<color=#FFFFFF>[副歌状态]</color>结束。",
               "key": "Secilia_UniqueSkill_01_Desc"
             }
           },
@@ -52,7 +52,7 @@
               "key": "Secilia_UniqueSkill_Title"
             },
             "description": {
-              "text": "(Test1)全队角色的攻击力提升<color=#2BAD00>146</color>点。塞西莉亚的初始暴击率超过50%时，每超过1%，全队角色的攻击力额外提升<color=#2BAD00>10.5</color>点，额外提升的攻击力不超过<color=#2BAD00>525</color>点；\n塞西莉亚发动<color=#FFFFFF>[强化特殊技01]</color>时获得3点<color=#FFFFFF>[个人资源]</color>，发动<color=#FFFFFF>[追加强化特殊技]</color>攻击命中敌人时获得1点<color=#FFFFFF>[个人资源]</color>；\n在<color=#FFFFFF>[副歌状态]</color>期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点<color=#FFFFFF>[个人资源]</color>，消耗1点<color=#FFFFFF>[个人资源]</color>，对范围内敌人造成450%代理人攻击力的<color=#A6C5FD>风属性伤害</color>，2秒内最多触发一次。每次消耗<color=#FFFFFF>[个人资源]</color>时，视为塞西莉亚发动一次<color=#FFFFFF>[强化特殊技]</color>；当<color=#FFFFFF>[个人资源]</color>耗尽时，<color=#FFFFFF>[副歌状态]</color>结束。",
+              "text": "(Test1)全队角色的攻击力提升<color=#2BAD00>117</color>点。塞西莉亚的初始暴击率超过50%时，每超过1%，全队角色的攻击力额外提升<color=#2BAD00>11.7</color>点，额外提升的攻击力不超过<color=#2BAD00>585</color>点；\n塞西莉亚发动<color=#FFFFFF>[强化特殊技01]</color>时获得3点<color=#FFFFFF>[个人资源]</color>，发动<color=#FFFFFF>[追加强化特殊技]</color>时获得1点<color=#FFFFFF>[个人资源]</color>；\n在<color=#FFFFFF>[副歌状态]</color>期间以及前台<color=#FFFFFF>[强攻]</color>角色重击命中敌人时，若塞西莉亚拥有至少1点<color=#FFFFFF>[个人资源]</color>，消耗1点<color=#FFFFFF>[个人资源]</color>，对范围内敌人造成450%代理人攻击力的<color=#A6C5FD>风属性伤害</color>，2秒内最多触发一次。每次消耗<color=#FFFFFF>[个人资源]</color>时，视为塞西莉亚发动一次<color=#FFFFFF>[强化特殊技]</color>；当<color=#FFFFFF>[个人资源]</color>耗尽时，<color=#FFFFFF>[副歌状态]</color>结束。",
               "key": "Secilia_UniqueSkill_02_Desc"
             }
           },
@@ -80,7 +80,7 @@
               "key": "Secilia_UniqueSkill_Title"
             },
             "description": {
-              "text": "(Test1)全队角色的攻击力提升<color=#2BAD00>167</color>点。塞西莉亚的初始暴击率超过50%时，每超过1%，全队角色的攻击力额外提升<color=#2BAD00>12</color>点，额外提升的攻击力不超过<color=#2BAD00>600</color>点；\n塞西莉亚发动<color=#FFFFFF>[强化特殊技01]</color>时获得3点<color=#FFFFFF>[个人资源]</color>，发动<color=#FFFFFF>[追加强化特殊技]</color>攻击命中敌人时获得1点<color=#FFFFFF>[个人资源]</color>；\n在<color=#FFFFFF>[副歌状态]</color>期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点<color=#FFFFFF>[个人资源]</color>，消耗1点<color=#FFFFFF>[个人资源]</color>，对范围内敌人造成450%代理人攻击力的<color=#A6C5FD>风属性伤害</color>，2秒内最多触发一次。每次消耗<color=#FFFFFF>[个人资源]</color>时，视为塞西莉亚发动一次<color=#FFFFFF>[强化特殊技]</color>；当<color=#FFFFFF>[个人资源]</color>耗尽时，<color=#FFFFFF>[副歌状态]</color>结束。",
+              "text": "(Test1)全队角色的攻击力提升<color=#2BAD00>133</color>点。塞西莉亚的初始暴击率超过50%时，每超过1%，全队角色的攻击力额外提升<color=#2BAD00>13.3</color>点，额外提升的攻击力不超过<color=#2BAD00>665</color>点；\n塞西莉亚发动<color=#FFFFFF>[强化特殊技01]</color>时获得3点<color=#FFFFFF>[个人资源]</color>，发动<color=#FFFFFF>[追加强化特殊技]</color>时获得1点<color=#FFFFFF>[个人资源]</color>；\n在<color=#FFFFFF>[副歌状态]</color>期间以及前台<color=#FFFFFF>[强攻]</color>角色重击命中敌人时，若塞西莉亚拥有至少1点<color=#FFFFFF>[个人资源]</color>，消耗1点<color=#FFFFFF>[个人资源]</color>，对范围内敌人造成450%代理人攻击力的<color=#A6C5FD>风属性伤害</color>，2秒内最多触发一次。每次消耗<color=#FFFFFF>[个人资源]</color>时，视为塞西莉亚发动一次<color=#FFFFFF>[强化特殊技]</color>；当<color=#FFFFFF>[个人资源]</color>耗尽时，<color=#FFFFFF>[副歌状态]</color>结束。",
               "key": "Secilia_UniqueSkill_03_Desc"
             }
           },
@@ -108,7 +108,7 @@
               "key": "Secilia_UniqueSkill_Title"
             },
             "description": {
-              "text": "(Test1)全队角色的攻击力提升<color=#2BAD00>188</color>点。塞西莉亚的初始暴击率超过50%时，每超过1%，全队角色的攻击力额外提升<color=#2BAD00>13.5</color>点，额外提升的攻击力不超过<color=#2BAD00>675</color>点；\n塞西莉亚发动<color=#FFFFFF>[强化特殊技01]</color>时获得3点<color=#FFFFFF>[个人资源]</color>，发动<color=#FFFFFF>[追加强化特殊技]</color>攻击命中敌人时获得1点<color=#FFFFFF>[个人资源]</color>；\n在<color=#FFFFFF>[副歌状态]</color>期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点<color=#FFFFFF>[个人资源]</color>，消耗1点<color=#FFFFFF>[个人资源]</color>，对范围内敌人造成450%代理人攻击力的<color=#A6C5FD>风属性伤害</color>，2秒内最多触发一次。每次消耗<color=#FFFFFF>[个人资源]</color>时，视为塞西莉亚发动一次<color=#FFFFFF>[强化特殊技]</color>；当<color=#FFFFFF>[个人资源]</color>耗尽时，<color=#FFFFFF>[副歌状态]</color>结束。",
+              "text": "(Test1)全队角色的攻击力提升<color=#2BAD00>150</color>点。塞西莉亚的初始暴击率超过50%时，每超过1%，全队角色的攻击力额外提升<color=#2BAD00>15</color>点，额外提升的攻击力不超过<color=#2BAD00>750</color>点；\n塞西莉亚发动<color=#FFFFFF>[强化特殊技01]</color>时获得3点<color=#FFFFFF>[个人资源]</color>，发动<color=#FFFFFF>[追加强化特殊技]</color>时获得1点<color=#FFFFFF>[个人资源]</color>；\n在<color=#FFFFFF>[副歌状态]</color>期间以及前台<color=#FFFFFF>[强攻]</color>角色重击命中敌人时，若塞西莉亚拥有至少1点<color=#FFFFFF>[个人资源]</color>，消耗1点<color=#FFFFFF>[个人资源]</color>，对范围内敌人造成450%代理人攻击力的<color=#A6C5FD>风属性伤害</color>，2秒内最多触发一次。每次消耗<color=#FFFFFF>[个人资源]</color>时，视为塞西莉亚发动一次<color=#FFFFFF>[强化特殊技]</color>；当<color=#FFFFFF>[个人资源]</color>耗尽时，<color=#FFFFFF>[副歌状态]</color>结束。",
               "key": "Secilia_UniqueSkill_04_Desc"
             }
           },
@@ -136,7 +136,7 @@
               "key": "Secilia_UniqueSkill_Title"
             },
             "description": {
-              "text": "(Test1)全队角色的攻击力提升<color=#2BAD00>208</color>点。塞西莉亚的初始暴击率超过50%时，每超过1%，全队角色的攻击力额外提升<color=#2BAD00>15</color>点，额外提升的攻击力不超过<color=#2BAD00>750</color>点；\n塞西莉亚发动<color=#FFFFFF>[强化特殊技01]</color>时获得3点<color=#FFFFFF>[个人资源]</color>，发动<color=#FFFFFF>[追加强化特殊技]</color>攻击命中敌人时获得1点<color=#FFFFFF>[个人资源]</color>；\n在<color=#FFFFFF>[副歌状态]</color>期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点<color=#FFFFFF>[个人资源]</color>，消耗1点<color=#FFFFFF>[个人资源]</color>，对范围内敌人造成450%代理人攻击力的<color=#A6C5FD>风属性伤害</color>，2秒内最多触发一次。每次消耗<color=#FFFFFF>[个人资源]</color>时，视为塞西莉亚发动一次<color=#FFFFFF>[强化特殊技]</color>；当<color=#FFFFFF>[个人资源]</color>耗尽时，<color=#FFFFFF>[副歌状态]</color>结束。",
+              "text": "(Test1)全队角色的攻击力提升<color=#2BAD00>167</color>点。塞西莉亚的初始暴击率超过50%时，每超过1%，全队角色的攻击力额外提升<color=#2BAD00>16.7</color>点，额外提升的攻击力不超过<color=#2BAD00>835</color>点；\n塞西莉亚发动<color=#FFFFFF>[强化特殊技01]</color>时获得3点<color=#FFFFFF>[个人资源]</color>，发动<color=#FFFFFF>[追加强化特殊技]</color>时获得1点<color=#FFFFFF>[个人资源]</color>；\n在<color=#FFFFFF>[副歌状态]</color>期间以及前台<color=#FFFFFF>[强攻]</color>角色重击命中敌人时，若塞西莉亚拥有至少1点<color=#FFFFFF>[个人资源]</color>，消耗1点<color=#FFFFFF>[个人资源]</color>，对范围内敌人造成450%代理人攻击力的<color=#A6C5FD>风属性伤害</color>，2秒内最多触发一次。每次消耗<color=#FFFFFF>[个人资源]</color>时，视为塞西莉亚发动一次<color=#FFFFFF>[强化特殊技]</color>；当<color=#FFFFFF>[个人资源]</color>耗尽时，<color=#FFFFFF>[副歌状态]</color>结束。",
               "key": "Secilia_UniqueSkill_05_Desc"
             }
           },
@@ -164,7 +164,7 @@
               "key": "Secilia_UniqueSkill_Title"
             },
             "description": {
-              "text": "(Test1)全队角色的攻击力提升<color=#2BAD00>229</color>点。塞西莉亚的初始暴击率超过50%时，每超过1%，全队角色的攻击力额外提升<color=#2BAD00>16.5</color>点，额外提升的攻击力不超过<color=#2BAD00>825</color>点；\n塞西莉亚发动<color=#FFFFFF>[强化特殊技01]</color>时获得3点<color=#FFFFFF>[个人资源]</color>，发动<color=#FFFFFF>[追加强化特殊技]</color>攻击命中敌人时获得1点<color=#FFFFFF>[个人资源]</color>；\n在<color=#FFFFFF>[副歌状态]</color>期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点<color=#FFFFFF>[个人资源]</color>，消耗1点<color=#FFFFFF>[个人资源]</color>，对范围内敌人造成450%代理人攻击力的<color=#A6C5FD>风属性伤害</color>，2秒内最多触发一次。每次消耗<color=#FFFFFF>[个人资源]</color>时，视为塞西莉亚发动一次<color=#FFFFFF>[强化特殊技]</color>；当<color=#FFFFFF>[个人资源]</color>耗尽时，<color=#FFFFFF>[副歌状态]</color>结束。",
+              "text": "(Test1)全队角色的攻击力提升<color=#2BAD00>183</color>点。塞西莉亚的初始暴击率超过50%时，每超过1%，全队角色的攻击力额外提升<color=#2BAD00>18.3</color>点，额外提升的攻击力不超过<color=#2BAD00>915</color>点；\n塞西莉亚发动<color=#FFFFFF>[强化特殊技01]</color>时获得3点<color=#FFFFFF>[个人资源]</color>，发动<color=#FFFFFF>[追加强化特殊技]</color>时获得1点<color=#FFFFFF>[个人资源]</color>；\n在<color=#FFFFFF>[副歌状态]</color>期间以及前台<color=#FFFFFF>[强攻]</color>角色重击命中敌人时，若塞西莉亚拥有至少1点<color=#FFFFFF>[个人资源]</color>，消耗1点<color=#FFFFFF>[个人资源]</color>，对范围内敌人造成450%代理人攻击力的<color=#A6C5FD>风属性伤害</color>，2秒内最多触发一次。每次消耗<color=#FFFFFF>[个人资源]</color>时，视为塞西莉亚发动一次<color=#FFFFFF>[强化特殊技]</color>；当<color=#FFFFFF>[个人资源]</color>耗尽时，<color=#FFFFFF>[副歌状态]</color>结束。",
               "key": "Secilia_UniqueSkill_06_Desc"
             }
           },
@@ -192,7 +192,7 @@
               "key": "Secilia_UniqueSkill_Title"
             },
             "description": {
-              "text": "(Test1)全队角色的攻击力提升<color=#2BAD00>250</color>点。塞西莉亚的初始暴击率超过50%时，每超过1%，全队角色的攻击力额外提升<color=#2BAD00>18</color>点，额外提升的攻击力不超过<color=#2BAD00>900</color>点；\n塞西莉亚发动<color=#FFFFFF>[强化特殊技01]</color>时获得3点<color=#FFFFFF>[个人资源]</color>，发动<color=#FFFFFF>[追加强化特殊技]</color>攻击命中敌人时获得1点<color=#FFFFFF>[个人资源]</color>；\n在<color=#FFFFFF>[副歌状态]</color>期间，前台角色重击命中敌人时，若塞西莉亚拥有至少1点<color=#FFFFFF>[个人资源]</color>，消耗1点<color=#FFFFFF>[个人资源]</color>，对范围内敌人造成450%代理人攻击力的<color=#A6C5FD>风属性伤害</color>，2秒内最多触发一次。每次消耗<color=#FFFFFF>[个人资源]</color>时，视为塞西莉亚发动一次<color=#FFFFFF>[强化特殊技]</color>；当<color=#FFFFFF>[个人资源]</color>耗尽时，<color=#FFFFFF>[副歌状态]</color>结束。",
+              "text": "(Test1)全队角色的攻击力提升<color=#2BAD00>200</color>点。塞西莉亚的初始暴击率超过50%时，每超过1%，全队角色的攻击力额外提升<color=#2BAD00>20</color>点，额外提升的攻击力不超过<color=#2BAD00>1000</color>点；\n塞西莉亚发动<color=#FFFFFF>[强化特殊技01]</color>时获得3点<color=#FFFFFF>[个人资源]</color>，发动<color=#FFFFFF>[追加强化特殊技]</color>时获得1点<color=#FFFFFF>[个人资源]</color>；\n在<color=#FFFFFF>[副歌状态]</color>期间以及前台<color=#FFFFFF>[强攻]</color>角色重击命中敌人时，若塞西莉亚拥有至少1点<color=#FFFFFF>[个人资源]</color>，消耗1点<color=#FFFFFF>[个人资源]</color>，对范围内敌人造成450%代理人攻击力的<color=#A6C5FD>风属性伤害</color>，2秒内最多触发一次。每次消耗<color=#FFFFFF>[个人资源]</color>时，视为塞西莉亚发动一次<color=#FFFFFF>[强化特殊技]</color>；当<color=#FFFFFF>[个人资源]</color>耗尽时，<color=#FFFFFF>[副歌状态]</color>结束。",
               "key": "Secilia_UniqueSkill_07_Desc"
             }
           },
@@ -270,7 +270,7 @@
               "key": "Secilia_Skill_ExSpecial_02_Title"
             },
             "description": {
-              "text": "(Test1)<color=#FFFFFF>[个人资源]</color>达到上限时，点按 <IconMap:Icon_SpecialReady> 发动：\n卷起风场，造成<color=#A6C5FD>风属性伤害</color>，开启<color=#FFFFFF>[以太帷幕]</color>并进入<color=#FFFFFF>[副歌状态]</color>。<color=#FFFFFF>[副歌状态]</color>持续18秒；\n<color=#FFFFFF>[副歌状态]</color>期间，队伍中<color=#FFFFFF>[强攻]</color>队友发动攻击时，塞西莉亚会入场发动<color=#FFFFFF>[协同普通攻击]</color>；\n发动本招式时，全队角色获得<color=#FFFFFF>[全队增益]</color>效果，重复触发时刷新持续时间。",
+              "text": "(Test1)<color=#FFFFFF>[个人资源]</color>达到上限时，点按 <IconMap:Icon_SpecialReady> 发动：\n卷起风场，造成<color=#A6C5FD>风属性伤害</color>，开启<color=#FFFFFF>[以太帷幕]</color>并进入<color=#FFFFFF>[副歌状态]</color>，<color=#FFFFFF>[副歌状态]</color>持续18秒；塞西莉亚重复开启<color=#FFFFFF>[以太帷幕]</color>前，将关闭已有的<color=#FFFFFF>[以太帷幕]</color>；\n<color=#FFFFFF>[副歌状态]</color>期间，队伍中<color=#FFFFFF>[强攻]</color>队友发动攻击时，塞西莉亚会入场发动<color=#FFFFFF>[协同普通攻击]</color>；\n发动本招式时，全队角色获得<color=#FFFFFF>[全队增益]</color>效果，重复触发时刷新持续时间。",
               "key": "Secilia_Skill_ExSpecial_02_Desc"
             }
           },
@@ -410,7 +410,7 @@
           "key": "Secilia_Talent_01_Title"
         },
         "description": {
-          "text": "(Test1)塞西莉亚作为当前操作角色进入接战状态，或在接战状态下切换为当前操作角色后，下一次发动<color=#FFFFFF>[强化特殊技01]</color>时，将开启<color=#FFFFFF>[以太帷幕]</color>。队伍中所有角色造成的伤害无视敌人12%的全属性伤害抗性。",
+          "text": "(Test1)塞西莉亚的<color=#FFFFFF>[全队增益]</color>持续期间，全队角色造成的伤害提升15%，塞西莉亚造成的伤害额外提升15%；<color=#FFFFFF>[核心被动]</color>提供的全队攻击力加成提升30%。",
           "key": "Secilia_Talent_01_Desc_01"
         }
       },
@@ -421,7 +421,7 @@
           "key": "Secilia_Talent_02_Title"
         },
         "description": {
-          "text": "(Test1)队伍中所有角色造成的伤害提升20%，塞西莉亚造成的伤害额外提升30%。",
+          "text": "(Test1)队伍中所有角色攻击敌人时无视15%全属性伤害抗性。",
           "key": "Secilia_Talent_02_Desc_01"
         }
       },

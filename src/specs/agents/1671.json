@@ -25,10 +25,10 @@
         },
         {
           "id": "resource_follow",
-          "trigger": "追加强化特殊技攻击命中",
+          "trigger": "追加强化特殊技 发动",
           "amountPerCount": 1,
           "status": "implemented",
-          "formula": "= secilia.ts#computeSeciliaCycle 的 followChances × 1（模块派生计数，无合法state/cfg标量；/passive/level/1671507/desc/0:2）"
+          "formula": "= secilia.ts#computeSeciliaCycle 的 followChances × 1（追加发动/物化行计数，无独立命中标量；/passive/level/1671507/desc/0:2）"
         },
         {
           "id": "resource_leftover_chance",
@@ -41,19 +41,19 @@
       "spendRules": [
         {
           "id": "resource_spend_bonus",
-          "trigger": "副歌状态内前台角色重击命中（2 秒最多一次）",
+          "trigger": "副歌状态内前台[强攻]角色重击命中（2 秒最多一次）",
           "cost": 1,
           "result": "对范围内敌人造成 450% 代理人攻击力的风属性伤害",
           "deduct": true,
           "status": "implemented_approximation",
-          "note": "3.5.1 副歌固定 18 秒；每次耗 1 点，耗点视为发动一次强化特殊技，耗尽结束副歌（/passive/level/1671507/desc/0:3-5）"
+          "note": "3.5.1+21079778 副歌固定18秒；每次耗1点、450%与耗点视同强特不变；新增前台[强攻]限定，以hasAttackTeammate作聚合门控，仍要求副歌，不把“以及”扩成副歌外独立触发。实际前台身份/重击时点缺通道（/passive/level/1671507/desc/0:3-5）"
         }
       ],
       "properties": {
         "initial": 0,
         "max": 5
       },
-      "note": "3.5.1 由 secilia.ts#computeSeciliaCycle 统一记账：强特01 +3、追加命中 +1、剩余机会兑换各 +1；原文不再列连携/终结/协同产资源，故不记这些来源。强特02仅在资源达上限时发动，副歌固定 18 秒；协同普攻因无次数/CD 通道不物化。资源上限原文未给数值，现有 max=5 仅保留旧假设，见 notes/7。模块角色的 spec resources 无引擎消费者（规则 4）。"
+      "note": "3.5.1+21079778 由 secilia.ts#computeSeciliaCycle 统一记账：强特01 +3、追加发动 +1、剩余机会兑换各 +1；原文不再列连携/终结/协同产资源，故不记这些来源。强特02仅在资源达上限时发动，副歌固定18秒；协同普攻因无次数/CD通道不物化。耗点附伤新增前台[强攻]条件，以强攻队友存在作聚合门控。资源上限原文未给数值，现有max=5仅保留旧假设，见notes/7。模块角色的spec resources无引擎消费者（规则4）。"
     }
   ],
   "rowFusions": [],
@@ -61,36 +61,36 @@
   "verifications": [],
   "stateMachines": [],
   "notes": [
-    "来源：nanoka 正式服 3.5.0+20896750（抓于 2026-11-28，manifest.new.character=[1671]）；raw 原文 data/raw/nanoka_missing/full/1671.json。gachabase beta 缓存 data/raw/gachabase/1671.json（构建 3.4.5+20713015）用于倍率交叉验证。证据契约 = data/recordings/1671.json。",
+    "来源：base（gachabase）3.5.1+21079778，raw=data/raw/gachabase/1671.json；证据契约=data/recordings/1671.json。nanoka 3.5.1+21067791仅作旧版交叉核对，不能覆盖本轮新构建。旧nanoka正式服3.5.0+20896750与旧base构建仅作历史证据。",
     "身份：S 级风属性·支援（element 204 风、weapon_type 支援），妄想天使（camp 13），hit_type 斩击/穿透。中文名 nanoka 仍返回占位 `Avatar_Female_Size03_Secilia`（正式服实装首日），catalog 暂用该占位串；社区通用译名「塞西莉亚」，待官方放名字后重导。",
-    "核心被动（3.5.1 Lv.7 原文）：全队攻击 +250；塞西莉亚初始暴击率超过 50% 时每超过 1 个百分点，全队攻击额外 +18，额外部分最多 900。强特01 +3 资源、追加强特命中 +1；副歌内前台重击命中耗 1 资源造成 450% 攻击的风伤，2 秒最多一次；耗点视为发动一次强化特殊技，资源耗尽时副歌结束。原文：/passive/level/1671507/desc/0:0-5。",
+    "核心被动（3.5.1+21079778 Lv.7原文）：全队攻击+200；塞西莉亚初始暴击率超过50%时每超过1个百分点，全队攻击额外+20，额外部分最多1000。强特01+3资源、追加强特发动+1；副歌内前台[强攻]角色重击命中耗1资源造成450%攻击的风伤，2秒最多一次；耗点视为发动一次强化特殊技，资源耗尽时副歌结束。当前仍以副歌为必要窗，不把“以及”解释为副歌外独立触发。原文：/passive/level/1671507/desc/0:0-5。",
     "强化特殊技01（3.5.1）：开启[前奏]，每次发动获得 3 次追加机会；追加由闪避/支援突击触发间隔 5 秒、攻击命中触发间隔 10 秒，且副歌期间不触发。其他角色命中失衡精英时消耗全部剩余机会，每个机会 +1 资源，每次前奏仅一次。发动时全队暴伤 +20%、塞西莉亚额外 +20%（Lv.12 = 0.08 + LV×0.01），持续 50 秒刷新。原文：/skill/special/description/1/desc:1-10。",
-    "强化特殊技02（3.5.1）：仅在[个人资源]达到上限时发动，开启[以太帷幕]并进入固定 18 秒的[副歌]，发动时刷新全队增益。副歌期间[强攻]队友攻击可触发[协同普通攻击]，但原文未给次数/CD，当前不物化，也不再从协同或追加机会产资源。原文：/skill/special/description/2/desc:0-4。",
+    "强化特殊技02（3.5.1+21079778）：仅在[个人资源]达到上限时发动，开启[以太帷幕]并进入固定18秒的[副歌]，重复开启前先关闭旧帷幕；现模型不物化帷幕或叠幕，故新增句零数值变化。发动时刷新全队增益。副歌期间[强攻]队友攻击可触发[协同普通攻击]，但原文未给次数/CD，当前不物化，也不再从协同或追加机会产资源。原文：/skill/special/description/2/desc:0-4。",
     "额外能力（3.5.1 Lv.7 原文）：队伍存在[强攻]/[击破]/同阵营时触发。① 进入或切换为当前操作角色时能量不足 80 ⇒ 回复至 80，180 秒最多一次；② 强特01/02 命中 ⇒ 目标失衡易伤 +20%，持续 50 秒刷新；③ 初始暴击超 50 每点给自身异常掌控 +2，最多 +100；④ 任意角色触发[净化]后全队增伤 15%，持续 50 秒，因缺净化事件窗未建模。原文：/passive/level/1671507/desc/1:0-5。",
-    "未建模（对应契约 out_of_scope）：① [协同弹刀支援] 1671024——原文未给次数来源；② 格挡点（4 点、7.5 秒恢复、改风刃显影）纯防御面；③ C4/C6 在 base 3.5.1+21067791 与 nanoka 同构建均仅 `(Test1)`，C3/C5 仅通用技能等级；④ 净化后全队增伤 15%/50 秒缺净化事件窗；⑤ EX2/C1 帷幕缺自定义次数输入；⑥ 3.5.1 协同普攻移除机会上限后无次数/CD 通道；⑦ 终结技喧响在 base/nanoka 同构建文本冲突，不任选实现。",
+    "未建模（对应契约out_of_scope）：①[协同弹刀支援]1671024——原文未给次数来源；②格挡点（4点、7.5秒恢复、改风刃显影）纯防御面；③C4/C6在base 3.5.1+21079778与nanoka旧构建均仅(Test1)，C3/C5仅通用技能等级；④净化后全队增伤15%/50秒缺净化事件窗；⑤EX2帷幕缺自定义次数输入，重复关旧幕在未物化模型中零数值变化；⑥协同普攻无次数/CD通道；⑦终结技喧响在base/nanoka文本冲突，不任选实现。",
     "实现口径 [保留旧假设·非原文数值]：3.5.1 只说[个人资源]达到上限，未给上限数值；本 spec 现有 max=5 按本轮缺直接证据则保留的要求未改。生产模块当前使用 6 也不是本段原文直出，需另行以实测证据统一，不能把任一数值伪装成原文。可观察失败 = 实机可持有资源数与假设不符。",
-    "实现：src/mechanics/agents/secilia.ts（teamPanelEffects / applyTeamConfig / patchExecutions / nextRoundFeedback）。强特02本体使用 1671012；强特02与耗点经 ModuleFeedback 计强特等价，普通强特01不重复。判据 src/mechanics/__tests__/seciliaBase351.test.ts 与 src/scripts/__tests__/gachabaseSync351.test.ts。",
-    "保留近似：3.5.1 暴伤由真实 EX cast、失衡易伤由真实 EX hit 刷新 50 秒；追加机会采用聚合计数与 cooldownTriggerCap，剩余机会按每次 EX1 在每个整数失衡窗最多兑换一次投影，未建逐事件轴。EX2 先由资源增益推导，再排除完全落入副歌的追加；协同、净化、帷幕自定义次数保持未建模。",
-    "3.5.1 C1：进入/切换为当前操作角色后下一次 EX1 开启以太帷幕；全队所有伤害无视 12% 全属性抗性。实现位置：secilia.ts#applySeciliaTeamPanelEffects，直伤/异常双通道；帷幕次数因 teamVeilCount 输入不足未建模。",
-    "3.5.1 C2：全队增伤 20%，塞西莉亚额外 30%（同一增伤区加算，自身合计 50%）。实现位置：secilia.ts#applySeciliaTeamPanelEffects。"
+    "实现：src/mechanics/agents/secilia.ts（teamPanelEffects/applyTeamConfig/patchExecutions/nextRoundFeedback）。强特02本体使用1671012；强特02与耗点经ModuleFeedback计强特等价，普通强特01不重复。判据src/mechanics/__tests__/seciliaBase351.test.ts、seciliaHotfix351.test.ts与src/scripts/__tests__/gachabaseSync351.test.ts。",
+    "保留近似：3.5.1暴伤由真实EX cast、失衡易伤由真实EX hit刷新50秒；追加机会采用聚合计数与cooldownTriggerCap，剩余机会按每次EX1在每个整数失衡窗最多兑换一次投影，未建逐事件轴。EX2先由资源增益推导，再排除完全落入副歌的追加；耗点附伤仍以副歌为必要窗，以强攻队友存在代理实际前台[强攻]，缺逐前台身份/重击时点；副歌外能否独立触发待用户裁决。协同、净化、帷幕自定义次数保持未建模。",
+    "3.5.1+21079778 C1：核心被动提供的全队攻击总加成×1.3（常驻）；[全队增益]持续期间全队增伤15%，塞西莉亚额外15%（自身合计30%，同一增伤区加算）。删除旧下一次EX1开幕与旧12%直伤/异常双通道无视。实现位置：secilia.ts#applySeciliaTeamPanelEffects，增伤复用EX cast 50秒窗口。",
+    "3.5.1+21079778 C2：队伍中所有角色攻击敌人时无视15%全属性伤害抗性，按“攻击敌人时”落enemyResIgnoreDirect直伤通道，异常通道不加；删除旧全队20%与自身额外30%增伤。实现位置：secilia.ts#applySeciliaTeamPanelEffects。"
   ],
   "teamBuffs": [
     {
       "id": "secilia_core_team_atk",
       "name": "塞西莉亚｜核心被动·全队攻击",
       "source": "核心被动",
-      "description": "全队攻击力提升250点；初始暴击率超过50%后每点额外提升18点，额外部分最多900点。",
+      "description": "全队攻击力提升200点；初始暴击率超过50%后每点额外提升20点，额外部分最多1000点。",
       "target": "team",
       "coverage": 1,
       "effects": [
         {
           "stat": "atkFlat",
           "mode": "flat",
-          "value": 250
+          "value": 200
         }
       ],
       "status": "implemented_approximation",
-      "note": "effects仅登记固定250；完整公式250 + min(900, floor(max(0,初始暴击-50))×18)。实现位置：secilia.ts#applySeciliaTeamPanelEffects；原文/passive/level/1671507/desc/0:0-1。"
+      "note": "effects仅登记C0固定200；完整C0公式200+min(1000,floor(max(0,初始暴击-50))×20)，C1再将核心总加成×1.3。实现位置：secilia.ts#applySeciliaTeamPanelEffects；原文/passive/level/1671507/desc/0:0-1与/talent/1/desc:1。"
     },
     {
       "id": "secilia_ex_team_crit_dmg",

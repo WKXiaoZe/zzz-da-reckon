@@ -35,6 +35,8 @@ const STATIC = 'https://static.nanoka.cc'
 const force = process.argv.includes('--force')
 /** --dry-run：允许先更新 raw 证据并审查条目，但不写 catalog（与驱动盘导入器同口径） */
 const dryRun = process.argv.includes('--dry-run')
+/** --base：白值沿用冻结 nanoka，精炼原文与构建证据改由 gachabase beta 缓存提供。 */
+const base = process.argv.includes('--base')
 /** --version <v>：显式指定 nanoka 构建版本（录测试服角色专武用，如 '3.3.2+18895034'；缺省 = manifest.zzz.live） */
 const verIdx = process.argv.indexOf('--version')
 const explicitVersion = verIdx >= 0 ? process.argv[verIdx + 1] : ''
@@ -50,6 +52,8 @@ if (explicitTag && !/^v\d+$/.test(explicitTag)) {
   console.error(`--tag 只接受 v1 / v2 …（收到 ${explicitTag}）`)
   process.exit(2)
 }
+if (base && force) throw new Error('--base 禁止与 --force 同用，避免把旧 nanoka 白值和新 base 原文混成未冻结来源')
+if (base && explicitTag) throw new Error('--base 是热更正主同步入口，不与 --tag 快照标记同用')
 
 const RARITY_MAP = { 2: 'B', 3: 'A', 4: 'S' }
 const SPECIALTY_MAP = {
@@ -260,7 +264,7 @@ const MANUAL_EFFECTS = {
     ],
     desc: '装备者暴击率提升20%/22%/24%/26%/28%；发动[强化特殊技]或进入接战状态时，自身火属性伤害提升20%/23%/26%/29%/32%，火属性锐化伤害提升10%/11.5%/13%/14.5%/16%，持续25秒，重复触发刷新持续时间（默认满覆盖）。',
   },
-  '14167': { // 3.5.1+21067791 塞西莉亚专武「沧心遗珠」——风抗改为随精炼提升
+  '14167': { // 3.5.1+21079778 塞西莉亚专武「沧心遗珠」——持续时间 30→40 秒
     effects: [
       // 每层：装备者额外 +8%（与全队那 12% 叠加 ⇒ 装备者自己每层 12+8=20%）
       stacked('nanoka_14167_self_dmg', 'dmgBonus', 8, 12.8, 2),
@@ -296,6 +300,51 @@ const MANUAL_EFFECTS = {
 }
 
 /** 60 级面板推导 */
+function fetchBaseRaw(id) {
+  const file = resolve(root, 'data/raw/gachabase/wengine-' + id + '-chs.json')
+  if (!existsSync(file)) {
+    throw new Error('缺少 base 缓存 ' + file + '；先跑 node scripts/fetch-gachabase-wengine.mjs ' + id)
+  }
+  return JSON.parse(readFileSync(file, 'utf8'))
+}
+
+function plainBaseText(value) {
+  return String(value ?? '').replace(/^\(Test\d+\)/i, '').replace(/<[^>]+>/g, '').replace(/\s+/g, '')
+}
+
+/** 只同步 base 与冻结 nanoka 之间的持续时间差异；其余原文不一致一律拒绝静默写回。 */
+function baseSyncedDescription(id, manualDesc, zh, basePacket) {
+  const dto = basePacket?.dto
+  if (!basePacket?.source || !basePacket?.build?.designRevision || String(dto?.id) !== id) {
+    throw new Error(id + ' base 缓存缺少 source/build/dto.id')
+  }
+  if (dto.base_stat?.value !== zh.base_property?.value || dto.advanced_stat?.value !== zh.rand_property?.value) {
+    throw new Error(id + ' base 白值与冻结 nanoka 不一致；禁止混源生成 level60')
+  }
+  const oldTalents = Object.values(zh.talents ?? {}).sort((a, b) => a.level - b.level)
+  const newEffects = [...(dto.effects ?? [])].sort((a, b) => a.level - b.level)
+  if (oldTalents.length !== newEffects.length || !newEffects.length) throw new Error(id + ' 精炼档位数量不一致')
+  const replacements = new Map()
+  for (let i = 0; i < newEffects.length; i++) {
+    const before = plainBaseText(oldTalents[i].desc)
+    const after = plainBaseText(newEffects[i].description?.text)
+    const normalizeDuration = s => s.replace(/持续\d+(?:\.\d+)?秒/g, '持续{duration}秒')
+    if (normalizeDuration(before) !== normalizeDuration(after)) {
+      throw new Error(id + ' 精炼 ' + (i + 1) + ' 除持续时间外仍有原文差异；先更新 MANUAL_EFFECTS 与测试')
+    }
+    const oldDuration = before.match(/持续(\d+(?:\.\d+)?)秒/)?.[1]
+    const newDuration = after.match(/持续(\d+(?:\.\d+)?)秒/)?.[1]
+    if (oldDuration && newDuration && oldDuration !== newDuration) replacements.set(oldDuration, newDuration)
+  }
+  let desc = manualDesc
+  for (const [oldDuration, newDuration] of replacements) {
+    const re = new RegExp('(持续\\s*)' + oldDuration.replace('.', '\\.') + '(\\s*秒)', 'g')
+    if (!re.test(desc)) throw new Error(id + ' MANUAL_EFFECTS 描述未找到旧持续 ' + oldDuration + ' 秒')
+    desc = desc.replace(re, '$1' + newDuration + '$2')
+  }
+  return desc
+}
+
 function buildLevel60(zh) {
   const base = zh.base_property?.value ?? 46
   const rand = zh.rand_property ?? {}
@@ -351,7 +400,7 @@ function withTag(name, tag) {
   return tag ? `${name} ${tag}` : name
 }
 
-function buildEntry(id, zh, en) {
+function buildEntry(id, zh, en, basePacket = null) {
   const manual = MANUAL_EFFECTS[id] ?? { effects: [], desc: '' }
   const specialty = SPECIALTY_MAP[Object.values(zh.weapon_type ?? {})[0]] ?? ''
   const ownerId = String(zh.code_name ?? '').match(/Weapon_[SA]_(\d+)/)?.[1] ?? ''
@@ -359,7 +408,7 @@ function buildEntry(id, zh, en) {
   const nameZh = withTag(readableName(zh.name, id, '音擎'), explicitTag)
   const nameEn = withTag(readableName(en.name ?? zh.name, id, 'W-Engine'), explicitTag)
   const effectName = withTag(readableName(Object.values(zh.talents ?? {})[0]?.name, id, '音擎'), explicitTag)
-  const descText = manual.desc || plain(talentDesc)
+  const descText = basePacket ? baseSyncedDescription(id, manual.desc, zh, basePacket) : (manual.desc || plain(talentDesc))
   return {
     id: explicitTag ? `${id}${explicitTag}` : String(id),
     name: { zhCN: nameZh, en: nameEn },
@@ -382,10 +431,11 @@ function buildEntry(id, zh, en) {
         ? { scope: 'inCombat', effects: manual.teamEffects, appliesToOutOfCombatPanel: false }
         : null,
     },
-    sources: [`${STATIC}/zzz/${resolvedVersion}/zh/weapon/${id}.json`],
+    sources: basePacket ? [basePacket.source, `${STATIC}/zzz/${resolvedVersion}/zh/weapon/${id}.json`] : [`${STATIC}/zzz/${resolvedVersion}/zh/weapon/${id}.json`],
     verification: {
       level60Stats: 'nanoka-base-derived',
-      effectText: 'nanoka-source-checked',
+      effectText: basePacket ? 'gachabase-source-checked' : 'nanoka-source-checked',
+      ...(basePacket ? { sourceVersion: basePacket.build.version + '+' + basePacket.build.designRevision, baseResourceRevision: String(basePacket.build.resourceRevision) } : {}),
       effectBuff: 'user-modeled',
       // v1 占位：数据版本与来源构建一起钉住（正式包落地后按同 id 另录，v1 保留可对比）
       ...(explicitTag ? { dataVersion: explicitTag, sourceVersion: resolvedVersion } : {}),
@@ -421,7 +471,8 @@ const catalog = JSON.parse(readFileSync(catalogPath, 'utf8'))
 await latestZzzVersion() // 解析正式服版本（sources 出处用；raw 已存在时 fetchRaw 不会自己解析）
 for (const id of ids) {
   const [zh, en] = await Promise.all([fetchRaw(id, 'zh'), fetchRaw(id, 'en')])
-  const entry = buildEntry(id, zh, en)
+  const basePacket = base ? fetchBaseRaw(id) : null
+  const entry = buildEntry(id, zh, en, basePacket)
   const idx = catalog.wEngines.findIndex(w => w.id === entry.id)
   if (idx >= 0) {
     catalog.wEngines[idx] = { ...catalog.wEngines[idx], ...entry }

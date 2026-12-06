@@ -1,0 +1,188 @@
+{
+  "source": "https://zzz.gachabase.net/w-engines/14167/14167/beta?lang=chs",
+  "fetchedAt": "2026-12-05T18:04:27.943Z",
+  "build": {
+    "version": "3.5.1",
+    "designRevision": 21079778,
+    "resourceRevision": 21079778
+  },
+  "dto": {
+    "id": 14167,
+    "slug": "lost-pearl-of-the-oceans-heart",
+    "first_seen": {
+      "version": "3.5.0",
+      "design_revision": 20863416,
+      "design_timestamp": 1795747847
+    },
+    "last_updated": {
+      "version": "3.5.1",
+      "design_revision": 21079778,
+      "design_timestamp": 1796487254
+    },
+    "name": {
+      "key": "Item_Weapon_S_1671_Name",
+      "text": "沧心遗珠 ",
+      "override": null
+    },
+    "rarity_id": 4,
+    "specialty_id": 4,
+    "signature_agent_id": 1671,
+    "short_flavor_text": {
+      "key": "Weapon_S_1671_Comment",
+      "text": "...",
+      "override": null
+    },
+    "long_flavor_text": {
+      "key": "Item_Weapon_S_1671_Desc",
+      "text": "...",
+      "override": null
+    },
+    "base_stat": {
+      "stat_id": 12101,
+      "value": 48
+    },
+    "advanced_stat": {
+      "stat_id": 20103,
+      "value": 960
+    },
+    "effects": [
+      {
+        "id": 1416701,
+        "level": 1,
+        "name": {
+          "key": "Weapon_TalentTitle_14167",
+          "text": "梦映光含",
+          "override": null
+        },
+        "description": {
+          "key": "Weapon_TalentDes_81416711",
+          "text": "(Test1)装备者发动<color=#FFFFFF>[强化特殊技]</color>造成风属性伤害时，获得一层效果：每层使全队角色造成的伤害提升<color=#2BAD00>12%</color>，装备者造成的伤害额外提升<color=#2BAD00>8%</color>，持续40秒，最多叠加2层，重复触发刷新持续时间。拥有2层效果时，全队角色的攻击力提升<color=#2BAD00>10%</color>，装备者造成的风属性伤害无视目标<color=#2BAD00>10%</color>的风属性伤害抗性，该效果全队唯一。",
+          "override": null
+        }
+      },
+      {
+        "id": 1416702,
+        "level": 2,
+        "name": {
+          "key": "Weapon_TalentTitle_14167",
+          "text": "梦映光含",
+          "override": null
+        },
+        "description": {
+          "key": "Weapon_TalentDes_81416712",
+          "text": "(Test1)装备者发动<color=#FFFFFF>[强化特殊技]</color>造成风属性伤害时，获得一层效果：每层使全队角色造成的伤害提升<color=#2BAD00>13.8%</color>，装备者造成的伤害额外提升<color=#2BAD00>9.2%</color>，持续40秒，最多叠加2层，重复触发刷新持续时间。拥有2层效果时，全队角色的攻击力提升<color=#2BAD00>11.5%</color>，装备者造成的风属性伤害无视目标<color=#2BAD00>11.5%</color>的风属性伤害抗性，该效果全队唯一。",
+          "override": null
+        }
+      },
+      {
+        "id": 1416703,
+        "level": 3,
+        "name": {
+          "key": "Weapon_TalentTitle_14167",
+          "text": "梦映光含",
+          "override": null
+        },
+        "description": {
+          "key": "Weapon_TalentDes_81416713",
+          "text": "(Test1)装备者发动<color=#FFFFFF>[强化特殊技]</color>造成风属性伤害时，获得一层效果：每层使全队角色造成的伤害提升<color=#2BAD00>15.6%</color>，装备者造成的伤害额外提升<color=#2BAD00>10.4%</color>，持续40秒，最多叠加2层，重复触发刷新持续时间。拥有2层效果时，全队角色的攻击力提升<color=#2BAD00>13%</color>，装备者造成的风属性伤害无视目标<color=#2BAD00>13%</color>的风属性伤害抗性，该效果全队唯一。",
+          "override": null
+        }
+      },
+      {
+        "id": 1416704,
+        "level": 4,
+        "name": {
+          "key": "Weapon_TalentTitle_14167",
+          "text": "梦映光含",
+          "override": null
+        },
+        "description": {
+          "key": "Weapon_TalentDes_81416714",
+          "text": "(Test1)装备者发动<color=#FFFFFF>[强化特殊技]</color>造成风属性伤害时，获得一层效果：每层使全队角色造成的伤害提升<color=#2BAD00>17.4%</color>，装备者造成的伤害额外提升<color=#2BAD00>11.6%</color>，持续40秒，最多叠加2层，重复触发刷新持续时间。拥有2层效果时，全队角色的攻击力提升<color=#2BAD00>14.5%</color>，装备者造成的风属性伤害无视目标<color=#2BAD00>14.5%</color>的风属性伤害抗性，该效果全队唯一。",
+          "override": null
+        }
+      },
+      {
+        "id": 1416705,
+        "level": 5,
+        "name": {
+          "key": "Weapon_TalentTitle_14167",
+          "text": "梦映光含",
+          "override": null
+        },
+        "description": {
+          "key": "Weapon_TalentDes_81416715",
+          "text": "(Test1)装备者发动<color=#FFFFFF>[强化特殊技]</color>造成风属性伤害时，获得一层效果：每层使全队角色造成的伤害提升<color=#2BAD00>19.2%</color>，装备者造成的伤害额外提升<color=#2BAD00>12.8%</color>，持续40秒，最多叠加2层，重复触发刷新持续时间。拥有2层效果时，全队角色的攻击力提升<color=#2BAD00>16%</color>，装备者造成的风属性伤害无视目标<color=#2BAD00>16%</color>的风属性伤害抗性，该效果全队唯一。",
+          "override": null
+        }
+      }
+    ],
+    "modifications": [
+      {
+        "level": 1,
+        "upgrade_costs": [
+          {
+            "item_id": 10,
+            "amount": 12000
+          },
+          {
+            "item_id": 101013,
+            "amount": 4
+          }
+        ]
+      },
+      {
+        "level": 2,
+        "upgrade_costs": [
+          {
+            "item_id": 10,
+            "amount": 28000
+          },
+          {
+            "item_id": 101023,
+            "amount": 12
+          }
+        ]
+      },
+      {
+        "level": 3,
+        "upgrade_costs": [
+          {
+            "item_id": 10,
+            "amount": 60000
+          },
+          {
+            "item_id": 101023,
+            "amount": 20
+          }
+        ]
+      },
+      {
+        "level": 4,
+        "upgrade_costs": [
+          {
+            "item_id": 10,
+            "amount": 100000
+          },
+          {
+            "item_id": 101033,
+            "amount": 10
+          }
+        ]
+      },
+      {
+        "level": 5,
+        "upgrade_costs": [
+          {
+            "item_id": 10,
+            "amount": 200000
+          },
+          {
+            "item_id": 101033,
+            "amount": 20
+          }
+        ]
+      }
+    ]
+  }
+}

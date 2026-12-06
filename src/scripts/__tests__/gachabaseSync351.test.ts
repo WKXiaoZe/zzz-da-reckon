@@ -15,7 +15,7 @@ function load() {
 describe('gachabase 3.5.1 缺行同步', () => {
   it('1671014：165000喧响映射16.5且可按通用元数据补在daze后', () => {
     const { raw, move, source } = load()
-    expect(raw.build).toMatchObject({ version: '3.5.1', designRevision: 21067791 })
+    expect(raw.build).toMatchObject({ version: '3.5.1', designRevision: 21079778 })
     const spec = FIELD_ROWS.find((s: any) => s.rowId === 'decibel_recovery')!
     const value = expectedRowValue(source, spec)
     expect(source.individual_decibel_gain_base).toBe(165000)

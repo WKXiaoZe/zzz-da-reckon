@@ -4,14 +4,15 @@
     "version": 1,
     "agentId": "1691",
     "source": {
-      "raw": "data/raw/nanoka_missing/full/1691.json",
-      "nouns": "data/raw/nanoka_missing/noun_3.5.0.json"
+      "raw": "data/raw/gachabase/1691.json",
+      "nouns": "data/raw/nanoka_missing/noun_3.5.0.json",
+      "build": "3.5.1+21079778"
     },
     "passiveLevel": 7,
     "hashes": {
-      "raw": "7060a3f9aa2afa7da8a6d014e94830fc2b5d53260e121fab75fac113f28fa13e",
+      "raw": "89188755293fdfbbdacc38c405574ac4a288828798a2521889ae57f2641e35d8",
       "nouns": "1c47dd12d951915ab849318e7324e4dc4bd5074f378d04a25502049057b81ad0",
-      "moves": "f900fd4a5998a8940d7b8429434e0fbee7f598185f16df268842ed1ab0b39f73"
+      "moves": "75334c5a7033b14e44bb1334ed9893c377d2f3d7cf09bb11d4ca418b57853337"
     },
     "moves": [
       {
@@ -684,7 +685,7 @@
                     "id": "damage",
                     "kind": "damageMultiplier",
                     "values": [
-                      2144.9
+                      3041.7
                     ],
                     "damageBasis": "atk",
                     "damageElement": "ice"
@@ -1018,7 +1019,7 @@
                     "id": "damage",
                     "kind": "damageMultiplier",
                     "values": [
-                      1238.1
+                      1473.4
                     ],
                     "damageBasis": "atk",
                     "damageElement": "ice"
@@ -1083,7 +1084,7 @@
                     "id": "damage",
                     "kind": "damageMultiplier",
                     "values": [
-                      1645.1
+                      1831.7
                     ],
                     "damageBasis": "atk",
                     "damageElement": "ice"
@@ -1134,7 +1135,7 @@
                     "id": "damage",
                     "kind": "damageMultiplier",
                     "values": [
-                      4201
+                      3407.3
                     ],
                     "damageBasis": "atk",
                     "damageElement": "ice"
@@ -1588,7 +1589,7 @@
         "title": "(Test1)终结技",
         "category": "chain",
         "quote": "(Test1)喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：",
-        "context": "(Test1)喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：\n休琪进入[飞行状态]，将[连击]补充至6点，并转化为[强化连击]，召唤纸人困住目标，造成冰属性伤害；\n招式结束时，休琪进入[爆发期]，[爆发期]最多持续6秒，期间长按或点按[普攻键]会自动进行连击， 无视当前生命值限制并且立即回复连击消耗的生命值，通过[强化特殊技：空中派生攻击]与[强化特殊技：终结一击派生攻击]获得的[连击]提升为2点，松开[普攻键]会在当前招式结束时自动衔接[特殊技：回空]；\n招式发动期间拥有无敌效果。"
+        "context": "(Test1)喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：\n休琪进入[飞行状态]，将[连击]补充至6点，并转化为[强化连击]，召唤纸人困住目标，造成冰属性伤害；\n招式结束时，休琪进入[爆发期]，[爆发期]最多持续6秒，期间长按或点按[普攻键]会自动进行连击， 无视当前生命值限制并且立即回复连击消耗的生命值，通过[强化特殊技：空中派生攻击]与[强化特殊技：终结一击派生攻击]获得的[连击]提升为2点，松开[普攻键]会在当前招式结束时自动衔接[特殊技：升空]；\n招式发动期间拥有无敌效果。"
       },
       {
         "id": "/skill/chain/description/1/desc:1",
@@ -1596,15 +1597,15 @@
         "title": "(Test1)终结技",
         "category": "chain",
         "quote": "休琪进入[飞行状态]，将[连击]补充至6点，并转化为[强化连击]，召唤纸人困住目标，造成冰属性伤害；",
-        "context": "(Test1)喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：\n休琪进入[飞行状态]，将[连击]补充至6点，并转化为[强化连击]，召唤纸人困住目标，造成冰属性伤害；\n招式结束时，休琪进入[爆发期]，[爆发期]最多持续6秒，期间长按或点按[普攻键]会自动进行连击， 无视当前生命值限制并且立即回复连击消耗的生命值，通过[强化特殊技：空中派生攻击]与[强化特殊技：终结一击派生攻击]获得的[连击]提升为2点，松开[普攻键]会在当前招式结束时自动衔接[特殊技：回空]；\n招式发动期间拥有无敌效果。"
+        "context": "(Test1)喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：\n休琪进入[飞行状态]，将[连击]补充至6点，并转化为[强化连击]，召唤纸人困住目标，造成冰属性伤害；\n招式结束时，休琪进入[爆发期]，[爆发期]最多持续6秒，期间长按或点按[普攻键]会自动进行连击， 无视当前生命值限制并且立即回复连击消耗的生命值，通过[强化特殊技：空中派生攻击]与[强化特殊技：终结一击派生攻击]获得的[连击]提升为2点，松开[普攻键]会在当前招式结束时自动衔接[特殊技：升空]；\n招式发动期间拥有无敌效果。"
       },
       {
         "id": "/skill/chain/description/1/desc:2",
         "pointer": "/skill/chain/description/1/desc",
         "title": "(Test1)终结技",
         "category": "chain",
-        "quote": "招式结束时，休琪进入[爆发期]，[爆发期]最多持续6秒，期间长按或点按[普攻键]会自动进行连击， 无视当前生命值限制并且立即回复连击消耗的生命值，通过[强化特殊技：空中派生攻击]与[强化特殊技：终结一击派生攻击]获得的[连击]提升为2点，松开[普攻键]会在当前招式结束时自动衔接[特殊技：回空]；",
-        "context": "(Test1)喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：\n休琪进入[飞行状态]，将[连击]补充至6点，并转化为[强化连击]，召唤纸人困住目标，造成冰属性伤害；\n招式结束时，休琪进入[爆发期]，[爆发期]最多持续6秒，期间长按或点按[普攻键]会自动进行连击， 无视当前生命值限制并且立即回复连击消耗的生命值，通过[强化特殊技：空中派生攻击]与[强化特殊技：终结一击派生攻击]获得的[连击]提升为2点，松开[普攻键]会在当前招式结束时自动衔接[特殊技：回空]；\n招式发动期间拥有无敌效果。"
+        "quote": "招式结束时，休琪进入[爆发期]，[爆发期]最多持续6秒，期间长按或点按[普攻键]会自动进行连击， 无视当前生命值限制并且立即回复连击消耗的生命值，通过[强化特殊技：空中派生攻击]与[强化特殊技：终结一击派生攻击]获得的[连击]提升为2点，松开[普攻键]会在当前招式结束时自动衔接[特殊技：升空]；",
+        "context": "(Test1)喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：\n休琪进入[飞行状态]，将[连击]补充至6点，并转化为[强化连击]，召唤纸人困住目标，造成冰属性伤害；\n招式结束时，休琪进入[爆发期]，[爆发期]最多持续6秒，期间长按或点按[普攻键]会自动进行连击， 无视当前生命值限制并且立即回复连击消耗的生命值，通过[强化特殊技：空中派生攻击]与[强化特殊技：终结一击派生攻击]获得的[连击]提升为2点，松开[普攻键]会在当前招式结束时自动衔接[特殊技：升空]；\n招式发动期间拥有无敌效果。"
       },
       {
         "id": "/skill/chain/description/1/desc:3",
@@ -1612,7 +1613,7 @@
         "title": "(Test1)终结技",
         "category": "chain",
         "quote": "招式发动期间拥有无敌效果。",
-        "context": "(Test1)喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：\n休琪进入[飞行状态]，将[连击]补充至6点，并转化为[强化连击]，召唤纸人困住目标，造成冰属性伤害；\n招式结束时，休琪进入[爆发期]，[爆发期]最多持续6秒，期间长按或点按[普攻键]会自动进行连击， 无视当前生命值限制并且立即回复连击消耗的生命值，通过[强化特殊技：空中派生攻击]与[强化特殊技：终结一击派生攻击]获得的[连击]提升为2点，松开[普攻键]会在当前招式结束时自动衔接[特殊技：回空]；\n招式发动期间拥有无敌效果。"
+        "context": "(Test1)喧响等级达到[极]时，点按 [Icon_UltimateReady] 发动：\n休琪进入[飞行状态]，将[连击]补充至6点，并转化为[强化连击]，召唤纸人困住目标，造成冰属性伤害；\n招式结束时，休琪进入[爆发期]，[爆发期]最多持续6秒，期间长按或点按[普攻键]会自动进行连击， 无视当前生命值限制并且立即回复连击消耗的生命值，通过[强化特殊技：空中派生攻击]与[强化特殊技：终结一击派生攻击]获得的[连击]提升为2点，松开[普攻键]会在当前招式结束时自动衔接[特殊技：升空]；\n招式发动期间拥有无敌效果。"
       },
       {
         "id": "/skill/dodge/description/0/desc:0",
@@ -2266,7 +2267,7 @@
     {
       "sourceId": "/skill/chain/description/1/desc:2",
       "status": "out_of_scope",
-      "reason": "生命值/治疗/减伤与HP门槛不进入当前伤害资源通道；少量治疗原文无数值，不猜测。",
+      "reason": "生命值/治疗/减伤与HP门槛不进入当前伤害资源通道；少量治疗原文无数值，不猜测。 3.5.1+21079778仅将回空更正为升空；连携短描述至多2→3点的消耗口径待用户裁决，不新增连击通道。",
       "mechanics": []
     },
     {
@@ -2709,7 +2710,7 @@
       "duration": "见原文；恒驻效果整场",
       "cap": "见 formula",
       "assumptions": [],
-      "decisionEvidence": "data/raw/gachabase/1691.json build=3.5.1/21067791 + data/raw/nanoka_missing/full/1691.json；moveId按packet.moves/catalog，不按skill_list数组下标",
+      "decisionEvidence": "data/raw/gachabase/1691.json build=3.5.1/21079778 + data/raw/nanoka_missing/full/1691.json；moveId按packet.moves/catalog，不按skill_list数组下标",
       "implementation": {
         "spec": "src/specs/agents/1691.json#/attributeConversions/0",
         "consumer": "src/core/damage.ts#calcDirectDamage"
@@ -2761,7 +2762,7 @@
       "duration": "见原文；恒驻效果整场",
       "cap": "见 formula",
       "assumptions": [],
-      "decisionEvidence": "data/raw/gachabase/1691.json build=3.5.1/21067791 + data/raw/nanoka_missing/full/1691.json；moveId按packet.moves/catalog，不按skill_list数组下标",
+      "decisionEvidence": "data/raw/gachabase/1691.json build=3.5.1/21079778 + data/raw/nanoka_missing/full/1691.json；moveId按packet.moves/catalog，不按skill_list数组下标",
       "implementation": {
         "spec": "src/specs/agents/1691.json#/resources/0/properties/coreSheerDmgBonusPct",
         "consumer": "src/mechanics/agents/hugie.ts#applyHugiePanel"
@@ -2813,7 +2814,7 @@
       "duration": "见原文；恒驻效果整场",
       "cap": "见 formula",
       "assumptions": [],
-      "decisionEvidence": "data/raw/gachabase/1691.json build=3.5.1/21067791 + data/raw/nanoka_missing/full/1691.json；moveId按packet.moves/catalog，不按skill_list数组下标",
+      "decisionEvidence": "data/raw/gachabase/1691.json build=3.5.1/21079778 + data/raw/nanoka_missing/full/1691.json；moveId按packet.moves/catalog，不按skill_list数组下标",
       "implementation": {
         "spec": "src/specs/agents/1691.json#/additionalAbility",
         "consumer": "src/mechanics/agents/hugie.ts#applyHugiePanel"
@@ -2864,7 +2865,7 @@
       "duration": "见原文；恒驻效果整场",
       "cap": "见 formula",
       "assumptions": [],
-      "decisionEvidence": "data/raw/gachabase/1691.json build=3.5.1/21067791 + data/raw/nanoka_missing/full/1691.json；moveId按packet.moves/catalog，不按skill_list数组下标",
+      "decisionEvidence": "data/raw/gachabase/1691.json build=3.5.1/21079778 + data/raw/nanoka_missing/full/1691.json；moveId按packet.moves/catalog，不按skill_list数组下标",
       "implementation": {
         "spec": "src/specs/agents/1691.json#/resources/0/properties/c1IceResIgnorePct",
         "consumer": "src/mechanics/agents/hugie.ts#applyHugiePanel"
@@ -2916,7 +2917,7 @@
       "duration": "见原文；恒驻效果整场",
       "cap": "见 formula",
       "assumptions": [],
-      "decisionEvidence": "data/raw/gachabase/1691.json build=3.5.1/21067791 + data/raw/nanoka_missing/full/1691.json；moveId按packet.moves/catalog，不按skill_list数组下标",
+      "decisionEvidence": "data/raw/gachabase/1691.json build=3.5.1/21079778 + data/raw/nanoka_missing/full/1691.json；moveId按packet.moves/catalog，不按skill_list数组下标",
       "implementation": {
         "spec": "src/specs/agents/1691.json#/resources/0/properties/c2ExDmgBonusPct",
         "consumer": "src/mechanics/agents/hugie.ts#buildHugieCharConfig"
@@ -2972,7 +2973,7 @@
           "falsifier": "若实战并非每次20s冷却均有合格派生命中，则默认覆盖会高估喧响；coverage=0时应归零。"
         }
       ],
-      "decisionEvidence": "data/raw/gachabase/1691.json build=3.5.1/21067791 + data/raw/nanoka_missing/full/1691.json；moveId按packet.moves/catalog，不按skill_list数组下标",
+      "decisionEvidence": "data/raw/gachabase/1691.json build=3.5.1/21079778 + data/raw/nanoka_missing/full/1691.json；moveId按packet.moves/catalog，不按skill_list数组下标",
       "implementation": {
         "spec": "src/specs/agents/1691.json#/resources/0/properties/c4DecibelPerTrigger",
         "consumer": "src/mechanics/agents/hugie.ts#buildHugieExecutions"
