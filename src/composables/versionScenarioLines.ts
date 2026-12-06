@@ -256,9 +256,12 @@ export function versionScenarioLineFromPoint(
   const nodes = options.nodes ?? VERSION_NODES
   const releaseNodeOf = options.releaseNodeOf ?? ((agentId: string) => timelineReleaseNodeOf(agentId))
   const axis: ReleaseAxis = { nodeIndexOf: id => nodes.findIndex(node => node.id === id), releaseNodeOf }
-  const explicitNode = point.versionNodeId && nodes.some(node => node.id === point.versionNodeId) ? point.versionNodeId : null
-  const resolvedNode = explicitNode ?? latestReleaseNodeOf(membersOf(point), axis)
-  const baseVersionId = identity.baseVersionId ?? (resolvedNode ? nodes.find(node => node.id === resolvedNode)?.version ?? '' : '')
+  const rawPointNode = point.versionNodeId.trim()
+  const explicitNode = rawPointNode && nodes.some(node => node.id === rawPointNode) ? rawPointNode : null
+  const resolvedNode = rawPointNode ? explicitNode : latestReleaseNodeOf(membersOf(point), axis)
+  const baseVersionId = identity.baseVersionId ?? (rawPointNode && !resolvedNode
+    ? rawPointNode
+    : resolvedNode ? nodes.find(node => node.id === resolvedNode)?.version ?? '' : '')
   const spec = manualBoardSeriesSpec(point)
   let scenario: WorkbenchScenario | undefined
   if (spec.scenario) {

@@ -144,6 +144,10 @@ describe('有序版本持续线 adapter', () => {
     const result = adaptVersionScenarioLines([created], options).lines[0]!
     expect(result.up.versionId).toBe('1.0')
     expect(result.cells.map(cell => cell.status)).toEqual(['missing', 'missing', 'base', 'inherited'])
+
+    const unknown = versionScenarioLineFromPoint({ ...point, versionNodeId: '9.9-1' }, { id: 'unknown-point' }, options)
+    expect(unknown.baseVersionId).toBe('9.9-1')
+    expect(adaptVersionScenarioLines([unknown], options).issues.join('\n')).toContain('起始场景版本 9.9-1 未收录，需录入')
   })
 
   it('override编辑支持设置、显式缺失、恢复继承，配置规范化可复放且不伪造坏场景', () => {
