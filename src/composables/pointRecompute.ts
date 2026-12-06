@@ -38,7 +38,6 @@ import { captureState, restoreStateDelta, stateDeltaOf } from '@/composables/con
 import { applyOverridesToConfig } from '@/composables/pointOverride'
 import { memberLimitedGold } from '@/composables/limitedGold'
 import { getActivePinia } from 'pinia'
-import { nextTick } from 'vue'
 import { useCatalogStore } from '@/stores/catalog'
 import type { PointOverride, PointConstraintCheck, PointRecomputeResult } from '@/types/pointOverride'
 import type { PointScene } from '@/types/configDelta'
@@ -334,10 +333,10 @@ export interface PreparedWorkbenchScenario {
 }
 
 /** P3同帧分解也复用此装配；禁止在调用方复制房间/代码/覆盖顺序。 */
-export async function prepareWorkbenchScenario(
+export function prepareWorkbenchScenario(
   scenario: AnalysisScenario,
   input: Omit<EvaluateWorkbenchPointInput, 'analysis'>,
-): Promise<PreparedWorkbenchScenario> {
+): PreparedWorkbenchScenario {
   const config = scenario.config
   const catalog = useCatalogStore()
   const bossPresetFile = catalog.bossPresetFile
@@ -351,16 +350,13 @@ export async function prepareWorkbenchScenario(
       : { environmentSummary: '沿用场景已有房间（未重应用 Boss）', declaredOnly: [] }
     const setup = applyWorkbenchSetupCodes(scenario.calc, config, catalog, input.slotCodes ?? {})
     const applied = applyOverridesToConfig(config, input.overrides ?? [])
-    return { before, room, roomResult, setup, applied }
-  })
-  // settings watcher 的 getter 每次 map 出新数组；restore 替换容器后即使标量预算相同也可能排队。
-  // prepare 的 await 会让它在首次 metric 前执行，所以必须先等这一拍，再用本场景端口纠正自动槽。
-  await nextTick()
-  withTeamAwareRecommendationResolver(config, catalog, () => {
+    // 同步结算自动槽，消除 pre-watcher 在 prepare 的 await 与首次 metric 之间插入的窗口。
+    // 手改槽保持记录值；离开此作用域前全局推荐端口已恢复。
     for (let slot = 0; slot < config.team.length; slot++) {
       if (!config.team[slot]?.agentId || config.subStatAllocationManual[slot]) continue
       config.applyBuildRecommendationForSlot(slot)
     }
+    return { before, room, roomResult, setup, applied }
   })
   const after = config.$state as unknown as Record<string, unknown>
   const dt = Math.max(1, Number(config.enemy.battleTime) || 180)
@@ -372,7 +368,7 @@ export async function evaluateWorkbenchPoint(
   input: EvaluateWorkbenchPointInput,
 ): Promise<EvaluateWorkbenchPointResult> {
   const run = async (scenario: AnalysisScenario): Promise<EvaluateWorkbenchPointResult> => {
-    const { config, catalog, room, roomResult, setup, applied, before, after, dt } = await prepareWorkbenchScenario(scenario, input)
+    const { config, catalog, room, roomResult, setup, applied, before, after, dt } = prepareWorkbenchScenario(scenario, input)
     const metrics = emptyMetricVector()
     for (const def of METRICS) {
       const vector = def.read(scenario.calc, { hp: config.enemy.hp })

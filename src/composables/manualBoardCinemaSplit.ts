@@ -202,7 +202,7 @@ async function captureFrame(
   scenario: AnalysisScenario,
   input: Omit<EvaluateWorkbenchPointInput, 'analysis'>,
 ): Promise<TwoFactorFrame> {
-  const { config, calc } = await prepareWorkbenchScenario(scenario, input)
+  const { config, calc } = prepareWorkbenchScenario(scenario, input)
   await nextTick()
   const ctx = bindPoolStore(
     calc.damagePoolContext.value,
