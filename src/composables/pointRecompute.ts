@@ -39,7 +39,6 @@ import { applyOverridesToConfig } from '@/composables/pointOverride'
 import { memberLimitedGold } from '@/composables/limitedGold'
 import { getActivePinia } from 'pinia'
 import { nextTick } from 'vue'
-import { SUBSTAT_BUDGET_SETTINGS } from '@/core/substatOptimizer'
 import { useCatalogStore } from '@/stores/catalog'
 import type { PointOverride, PointConstraintCheck, PointRecomputeResult } from '@/types/pointOverride'
 import type { PointScene } from '@/types/configDelta'
@@ -343,7 +342,6 @@ export async function prepareWorkbenchScenario(
   const catalog = useCatalogStore()
   const bossPresetFile = catalog.bossPresetFile
   if (!bossPresetFile) throw new Error('Boss 房间数据尚未加载')
-  const budgetBefore = SUBSTAT_BUDGET_SETTINGS.map(id => config.mechanicSettings[id])
   const { before, room, roomResult, setup, applied } = withTeamAwareRecommendationResolver(config, catalog, () => {
     restoreStateDelta(config, input.scene.base, input.scene.delta)
     const before = cloneState(config.$state as unknown as Record<string, unknown>)
@@ -355,18 +353,15 @@ export async function prepareWorkbenchScenario(
     const applied = applyOverridesToConfig(config, input.overrides ?? [])
     return { before, room, roomResult, setup, applied }
   })
-  const budgetChanged = SUBSTAT_BUDGET_SETTINGS.some((id, index) => config.mechanicSettings[id] !== budgetBefore[index])
-  if (budgetChanged) {
-    // 预算 watcher 是 pre-flush：先让它在正常全局端口下结束，再只修正本场景的自动分配槽。
-    // 不把场景 resolver 跨 await 挂到全局，也绝不覆盖用户手改槽。
-    await nextTick()
-    withTeamAwareRecommendationResolver(config, catalog, () => {
-      for (let slot = 0; slot < config.team.length; slot++) {
-        if (!config.team[slot]?.agentId || config.subStatAllocationManual[slot]) continue
-        config.applyBuildRecommendationForSlot(slot)
-      }
-    })
-  }
+  // settings watcher 的 getter 每次 map 出新数组；restore 替换容器后即使标量预算相同也可能排队。
+  // prepare 的 await 会让它在首次 metric 前执行，所以必须先等这一拍，再用本场景端口纠正自动槽。
+  await nextTick()
+  withTeamAwareRecommendationResolver(config, catalog, () => {
+    for (let slot = 0; slot < config.team.length; slot++) {
+      if (!config.team[slot]?.agentId || config.subStatAllocationManual[slot]) continue
+      config.applyBuildRecommendationForSlot(slot)
+    }
+  })
   const after = config.$state as unknown as Record<string, unknown>
   const dt = Math.max(1, Number(config.enemy.battleTime) || 180)
   return { config, calc: scenario.calc, catalog, room, roomResult, setup, applied, before, after, dt }
