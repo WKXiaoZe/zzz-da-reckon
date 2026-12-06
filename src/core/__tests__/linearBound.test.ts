@@ -200,17 +200,19 @@ describe('solveLinearProgram', () => {
       const constraintCount = integer(3, 5)
       const problem: LinearProgram = {
         objective: Array.from({ length: variableCount }, () => integer(-10, 10)),
-        constraints: Array.from({ length: constraintCount }, () => ({
-          coefficients: Array.from({ length: variableCount }, () => integer(-10, 10)),
-          rhs: integer(0, 10),
-        })),
+        constraints: [
+          ...Array.from({ length: constraintCount }, () => ({
+            coefficients: Array.from({ length: variableCount }, () => integer(-10, 10)),
+            rhs: integer(0, 10),
+          })),
+          // x=0 始终可行，显式有限上界保证有界；任何异常都不能再被当作“跳过”。
+          ...Array.from({ length: variableCount }, (_, column) => ({
+            coefficients: Array.from({ length: variableCount }, (_, i) => i === column ? 1 : 0),
+            rhs: 20,
+          })),
+        ],
       }
-      let solved
-      try { solved = solveLinearProgram(problem) } catch (error) {
-        expect(error).toBeInstanceOf(LinearProgramError)
-        expect(['INFEASIBLE', 'UNBOUNDED']).toContain((error as LinearProgramError).status)
-        continue
-      }
+      const solved = solveLinearProgram(problem)
       solvedCount++
       expect(feasible(problem, solved.point)).toBe(true)
       const oracle = bruteForceMaximum(problem)
@@ -218,8 +220,8 @@ describe('solveLinearProgram', () => {
       maximumError = Math.max(maximumError, error)
       expect(error).toBeLessThanOrEqual(VALUE_TOLERANCE * Math.max(1, Math.abs(oracle)))
     }
-    // 本实现对任何负 RHS 都进入 phase 1（不用 RHS epsilon 放行）；固定序列实测 169 个有界可行。
-    expect(solvedCount).toBe(169)
+    // 每个实例都显式有界可行，200/200 必须由独立顶点穷举验证，不能由 solver 自己分类后跳过。
+    expect(solvedCount).toBe(200)
     console.info(`[linearBound] random LP: 200 total, ${solvedCount} bounded-feasible, max |value-oracle|=${maximumError}`)
   })
 })

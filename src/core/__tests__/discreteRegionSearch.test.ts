@@ -170,6 +170,8 @@ describe('searchIntegerRegions', () => {
     expect(baseline.bestPoint).toEqual(oraclePoint)
     expect(bounded.bestPoint).toEqual(oraclePoint)
     expect(bounded.bestValue).toBe(oracleValue)
+    expect(baseline.completion).toBe('exhausted')
+    expect(bounded.completion).toBe('exhausted')
     expect(boundedCalls).toBe(bounded.evaluations)
     expect(boundedCalls).toBeLessThanOrEqual(baselineCalls)
     expect(bounded.regionsPruned).toBeGreaterThan(0)

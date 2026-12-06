@@ -7,7 +7,7 @@
 | 候选 | 一句话差距 | 具体落地 | 决策 |
 | --- | --- | --- | --- |
 | [Fribbels HSR Optimizer](https://github.com/fribbels/hsr-optimizer/tree/098033cd2f4337ee40b3df0c2905d58074560187) | 本仓小步首次改进爬山，无区域探索与求值缓存 | `core/discreteRegionSearch.ts` → 真实引擎 adapter → 同预算对拍 | **独立模块已提交；生产接入被实测否决** |
-| [Genshin Optimizer BNB](https://github.com/frzyc/genshin-optimizer/tree/39eccbe92791c5ca4f43d52dbfc91c93378f6bd0/libs/gi/solver/src/GOSolver/BNBSplitWorker) | 本仓区域搜索没有安全上界，不能证明哪些区域一定无更优解 | 可选 `regionUpperBound` + LP/顶点穷举 oracle；真实引擎无安全上界则不剪 | **P1，数学深化** |
+| [Genshin Optimizer BNB](https://github.com/frzyc/genshin-optimizer/tree/39eccbe92791c5ca4f43d52dbfc91c93378f6bd0/libs/gi/solver/src/GOSolver/BNBSplitWorker) | 本仓区域搜索没有安全上界，不能证明哪些区域一定无更优解 | 可选 `regionUpperBound` + LP/顶点穷举 oracle；真实引擎无安全上界则不剪 | **数学候选已验收；无真实调用方，不接生产** |
 | [gcsim optimization](https://github.com/genshinsim/gcsim/tree/cc504297b85e86172a4744a94ef55522bed2644f/pkg/optimization) | 单一默认 seed 也有局部最优；对方从满词条反向删除 | 同 80 预算比较 max-cap 代表点，不改 core 默认分配 | **P0，补当前对拍** |
 | [ZSim APL](https://github.com/ZSim-Dev/ZSim/tree/e248e9f149a6b889290579d8e673e132be9bde31/zsim/sim_progress/Preload) | 固定执行行之外缺少可分享、可执行的条件优先级策略 | 新增纯数据 `compileApl`/`selectAplAction`，再接 moveId adapter | **P1，已提交 `6cae7338`** |
 | [ZSim ScheduledEvent](https://github.com/ZSim-Dev/ZSim/blob/e248e9f149a6b889290579d8e673e132be9bde31/zsim/sim_progress/ScheduledEvent/__init__.py) | 同 tick 派生事件的因果顺序需要显式判据 | 先做三类事件的只读因果序列测试，不搬对方结算语义 | **P1，先证据后改动** |
@@ -51,7 +51,7 @@ HSR 能决定先看哪里，GO 才能证明哪里不用看。另写一套近似�
 
 ### 落地动作
 
-先给区域搜索加可选 regionUpperBound 回调，无回调时不剪；LP 模块必须复制 GO 的测试思想：小 LP 顶点穷举、200 个固定种子对账、五维退化浮点 box 双方向终止。只有真实目标能由同一表达式图同时产出精确值与安全上界时才接生产，否则明确保留为数学候选。
+已完成可选 regionUpperBound 回调与 LP 数学候选：200/200 显式有界 LP 全部与顶点穷举一致，最大误差 1.4210854715202004e-13；GO 五维 upper 实测 Bland 73 pivots；独立 25 组缩放与 mixed-row 审计通过。合成整数空间同一最优 [4,2,0]=16，真实求值 19→7，均 exhausted。**最终决定：存档不接生产。**当前真引擎无同一表达式图提供的安全上界，且区域搜索三队 0/3 严格进步、1471 已全 208 点证明旧解全局最优，没有可测量调用方。报告 = `docs-local/linear-bound-report-20261206.md`；只有未来出现真实安全上界消费者时才重评。
 
 ## P1：可执行 APL 条件策略
 

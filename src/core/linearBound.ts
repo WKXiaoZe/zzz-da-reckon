@@ -1,4 +1,5 @@
 /*
+ * @zc-candidate core-linear-bound-20261206
  * Simplex pivoting and the monomial LP construction are adapted from
  * Genshin Optimizer's GOSolver/BNBSplitWorker (solveLP.ts, solveLPBland.ts,
  * linearUB.ts), without importing any game expression nodes or game data.
@@ -308,19 +309,32 @@ function normalizationDivisor(coefficients: readonly number[]): number {
 /** Solve max c·x subject to A·x <= b and x >= 0 by two-phase simplex. */
 export function solveLinearProgram(problem: LinearProgram): LinearProgramSolution {
   assertLinearProgram(problem)
-  const objectiveDivisor = normalizationDivisor(problem.objective)
-  const objective = problem.objective.map(value => value / objectiveDivisor)
-  const constraints = problem.constraints.map(({ coefficients, rhs }) => {
+  const rowNormalized = problem.constraints.map(({ coefficients, rhs }) => {
     const divisor = normalizationDivisor(coefficients)
     return [...coefficients.map(value => value / divisor), rhs / divisor]
   })
+  // Row scaling alone misses x + 1e-12*y <= 1: the small y column is still treated as zero.
+  // Use x_j = z_j / divisor_j for small columns, hence A'_ij = A_ij / divisor_j and
+  // c'_j = c_j / divisor_j. Every divisor is positive, so the feasible set and maximizer
+  // are preserved; recover x_j = z_j / divisor_j after solving. Normal-scale LPs are unchanged.
+  const variableDivisors = problem.objective.map((_, column) => {
+    const maxAbs = rowNormalized.reduce((maximum, row) => Math.max(maximum, Math.abs(row[column]!)), 0)
+    return maxAbs > 0 && maxAbs < ZERO ? maxAbs : 1
+  })
+  const constraints = rowNormalized.map(row => [
+    ...row.slice(0, -1).map((value, column) => value / variableDivisors[column]!),
+    row[row.length - 1]!,
+  ])
+  const scaledObjective = problem.objective.map((value, column) => value / variableDivisors[column]!)
+  const objectiveDivisor = normalizationDivisor(scaledObjective)
+  const objective = scaledObjective.map(value => value / objectiveDivisor)
   if (objective.some(value => !Number.isFinite(value))
     || constraints.some(row => row.some(value => !Number.isFinite(value)))) {
     throw new LinearProgramError('NUMERICAL_FAILURE')
   }
   // The adapted Ferguson tableau minimizes; negating c exposes a maximization-only interface.
   const solved = solveMinimizing(objective.map(value => -value), constraints)
-  const { point } = solved
+  const point = solved.point.map((value, column) => value / variableDivisors[column]!)
   const value = dot(problem.objective, point)
   if (point.some(value => !Number.isFinite(value)) || !Number.isFinite(value)) {
     throw new LinearProgramError('NUMERICAL_FAILURE')
