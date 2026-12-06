@@ -19,6 +19,11 @@ import { cloneConfigState } from '@/composables/analysisScenario'
 import type { PointScene } from '@/types/configDelta'
 import { TOTAL_KEY } from '@/composables/freeCompare/metrics'
 import { applyOverridesToState } from '@/composables/pointOverride'
+import {
+  cloneVersionScenarioLine,
+  normalizeVersionScenarioLines,
+  type VersionScenarioLineConfig,
+} from '@/composables/versionScenarioLineConfig'
 
 /** 本机覆盖键（只读数据源；改键名 = 旧覆盖失效） */
 export const MANUAL_BOARD_KEY = 'zzz-manual-board:v3'
@@ -54,10 +59,24 @@ function readMigratedPoints(key: string, legacyKey: string): BoardPoint[] {
   return readPoints(legacyKey)
 }
 
+/** 版本线跟随实际持有它的 v3 键迁移；旧键没有该字段时返回空，不改写旧数据。 */
+function readVersionLines(): VersionScenarioLineConfig[] {
+  for (const key of [MANUAL_BOARD_KEY, MANUAL_BOARD_COPY_KEY, LEGACY_MANUAL_BOARD_KEY, LEGACY_MANUAL_BOARD_COPY_KEY]) {
+    try {
+      const text = localStorage.getItem(key)
+      if (!text) continue
+      const raw = JSON.parse(text) as { versionLines?: unknown }
+      if (Array.isArray(raw.versionLines)) return normalizeVersionScenarioLines(raw.versionLines)
+    } catch { /* 损坏记录仍由既有 points 导入路径报告；启动读取保持既有容错。 */ }
+  }
+  return []
+}
+
 export const useManualBoardStore = defineStore('manualBoard', () => {
   const seed = computed<BoardPoint[]>(() => normalizeBoardState({ points: MANUAL_BOARD_POINTS }).points)
   const override = ref<BoardPoint[]>(readMigratedPoints(MANUAL_BOARD_KEY, LEGACY_MANUAL_BOARD_KEY))
   const copies = ref<BoardPoint[]>(readMigratedPoints(MANUAL_BOARD_COPY_KEY, LEGACY_MANUAL_BOARD_COPY_KEY))
+  const versionLines = ref<VersionScenarioLineConfig[]>(readVersionLines())
   const basePoints = computed<BoardPoint[]>(() => (override.value.length > 0 ? override.value : seed.value))
   /** 正式 / 覆盖数据之后追加用户副本，原图、筛选、表格与支配关系共用这一份集合。 */
   const points = computed<BoardPoint[]>(() => [...basePoints.value, ...copies.value])
@@ -72,10 +91,42 @@ export const useManualBoardStore = defineStore('manualBoard', () => {
     return points.value.find(p => p.id === id)
   }
 
+  function hasOverrideStorage(): boolean {
+    if (override.value.length > 0) return true
+    try { return localStorage.getItem(MANUAL_BOARD_KEY) !== null } catch { return false }
+  }
+
   function persistCopies(next: BoardPoint[]): void {
-    const serialized = serializeBoard({ schemaVersion: BOARD_SCHEMA_VERSION, points: next })
+    const state: BoardState = hasOverrideStorage()
+      ? { schemaVersion: BOARD_SCHEMA_VERSION, points: next }
+      : { schemaVersion: BOARD_SCHEMA_VERSION, points: next, versionLines: versionLines.value.map(cloneVersionScenarioLine) }
+    const serialized = serializeBoard(state)
     localStorage.setItem(MANUAL_BOARD_COPY_KEY, serialized)
     copies.value = next
+  }
+
+  /** 单键写入：quota 抛错时版本线引用与另一份 v3 键均不变。 */
+  function persistVersionLines(next: VersionScenarioLineConfig[]): void {
+    const normalized = normalizeVersionScenarioLines(next)
+    if (normalized.length !== next.length) throw new Error('版本持续线存在无效或重复 id，未保存')
+    const state: BoardState = hasOverrideStorage()
+      ? { schemaVersion: BOARD_SCHEMA_VERSION, points: override.value, versionLines: normalized }
+      : { schemaVersion: BOARD_SCHEMA_VERSION, points: copies.value, versionLines: normalized }
+    const key = hasOverrideStorage() ? MANUAL_BOARD_KEY : MANUAL_BOARD_COPY_KEY
+    localStorage.setItem(key, serializeBoard(state))
+    versionLines.value = normalized
+  }
+
+  function saveVersionLine(input: VersionScenarioLineConfig): VersionScenarioLineConfig {
+    const normalized = normalizeVersionScenarioLines([input])
+    const line = normalized[0]
+    if (!line) throw new Error('版本持续线缺少 id 或锚角色，未保存')
+    persistVersionLines([...versionLines.value.filter(row => row.id !== line.id), line])
+    return cloneVersionScenarioLine(line)
+  }
+
+  function removeVersionLine(id: string): void {
+    persistVersionLines(versionLines.value.filter(line => line.id !== id))
   }
 
   function teamOf(scene: PointScene): Array<{ agentId: string }> {
@@ -155,7 +206,11 @@ export const useManualBoardStore = defineStore('manualBoard', () => {
   }
 
   function exportBoard(): string {
-    return serializeBoard({ schemaVersion: BOARD_SCHEMA_VERSION, points: points.value })
+    return serializeBoard({
+      schemaVersion: BOARD_SCHEMA_VERSION,
+      points: points.value,
+      ...(versionLines.value.length > 0 ? { versionLines: versionLines.value.map(cloneVersionScenarioLine) } : {}),
+    })
   }
 
   function importBoard(text: string): { count: number } {
@@ -163,6 +218,8 @@ export const useManualBoardStore = defineStore('manualBoard', () => {
     if (![1, 2, 3].includes(Number(raw.schemaVersion))) throw new Error('不支持的记录板 schema 版本')
     if (raw.schemaVersion === 3 && (!raw.bases || typeof raw.bases !== 'object' || Array.isArray(raw.bases))) throw new Error('schema v3 缺少 bases')
     if (!Array.isArray(raw.points)) throw new Error('记录板缺少 points')
+    const rawVersionLines = raw.versionLines
+    if (rawVersionLines !== undefined && !Array.isArray(rawVersionLines)) throw new Error('versionLines 必须是数组')
     if (raw.schemaVersion === 3) {
       const bases = raw.bases as Record<string, unknown>
       for (const item of raw.points) {
@@ -181,6 +238,9 @@ export const useManualBoardStore = defineStore('manualBoard', () => {
     }
     const next = normalizeBoardState(raw)
     if (next.points.length !== raw.points.length) throw new Error('记录板存在无效点位，未导入')
+    if (Array.isArray(rawVersionLines) && rawVersionLines.length !== (next.versionLines ?? []).length) {
+      throw new Error('版本持续线存在无效或重复 id，未导入')
+    }
     for (const point of next.points) {
       for (const override of point.provenance?.overrides ?? []) {
         const state: Record<string, unknown> = {}
@@ -188,19 +248,32 @@ export const useManualBoardStore = defineStore('manualBoard', () => {
         if (result.applied !== 1 || result.skipped.length > 0) throw new Error(`覆盖路径不受支持：${override.path}`)
       }
     }
+    for (const line of next.versionLines ?? []) {
+      const scenarios = [
+        line.base?.scenario,
+        ...Object.values(line.overrides).flatMap(override => override.kind === 'scenario' ? [override.scenario] : []),
+      ]
+      for (const scenario of scenarios) {
+        for (const override of scenario?.overrides ?? []) {
+          const result = applyOverridesToState({}, [override])
+          if (result.applied !== 1 || result.skipped.length > 0) throw new Error(`持续线覆盖路径不受支持：${override.path}`)
+        }
+      }
+    }
     const serialized = serializeBoard(next)
     localStorage.setItem(MANUAL_BOARD_KEY, serialized)
     localStorage.removeItem(MANUAL_BOARD_COPY_KEY)
     override.value = next.points
     copies.value = []
+    versionLines.value = (next.versionLines ?? []).map(cloneVersionScenarioLine)
     return { count: next.points.length }
   }
 
 
   return {
-    points, count, copyCount, pointById, source,
+    points, count, copyCount, pointById, source, versionLines,
     focusPointId,
-    savePoint, saveDerived, updateEvaluation, exportBoard, importBoard,
+    savePoint, saveDerived, updateEvaluation, saveVersionLine, removeVersionLine, exportBoard, importBoard,
   }
 })
 

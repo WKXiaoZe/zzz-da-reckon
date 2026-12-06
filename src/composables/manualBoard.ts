@@ -34,6 +34,7 @@ import type { PointOverride } from '@/types/pointOverride'
 import type { MetricVector } from '@/composables/freeCompare/metrics'
 import type { PointConstraintCheck } from '@/types/pointOverride'
 import type { WorkbenchRoomSelection } from '@/composables/bossRoom'
+import { normalizeVersionScenarioLines, type VersionScenarioLineConfig } from '@/composables/versionScenarioLineConfig'
 
 export type ParamGroup = 'outOfCombat' | 'inCombat'
 
@@ -235,6 +236,8 @@ export function pointSceneOf(point: Pick<BoardPoint, 'scene' | 'stunProfile'>): 
 export interface BoardState {
   schemaVersion: number
   points: BoardPoint[]
+  /** P5 可选持续线配置；缺省字段保持既有 v3/v1 序列化逐位兼容。 */
+  versionLines?: VersionScenarioLineConfig[]
 }
 
 /** 当前 schema 版本。改结构 ⇒ +1 并在 `normalizeBoardState` 里补迁移。 */
@@ -252,6 +255,7 @@ export interface SerializedBoardState {
   schemaVersion: 3
   bases: Record<string, Record<string, unknown>>
   points: Array<Omit<BoardPoint, 'scene' | 'poolScene'> & { scene?: SerializedSceneRef; poolScene?: SerializedSceneRef }>
+  versionLines?: VersionScenarioLineConfig[]
 }
 function cloneBoardValue<T>(value: T): T {
   if (value === null || typeof value !== 'object') return value
@@ -298,7 +302,7 @@ export function serializeBoardState(state: BoardState): SerializedBoardState {
     const serializedScene = sceneRef(scene)
     const serializedPoolScene = sceneRef(poolScene)
     return { ...cloneBoardValue(rest), ...(serializedScene ? { scene: serializedScene } : {}), ...(serializedPoolScene ? { poolScene: serializedPoolScene } : {}) }
-  }) }
+  }), ...(state.versionLines !== undefined ? { versionLines: cloneBoardValue(state.versionLines) } : {}) }
 }
 export function cloneBoardPoint(point: BoardPoint): BoardPoint { return cloneBoardValue(point) }
 
@@ -696,7 +700,12 @@ export function normalizeBoardState(raw: unknown): BoardState {
       ...(stunProfileOf(item.stunProfile) ? { stunProfile: stunProfileOf(item.stunProfile) as StunProfile } : {}),
     })
   }
-  return { schemaVersion: BOARD_SCHEMA_VERSION, points }
+  const versionLines = normalizeVersionScenarioLines(raw.versionLines)
+  return {
+    schemaVersion: BOARD_SCHEMA_VERSION,
+    points,
+    ...(Object.prototype.hasOwnProperty.call(raw, 'versionLines') ? { versionLines } : {}),
+  }
 }
 
 /**
