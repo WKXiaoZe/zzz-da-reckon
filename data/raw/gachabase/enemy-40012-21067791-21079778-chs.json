@@ -1,0 +1,1744 @@
+{
+  "source": "https://zzz.gachabase.net/diff/enemies/notorious-boss/40012/etheric-other-truvia?prev=beta_3.5.1_21067791&cur=beta_3.5.1_21079778&lang=chs",
+  "fetchedAt": "2026-12-06T05:03:55.948Z",
+  "previous": {
+    "version": "3.5.1",
+    "design_revision": 21067791,
+    "design_timestamp": 1796436864
+  },
+  "current": {
+    "version": "3.5.1",
+    "design_revision": 21079778,
+    "design_timestamp": 1796487254
+  },
+  "dto": {
+    "previous": {
+      "id": 40012,
+      "hash": "",
+      "asset_hashes": "",
+      "locale_hash": null,
+      "slug": "etheric-other-truvia",
+      "first_seen": {
+        "version": "3.3.0",
+        "design_revision": 18710755,
+        "design_timestamp": 1788572819
+      },
+      "last_updated": {
+        "version": "3.5.1",
+        "design_revision": 21067791,
+        "design_timestamp": 1796436864
+      },
+      "is_valid": true,
+      "is_bottom_warning_text": false,
+      "is_codex_card": true,
+      "name": {
+        "key": "BriefName_Monster_HollowVenger",
+        "text": "以太异体·特里薇亚",
+        "override": null
+      },
+      "description": {
+        "key": "CardDesc_40012",
+        "text": "一具被仇恨与偏执填满的空壳，一个被扭曲的过去压垮了灵魂的罪者，一个失去了神明的狂信徒。她以源自错误的野心灼烧着所遇到的一切，而她自己早在那之前就已经被燃烧殆尽。\n凭借源自赫利俄斯机关的以太异体，僭越者得以掌握强大的力量，并制造泄露奇点，参与了有关罗斯凯利法的种种阴谋。困守于过往执念的她，将空域总控塔的顶层作为舞台，等待着「旧友」，等待着一场最终的对决。\n\n以追逐太阳为名，自身却早已被阴影吞噬，当双翼牵坠了太多的罪孽与痴妄，唯一抵达的地方不会是天空，只会是无望的狱火。\n\n「最令人不喜欢的一类敌人，满心想着什么夙愿、理想，为了自己那点自欺欺人的执迷，犯下的全是不可饶恕的罪行。」",
+        "override": null
+      },
+      "icon_path_hash": "5089781787210514685",
+      "strength_id": 4,
+      "group_id": 201,
+      "group_description": {
+        "key": "GroupDesc_201",
+        "text": "以太异形",
+        "override": null
+      },
+      "quote": {
+        "key": "CardQuote_40012",
+        "text": "——一份封存于空巡局的机密记录",
+        "override": null
+      },
+      "obtain": {
+        "key": "CardObtain_10000",
+        "text": "【未探明】击败1次以获得数据",
+        "override": null
+      },
+      "skill_description": {
+        "key": "CardSkillDesc_40012",
+        "text": "僭越者初始以人形姿态作战，擅长使用长剑发动迅捷的近距离攻击，注意部分高强度的招式需要「连携招架」；特定时机会转换为人鱼形态，反持长剑化为法杖，并将代理人一同拉入泄露奇点，期间会开启「侵蚀壁垒」并借助空间能力与分身发动协同攻势。",
+        "override": null
+      },
+      "base_variant_id": 31731,
+      "related_enemy_ids": [],
+      "variant_ids": [
+        31731,
+        31732,
+        31733,
+        31734,
+        31735,
+        31736,
+        31737
+      ]
+    },
+    "current": {
+      "id": 40012,
+      "hash": "",
+      "asset_hashes": "",
+      "locale_hash": null,
+      "slug": "etheric-other-truvia",
+      "first_seen": {
+        "version": "3.3.0",
+        "design_revision": 18710755,
+        "design_timestamp": 1788572819
+      },
+      "last_updated": {
+        "version": "3.5.1",
+        "design_revision": 21079778,
+        "design_timestamp": 1796487254
+      },
+      "is_valid": true,
+      "is_bottom_warning_text": false,
+      "is_codex_card": true,
+      "name": {
+        "key": "BriefName_Monster_HollowVenger",
+        "text": "以太异体·特里薇亚",
+        "override": null
+      },
+      "description": {
+        "key": "CardDesc_40012",
+        "text": "一具被仇恨与偏执填满的空壳，一个被扭曲的过去压垮了灵魂的罪者，一个失去了神明的狂信徒。她以源自错误的野心灼烧着所遇到的一切，而她自己早在那之前就已经被燃烧殆尽。\n凭借源自赫利俄斯机关的以太异体，僭越者得以掌握强大的力量，并制造泄露奇点，参与了有关罗斯凯利法的种种阴谋。困守于过往执念的她，将空域总控塔的顶层作为舞台，等待着「旧友」，等待着一场最终的对决。\n\n以追逐太阳为名，自身却早已被阴影吞噬，当双翼牵坠了太多的罪孽与痴妄，唯一抵达的地方不会是天空，只会是无望的狱火。\n\n「最令人不喜欢的一类敌人，满心想着什么夙愿、理想，为了自己那点自欺欺人的执迷，犯下的全是不可饶恕的罪行。」",
+        "override": null
+      },
+      "icon_path_hash": "5089781787210514685",
+      "strength_id": 4,
+      "group_id": 201,
+      "group_description": {
+        "key": "GroupDesc_201",
+        "text": "以太异形",
+        "override": null
+      },
+      "quote": {
+        "key": "CardQuote_40012",
+        "text": "——一份封存于空巡局的机密记录",
+        "override": null
+      },
+      "obtain": {
+        "key": "CardObtain_10000",
+        "text": "【未探明】击败1次以获得数据",
+        "override": null
+      },
+      "skill_description": {
+        "key": "CardSkillDesc_40012",
+        "text": "僭越者初始以人形姿态作战，擅长使用长剑发动迅捷的近距离攻击，注意部分高强度的招式需要「连携招架」；特定时机会转换为人鱼形态，反持长剑化为法杖，并将代理人一同拉入泄露奇点，期间会开启「侵蚀壁垒」并借助空间能力与分身发动协同攻势。",
+        "override": null
+      },
+      "base_variant_id": 31731,
+      "related_enemy_ids": [],
+      "variant_ids": [
+        31731,
+        31732,
+        31733,
+        31734,
+        31735,
+        31736,
+        31737
+      ]
+    }
+  },
+  "enemyVariants": {
+    "previous": {
+      "31731": {
+        "id": 31731,
+        "name": "Monster_HollowVenger",
+        "type_id": 1,
+        "tags": [
+          "Boss",
+          "Ether",
+          "MainStoryBoss",
+          "Middle"
+        ],
+        "affinities": [
+          {
+            "element_id": 200,
+            "affinity": 0
+          },
+          {
+            "element_id": 201,
+            "affinity": 1
+          },
+          {
+            "element_id": 202,
+            "affinity": -1
+          },
+          {
+            "element_id": 203,
+            "affinity": 0
+          },
+          {
+            "element_id": 204,
+            "affinity": 0
+          },
+          {
+            "element_id": 205,
+            "affinity": 0
+          }
+        ],
+        "templates": [
+          {
+            "id": 900031731,
+            "base_health": 45216,
+            "base_attack": 144,
+            "base_defense": 60,
+            "critical_chance": 0,
+            "critical_chance_resistance": 0,
+            "critical_damage": 5000,
+            "critical_damage_resistance": 0,
+            "penetration_rate": 0,
+            "penetration_delta": 0,
+            "daze_base": 8694,
+            "impact_base": 0,
+            "auto_recover_rate": 0,
+            "auto_recover_cd": 0,
+            "is_stunnable": true,
+            "stun_damage_take_ratio": 5000,
+            "stun_value_full_recover_cd": 0,
+            "stun_decay_rate_base": 666,
+            "stun_start_decay_cd": 1000,
+            "can_interrupt_stun_start_cd": false,
+            "can_interrupt_stun_recover": true,
+            "stun_reset_count": 3,
+            "stun_reset_decay_cd": 1000,
+            "anti_interrupt_level": 5,
+            "anti_interrupt_probability": 0,
+            "anti_interrupt_correction_factor": 10000,
+            "frozen_time_resist": 7500,
+            "base_buildup_multiplier": 2500,
+            "buildup_curves": [
+              {
+                "element_id": 200,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30004,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 201,
+                "damage_resistance": -2000,
+                "buildup_curve_id": 30012,
+                "buildup_resistance": -2000,
+                "stun_resistance": -2000
+              },
+              {
+                "element_id": 202,
+                "damage_resistance": 4000,
+                "buildup_curve_id": 30011,
+                "buildup_resistance": 2000,
+                "stun_resistance": 2000
+              },
+              {
+                "element_id": 203,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30003,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 204,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30006,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 205,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30005,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              }
+            ]
+          }
+        ]
+      },
+      "31732": {
+        "id": 31732,
+        "name": "Monster_HollowHeretics",
+        "type_id": 1,
+        "tags": [
+          "Boss",
+          "Ether",
+          "Middle"
+        ],
+        "affinities": [
+          {
+            "element_id": 200,
+            "affinity": 0
+          },
+          {
+            "element_id": 201,
+            "affinity": 0
+          },
+          {
+            "element_id": 202,
+            "affinity": 0
+          },
+          {
+            "element_id": 203,
+            "affinity": 0
+          },
+          {
+            "element_id": 204,
+            "affinity": 0
+          },
+          {
+            "element_id": 205,
+            "affinity": 0
+          }
+        ],
+        "templates": [
+          {
+            "id": 900031732,
+            "base_health": 47477,
+            "base_attack": 144,
+            "base_defense": 60,
+            "critical_chance": 0,
+            "critical_chance_resistance": 0,
+            "critical_damage": 5000,
+            "critical_damage_resistance": 0,
+            "penetration_rate": 0,
+            "penetration_delta": 0,
+            "daze_base": 8694,
+            "impact_base": 0,
+            "auto_recover_rate": 0,
+            "auto_recover_cd": 0,
+            "is_stunnable": true,
+            "stun_damage_take_ratio": 5000,
+            "stun_value_full_recover_cd": 0,
+            "stun_decay_rate_base": 666,
+            "stun_start_decay_cd": 1000,
+            "can_interrupt_stun_start_cd": false,
+            "can_interrupt_stun_recover": true,
+            "stun_reset_count": 3,
+            "stun_reset_decay_cd": 1000,
+            "anti_interrupt_level": 5,
+            "anti_interrupt_probability": 0,
+            "anti_interrupt_correction_factor": 10000,
+            "frozen_time_resist": 7500,
+            "base_buildup_multiplier": 2500,
+            "buildup_curves": [
+              {
+                "element_id": 200,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30004,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 201,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30002,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 202,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30011,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 203,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30003,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 204,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30006,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 205,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30005,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              }
+            ]
+          }
+        ]
+      },
+      "31733": {
+        "id": 31733,
+        "name": "Monster_HollowVenger_Summon",
+        "type_id": 1,
+        "tags": [
+          "Boss",
+          "DisableAI",
+          "Ether",
+          "Middle",
+          "NotCounting",
+          "Summoned"
+        ],
+        "affinities": [
+          {
+            "element_id": 200,
+            "affinity": 0
+          },
+          {
+            "element_id": 201,
+            "affinity": 1
+          },
+          {
+            "element_id": 202,
+            "affinity": -1
+          },
+          {
+            "element_id": 203,
+            "affinity": 0
+          },
+          {
+            "element_id": 204,
+            "affinity": 0
+          },
+          {
+            "element_id": 205,
+            "affinity": 0
+          }
+        ],
+        "templates": [
+          {
+            "id": 900031733,
+            "base_health": 45216,
+            "base_attack": 144,
+            "base_defense": 60,
+            "critical_chance": 0,
+            "critical_chance_resistance": 0,
+            "critical_damage": 5000,
+            "critical_damage_resistance": 0,
+            "penetration_rate": 0,
+            "penetration_delta": 0,
+            "daze_base": 8694,
+            "impact_base": 0,
+            "auto_recover_rate": 0,
+            "auto_recover_cd": 0,
+            "is_stunnable": true,
+            "stun_damage_take_ratio": 5000,
+            "stun_value_full_recover_cd": 0,
+            "stun_decay_rate_base": 666,
+            "stun_start_decay_cd": 1000,
+            "can_interrupt_stun_start_cd": false,
+            "can_interrupt_stun_recover": true,
+            "stun_reset_count": 3,
+            "stun_reset_decay_cd": 1000,
+            "anti_interrupt_level": 5,
+            "anti_interrupt_probability": 0,
+            "anti_interrupt_correction_factor": 10000,
+            "frozen_time_resist": 7500,
+            "base_buildup_multiplier": 2500,
+            "buildup_curves": [
+              {
+                "element_id": 200,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30004,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 201,
+                "damage_resistance": -2000,
+                "buildup_curve_id": 30012,
+                "buildup_resistance": -2000,
+                "stun_resistance": -2000
+              },
+              {
+                "element_id": 202,
+                "damage_resistance": 4000,
+                "buildup_curve_id": 30011,
+                "buildup_resistance": 2000,
+                "stun_resistance": 2000
+              },
+              {
+                "element_id": 203,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30003,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 204,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30006,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 205,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30005,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              }
+            ]
+          }
+        ]
+      },
+      "31734": {
+        "id": 31734,
+        "name": "Monster_HollowVenger",
+        "type_id": 1,
+        "tags": [
+          "Boss",
+          "Ether",
+          "Middle"
+        ],
+        "affinities": [
+          {
+            "element_id": 200,
+            "affinity": 0
+          },
+          {
+            "element_id": 201,
+            "affinity": 1
+          },
+          {
+            "element_id": 202,
+            "affinity": -1
+          },
+          {
+            "element_id": 203,
+            "affinity": 0
+          },
+          {
+            "element_id": 204,
+            "affinity": 0
+          },
+          {
+            "element_id": 205,
+            "affinity": 0
+          }
+        ],
+        "templates": [
+          {
+            "id": 900031734,
+            "base_health": 45216,
+            "base_attack": 144,
+            "base_defense": 60,
+            "critical_chance": 0,
+            "critical_chance_resistance": 0,
+            "critical_damage": 5000,
+            "critical_damage_resistance": 0,
+            "penetration_rate": 0,
+            "penetration_delta": 0,
+            "daze_base": 8694,
+            "impact_base": 0,
+            "auto_recover_rate": 0,
+            "auto_recover_cd": 0,
+            "is_stunnable": true,
+            "stun_damage_take_ratio": 5000,
+            "stun_value_full_recover_cd": 0,
+            "stun_decay_rate_base": 666,
+            "stun_start_decay_cd": 1000,
+            "can_interrupt_stun_start_cd": false,
+            "can_interrupt_stun_recover": true,
+            "stun_reset_count": 3,
+            "stun_reset_decay_cd": 1000,
+            "anti_interrupt_level": 5,
+            "anti_interrupt_probability": 0,
+            "anti_interrupt_correction_factor": 10000,
+            "frozen_time_resist": 7500,
+            "base_buildup_multiplier": 2500,
+            "buildup_curves": [
+              {
+                "element_id": 200,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30004,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 201,
+                "damage_resistance": -2000,
+                "buildup_curve_id": 30012,
+                "buildup_resistance": -2000,
+                "stun_resistance": -2000
+              },
+              {
+                "element_id": 202,
+                "damage_resistance": 4000,
+                "buildup_curve_id": 30011,
+                "buildup_resistance": 2000,
+                "stun_resistance": 2000
+              },
+              {
+                "element_id": 203,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30003,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 204,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30006,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 205,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30005,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              }
+            ]
+          }
+        ]
+      },
+      "31735": {
+        "id": 31735,
+        "name": "Monster_HollowVenger",
+        "type_id": 1,
+        "tags": [
+          "",
+          "Boss",
+          "Ether",
+          "EtherBarrierBoss",
+          "HayyotSummon",
+          "MainStoryBoss",
+          "Miasma",
+          "Middle",
+          "NotCounting",
+          "Summon",
+          "Summoned"
+        ],
+        "affinities": [
+          {
+            "element_id": 200,
+            "affinity": 0
+          },
+          {
+            "element_id": 201,
+            "affinity": 1
+          },
+          {
+            "element_id": 202,
+            "affinity": -1
+          },
+          {
+            "element_id": 203,
+            "affinity": 0
+          },
+          {
+            "element_id": 204,
+            "affinity": 0
+          },
+          {
+            "element_id": 205,
+            "affinity": 0
+          }
+        ],
+        "templates": [
+          {
+            "id": 900031735,
+            "base_health": 11304,
+            "base_attack": 72,
+            "base_defense": 60,
+            "critical_chance": 0,
+            "critical_chance_resistance": 0,
+            "critical_damage": 5000,
+            "critical_damage_resistance": 0,
+            "penetration_rate": 0,
+            "penetration_delta": 0,
+            "daze_base": 2800,
+            "impact_base": 0,
+            "auto_recover_rate": 0,
+            "auto_recover_cd": 0,
+            "is_stunnable": true,
+            "stun_damage_take_ratio": 5000,
+            "stun_value_full_recover_cd": 0,
+            "stun_decay_rate_base": 666,
+            "stun_start_decay_cd": 1000,
+            "can_interrupt_stun_start_cd": false,
+            "can_interrupt_stun_recover": true,
+            "stun_reset_count": 3,
+            "stun_reset_decay_cd": 1000,
+            "anti_interrupt_level": 5,
+            "anti_interrupt_probability": 0,
+            "anti_interrupt_correction_factor": 10000,
+            "frozen_time_resist": 7500,
+            "base_buildup_multiplier": 2500,
+            "buildup_curves": [
+              {
+                "element_id": 200,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30004,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 201,
+                "damage_resistance": -2000,
+                "buildup_curve_id": 30012,
+                "buildup_resistance": -2000,
+                "stun_resistance": -2000
+              },
+              {
+                "element_id": 202,
+                "damage_resistance": 4000,
+                "buildup_curve_id": 30011,
+                "buildup_resistance": 2000,
+                "stun_resistance": 2000
+              },
+              {
+                "element_id": 203,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30003,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 204,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30006,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 205,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30005,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              }
+            ]
+          }
+        ]
+      },
+      "31736": {
+        "id": 31736,
+        "name": "Monster_HollowHeretics_Summon",
+        "type_id": 1,
+        "tags": [
+          "Boss",
+          "Ether",
+          "Middle",
+          "Summoned"
+        ],
+        "affinities": [
+          {
+            "element_id": 200,
+            "affinity": 0
+          },
+          {
+            "element_id": 201,
+            "affinity": 1
+          },
+          {
+            "element_id": 202,
+            "affinity": -1
+          },
+          {
+            "element_id": 203,
+            "affinity": 0
+          },
+          {
+            "element_id": 204,
+            "affinity": 0
+          },
+          {
+            "element_id": 205,
+            "affinity": -1
+          }
+        ],
+        "templates": [
+          {
+            "id": 900031736,
+            "base_health": 10000,
+            "base_attack": 144,
+            "base_defense": 60,
+            "critical_chance": 0,
+            "critical_chance_resistance": 0,
+            "critical_damage": 5000,
+            "critical_damage_resistance": 0,
+            "penetration_rate": 0,
+            "penetration_delta": 0,
+            "daze_base": 8694,
+            "impact_base": 0,
+            "auto_recover_rate": 0,
+            "auto_recover_cd": 0,
+            "is_stunnable": true,
+            "stun_damage_take_ratio": 5000,
+            "stun_value_full_recover_cd": 0,
+            "stun_decay_rate_base": 666,
+            "stun_start_decay_cd": 1000,
+            "can_interrupt_stun_start_cd": false,
+            "can_interrupt_stun_recover": true,
+            "stun_reset_count": 3,
+            "stun_reset_decay_cd": 1000,
+            "anti_interrupt_level": 5,
+            "anti_interrupt_probability": 0,
+            "anti_interrupt_correction_factor": 10000,
+            "frozen_time_resist": 7500,
+            "base_buildup_multiplier": 2500,
+            "buildup_curves": [
+              {
+                "element_id": 200,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30004,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 201,
+                "damage_resistance": -2000,
+                "buildup_curve_id": 30012,
+                "buildup_resistance": -2000,
+                "stun_resistance": -2000
+              },
+              {
+                "element_id": 202,
+                "damage_resistance": 4000,
+                "buildup_curve_id": 30011,
+                "buildup_resistance": 2000,
+                "stun_resistance": 2000
+              },
+              {
+                "element_id": 203,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30003,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 204,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30006,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 205,
+                "damage_resistance": 4000,
+                "buildup_curve_id": 30005,
+                "buildup_resistance": 2000,
+                "stun_resistance": 2000
+              }
+            ]
+          }
+        ]
+      },
+      "31737": {
+        "id": 31737,
+        "name": "Monster_HollowHeretics",
+        "type_id": 1,
+        "tags": [
+          "Boss",
+          "Ether",
+          "Middle"
+        ],
+        "affinities": [
+          {
+            "element_id": 200,
+            "affinity": 0
+          },
+          {
+            "element_id": 201,
+            "affinity": 0
+          },
+          {
+            "element_id": 202,
+            "affinity": 0
+          },
+          {
+            "element_id": 203,
+            "affinity": 0
+          },
+          {
+            "element_id": 204,
+            "affinity": 1
+          },
+          {
+            "element_id": 205,
+            "affinity": 0
+          }
+        ],
+        "templates": [
+          {
+            "id": 900031737,
+            "base_health": 45216,
+            "base_attack": 144,
+            "base_defense": 60,
+            "critical_chance": 0,
+            "critical_chance_resistance": 0,
+            "critical_damage": 5000,
+            "critical_damage_resistance": 0,
+            "penetration_rate": 0,
+            "penetration_delta": 0,
+            "daze_base": 8694,
+            "impact_base": 0,
+            "auto_recover_rate": 0,
+            "auto_recover_cd": 0,
+            "is_stunnable": true,
+            "stun_damage_take_ratio": 5000,
+            "stun_value_full_recover_cd": 0,
+            "stun_decay_rate_base": 666,
+            "stun_start_decay_cd": 1000,
+            "can_interrupt_stun_start_cd": false,
+            "can_interrupt_stun_recover": true,
+            "stun_reset_count": 3,
+            "stun_reset_decay_cd": 1000,
+            "anti_interrupt_level": 5,
+            "anti_interrupt_probability": 0,
+            "anti_interrupt_correction_factor": 10000,
+            "frozen_time_resist": 7500,
+            "base_buildup_multiplier": 2500,
+            "buildup_curves": [
+              {
+                "element_id": 200,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30004,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 201,
+                "damage_resistance": -2000,
+                "buildup_curve_id": 30012,
+                "buildup_resistance": -2000,
+                "stun_resistance": -2000
+              },
+              {
+                "element_id": 202,
+                "damage_resistance": 4000,
+                "buildup_curve_id": 30011,
+                "buildup_resistance": 2000,
+                "stun_resistance": 2000
+              },
+              {
+                "element_id": 203,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30003,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 204,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30006,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 205,
+                "damage_resistance": 4000,
+                "buildup_curve_id": 30005,
+                "buildup_resistance": 2000,
+                "stun_resistance": 2000
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "current": {
+      "31731": {
+        "id": 31731,
+        "name": "Monster_HollowVenger",
+        "type_id": 1,
+        "tags": [
+          "Boss",
+          "Ether",
+          "MainStoryBoss",
+          "Middle"
+        ],
+        "affinities": [
+          {
+            "element_id": 200,
+            "affinity": 0
+          },
+          {
+            "element_id": 201,
+            "affinity": 1
+          },
+          {
+            "element_id": 202,
+            "affinity": -1
+          },
+          {
+            "element_id": 203,
+            "affinity": 0
+          },
+          {
+            "element_id": 204,
+            "affinity": 0
+          },
+          {
+            "element_id": 205,
+            "affinity": 0
+          }
+        ],
+        "templates": [
+          {
+            "id": 900031731,
+            "base_health": 45216,
+            "base_attack": 144,
+            "base_defense": 60,
+            "critical_chance": 0,
+            "critical_chance_resistance": 0,
+            "critical_damage": 5000,
+            "critical_damage_resistance": 0,
+            "penetration_rate": 0,
+            "penetration_delta": 0,
+            "daze_base": 8694,
+            "impact_base": 0,
+            "auto_recover_rate": 0,
+            "auto_recover_cd": 0,
+            "is_stunnable": true,
+            "stun_damage_take_ratio": 5000,
+            "stun_value_full_recover_cd": 0,
+            "stun_decay_rate_base": 666,
+            "stun_start_decay_cd": 1000,
+            "can_interrupt_stun_start_cd": false,
+            "can_interrupt_stun_recover": true,
+            "stun_reset_count": 3,
+            "stun_reset_decay_cd": 1000,
+            "anti_interrupt_level": 5,
+            "anti_interrupt_probability": 0,
+            "anti_interrupt_correction_factor": 10000,
+            "frozen_time_resist": 7500,
+            "base_buildup_multiplier": 2500,
+            "buildup_curves": [
+              {
+                "element_id": 200,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30004,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 201,
+                "damage_resistance": -2000,
+                "buildup_curve_id": 30012,
+                "buildup_resistance": -2000,
+                "stun_resistance": -2000
+              },
+              {
+                "element_id": 202,
+                "damage_resistance": 4000,
+                "buildup_curve_id": 30011,
+                "buildup_resistance": 2000,
+                "stun_resistance": 2000
+              },
+              {
+                "element_id": 203,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30003,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 204,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30006,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 205,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30005,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              }
+            ]
+          }
+        ]
+      },
+      "31732": {
+        "id": 31732,
+        "name": "Monster_HollowHeretics",
+        "type_id": 1,
+        "tags": [
+          "Boss",
+          "Ether",
+          "Middle"
+        ],
+        "affinities": [
+          {
+            "element_id": 200,
+            "affinity": 0
+          },
+          {
+            "element_id": 201,
+            "affinity": 0
+          },
+          {
+            "element_id": 202,
+            "affinity": 0
+          },
+          {
+            "element_id": 203,
+            "affinity": 0
+          },
+          {
+            "element_id": 204,
+            "affinity": 0
+          },
+          {
+            "element_id": 205,
+            "affinity": 0
+          }
+        ],
+        "templates": [
+          {
+            "id": 900031732,
+            "base_health": 47477,
+            "base_attack": 144,
+            "base_defense": 60,
+            "critical_chance": 0,
+            "critical_chance_resistance": 0,
+            "critical_damage": 5000,
+            "critical_damage_resistance": 0,
+            "penetration_rate": 0,
+            "penetration_delta": 0,
+            "daze_base": 8694,
+            "impact_base": 0,
+            "auto_recover_rate": 0,
+            "auto_recover_cd": 0,
+            "is_stunnable": true,
+            "stun_damage_take_ratio": 5000,
+            "stun_value_full_recover_cd": 0,
+            "stun_decay_rate_base": 666,
+            "stun_start_decay_cd": 1000,
+            "can_interrupt_stun_start_cd": false,
+            "can_interrupt_stun_recover": true,
+            "stun_reset_count": 3,
+            "stun_reset_decay_cd": 1000,
+            "anti_interrupt_level": 5,
+            "anti_interrupt_probability": 0,
+            "anti_interrupt_correction_factor": 10000,
+            "frozen_time_resist": 7500,
+            "base_buildup_multiplier": 2500,
+            "buildup_curves": [
+              {
+                "element_id": 200,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30004,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 201,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30002,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 202,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30011,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 203,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30003,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 204,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30006,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 205,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30005,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              }
+            ]
+          }
+        ]
+      },
+      "31733": {
+        "id": 31733,
+        "name": "Monster_HollowVenger_Summon",
+        "type_id": 1,
+        "tags": [
+          "Boss",
+          "DisableAI",
+          "Ether",
+          "Middle",
+          "NotCounting",
+          "Summoned"
+        ],
+        "affinities": [
+          {
+            "element_id": 200,
+            "affinity": 0
+          },
+          {
+            "element_id": 201,
+            "affinity": 1
+          },
+          {
+            "element_id": 202,
+            "affinity": -1
+          },
+          {
+            "element_id": 203,
+            "affinity": 0
+          },
+          {
+            "element_id": 204,
+            "affinity": 0
+          },
+          {
+            "element_id": 205,
+            "affinity": 0
+          }
+        ],
+        "templates": [
+          {
+            "id": 900031733,
+            "base_health": 45216,
+            "base_attack": 144,
+            "base_defense": 60,
+            "critical_chance": 0,
+            "critical_chance_resistance": 0,
+            "critical_damage": 5000,
+            "critical_damage_resistance": 0,
+            "penetration_rate": 0,
+            "penetration_delta": 0,
+            "daze_base": 8694,
+            "impact_base": 0,
+            "auto_recover_rate": 0,
+            "auto_recover_cd": 0,
+            "is_stunnable": true,
+            "stun_damage_take_ratio": 5000,
+            "stun_value_full_recover_cd": 0,
+            "stun_decay_rate_base": 666,
+            "stun_start_decay_cd": 1000,
+            "can_interrupt_stun_start_cd": false,
+            "can_interrupt_stun_recover": true,
+            "stun_reset_count": 3,
+            "stun_reset_decay_cd": 1000,
+            "anti_interrupt_level": 5,
+            "anti_interrupt_probability": 0,
+            "anti_interrupt_correction_factor": 10000,
+            "frozen_time_resist": 7500,
+            "base_buildup_multiplier": 2500,
+            "buildup_curves": [
+              {
+                "element_id": 200,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30004,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 201,
+                "damage_resistance": -2000,
+                "buildup_curve_id": 30012,
+                "buildup_resistance": -2000,
+                "stun_resistance": -2000
+              },
+              {
+                "element_id": 202,
+                "damage_resistance": 4000,
+                "buildup_curve_id": 30011,
+                "buildup_resistance": 2000,
+                "stun_resistance": 2000
+              },
+              {
+                "element_id": 203,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30003,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 204,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30006,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 205,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30005,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              }
+            ]
+          }
+        ]
+      },
+      "31734": {
+        "id": 31734,
+        "name": "Monster_HollowVenger",
+        "type_id": 1,
+        "tags": [
+          "Boss",
+          "Ether",
+          "Middle"
+        ],
+        "affinities": [
+          {
+            "element_id": 200,
+            "affinity": 0
+          },
+          {
+            "element_id": 201,
+            "affinity": 1
+          },
+          {
+            "element_id": 202,
+            "affinity": -1
+          },
+          {
+            "element_id": 203,
+            "affinity": 0
+          },
+          {
+            "element_id": 204,
+            "affinity": 0
+          },
+          {
+            "element_id": 205,
+            "affinity": 0
+          }
+        ],
+        "templates": [
+          {
+            "id": 900031734,
+            "base_health": 45216,
+            "base_attack": 144,
+            "base_defense": 60,
+            "critical_chance": 0,
+            "critical_chance_resistance": 0,
+            "critical_damage": 5000,
+            "critical_damage_resistance": 0,
+            "penetration_rate": 0,
+            "penetration_delta": 0,
+            "daze_base": 8694,
+            "impact_base": 0,
+            "auto_recover_rate": 0,
+            "auto_recover_cd": 0,
+            "is_stunnable": true,
+            "stun_damage_take_ratio": 5000,
+            "stun_value_full_recover_cd": 0,
+            "stun_decay_rate_base": 666,
+            "stun_start_decay_cd": 1000,
+            "can_interrupt_stun_start_cd": false,
+            "can_interrupt_stun_recover": true,
+            "stun_reset_count": 3,
+            "stun_reset_decay_cd": 1000,
+            "anti_interrupt_level": 5,
+            "anti_interrupt_probability": 0,
+            "anti_interrupt_correction_factor": 10000,
+            "frozen_time_resist": 7500,
+            "base_buildup_multiplier": 2500,
+            "buildup_curves": [
+              {
+                "element_id": 200,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30004,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 201,
+                "damage_resistance": -2000,
+                "buildup_curve_id": 30012,
+                "buildup_resistance": -2000,
+                "stun_resistance": -2000
+              },
+              {
+                "element_id": 202,
+                "damage_resistance": 4000,
+                "buildup_curve_id": 30011,
+                "buildup_resistance": 2000,
+                "stun_resistance": 2000
+              },
+              {
+                "element_id": 203,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30003,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 204,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30006,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 205,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30005,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              }
+            ]
+          }
+        ]
+      },
+      "31735": {
+        "id": 31735,
+        "name": "Monster_HollowVenger",
+        "type_id": 1,
+        "tags": [
+          "",
+          "Boss",
+          "Ether",
+          "EtherBarrierBoss",
+          "HayyotSummon",
+          "MainStoryBoss",
+          "Miasma",
+          "Middle",
+          "NotCounting",
+          "Summon",
+          "Summoned"
+        ],
+        "affinities": [
+          {
+            "element_id": 200,
+            "affinity": 0
+          },
+          {
+            "element_id": 201,
+            "affinity": 1
+          },
+          {
+            "element_id": 202,
+            "affinity": -1
+          },
+          {
+            "element_id": 203,
+            "affinity": 0
+          },
+          {
+            "element_id": 204,
+            "affinity": 0
+          },
+          {
+            "element_id": 205,
+            "affinity": 0
+          }
+        ],
+        "templates": [
+          {
+            "id": 900031735,
+            "base_health": 11304,
+            "base_attack": 72,
+            "base_defense": 60,
+            "critical_chance": 0,
+            "critical_chance_resistance": 0,
+            "critical_damage": 5000,
+            "critical_damage_resistance": 0,
+            "penetration_rate": 0,
+            "penetration_delta": 0,
+            "daze_base": 2800,
+            "impact_base": 0,
+            "auto_recover_rate": 0,
+            "auto_recover_cd": 0,
+            "is_stunnable": true,
+            "stun_damage_take_ratio": 5000,
+            "stun_value_full_recover_cd": 0,
+            "stun_decay_rate_base": 666,
+            "stun_start_decay_cd": 1000,
+            "can_interrupt_stun_start_cd": false,
+            "can_interrupt_stun_recover": true,
+            "stun_reset_count": 3,
+            "stun_reset_decay_cd": 1000,
+            "anti_interrupt_level": 5,
+            "anti_interrupt_probability": 0,
+            "anti_interrupt_correction_factor": 10000,
+            "frozen_time_resist": 7500,
+            "base_buildup_multiplier": 2500,
+            "buildup_curves": [
+              {
+                "element_id": 200,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30004,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 201,
+                "damage_resistance": -2000,
+                "buildup_curve_id": 30012,
+                "buildup_resistance": -2000,
+                "stun_resistance": -2000
+              },
+              {
+                "element_id": 202,
+                "damage_resistance": 4000,
+                "buildup_curve_id": 30011,
+                "buildup_resistance": 2000,
+                "stun_resistance": 2000
+              },
+              {
+                "element_id": 203,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30003,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 204,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30006,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 205,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30005,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              }
+            ]
+          }
+        ]
+      },
+      "31736": {
+        "id": 31736,
+        "name": "Monster_HollowHeretics_Summon",
+        "type_id": 1,
+        "tags": [
+          "Boss",
+          "Ether",
+          "Middle",
+          "Summoned"
+        ],
+        "affinities": [
+          {
+            "element_id": 200,
+            "affinity": 0
+          },
+          {
+            "element_id": 201,
+            "affinity": 0
+          },
+          {
+            "element_id": 202,
+            "affinity": 0
+          },
+          {
+            "element_id": 203,
+            "affinity": 0
+          },
+          {
+            "element_id": 204,
+            "affinity": 0
+          },
+          {
+            "element_id": 205,
+            "affinity": 0
+          }
+        ],
+        "templates": [
+          {
+            "id": 900031736,
+            "base_health": 10000,
+            "base_attack": 144,
+            "base_defense": 60,
+            "critical_chance": 0,
+            "critical_chance_resistance": 0,
+            "critical_damage": 5000,
+            "critical_damage_resistance": 0,
+            "penetration_rate": 0,
+            "penetration_delta": 0,
+            "daze_base": 8694,
+            "impact_base": 0,
+            "auto_recover_rate": 0,
+            "auto_recover_cd": 0,
+            "is_stunnable": true,
+            "stun_damage_take_ratio": 5000,
+            "stun_value_full_recover_cd": 0,
+            "stun_decay_rate_base": 666,
+            "stun_start_decay_cd": 1000,
+            "can_interrupt_stun_start_cd": false,
+            "can_interrupt_stun_recover": true,
+            "stun_reset_count": 3,
+            "stun_reset_decay_cd": 1000,
+            "anti_interrupt_level": 5,
+            "anti_interrupt_probability": 0,
+            "anti_interrupt_correction_factor": 10000,
+            "frozen_time_resist": 7500,
+            "base_buildup_multiplier": 2500,
+            "buildup_curves": [
+              {
+                "element_id": 200,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30004,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 201,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30012,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 202,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30011,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 203,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30003,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 204,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30006,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 205,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30005,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              }
+            ]
+          }
+        ]
+      },
+      "31737": {
+        "id": 31737,
+        "name": "Monster_HollowHeretics",
+        "type_id": 1,
+        "tags": [
+          "Boss",
+          "Ether",
+          "Middle"
+        ],
+        "affinities": [
+          {
+            "element_id": 200,
+            "affinity": 0
+          },
+          {
+            "element_id": 201,
+            "affinity": 0
+          },
+          {
+            "element_id": 202,
+            "affinity": 0
+          },
+          {
+            "element_id": 203,
+            "affinity": 0
+          },
+          {
+            "element_id": 204,
+            "affinity": 1
+          },
+          {
+            "element_id": 205,
+            "affinity": 0
+          }
+        ],
+        "templates": [
+          {
+            "id": 900031737,
+            "base_health": 45216,
+            "base_attack": 144,
+            "base_defense": 60,
+            "critical_chance": 0,
+            "critical_chance_resistance": 0,
+            "critical_damage": 5000,
+            "critical_damage_resistance": 0,
+            "penetration_rate": 0,
+            "penetration_delta": 0,
+            "daze_base": 8694,
+            "impact_base": 0,
+            "auto_recover_rate": 0,
+            "auto_recover_cd": 0,
+            "is_stunnable": true,
+            "stun_damage_take_ratio": 5000,
+            "stun_value_full_recover_cd": 0,
+            "stun_decay_rate_base": 666,
+            "stun_start_decay_cd": 1000,
+            "can_interrupt_stun_start_cd": false,
+            "can_interrupt_stun_recover": true,
+            "stun_reset_count": 3,
+            "stun_reset_decay_cd": 1000,
+            "anti_interrupt_level": 5,
+            "anti_interrupt_probability": 0,
+            "anti_interrupt_correction_factor": 10000,
+            "frozen_time_resist": 7500,
+            "base_buildup_multiplier": 2500,
+            "buildup_curves": [
+              {
+                "element_id": 200,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30004,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 201,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30012,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 202,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30011,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 203,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30003,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 204,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30006,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              },
+              {
+                "element_id": 205,
+                "damage_resistance": 0,
+                "buildup_curve_id": 30005,
+                "buildup_resistance": 0,
+                "stun_resistance": 0
+              }
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

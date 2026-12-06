@@ -183,3 +183,9 @@ curl -sL 'https://api-takumi-static.mihoyo.com/content_v2_user/app/706fd13a87294
 test -s docs/research/hotfix-3.5.1-20261206.md  # exit 0
 grep -n "https://" docs/research/hotfix-3.5.1-20261206.md  # 列出各关键论断的一手 URL
 ```
+
+## 实施复核补充（2026-12-06）
+
+- 40012 相邻 DTO 与全部 variant 已落盘为 `data/raw/gachabase/enemy-40012-21067791-21079778-chs.json`；可由 `scripts/fetch-gachabase-enemy-diff.mjs` 重跑。递归比较 `enemyVariants.previous/current` 恰好 21 条，全部属于 31736/31737。
+- 仓库现有 690491/690481 两期的 `monster_list` 键均明确为 **31734**，两期 `monster_weakness` 均只有火属性；31734 的 affinities 与六项 buildup_curves 在 source/target 间逐字段相同。因此不能把 31736/31737 的热更值套到这两期，`public/static/boss-presets.json` 本轮有意零差异。30060/40020 仍无生产预设，零改动。
+- 判据：`npm run test:scope -- src/composables/__tests__/bossHotfix351.test.ts src/composables/__tests__/bossPresetsData.test.ts`，实测 2 文件 **9/9** 通过；测试同时锁定 31734 不变量、两期真实 variant 键和现有抗性表。
