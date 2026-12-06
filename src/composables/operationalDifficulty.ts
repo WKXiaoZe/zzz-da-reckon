@@ -1,5 +1,5 @@
 /** 操作难度的统一量尺；只依赖实打交互与引擎时间读数，不依赖比较/搜索入口。 */
-import { teamCompareInteractionTypes } from '@/composables/agentMechanicView'
+import { agentCharacterCountInputs, teamCompareInteractionTypes } from '@/composables/agentMechanicView'
 import { INTERACTION_WEIGHTS, type InteractionItem } from '@/types/teamPreset'
 import { evalSandboxedFormula } from '@/utils/formulaSandbox'
 
@@ -135,7 +135,33 @@ export const INTERACTION_LABELS: Record<string, string> = {
   claretBurialInterrupt: '克拉蕾·葬血强袭打断',
 }
 
-/** 补全 0 值交互条目（内置三类型 + 队伍角色专属），让预设里为 0 的字段也显示出来，方便照抄字段填数字。 */
+/**
+ * 专属交互的明细可见性只读模块能力声明，不按角色 id 特判。
+ * interactionFieldTypes 已覆盖的类型直接认；其余由角色次数输入字段声明反查。
+ * 此判定只影响 detail，求值仍逐项使用原始 interactions，保证 total 逐位不变。
+ */
+const INPUT_DECLARED_INTERACTION_FIELDS: Readonly<Record<string, string>> = {
+  tauntCancel: 'tauntCancelCount',
+  yixuanPerfectBlock: 'yixuanPerfectBlockCount',
+  perfectBlock: 'perfectBlockCount',
+  severianAutoEvade: 'autoEvadeCount',
+}
+const FIELD_DECLARED_INTERACTION_TYPES = new Set([
+  'banyueGoldenParry',
+  'banyueDualCounter',
+  'claretBurialInterrupt',
+])
+
+function interactionApplicableToTeam(type: string, team: (string | null | undefined)[]): boolean {
+  const declared = teamCompareInteractionTypes(team)
+  if (declared.includes(type)) return true
+  if (FIELD_DECLARED_INTERACTION_TYPES.has(type)) return false
+  const field = INPUT_DECLARED_INTERACTION_FIELDS[type]
+  if (!field) return true
+  return team.some(id => agentCharacterCountInputs(id).some(input => input.field === field))
+}
+
+/** 求值前补全交互条目；明细展示另行过滤 0 次与不适用项。 */
 function completeInteractionList(interactions: InteractionItem[], team: (string | null | undefined)[]): InteractionItem[] {
   const present = new Set(interactions.map(i => i.type))
   const out = [...interactions]
@@ -150,7 +176,8 @@ function completeInteractionList(interactions: InteractionItem[], team: (string 
 }
 
 /**
- * 交互清单 → 难度 = Σ(count × weight) + **时间压力秒 × 时间压力权重**，附明细文案（含 0 值条目，标注 ×0 供照抄字段）。
+ * 交互清单 → 难度 = Σ(count × weight) + **时间压力秒 × 时间压力权重**。
+ * 明细只列本队适用且 count>0 的交互次数；权重与修正公式由统一说明承载，不在每行重复。
  * 权重优先级：条目自带 weight > 用户覆盖 weights.interaction > INTERACTION_WEIGHTS 默认表（未知类型 1）。
  *
  * **时间压力 = 一项，不是一个自变量两个**（用户 2026-09-11 口径修正）：
@@ -239,15 +266,9 @@ export function computeDifficulty(
     const expr = weights.interactionFormula?.[it.type] ?? defaultInteractionFormula(it.type)
     const value = evalDifficultyFormula(expr, it.count, weight, nonStunRatio, exponent)
     interactionTotal += value
-    if (weight <= 0) continue // 权重 0 的交互不进难度明细（现在没有默认 0 的类型；用户可在权重弹层把某项调成 0）
+    if (weight <= 0 || it.count <= 0 || !interactionApplicableToTeam(it.type, team)) continue
     const label = it.label ?? INTERACTION_LABELS[it.type] ?? it.type
-    parts.push(`${label}${it.count}×${weight}`)
-    // 结果与裸和不同（= 公式真的起了作用）才打修正明细，用户看得见自己编的公式生效了。
-    // ⚠ 判据用「值不等」而不是「表达式非默认」：r=0 时非失衡占比钳到 1，公式虽非默认但结果
-    // 与 c*w 相同——那种情况打「修正→7.5」是噪音（实测旧判据在无占比数据时也打）。
-    if (it.count > 0 && Math.abs(value - it.count * weight) > 1e-9) {
-      parts.push(`${label}修正→${Math.round(value * 100) / 100}`)
-    }
+    parts.push(`${label}${it.count}次`)
   }
   total += interactionTotal
   // 时间压力 = 硬溢出 + 合轴抵扣（同一笔秒数，见函数头）：默认 1 秒 = 1 难度点，只挂一个权重
@@ -257,14 +278,10 @@ export function computeDifficulty(
   if (pressure > 0) {
     const pw = weights.timePressure ?? 1
     if (pw > 0) {
-      const split = [
-        align > 0 ? `合轴抵扣${Math.round(align * 10) / 10}` : '',
-        hard > 0 ? `硬溢出${Math.round(hard * 10) / 10}` : '',
-      ].filter(Boolean).join('+')
+      // 时间压力只入 total；timeDetail 另承载可行性与秒数，有效交互 detail 不重复它。
       total += pressure * pw
-      parts.push(`时间压力${Math.round(pressure * 10) / 10}s(${split})×${pw}`)
     }
   }
-  return { difficulty: Math.round(total * 100) / 100, detail: parts.join(' + ') || '无交互' }
+  return { difficulty: Math.round(total * 100) / 100, detail: parts.join(' + ') || '无有效交互' }
 }
 

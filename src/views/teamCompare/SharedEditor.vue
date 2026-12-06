@@ -1,5 +1,10 @@
 <template>
-        <CustomTeamsEditor v-model:selected-ids="selectedPresetIds" numbered-slots show-interactions />
+        <CustomTeamsEditor
+          v-model:selected-ids="selectedPresetIds"
+          :original-presets="selectedPresets.filter(preset => !customTeams.byId(preset.id))"
+          numbered-slots
+          show-interactions
+        />
         <!--
           每队配置码（用户 2026-10-26：「我想这里写成操作区，比如我从上面勾选的队伍也能写配置码」）：
           放在**队伍选择旁边**、所有图型共用（散点 / 难度曲线 / 第三人 / 提升率都吃同一份覆盖）——
@@ -9,7 +14,7 @@
         <div v-if="selectedPresets.length" class="ctl-field configuration-generator">
           <span class="ctl-label">配置来源</span>
           <n-select :value="configurationSource?.id" :options="configurationSourceOptions" size="small" style="width: 220px" @update:value="configurationSourceId = $event" />
-          <n-button size="small" :disabled="generatingConfigs || !selectedPhase" @click="generateConfigurations(true)">复制为自定义</n-button>
+          <n-button size="small" :disabled="generatingConfigs || !selectedPhase" @click="generateConfigurations(true)">复制为预选队伍</n-button>
           <n-popover trigger="click" placement="bottom-start">
             <template #trigger><n-button size="small">自动生成加金路线</n-button></template>
             <div class="diff-weight-pop">

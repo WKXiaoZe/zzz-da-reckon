@@ -8,6 +8,7 @@ import type BossImpactPanel from '@/components/BossImpactPanel.vue'
 import { buildBossHpCurve, buildEnvLanes, deriveVersionAxis, type VersionLane } from '@/composables/difficultyCurve3d'
 import { useConfigStore } from '@/stores/config'
 import { useCatalogStore } from '@/stores/catalog'
+import { ensureAgentMechanics } from '@/mechanics'
 import { computeTeamComparePoints } from '@/composables/teamCompare'
 import { INTERACTION_LABELS, BOSS_ATTACK_INTERACTIONS, defaultInteractionFormula } from '@/composables/operationalDifficulty'
 import { datasetFromTeamGold } from '@/composables/analysis/dataset'
@@ -397,7 +398,7 @@ const curveContextText = computed(() => {
       + (Object.keys(w.interactionFormula).length > 0
         ? '（含自定义公式 ' + Object.keys(w.interactionFormula).length + ' 项）'
         : '')
-      + '（「难度权重」弹层可调）',
+      + '（「算法规则和系数」弹层可调）',
     '队伍（' + selectedPresets.value.length + '）：' + (selectedPresets.value.map(p => p.name).join('、') || '（未选）'),
   ].join('\n')
 })
@@ -706,6 +707,10 @@ async function runCompare() {
   const run = runOwner.start()
   computing.value = true
   progress.value = { pct: 0, text: '' }
+  await catalogStore.loadBuildRecommendations()
+  // 生产按主页当前队惰性注册机制；对比可能首次计算另一队，必须先注册本批全部目标角色。
+  // Vitest 的 testSetup 会注册全角色，无法覆盖这条生产缝，故由调用缝测试 + 原始实机场景双重验收。
+  await ensureAgentMechanics(presets.flatMap(p => p.team))
   const all: TeamComparePoint[] = []
   const buffs = currentPhaseView.value?.buffs ?? []
   // 按队伍分批，让出主线程更新进度
@@ -953,8 +958,8 @@ const legendPresets = computed(() => {
 /** 共享表格列定义（表头从 markup 移到数据；单元格仍由 slot 给） */
 const scatterTableColumns = [
   { key: 'team', label: '队伍' }, { key: 'gold', label: '限定金' }, { key: 'buff', label: 'Buff' },
-  { key: 'damage', label: '伤害' }, { key: 'ratio', label: '伤害/血量' }, { key: 'difficulty', label: '难度' },
-  { key: 'detail', label: '交互明细' }, { key: 'cinema', label: '影画' },
+  { key: 'damage', label: '伤害' }, { key: 'ratio', label: '伤害/血量' }, { key: 'difficulty', label: '总难度（含时间）' },
+  { key: 'detail', label: '有效交互（次数）' }, { key: 'cinema', label: '影画' },
   { key: 'wengine', label: '精炼' }, { key: 'time', label: '时间' }, { key: 'pool', label: '资源池' },
 ]
 /**

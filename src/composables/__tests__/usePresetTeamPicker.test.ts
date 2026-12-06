@@ -110,16 +110,16 @@ describe('usePresetTeamPicker（CC-482）', () => {
     expect(p.presetLabelOf('nope').label).toBe('nope')
   })
 
-  it('自定义队并入选择池（选项 + 标签名）', async () => {
+  it('预选队伍并入选择池（选项 + 标签名）', async () => {
     const p = usePresetTeamPicker()
     const c = useCustomTeamsStore()
     const def = c.add()
     await nextTick()
     const opt = p.presetFilteredOptions.value.find(o => o.value === def.id)
     // 并进 options 是关键：naive-ui 只给 options 里找得到的值渲染标签，只选不列 ⇒ 框里不可见
-    expect(opt, '自定义队必须在 presetFilteredOptions 里').toBeTruthy()
-    expect(opt!.label).toContain('自定义')
-    expect(p.presetLabelOf(def.id).label).toContain('自定义')
+    expect(opt, '预选队伍必须在 presetFilteredOptions 里').toBeTruthy()
+    expect(opt!.label).toContain('预选队伍')
+    expect(p.presetLabelOf(def.id).label).toContain('预选队伍')
   })
 
   it('按主C快选：已选替换为仅含该主C的队伍；清空不影响已选', async () => {
@@ -162,7 +162,7 @@ describe('usePresetTeamPicker（CC-482）', () => {
     )
   })
 
-  it('源码锁：筛选函数只在 composable 里调用；两个比较页解构 usePresetTeamPicker，TeamConfigPage 两处走 usePresetFilter', () => {
+  it('源码锁：筛选函数只在 composable 里调用；两个比较页解构 usePresetTeamPicker，TeamConfigPage 走 usePresetFilter', () => {
     const viewsDir = join(process.cwd(), 'src/views')
     const vueFiles = readdirSync(viewsDir).filter(f => f.endsWith('.vue'))
     const offenders: string[] = []
@@ -180,14 +180,21 @@ describe('usePresetTeamPicker（CC-482）', () => {
       'selectedPresetIds', 'presetGroupSel', 'presetSubSel', 'presetGroupOptionsC',
       'presetSubOptions', 'presetFilteredOptions', 'presetLabelOf', 'quickPickMainC', 'mainCQuickOptions',
     ]
-    for (const f of ['PositionComparePage.vue', 'TeamComparePage.vue']) {
-      const s = readFileSync(join(viewsDir, f), 'utf8')
+    // TeamComparePage 的状态簇已下沉到 teamCompare/controller.ts；源码锁跟随实际调用缝，
+    // 不要求薄壳 Page 再重复解构一次（父提交此处已因页面拆分产生 1 条陈旧红）。
+    const pickerConsumers = [
+      ['PositionComparePage.vue', 'PositionComparePage.vue'],
+      ['TeamComparePage.vue', 'teamCompare/controller.ts'],
+    ] as const
+    for (const [label, rel] of pickerConsumers) {
+      const s = readFileSync(join(viewsDir, rel), 'utf8')
       const m = s.match(/\{([^}]*)\}\s*=\s*usePresetTeamPicker\(\)/)
-      expect(m, `${f} 未解构 usePresetTeamPicker`).toBeTruthy()
+      expect(m, `${label} 的实际控制器 ${rel} 未解构 usePresetTeamPicker`).toBeTruthy()
       const got = m![1].split(',').map(x => x.trim())
-      for (const field of SHARED_FIELDS) expect(got, `${f} 缺少 ${field}`).toContain(field)
+      for (const field of SHARED_FIELDS) expect(got, `${label} 缺少 ${field}`).toContain(field)
     }
     const cfg = readFileSync(join(viewsDir, 'TeamConfigPage.vue'), 'utf8')
-    expect(cfg.match(/= usePresetFilter\(/g)?.length).toBe(2)
+    // 现页只有一处筛选状态簇；旧“两处”断言停留在更早的双选择器结构。
+    expect(cfg.match(/= usePresetFilter\(/g)?.length).toBe(1)
   })
 })

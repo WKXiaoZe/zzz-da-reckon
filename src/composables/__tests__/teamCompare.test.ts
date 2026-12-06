@@ -5,6 +5,8 @@ import { useCatalogStore } from '@/stores/catalog'
 import { useConfigStore } from '@/stores/config'
 import { useResourceCalc } from '@/composables/useResourceCalc'
 import { withAnalysisScenario } from '@/composables/analysisScenario'
+import { restoreStateDelta } from '@/composables/configDelta'
+import { frontlineOccupationBreakdown } from '@/core/resource/timeOccupation'
 import { interactionSurvivalBySlot, roundInteractionCount } from '@/composables/liveInteractions'
 import { applyAxisBinding, applyPresetInteractions, applyGoldSteps, baseGoldOf, buildGoldStepsFromConfig, computeAutoEnginePicks, DEFAULT_AUTO_ENGINE_POOL, computeOptimalGoldAllocations, type GoldAllocationAlternative, computeTeamComparePoints, generateGoldConfigurations, isLimitedWEngine, resolveGoldLevel, teamGoldOf } from '@/composables/teamCompare'
 import { computeDifficulty, defaultInteractionExponent, BOSS_ATTACK_INTERACTIONS } from '@/composables/operationalDifficulty'
@@ -310,8 +312,8 @@ describe('teamCompare 金数/难度口径', () => {
      * 因为那一项本来就是 ×0）。
      */
     expect(difficulty).toBeCloseTo(20.3, 2)
-    expect(detail).toContain('弹刀8×1')
-    expect(detail).toContain('般岳金身弹刀5×1.5')
+    expect(detail).toContain('弹刀8次')
+    expect(detail).not.toContain('般岳金身弹刀')
     expect(detail).not.toContain('banyueGoldenParry')
   })
 
@@ -323,7 +325,7 @@ describe('teamCompare 金数/难度口径', () => {
     // 硬溢出 12.3s：难度 +12.3，明细追加「时间压力12.3s(硬溢出12.3)×1」
     const withOverflow = computeDifficulty(TEST_PRESET.interactions, TEST_PRESET.team, 12.3)
     expect(withOverflow.difficulty).toBeCloseTo(20.3 + 12.3, 2)
-    expect(withOverflow.detail).toContain('时间压力12.3s(硬溢出12.3)×1')
+    expect(withOverflow.detail).not.toContain('时间压力')
     // 生效性：改溢出值 → 难度确实变（+5s 差 = 难度差 5）
     const more = computeDifficulty(TEST_PRESET.interactions, TEST_PRESET.team, 17.3)
     expect(more.difficulty - withOverflow.difficulty).toBeCloseTo(5, 2)
@@ -361,10 +363,10 @@ describe('teamCompare 金数/难度口径', () => {
     const half = computeDifficulty(I, T, 0, {}, 0, 0.5)
     expect(half.difficulty).toBeCloseTo(40.6, 1)
     // 明细里的 label 取条目自带的 `label` 字段（'般岳金身弹刀'，无「·」）
-    expect(half.detail).toContain('般岳金身弹刀修正→15')
+    expect(half.detail).not.toContain('般岳金身弹刀')
     // 弹刀/闪避也带修正项（2026-09-20 二次修正：通用三类也需怪出手）
-    expect(half.detail).toContain('弹刀修正→16')
-    expect(half.detail).toContain('闪避修正→9.6')
+    expect(half.detail).toContain('弹刀8次')
+    expect(half.detail).toContain('闪避4次')
     // 快支不吃修正 ⇒ 不出现它的修正项（救场替换，不依赖 boss 出手）
     expect(half.detail).not.toContain('快支修正→')
 
@@ -439,8 +441,8 @@ describe('teamCompare 金数/难度口径', () => {
     const split = computeDifficulty(TEST_PRESET.interactions, TEST_PRESET.team, 2.3, {}, 10)
     expect(allAlign.difficulty).toBeCloseTo(allHard.difficulty, 6)
     expect(split.difficulty).toBeCloseTo(allHard.difficulty, 6)
-    expect(allAlign.detail).toContain('时间压力12.3s(合轴抵扣12.3)×1')
-    expect(split.detail).toContain('时间压力12.3s(合轴抵扣10+硬溢出2.3)×1')
+    expect(allAlign.detail).not.toContain('时间压力')
+    expect(split.detail).not.toContain('时间压力')
     // 只有一个权重：调它同时缩放两半（不存在「溢出权重 / 合轴权重」两个旋钮）
     const w2 = computeDifficulty(TEST_PRESET.interactions, TEST_PRESET.team, 2.3, { timePressure: 2 }, 10)
     expect(w2.difficulty - 20.3).toBeCloseTo(12.3 * 2, 4) // T141：基线 20.3（原 22.1）
@@ -450,7 +452,7 @@ describe('teamCompare 金数/难度口径', () => {
     // 时间压力权重 2：12.3s × 2 = 24.6 → 20.3 + 24.6 = 44.9（T141：基线 20.3）
     const ow2 = computeDifficulty(TEST_PRESET.interactions, TEST_PRESET.team, 12.3, { timePressure: 2 })
     expect(ow2.difficulty).toBeCloseTo(20.3 + 24.6, 2)
-    expect(ow2.detail).toContain('时间压力12.3s(硬溢出12.3)×2')
+    expect(ow2.detail).not.toContain('时间压力')
     // 交互权重覆盖：弹刀 1.0→2.0（8×2=16，比默认多 8）
     const parry2 = computeDifficulty(TEST_PRESET.interactions, TEST_PRESET.team, 0, { interaction: { parry: 2 } })
     expect(parry2.difficulty).toBeCloseTo(20.3 + 8, 2) // T141：基线 20.3
@@ -505,7 +507,7 @@ describe('teamCompare 金数/难度口径', () => {
     // 公式 `c*w`（不吃非失衡占比修正：不需要 boss 先出手）⇒ 弹刀 8×1.0 + 嘲讽 3×1.2 = 11.6。
     const { difficulty, detail } = computeDifficulty(preset.interactions, preset.team)
     expect(difficulty).toBeCloseTo(8 * 1.0 + 3 * 1.2, 2)
-    expect(detail).toContain('嘲讽')
+    expect(detail).not.toContain('嘲讽')
     spy.mockRestore()
   })
 
@@ -563,7 +565,7 @@ describe('teamCompare 金数/难度口径', () => {
      *    不再写死绝对数（写成 `def + 1.5 × 弹刀项`，与口径漂移解耦）。
      */
     expect(def[0].difficulty, `默认权重实测 ${def[0].difficulty}`).toBeCloseTo(22.72, 1)
-    expect(def[0].difficultyDetail, '弹刀 = 声明 8（交互全 0 后队友不再预填）').toContain('弹刀8×1')
+    expect(def[0].difficultyDetail, '弹刀 = 声明 8（交互全 0 后队友不再预填）').toContain('弹刀8次')
     // 权重透传：覆盖弹刀权重 2.5 ⇒ 弹刀部分 8.78 → 21.95（×2.5），闪避与时间压力项不变
     expect(over[0].difficulty, '弹刀权重 2.5 ⇒ 35.89').toBeCloseTo(def[0].difficulty + 1.5 * 8.78, 1)
   })
@@ -815,9 +817,12 @@ describe('teamCompare 批量计算', () => {
       goldLevels: [3, 4, 5, 6], // 目标总限定金：3(0步) ~ 6(3步)
       boss: FAKE_BOSS,
       phase: FAKE_PHASE,
+      collectScenes: true,
     }))
 
     expect(points.length).toBe(4)
+    // 父提交 4edd07f7 干净 worktree 实测四档 [35.47, 35.47, 35.47, 36.22]；共享 WIP 另有漂移，
+    // 故不把他人绝对值漂移钉进本线，保留下方总难度相对判据 + 结构化压力下的交互项 22.27 判据。
     for (const p of points) {
       expect(p.damage).toBeGreaterThan(0)
       expect(p.hpRatio).toBeGreaterThan(0)
@@ -854,7 +859,15 @@ describe('teamCompare 批量计算', () => {
        */
       expect(Math.abs(p.difficulty - points[0]!.difficulty), `总难度只应因时间压力项小幅浮动（实测 ${p.difficulty} vs 首档 ${points[0]!.difficulty}）`).toBeLessThanOrEqual(2)
       // ① 交互项部分（= 总难度 − 时间压力项）必须**逐位与金数无关** —— 这才是本条的本意
-      const pressure = Number((p.difficultyDetail.match(/时间压力([\d.]+)s/) ?? [])[1] ?? 0)
+      // 时间压力从该点独立场景的结构化资源结果重放，不再把 difficultyDetail 展示串当数值接口。
+      expect(p.scene).toBeTruthy()
+      const pressure = await withAnalysisScenario(s => {
+        restoreStateDelta(s.config, p.scene!.base, p.scene!.delta)
+        const rr = s.calc.resourceResult.value
+        const hard = Math.max(0, rr?.overflowSeconds ?? 0)
+        const saved = rr ? Math.max(0, frontlineOccupationBreakdown(rr).saved) : 0
+        return hard + saved
+      })
       /**
        * ⚠ 实测交互项 **41.71 / 41.71 / 41.71 / 42.05**——末档差 0.34。根因：交互项含
        * **装配期截断存活率**缩（`liveInteractions` 的 `kept/requested`）⇒ 高金档配置变、截断变
@@ -865,9 +878,9 @@ describe('teamCompare 批量计算', () => {
       // ⚠ 2026-10-23：交互项现值 41.71 → **22.27**（交互默认全 0，见上方归因）；判据形态（≈常数、容差 0.5）未变。
       expect(p.difficulty - pressure, `交互项应≈与金数无关（第 ${points.indexOf(p) + 1} 档）`).toBeCloseTo(22.27, 0)
       // 需怪出手的三项都带修正项；快支不带（逐类型化的直接判据）
-      expect(p.difficultyDetail, '般岳金身应带修正项').toContain('般岳金身弹刀修正→')
-      expect(p.difficultyDetail, '弹刀应带修正项').toContain('弹刀修正→')
-      expect(p.difficultyDetail, '快支不该带修正项').not.toContain('快支修正→')
+      expect(p.difficultyDetail, '不适用般岳不进明细').not.toContain('般岳金身弹刀')
+      expect(p.difficultyDetail, '弹刀只列有效次数').toContain('弹刀8次')
+      expect(p.difficultyDetail, '明细不重复修正公式').not.toContain('修正→')
       expect(p.bossHp).toBe(31900305)
     }
     // 金数越高伤害越高（同队同难度，命座递增应单调不减）

@@ -78,9 +78,9 @@ export function usePresetTeamPicker() {
    * 多选框的已选项标签仍照常显示（naive-ui 按 value 渲染 tag），这是有意的：
    * 筛选只决定**下拉里列出什么**，不决定**已经选了什么**。
    */
-  /** 自定义队选项（恒在列表里，带「自定义」后缀与预设队区分） */
+  /** 预选队伍选项（恒在列表里，带「预选队伍」后缀与共享预设队区分） */
   const customOptions = computed(() =>
-    custom.defs.map(d => ({ value: d.id, label: `${custom.displayName(d)}（自定义）` })),
+    custom.defs.map(d => ({ value: d.id, label: `${custom.displayName(d)}（预选队伍）` })),
   )
   const presetFilteredOptions = computed(() => [...f.teamOptions.value, ...customOptions.value])
   /**
@@ -96,7 +96,7 @@ export function usePresetTeamPicker() {
   const labelById = computed(() => {
     const map = new Map<string, string>()
     for (const t of teamPresets) map.set(t.id, t.name)
-    for (const d of custom.defs) map.set(d.id, `${custom.displayName(d)}（自定义）`)
+    for (const d of custom.defs) map.set(d.id, `${custom.displayName(d)}（预选队伍）`)
     return map
   })
   function presetLabelOf(id: string): { label: string } {

@@ -78,12 +78,17 @@
           <span class="ctl-label">交互档位</span>
           <n-select v-model:value="comparisonInteractionLevel" :options="comparisonInteractionOptions" size="small" style="width: 170px" />
         </div>
-        <div class="ctl-field" title="操作难度是主观量（两图共用同一口径）：难度 = Σ(交互次数×权重) + 时间压力秒×权重；散点图横轴同口径。按你的手感改，浏览器本地持久化；预设条目自带 weight 仍最优先">
+        <div class="ctl-field" title="操作难度是主观量（两图共用同一口径）：难度 = 有效交互贡献 + 时间压力贡献；散点图横轴同口径。按你的手感改，浏览器本地持久化；预设条目自带 weight 仍最优先">
           <n-popover trigger="click" placement="bottom-end" :style="{ width: '300px' }">
             <template #trigger>
-              <n-button size="small" quaternary>难度权重</n-button>
+              <n-button size="small" quaternary>算法规则和系数</n-button>
             </template>
             <div class="diff-weight-pop">
+              <div class="diff-weight-tip" data-testid="difficulty-rule-summary">
+                <strong>算法规则和系数</strong><br>
+                明细只列有效次数，不在每行重复公式。总难度 = 各交互按当前规则计算的贡献之和 + 时间压力秒 × 时间系数（当前 {{ diffWeights.timePressure }} 点/秒）；
+                需怪攻击的交互可勾选是否吃非失衡占比，下方直接调整同一套难度权重。结果仍单列总难度和时间。
+              </div>
               <div class="diff-weight-row" title="时间压力 = 这套轴「要塞进战斗时间得挤出多少秒」= 合轴抵扣掉的秒 + 硬溢出剩下的秒。两者是同一笔秒数（允许溢出一部分正是因为队友可以合轴），所以只有一个权重">
                 <span class="diff-weight-label">时间压力（难度点/秒）</span>
                 <n-input-number v-model:value="diffWeights.timePressure" size="tiny" :min="0" :max="20" :step="0.5" style="width: 84px" />
@@ -110,7 +115,7 @@
               <n-collapse size="small" class="diff-weight-formula">
                 <n-collapse-item title="自编难度公式（进阶）" name="f">
                   <div class="diff-weight-tip">
-                    变量：<code>c</code>=次数 <code>w</code>=权重 <code>r</code>=非失衡占比(0..1)
+                    变量：<code>c</code>=有效次数 <code>w</code>=权重 <code>r</code>=非失衡占比(0..1)
                     <code>k</code>=指数；可用 <code>clamp/floor/max/min/pow/abs/sqrt</code>。
                     <b>幂运算写 <code>pow(a,b)</code> 或 <code>a**b</code></b>（<code>^</code> 是异或，会算错）。
                     默认：需怪攻击的 = <code>c*w/pow(max(r,0.05),k)</code>，其余 = <code>c*w</code>。
@@ -347,7 +352,7 @@
 
       <div v-if="!computing && chartMode === 'scatter' && points.length > 0" class="compare-note">
         共 {{ visiblePoints.length }}/{{ points.length }} 个点（图例可点显隐队伍，被隐藏的队<b>不计入坐标轴</b>）
-        · 纵轴 = 伤害/血量%（100% 击杀线）· 横轴 = 操作难度（交互加权和 + 时间压力秒，权重可在「难度权重」调）· 点半径 = 限定金
+        · 纵轴 = 伤害/血量%（100% 击杀线）· 横轴 = 操作难度（交互加权和 + 时间压力秒，见「算法规则和系数」）· 点半径 = 限定金
       </div>
 
       <!-- 用户 2026-10-26：「加金不该有排好的序……只能说全01这一片单薄的预设就行，要么给 ui 自己改，要么勾选贪婪，提示下一步」 -->
@@ -357,7 +362,7 @@
 
       <div v-if="!computing && chartMode === 'curve'" class="compare-note">
         已选 {{ selectedPresets.length }} 份队伍配置 · 散点使用每份配置的配装与交互设置
-        · x = 操作难度（Σ交互次数×权重 + <b>时间压力秒</b>×权重，<b>自动算</b>；时间压力 = 合轴抵扣掉的秒 + 硬溢出剩下的秒 = 同一笔秒数，只挂一个权重；交互/时间压力权重都在「难度权重」弹层调）
+        · x = 操作难度（Σ交互次数×权重 + <b>时间压力秒</b>×权重，<b>自动算</b>；时间压力 = 合轴抵扣掉的秒 + 硬溢出剩下的秒 = 同一笔秒数，只挂一个权重；规则与系数都在「算法规则和系数」弹层调）
         · 每队要跑 ~10 次全量伤害（约 3~4 秒/队 ⇒ 预计 ≈{{ fmt(selectedPresets.length * 3.4 / 60, 1) }} 分钟）——
         曲线模式建议只选几支队做「难易强度」对比，跑起来可点「中止」保留已算部分。
       </div>

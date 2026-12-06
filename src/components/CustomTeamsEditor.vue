@@ -1,7 +1,18 @@
 <template>
   <div class="custom-teams">
+    <div v-if="originalPresets.length > 0" class="ct-originals">
+      <div class="ct-head">
+        <span class="ct-title">原始队伍</span>
+        <span class="ct-hint">删除只取消本次对比，不改共享预设</span>
+      </div>
+      <div v-for="preset in originalPresets" :key="preset.id" class="ct-row ct-team-card" data-team-card="original">
+        <span class="ct-original-name" :title="preset.name">{{ preset.name }}</span>
+        <n-button size="tiny" quaternary @click="duplicateOriginal(preset)">复制</n-button>
+        <n-button size="tiny" quaternary type="error" @click="removeOriginal(preset.id)">删除</n-button>
+      </div>
+    </div>
     <div class="ct-head">
-      <span class="ct-title">自定义队伍</span>
+      <span class="ct-title">预选队伍</span>
       <n-button size="tiny" secondary @click="onAdd">+ 新建</n-button>
       <n-button
         size="tiny"
@@ -75,10 +86,10 @@
     </div>
 
     <div v-if="store.defs.length === 0" class="ct-empty">
-      还没有自定义队伍。新建后自填槽位成员（可留空），即可与预设队伍一起对比。
+      还没有预选队伍。新建后自填槽位成员（可留空），即可与预设队伍一起对比。
     </div>
 
-    <div v-for="def in store.defs" :key="def.id" class="ct-row">
+    <div v-for="def in store.defs" :key="def.id" class="ct-row ct-team-card" data-team-card="preset">
       <n-checkbox
         :checked="selectedIds.includes(def.id)"
         @update:checked="v => toggle(def.id, v)"
@@ -129,7 +140,21 @@
         </div>
       </n-popover>
       <n-button size="tiny" quaternary @click="duplicate(def.id)">复制</n-button>
-      <n-button size="tiny" quaternary type="error" @click="remove(def.id)">删除</n-button>
+      <n-popover
+        :show="removeConfirmId === def.id"
+        trigger="click"
+        placement="bottom"
+        @update:show="show => onRemovePopover(def.id, show)"
+      >
+        <template #trigger><n-button size="tiny" quaternary type="error">删除</n-button></template>
+        <div class="ct-remove-confirm">
+          <div>从清单删除这支预选队伍？</div>
+          <div class="ct-remove-actions">
+            <n-button size="tiny" @click="cancelRemove(def.id)">仅取消勾选</n-button>
+            <n-button size="tiny" type="error" @click="remove(def.id)">从清单删除</n-button>
+          </div>
+        </div>
+      </n-popover>
     </div>
 
     <!-- 批量配置码（用户 2026-10-29：「配置码也支持批量修改，比如全填 01」）——写的是
@@ -179,6 +204,7 @@ import SlotCodeBatchBar from '@/components/SlotCodeBatchBar.vue'
 import { formatSetupCode, parseSetupCode } from '@/utils/setupCode'
 import { localized } from '@/utils/format'
 import { baseGoldOf } from '@/composables/teamCompare'
+import type { TeamPreset } from '@/types/teamPreset'
 
 /**
  * 逐槽配置码的**编辑态**（用户 2026-10-25：「队友是固定65丽娜61克拉蕾」「比较同样克拉蕾和丽娜配置的
@@ -237,6 +263,8 @@ const props = defineProps<{
   selectedIds: string[]
   numberedSlots?: boolean
   showInteractions?: boolean
+  /** 已勾选的共享预设原队；复制会生成预选队，删除只取消当前勾选。 */
+  originalPresets?: TeamPreset[]
 }>()
 const emit = defineEmits<{ 'update:selectedIds': [string[]] }>()
 
@@ -260,6 +288,8 @@ const interactionFields = [
 ]
 
 const selectedIds = computed(() => props.selectedIds)
+const originalPresets = computed(() => props.originalPresets ?? [])
+const removeConfirmId = ref<string>()
 
 function toggle(id: string, on: boolean) {
   const next = on
@@ -279,7 +309,29 @@ function duplicate(id: string) {
   if (copy) toggle(copy.id, true)
 }
 
+function duplicateOriginal(preset: TeamPreset) {
+  const ids = store.copyConfigurations(preset, [{
+    name: `${preset.name}（副本）`,
+    slotCodes: preset.slotCodes,
+  }])
+  if (ids[0]) toggle(ids[0], true)
+}
+
+function removeOriginal(id: string) {
+  toggle(id, false)
+}
+
+function onRemovePopover(id: string, show: boolean) {
+  removeConfirmId.value = show ? id : undefined
+}
+
+function cancelRemove(id: string) {
+  removeConfirmId.value = undefined
+  toggle(id, false)
+}
+
 function remove(id: string) {
+  removeConfirmId.value = undefined
   store.remove(id)
   dropDrafts([id])
   if (activeCell.value?.id === id) activeCell.value = undefined
@@ -323,7 +375,7 @@ function onCreateGroup() {
 // ============ 批量配置码 ============
 /** 作用范围：默认全量，可选「仅勾选」——批量最危险的错误是**改错了对象**，范围必须看得见 */
 const batchScopes = computed(() => [
-  { label: '全部自定义队伍', ids: store.defs.map(d => d.id) },
+  { label: '全部预选队伍', ids: store.defs.map(d => d.id) },
   { label: '仅勾选', ids: props.selectedIds.filter(id => id.startsWith(CUSTOM_TEAM_PREFIX)) },
 ])
 
@@ -400,6 +452,11 @@ function applyBatchCodes(text: string, slots: readonly number[], ids: readonly s
 .ct-hint { font-size: 11px; color: var(--fg-3); }
 .ct-empty { font-size: 12px; color: var(--fg-2); margin-top: 6px; }
 .ct-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 6px; }
+.ct-originals { margin-bottom: 10px; }
+.ct-team-card { padding: 6px 8px; border: 1px solid var(--app-border); border-radius: 4px; background: var(--app-panel); }
+.ct-original-name { flex: 1; min-width: 180px; color: var(--fg-2); font-size: 12px; }
+.ct-remove-confirm { display: grid; gap: 8px; max-width: 240px; }
+.ct-remove-actions { display: flex; justify-content: flex-end; gap: 6px; }
 .ct-name { width: 150px; }
 .ct-slot { width: 118px; }
 .ct-code { width: 68px; }
