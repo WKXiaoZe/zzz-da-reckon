@@ -42,7 +42,7 @@ describe('1691 · 3.5.1 热更 21079778', () => {
       expect(execution?.skillTableResolved, moveId).toBe(true)
       expect(execution?.damageMultiplier, moveId).toBeCloseTo(row.lv12, 8)
       const direct = calcDirectDamage({
-        panel: { ...emptyPanel(), atk: 1000 }, skillMultiplier: execution!.damageMultiplier,
+        panel: { ...emptyPanel(), atk: 1000 }, skillMultiplier: execution!.damageMultiplier!,
         damageElement: 'ice', enemyDefense: 0, enemyDefReduction: 0, enemyDefFlatReduction: 0,
         enemyResistance: 0, enemyResReduction: 0, stunMultiplier: 1,
         stunned: false, critMode: 'nonCrit', count: 1,
