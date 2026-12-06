@@ -5,8 +5,14 @@ import { captureState } from '@/composables/configDelta'
 import type { WorkbenchScenario } from '@/composables/freeCompare/axes'
 import { clearWorkbenchCellCache, computeWorkbenchFreeCompare } from '@/composables/freeCompare/engine'
 import { runWorkbenchWorkerRequest } from '@/composables/freeCompare/runner'
+import { runWorkbenchComparison } from '@/workers/freeCompareClient'
 import { evaluateWorkbenchPoint } from '@/composables/pointRecompute'
-import { adaptVersionScenarioLines } from '@/composables/versionScenarioLines'
+import {
+  adaptVersionScenarioLines,
+  versionScenarioLineFromPoint,
+  withVersionScenarioOverride,
+} from '@/composables/versionScenarioLines'
+import { MANUAL_BOARD_POINTS } from '@/data/manualBoardData'
 import type { VersionScenarioLineConfig } from '@/composables/versionScenarioLineConfig'
 import { currentRowFusionRules } from '@/logicEditor/fusion'
 import { setupHarness } from '@/test/harness'
@@ -140,5 +146,69 @@ describe('P5 有序版本持续线真实Worker对拍', () => {
         skipped: workerResult.series.find(row => row.id === id)?.skipped ?? -1,
       }])),
     }))
+  }, 240_000)
+
+  it('实机B32/B35记录线direct/Worker去duration逐格一致', async () => {
+    const loaded = await setupHarness(['1371', '1391', '1451'].map(agentId => ({ agentId })))
+    const file = await loaded.catalog.loadBossPresets()
+    const value = { ...loaded, file, base: captureState(loaded.config) }
+    const point = (id: string) => {
+      const found = MANUAL_BOARD_POINTS.find(row => row.id === id)
+      if (!found) throw new Error('missing recorded point ' + id)
+      return found
+    }
+    const yixuan = versionScenarioLineFromPoint(point('yixuan-b32-jufufu-lucia'), {
+      id: 'recorded-yixuan', label: '仪玄B32', anchorAgentId: '1371', baseVersionId: '2.0',
+    })
+    const observed = versionScenarioLineFromPoint(point('yixuan-b32-observed-axis'), {
+      id: 'recorded-yixuan-observed', anchorAgentId: '1371', baseVersionId: '2.0',
+    }).base
+    const banyueA = versionScenarioLineFromPoint(point('banyue-b35-jufufu-lucia'), {
+      id: 'recorded-banyue-a', label: '般岳B35 A', anchorAgentId: '1471', baseVersionId: '2.4',
+    })
+    const banyueB = versionScenarioLineFromPoint(point('banyue-b35-observed-axis'), {
+      id: 'recorded-banyue-b', label: '般岳B35 B', anchorAgentId: '1471', baseVersionId: '2.4',
+    })
+    const lines = [
+      withVersionScenarioOverride(yixuan, '2.0', observed),
+      banyueA,
+      banyueB,
+    ]
+    const schedule = adaptVersionScenarioLines(lines)
+    expect(schedule.scenes.map(row => row.scenario === null || typeof row.scenario === 'object')).toEqual([true, true, true])
+    const common = {
+      metricId: 'teamTotalDamage',
+      engineInstanceId: 'main-thread',
+      catalogGeneratedAt: value.file.generatedAt,
+      protocolVersion: 'manual-board-workbench/v1',
+    }
+    clearWorkbenchCellCache()
+    const directResult = await runWorkbenchComparison({
+      scenes: schedule.scenes,
+      variable: schedule.variable,
+      metricId: 'teamTotalDamage',
+      preferWorker: false,
+    })
+    clearWorkbenchCellCache()
+    const workerResult = await runWorkbenchWorkerRequest({
+      configState: value.base,
+      fusionRules: currentRowFusionRules(),
+      betaEnabled: value.catalog.betaEnabled,
+      catalogGeneratedAt: value.file.generatedAt,
+      options: { ...common, engineInstanceId: 'freeCompare.worker.ts', scenes: schedule.scenes, variable: schedule.variable },
+    })
+    console.log('P5_RECORDED_PARITY ' + JSON.stringify(schedule.scenes.map(row => ({
+      id: row.id,
+      direct: directResult.workbenchCells?.[row.id]?.map(cell => cell?.evaluation.metrics.teamTotalDamage ?? null),
+      worker: workerResult.workbenchCells?.[row.id]?.map(cell => cell?.evaluation.metrics.teamTotalDamage ?? null),
+    }))))
+    expect(workerResult.series).toEqual(directResult.series)
+    for (const row of schedule.scenes) {
+      const directCells = directResult.workbenchCells?.[row.id] ?? []
+      const workerCells = workerResult.workbenchCells?.[row.id] ?? []
+      expect(workerCells.map(cell => cell?.evaluation.metrics ?? null)).toEqual(directCells.map(cell => cell?.evaluation.metrics ?? null))
+    }
+    expect(directResult.durationMs).toBeGreaterThanOrEqual(0)
+    expect(workerResult.durationMs).toBeGreaterThanOrEqual(0)
   }, 240_000)
 })

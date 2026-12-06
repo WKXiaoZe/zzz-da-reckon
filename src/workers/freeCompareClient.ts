@@ -175,6 +175,12 @@ export async function runWorkbenchComparison(input: RunWorkbenchComparisonInput)
   const config = useConfigStore()
   const catalog = useCatalogStore()
   const { signal, onProgress, preferWorker = true, useCache = true, ...rawOptions } = input
+  // @fact ui:操作台/mainWorker目录契约 口径: 两种执行场所求值前都加载目录、队友Buff与配装推荐；缺任一同源数据不得用主线程较低数值冒充同场景结果 | 据 P5实机B32/B35对拍@2026-12-06 | 验 versionScenarioLinesWorkerParity | 锚 src/workers/freeCompareClient.ts#runWorkbenchComparison | 信 确认
+  await catalog.load()
+  await catalog.loadBossPresets()
+  await catalog.loadTeammateBuffs()
+  await catalog.loadBuildRecommendations()
+  if (!catalog.teammateBuffsReady) throw new Error('主线程队友 Buff 数据未就绪')
   const catalogGeneratedAt = catalog.bossPresetFile?.generatedAt || 'catalog.json'
   const options: WorkbenchWorkerOptions = {
     ...rawOptions,
