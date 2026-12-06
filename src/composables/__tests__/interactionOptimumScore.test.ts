@@ -95,8 +95,17 @@ describe('交互 Score 的同刻可行性缓存', () => {
       agentNames: computed(() => ({})),
     } as unknown as TimeWeightAllocationContext['calc']
 
-    const result = createInteractionOptimumStrategy().allocate({
+    const defaultResult = createInteractionOptimumStrategy().allocate({
       calc, configStore: config, interactionOptions: { maximizeNetGains: true, exhaustiveSearch: false },
+    })
+    expect(defaultResult.damage, '默认关闭 N2，不为组合邻域支付真实求值').toBe(initialDamage)
+    expect(defaultResult.note).toContain('N2真实求值0/0')
+
+    config.setActionCount(0, 'parryCount', 5)
+    config.setActionCount(0, 'dodgeCounterCount', 5)
+    const result = createInteractionOptimumStrategy().allocate({
+      calc, configStore: config,
+      interactionOptions: { maximizeNetGains: true, exhaustiveSearch: false, pairNeighborhood: true },
     })
 
     expect(result.damage).toBeGreaterThan(initialDamage)

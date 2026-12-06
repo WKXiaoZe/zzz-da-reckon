@@ -23,6 +23,7 @@ describe('统一交互边际策略', () => {
   expect(r.overflowSeconds).toBeLessThanOrEqual(overflow+1e-6)
   expect(r.costDetail).toContain('×')
   expect(r.converged).toBe(true)
+  expect(r.note).toContain('N2真实求值0/0')
   console.log('OPTIMUM',JSON.stringify(r))
   for(let slot=0;slot<3;slot++)for(const field of interactionFieldsAt(config,slot)) {
    const value=Number(config.team[slot]?.[field] ?? 0)
@@ -53,7 +54,7 @@ describe('统一交互边际策略', () => {
   }
  },900000)
  it('N2 真实反例：banyue-liuyin-lucia 保持轴约束并改进交付', async () => {
-  // 干净 f74341bd：85,005,774.2951/partial3 → 89,060,511.8850/partial3；共享 WIP：92,932,093.8088/partial6 → 87,094,764.3267/complete。
+  // 生产默认关闭；本用例用 pairNeighborhood:true 保留研究臂。干净 f74341bd：85,005,774.2951/partial3 → 89,060,511.8850/partial3；共享 WIP：92,932,093.8088/partial6 → 87,094,764.3267/complete。
   // 两种环境的旧交付都低于本门槛；轴态不得比 partial3 更差，complete 时必须留下首个完整轴诊断。
   const preset=teamPresets.find(p=>p.id==='banyue-liuyin-lucia')
   expect(preset).toBeDefined()
@@ -63,7 +64,7 @@ describe('统一交互边际策略', () => {
   const calc=useResourceCalc()
   config.setMechanicSetting('time.balancedFastApproximation',0)
   const r=applyTimeWeightAllocation({calc,configStore:config,
-   interactionOptions:{maximizeNetGains:true,exhaustiveSearch:false}},INTERACTION_OPTIMUM_STRATEGY_ID)
+   interactionOptions:{maximizeNetGains:true,exhaustiveSearch:false,pairNeighborhood:true}},INTERACTION_OPTIMUM_STRATEGY_ID)
   console.log('N2_REAL',JSON.stringify({damage:r.damage,skips:calc.stackTraversalResult.value?.skipped.length??0,
    overflow:r.overflowSeconds,evaluations:r.evaluations,elapsedMs:r.elapsedMs,counts:r.counts,note:r.note}))
   const skips=calc.stackTraversalResult.value?.skipped.length??0
