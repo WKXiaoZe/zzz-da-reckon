@@ -240,19 +240,27 @@
 
     <!-- ================= P2 人工对账操作台：保留上方旧记录图 ================= -->
     <n-card size="small" :bordered="true" class="mb-block manual-workbench-chart" data-testid="manual-workbench">
-      <template #header><span>人工对账操作台 · 新旧场景双图</span></template>
+      <template #header><span>{{ workbenchMode === 'dual' ? '人工对账操作台 · 新旧场景双图' : '人工对账操作台 · 版本持续线' }}</span></template>
       <template #header-extra>
         <div class="wb-io-actions">
           <n-button size="tiny" @click="exportWorkbenchBoard">导出记录 JSON</n-button>
           <n-button size="tiny" @click="openWorkbenchImport">导入记录 JSON</n-button>
-          <n-button size="tiny" :disabled="!workbenchDisplayResult" @click="exportWorkbenchCsv">导出双图 CSV</n-button>
+          <n-button size="tiny" :disabled="!workbenchCanExportCsv" data-testid="export-workbench-csv" @click="exportWorkbenchCsv">导出双图 CSV</n-button>
         </div>
       </template>
       <input ref="workbenchImportInput" class="wb-file-input" type="file" accept="application/json,.json" @change="importWorkbenchBoard" />
       <div v-if="workbenchIoError" class="wb-error" role="alert">{{ workbenchIoError }}</div>
       <div v-if="workbenchIoNotice" class="wb-notice" role="status">{{ workbenchIoNotice }}</div>
 
-      <div class="wb-sourcebar">
+      <div class="wb-modebar">
+        <n-radio-group v-model:value="workbenchMode" size="small" data-testid="workbench-view-mode">
+          <n-radio-button value="dual">双场景对比（默认）</n-radio-button>
+          <n-radio-button value="versionLines">版本持续线</n-radio-button>
+        </n-radio-group>
+        <span class="muted">{{ workbenchMode === 'dual' ? '保留 P4 旧点 / 新场景双图与有效单元保存。' : '有序版本 × 独立持续线；编辑保存后重新运行，切 Y / 图例 / 生态位筛选不重算。' }}</span>
+      </div>
+
+      <div v-if="workbenchMode === 'dual'" class="wb-sourcebar">
         <label>
           <span>旧点 / 只读来源</span>
           <n-select
@@ -273,7 +281,7 @@
         <span v-else-if="workbenchSourcePoint" class="muted">旧点逐位不可变；clone 后的新场景独立编辑，完整有效求值后才能另存。</span>
       </div>
 
-      <template v-if="workbenchDraft">
+      <template v-if="workbenchMode === 'dual' && workbenchDraft">
         <div class="wb-editor-grid">
           <section class="wb-editor-section">
             <h3>新场景房间</h3>
@@ -292,19 +300,34 @@
             />
           </section>
         </div>
-
-        <div class="wb-runbar">
-          <label><span>21Y 指标</span><n-select v-model:value="workbenchMetricId" size="small" :options="workbenchMetricOptions" /></label>
-          <label><span>分人槽位（空 = 全队）</span><n-select v-model:value="workbenchSlots" size="small" multiple :options="workbenchSlotOptions" /></label>
-          <n-radio-group v-model:value="workbenchExecution" size="small">
-            <n-radio-button value="worker">Worker</n-radio-button>
-            <n-radio-button value="main">main-worker / 主线程</n-radio-button>
-          </n-radio-group>
-          <span class="wb-cost">{{ workbenchCost }} 格 × 21Y；预计 {{ workbenchCost }} 次完整求值，切 Y / 图例 / delta 不重复求值。</span>
-          <n-button size="small" type="primary" :disabled="workbenchRunning || workbenchCost === 0" @click="runWorkbench">运行完整对比</n-button>
-          <n-button size="small" :disabled="!workbenchRunning" @click="cancelWorkbench">取消</n-button>
-        </div>
       </template>
+      <VersionScenarioLinesPanel
+        v-else-if="workbenchMode === 'versionLines'"
+        :schedule="versionSchedule"
+        :points="store.points"
+        :disabled="workbenchRunning"
+        :niche-filter="versionNicheFilter"
+        :group-by-niche="versionGroupByNiche"
+        @update:niche-filter="versionNicheFilter = $event"
+        @update:group-by-niche="versionGroupByNiche = $event"
+        @changed="markVersionLinesChanged"
+      />
+
+      <div v-if="workbenchMode === 'versionLines' || workbenchDraft" class="wb-runbar">
+        <label><span>21Y 指标</span><n-select v-model:value="workbenchMetricId" size="small" :options="workbenchMetricOptions" /></label>
+        <label><span>分人槽位（空 = 全队）</span><n-select v-model:value="workbenchSlots" size="small" multiple :options="workbenchSlotOptions" /></label>
+        <n-radio-group v-model:value="workbenchExecution" size="small">
+          <n-radio-button value="worker">Worker</n-radio-button>
+          <n-radio-button value="main">main-worker / 主线程</n-radio-button>
+        </n-radio-group>
+        <span v-if="workbenchMode === 'versionLines'" class="wb-cost" data-testid="version-evaluation-cost">
+          {{ workbenchGridCost }} 格 × 21Y；adapter 有效场景 {{ workbenchCost }} 个，最多 {{ workbenchCost }} 次完整求值。
+          UP 前 / missing 不计求值；全 null 禁止运行。切 Y / 图例 / 生态位筛选不重复求值。
+        </span>
+        <span v-else class="wb-cost">{{ workbenchCost }} 格 × 21Y；预计 {{ workbenchCost }} 次完整求值，切 Y / 图例 / delta 不重复求值。</span>
+        <n-button size="small" type="primary" :disabled="workbenchRunning || workbenchCost === 0" data-testid="run-active-workbench" @click="runWorkbench">运行完整对比</n-button>
+        <n-button size="small" :disabled="!workbenchRunning" @click="cancelWorkbench">取消</n-button>
+      </div>
 
       <div v-if="workbenchProgress" class="wb-progress" role="status">
         <progress :value="workbenchProgress.pct" max="1"></progress>
@@ -317,15 +340,15 @@
       <template v-if="workbenchDisplayResult">
         <div class="wb-result-meta">
           <span v-if="workbenchStale" class="wb-stale" data-testid="workbench-stale">stale · 场景已改或尚未完成有效求值；旧读数仅参考，不能保存</span>
-          <span v-else-if="workbenchCachedResult">本次 {{ workbenchCachedResult.evaluations }} 格完整求值 · {{ (workbenchCachedResult.durationMs / 1000).toFixed(1) }}s</span>
+          <span v-else-if="activeCachedResult">本次 {{ activeCachedResult.evaluations }} 格完整求值 · {{ (activeCachedResult.durationMs / 1000).toFixed(1) }}s</span>
           <span v-else>已存 / legacy 读数 · 尚未在本次会话重算</span>
-          <span>null 断线且绝不补 0；同值可选，旧 = 实线圆点，新 = 虚线菱形。</span>
+          <span>null 断线且绝不补 0；{{ workbenchMode === 'dual' ? '同值可选，旧 = 实线圆点，新 = 虚线菱形。' : 'UP 前 / 缺场景不画点；逐版生效来源见上方 adapter cells。' }}</span>
         </div>
         <ChartLegend
           :items="workbenchDisplayResult.series"
           :color-of="workbenchColorOf"
           :is-visible="workbenchLegend.isVisible"
-          hint="点击图例显隐；delta 基准仍保留旧场景"
+          :hint="workbenchMode === 'dual' ? '点击图例显隐；delta 基准仍保留旧场景' : '点击图例显隐；只改本地显示，不重新求值'"
           show-all
           @toggle="workbenchLegend.toggle"
           @show-all="workbenchLegend.showAll"
@@ -339,7 +362,7 @@
         <div v-if="workbenchDeclaredOnly.length > 0" class="wb-declared" data-testid="workbench-declared-only">
           <b>declaredOnly</b><span v-for="row in workbenchDeclaredOnly" :key="row">{{ row }}</span>
         </div>
-        <div class="wb-chart-grid">
+        <div class="wb-chart-grid" :class="{ 'wb-version-chart': workbenchMode === 'versionLines' }">
           <section>
             <h3>绝对图 · {{ workbenchDisplayResult.metricLabel }}</h3>
             <FreeCompareLineChart
@@ -352,7 +375,7 @@
               @select="selectWorkbenchCell"
             />
           </section>
-          <section>
+          <section v-if="workbenchMode === 'dual'">
             <h3>delta 图 · 相对旧场景</h3>
             <FreeCompareLineChart
               :levels="workbenchDisplayResult.levels"
@@ -365,27 +388,28 @@
             />
           </section>
         </div>
-        <div class="wb-savebar">
+        <div v-if="workbenchMode === 'dual'" class="wb-savebar">
           <span v-if="workbenchSelectedEvaluation">
             已选 {{ workbenchSelection?.seriesId }} / x={{ workbenchSelection?.xIndex }} · {{ workbenchSelectedEvaluation.environmentSummary }}
           </span>
           <span v-else>N/A · 请在绝对图或 delta 图选择新场景的有效点</span>
           <n-button size="small" type="primary" :disabled="!workbenchCanSave" @click="saveWorkbenchSelection">另存为新记录副本</n-button>
         </div>
-        <div class="wb-split-actions">
+        <div v-if="workbenchMode === 'dual'" class="wb-split-actions">
           <n-button size="small" :disabled="!workbenchCachedResult || workbenchStale || workbenchSplitRunning" @click="runWorkbenchSplit">
             {{ workbenchSplitRunning ? '正在计算同帧四格…' : '计算贡献分解' }}
           </n-button>
           <span>点对选择后懒算；非伤害 / 跨帧 / 缺读数 = N/A，HP 或时长不一致由核心改展总伤。</span>
         </div>
-        <div v-if="workbenchSplitError" class="wb-error" role="alert">{{ workbenchSplitError }}</div>
+        <div v-if="workbenchMode === 'dual' && workbenchSplitError" class="wb-error" role="alert">{{ workbenchSplitError }}</div>
         <WorkbenchCinemaBreakdown
+          v-if="workbenchMode === 'dual'"
           :rows="workbenchSplit?.rows ?? []"
           :eligible="workbenchSplit?.eligible ?? false"
           :reason="workbenchSplitReason"
         />
       </template>
-      <div v-else class="wb-empty">选择旧点后可查看 legacy 读数；有 scene 的点先 clone，再运行双场景对比。</div>
+      <div v-else class="wb-empty">{{ workbenchMode === 'dual' ? '选择旧点后可查看 legacy 读数；有 scene 的点先 clone，再运行双场景对比。' : '先新增至少一条版本持续线，再运行完整对比；未知 UP / 缺场景保持 null。' }}</div>
     </n-card>
 
     <!-- ================= 明细 ================= -->
@@ -690,11 +714,12 @@ import WorkbenchParams, {
   workbenchCellForSave,
 } from '@/components/manualBoard/WorkbenchParams.vue'
 import WorkbenchCinemaBreakdown from '@/components/manualBoard/WorkbenchCinemaBreakdown.vue'
+import VersionScenarioLinesPanel from '@/components/manualBoard/VersionScenarioLinesPanel.vue'
 import FreeCompareLineChart from '@/components/charts/FreeCompareLineChart.vue'
 import ChartLegend from '@/components/charts/ChartLegend.vue'
 import { runWorkbenchComparison } from '@/workers/freeCompareClient'
 import { projectWorkbenchResult, workbenchCellAt, type FreeCompareResult } from '@/composables/freeCompare/engine'
-import type { SeriesSpec, WorkbenchScenario, WorkbenchSetupCode } from '@/composables/freeCompare/axes'
+import type { SeriesSpec, WorkBenchVariable, WorkbenchScenario, WorkbenchSetupCode } from '@/composables/freeCompare/axes'
 import type { WorkbenchRoomSelection } from '@/composables/bossRoom'
 import {
   manualBoardDataset,
@@ -710,6 +735,7 @@ import { useSeriesFilter } from '@/composables/seriesFilter'
 import { colorOf as workbenchColorOf } from '@/composables/charts/agentPresentation'
 import { runWorkbenchTwoFactorSplit, type TwoFactorDamageSplit } from '@/composables/manualBoardCinemaSplit'
 import type { EvaluateWorkbenchPointInput, EvaluateWorkbenchPointResult } from '@/composables/pointRecompute'
+import { adaptVersionScenarioLines } from '@/composables/versionScenarioLines'
 
 const store = useManualBoardStore()
 const catalogStore = useCatalogStore()
@@ -1269,8 +1295,16 @@ const workbenchPointOptions = computed(() => store.points.map(point => ({
   value: point.id,
   label: `${point.label || point.id} · ${point.scene || point.poolScene ? '可 clone' : 'legacy 只读'}`,
 })))
+const workbenchMode = ref<'dual' | 'versionLines'>('dual')
 const workbenchDraft = ref<WorkbenchDraftState | null>(null)
 const workbenchCachedResult = ref<FreeCompareResult | null>(null)
+const versionCachedResult = ref<FreeCompareResult | null>(null)
+const versionEvaluatedScenes = ref<SeriesSpec[]>([])
+const versionEvaluatedVariable = ref<WorkBenchVariable | null>(null)
+const versionNicheFilter = ref<string[]>([])
+const versionGroupByNiche = ref(false)
+const versionRevision = ref(0)
+const versionEvaluatedRevision = ref(-1)
 const workbenchMetricId = ref('teamTotalDamage')
 const workbenchMetricOptions = metricOptions()
 const workbenchSlots = ref<number[]>([])
@@ -1299,6 +1333,7 @@ let workbenchRunSerial = 0
 let workbenchController: AbortController | null = null
 
 const workbenchVariable = computed(() => manualBoardVariable(workbenchSourcePoint.value ? [workbenchSourcePoint.value] : []))
+const versionSchedule = computed(() => adaptVersionScenarioLines(store.versionLines))
 const workbenchScenes = computed<SeriesSpec[]>(() => {
   const point = workbenchSourcePoint.value
   const draft = workbenchDraft.value
@@ -1331,22 +1366,61 @@ const workbenchScenes = computed<SeriesSpec[]>(() => {
   ]
 })
 const workbenchDraftSeriesId = computed(() => workbenchScenes.value[1]?.id ?? '')
-const workbenchCost = computed(() => workbenchScenes.value.length * workbenchVariable.value.options.length)
-const workbenchStale = computed(() => Boolean(workbenchDraft.value) && workbenchEvaluatedRevision.value !== workbenchRevision.value)
+const activeWorkbenchScenes = computed(() => workbenchMode.value === 'versionLines' ? versionSchedule.value.scenes : workbenchScenes.value)
+const activeWorkbenchVariable = computed(() => workbenchMode.value === 'versionLines' ? versionSchedule.value.variable : workbenchVariable.value)
+const activeCachedResult = computed(() => workbenchMode.value === 'versionLines' ? versionCachedResult.value : workbenchCachedResult.value)
+const activeWorkbenchCachedResult = computed<FreeCompareResult | null>(() => {
+  const cached = activeCachedResult.value
+  if (!cached) return null
+  const useVersionSnapshot = workbenchMode.value === 'versionLines' && versionEvaluatedVariable.value !== null
+  return projectWorkbenchResult(
+    cached,
+    useVersionSnapshot ? versionEvaluatedScenes.value : activeWorkbenchScenes.value,
+    useVersionSnapshot ? versionEvaluatedVariable.value! : activeWorkbenchVariable.value,
+    workbenchMetricId.value,
+    workbenchSlots.value.length > 0 ? workbenchSlots.value : undefined,
+  )
+})
+const workbenchGridCost = computed(() => activeWorkbenchScenes.value.length * activeWorkbenchVariable.value.options.length)
+const workbenchCost = computed(() => {
+  if (workbenchMode.value !== 'versionLines') return workbenchGridCost.value
+  return versionSchedule.value.lines.reduce((sum, line) =>
+    sum + line.cells.filter(cell => cell.scenario !== null).length, 0)
+})
+const workbenchStale = computed(() => workbenchMode.value === 'versionLines'
+  ? Boolean(versionCachedResult.value) && versionEvaluatedRevision.value !== versionRevision.value
+  : Boolean(workbenchDraft.value) && workbenchEvaluatedRevision.value !== workbenchRevision.value)
 const workbenchDisplayResult = computed<FreeCompareResult | null>(() => {
+  const metricId = workbenchMetricId.value
+  const slots = workbenchSlots.value.length > 0 ? workbenchSlots.value : undefined
+  if (workbenchMode.value === 'versionLines') {
+    const projected = activeWorkbenchCachedResult.value
+    if (!projected) return null
+    if (versionNicheFilter.value.length === 0) return projected
+    const visibleIds = new Set(versionSchedule.value.lines
+      .filter(line => versionNicheFilter.value.includes(line.niche))
+      .map(line => line.id))
+    const series = projected.series.filter(row => visibleIds.has(row.id))
+    return {
+      ...projected,
+      series,
+      slices: projected.slices.map(slice => ({ ...slice, series: slice.series.filter(row => visibleIds.has(row.id)) })),
+    }
+  }
   const point = workbenchSourcePoint.value
   if (!point) return null
   const cached = workbenchCachedResult.value
   if (cached && workbenchDraft.value && workbenchScenes.value.length > 0) {
-    return projectWorkbenchResult(
-      cached,
-      workbenchScenes.value,
-      workbenchVariable.value,
-      workbenchMetricId.value,
-      workbenchSlots.value.length > 0 ? workbenchSlots.value : undefined,
-    )
+    return projectWorkbenchResult(cached, workbenchScenes.value, workbenchVariable.value, metricId, slots)
   }
-  return manualBoardResultFromPoints([point], workbenchMetricId.value)
+  return manualBoardResultFromPoints([point], metricId)
+})
+const workbenchCanExportCsv = computed(() => {
+  if (!workbenchDisplayResult.value) return false
+  if (workbenchMode.value !== 'versionLines') return true
+  return Boolean(versionCachedResult.value)
+    && versionEvaluatedRevision.value >= 0
+    && !workbenchStale.value
 })
 const workbenchMetricDef = computed(() => metricDef(workbenchDisplayResult.value?.metricId ?? workbenchMetricId.value) ?? METRICS[0]!)
 function formatWorkbenchValue(value: number): string { return formatMetric(workbenchMetricDef.value, value) }
@@ -1363,17 +1437,26 @@ const workbenchDeltaSeries = computed(() => {
 })
 const workbenchVisibleDeltaSeries = computed(() => workbenchLegend.filter(workbenchDeltaSeries.value))
 const workbenchDeclaredOnly = computed(() => {
-  const evaluations = workbenchDisplayResult.value?.workbenchEvaluations ?? {}
-  return [...new Set(Object.values(evaluations).flatMap(rows => rows.flatMap(evaluation => evaluation?.declaredOnly ?? [])))]
+  const result = workbenchDisplayResult.value
+  if (!result) return []
+  const visibleIds = new Set(result.series.map(series => series.id))
+  return [...new Set(Object.entries(result.workbenchEvaluations ?? {})
+    .filter(([seriesId]) => visibleIds.has(seriesId))
+    .flatMap(([, rows]) => rows.flatMap(evaluation => evaluation?.declaredOnly ?? [])))]
 })
 const workbenchEvaluationErrors = computed(() => {
-  const result = workbenchCachedResult.value
-  if (!result) return []
-  return Object.entries(result.workbenchErrors ?? {}).flatMap(([seriesId, rows]) => rows.flatMap((message, xIndex) => {
-    if (!message) return []
-    const label = result.series.find(series => series.id === seriesId)?.label ?? seriesId
-    return [`${label} / x=${xIndex}：${message}（N/A，不补 0）`]
-  }))
+  const cached = activeCachedResult.value
+  const displayed = workbenchDisplayResult.value
+  if (!cached || !displayed) return []
+  const visibleIds = new Set(displayed.series.map(series => series.id))
+  return Object.entries(cached.workbenchErrors ?? {}).flatMap(([seriesId, rows]) => {
+    if (!visibleIds.has(seriesId)) return []
+    return rows.flatMap((message, xIndex) => {
+      if (!message) return []
+      const label = displayed.series.find(series => series.id === seriesId)?.label ?? seriesId
+      return [`${label} / x=${xIndex}：${message}（N/A，不补 0）`]
+    })
+  })
 })
 
 function markWorkbenchEdited(scenario: WorkbenchScenario): void {
@@ -1428,14 +1511,17 @@ function cloneWorkbench(): void {
   workbenchNotice.value = '已深拷旧场景；默认三槽 01，可点「全 21」只改新场景。'
 }
 async function runWorkbench(): Promise<void> {
+  const mode = workbenchMode.value
   const draft = workbenchDraft.value
-  if (!draft || workbenchScenes.value.length === 0 || workbenchRunning.value) return
+  if ((mode === 'dual' && !draft) || activeWorkbenchScenes.value.length === 0 || workbenchCost.value === 0 || workbenchRunning.value) return
   const serial = ++workbenchRunSerial
   const controller = new AbortController()
   workbenchController = controller
-  const revision = workbenchRevision.value
-  const scenes = cloneConfigState(workbenchScenes.value)
-  const variable = cloneConfigState(workbenchVariable.value)
+  const revision = mode === 'versionLines' ? versionRevision.value : workbenchRevision.value
+  const scenes = cloneConfigState(activeWorkbenchScenes.value)
+  const variable = cloneConfigState(activeWorkbenchVariable.value)
+  const metricId = workbenchMetricId.value
+  const slots = workbenchSlots.value.length > 0 ? [...workbenchSlots.value] : undefined
   workbenchRunning.value = true
   workbenchProgress.value = { pct: 0, text: '加载 Boss 房间目录…' }
   workbenchRunError.value = ''
@@ -1446,8 +1532,8 @@ async function runWorkbench(): Promise<void> {
     const result = await runWorkbenchComparison({
       scenes,
       variable,
-      metricId: workbenchMetricId.value,
-      ...(workbenchSlots.value.length > 0 ? { slots: [...workbenchSlots.value] } : {}),
+      metricId,
+      ...(slots ? { slots } : {}),
       preferWorker: workbenchExecution.value === 'worker',
       signal: controller.signal,
       onProgress: progress => {
@@ -1455,14 +1541,23 @@ async function runWorkbench(): Promise<void> {
       },
     })
     if (serial !== workbenchRunSerial || controller.signal.aborted) return
-    workbenchCachedResult.value = result
-    workbenchSplitSerial += 1
-    workbenchSplitRunning.value = false
-    workbenchSplit.value = null
-    workbenchSplitError.value = ''
-    workbenchEvaluatedRevision.value = revision
-    workbenchSelection.value = { seriesId: scenes[1]?.id ?? '', xIndex: 0 }
-    workbenchNotice.value = '完整求值已返回；21Y、图例与 delta 均为纯投影。'
+    if (mode === 'versionLines') {
+      versionEvaluatedScenes.value = cloneConfigState(scenes)
+      versionEvaluatedVariable.value = cloneConfigState(variable)
+      versionCachedResult.value = result
+      versionEvaluatedRevision.value = revision
+      workbenchSelection.value = null
+      workbenchNotice.value = '完整求值已返回；21Y、图例与生态位筛选均为纯投影。'
+    } else {
+      workbenchCachedResult.value = result
+      workbenchSplitSerial += 1
+      workbenchSplitRunning.value = false
+      workbenchSplit.value = null
+      workbenchSplitError.value = ''
+      workbenchEvaluatedRevision.value = revision
+      workbenchSelection.value = { seriesId: scenes[1]?.id ?? '', xIndex: 0 }
+      workbenchNotice.value = '完整求值已返回；21Y、图例与 delta 均为纯投影。'
+    }
   } catch (error) {
     if (serial !== workbenchRunSerial || controller.signal.aborted) return
     workbenchRunError.value = error instanceof Error ? error.message : String(error)
@@ -1482,6 +1577,19 @@ function cancelWorkbench(): void {
   workbenchRunning.value = false
   workbenchProgress.value = null
 }
+function markVersionLinesChanged(): void {
+  cancelWorkbench()
+  versionRevision.value += 1
+  workbenchSelection.value = null
+  workbenchRunError.value = ''
+  workbenchNotice.value = '持续线配置已持久化；旧读数仅作 stale 参考，请重新运行完整对比。'
+}
+watch(workbenchMode, () => {
+  cancelWorkbench()
+  workbenchSelection.value = null
+  workbenchRunError.value = ''
+  workbenchNotice.value = ''
+})
 function selectWorkbenchCell(seriesId: string, xIndex: number): void {
   workbenchSelection.value = { seriesId, xIndex }
   workbenchRunError.value = ''
@@ -1493,7 +1601,7 @@ const workbenchSelectedEvaluation = computed(() => {
 })
 const workbenchCanSave = computed(() => {
   const selection = workbenchSelection.value
-  return Boolean(selection && !workbenchRunning.value && workbenchCellForSave(
+  return Boolean(workbenchMode.value === 'dual' && selection && !workbenchRunning.value && workbenchCellForSave(
     workbenchCachedResult.value,
     selection.seriesId,
     selection.xIndex,
@@ -1596,10 +1704,19 @@ function exportWorkbenchCsv(): void {
   workbenchIoError.value = ''
   workbenchIoNotice.value = ''
   try {
+    const versionMode = workbenchMode.value === 'versionLines'
+    if (versionMode && (!versionCachedResult.value || versionEvaluatedRevision.value < 0 || workbenchStale.value)) {
+      workbenchIoError.value = '版本持续线尚未完成当前配置的有效求值，不能导出 CSV。'
+      return
+    }
     const result = workbenchDisplayResult.value
     if (!result) return
-    downloadWorkbenchText(datasetCsv(manualBoardDataset(result)), 'zzz-manual-workbench.csv', 'text/csv;charset=utf-8')
-    workbenchIoNotice.value = '双图共用长表 CSV 已导出（null 保持空值）。'
+    downloadWorkbenchText(
+      datasetCsv(manualBoardDataset(result)),
+      versionMode ? 'zzz-version-scenario-lines.csv' : 'zzz-manual-workbench.csv',
+      'text/csv;charset=utf-8',
+    )
+    workbenchIoNotice.value = versionMode ? '版本持续线长表 CSV 已导出（null 保持空值）。' : '双图共用长表 CSV 已导出（null 保持空值）。'
   } catch (error) { workbenchIoError.value = error instanceof Error ? error.message : String(error) }
 }
 async function importWorkbenchBoard(event: Event): Promise<void> {
@@ -2025,7 +2142,8 @@ const selectedCover = computed(() => {
 }
 
 /* P2 操作台：双图只复用通用 SVG，不在本页新增图形算法。 */
-.wb-io-actions, .wb-sourcebar, .wb-runbar, .wb-savebar, .wb-result-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wb-io-actions, .wb-modebar, .wb-sourcebar, .wb-runbar, .wb-savebar, .wb-result-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wb-modebar { margin-bottom: 10px; }
 .wb-file-input { display: none; }
 .wb-sourcebar { margin-bottom: 10px; }
 .wb-sourcebar label { display: grid; gap: 4px; flex: 1 1 340px; color: var(--fg-2); font-size: 11px; }
@@ -2047,6 +2165,7 @@ const selectedCover = computed(() => {
 .wb-declared { display: grid; gap: 3px; margin: 7px 0; padding: 7px 9px; border: 1px solid var(--c-warning); border-radius: var(--radius-sm); color: var(--c-warning-strong); background: var(--c-warning-soft); font-size: 11px; overflow-wrap: anywhere; }
 .wb-chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .wb-chart-grid > section { min-width: 0; padding: 8px; border: 1px solid var(--app-border); border-radius: var(--radius-sm); }
+.wb-chart-grid.wb-version-chart { grid-template-columns: minmax(0, 1fr); }
 .wb-split-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 8px; color: var(--fg-3); font-size: 11px; }
 .wb-savebar { justify-content: space-between; margin: 9px 0; padding: 8px; background: var(--app-inset); border-radius: var(--radius-sm); color: var(--fg-2); font-size: 11px; }
 .wb-savebar > span { overflow-wrap: anywhere; }
