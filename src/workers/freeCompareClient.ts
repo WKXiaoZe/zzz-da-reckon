@@ -181,6 +181,13 @@ export async function runWorkbenchComparison(input: RunWorkbenchComparisonInput)
   await catalog.loadTeammateBuffs()
   await catalog.loadBuildRecommendations()
   if (!catalog.teammateBuffsReady) throw new Error('主线程队友 Buff 数据未就绪')
+  // main 也必须先注册请求队伍：推荐配装的 panelHooks.settings 读全局注册表，
+  // 只注册 UI 旧队会让同场景在 main/Worker 得到不同百暴基线。Worker 入口已有同口径 ensure。
+  const agentIds = new Set<string>()
+  for (const member of config.team) if (member.agentId) agentIds.add(member.agentId)
+  for (const scene of rawOptions.scenes) for (const id of scene.members ?? []) if (id) agentIds.add(id)
+  const { ensureAgentMechanics } = await import('@/mechanics/ensure')
+  await ensureAgentMechanics(agentIds)
   const catalogGeneratedAt = catalog.bossPresetFile?.generatedAt || 'catalog.json'
   const options: WorkbenchWorkerOptions = {
     ...rawOptions,
