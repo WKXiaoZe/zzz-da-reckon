@@ -13,7 +13,7 @@ import {
   type VersionNode,
 } from '@/data/versionTimeline'
 import type { BoardPoint, ReleaseAxis } from '@/composables/manualBoard'
-import { resolvedVersionNodeOf } from '@/composables/manualBoard'
+import { latestReleaseNodeOf, membersOf } from '@/composables/manualBoard'
 import { manualBoardSeriesSpec } from '@/composables/manualBoardDataset'
 import {
   EMPTY_SERIES_SPEC,
@@ -250,14 +250,15 @@ export function adaptVersionScenarioLines(
 /** 从既有完整记录点创建可持久化线；点版本只决定 base 落点，持续线起点仍取锚角色首次 UP。 */
 export function versionScenarioLineFromPoint(
   point: BoardPoint,
-  identity: { id: string; label?: string; niche?: string; anchorAgentId?: string },
+  identity: { id: string; label?: string; niche?: string; anchorAgentId?: string; baseVersionId?: string },
   options: VersionScenarioAdapterOptions = {},
 ): VersionScenarioLineConfig {
   const nodes = options.nodes ?? VERSION_NODES
   const releaseNodeOf = options.releaseNodeOf ?? ((agentId: string) => timelineReleaseNodeOf(agentId))
   const axis: ReleaseAxis = { nodeIndexOf: id => nodes.findIndex(node => node.id === id), releaseNodeOf }
-  const resolvedNode = resolvedVersionNodeOf(point, axis)
-  const baseVersionId = resolvedNode ? nodes.find(node => node.id === resolvedNode)?.version ?? '' : ''
+  const explicitNode = point.versionNodeId && nodes.some(node => node.id === point.versionNodeId) ? point.versionNodeId : null
+  const resolvedNode = explicitNode ?? latestReleaseNodeOf(membersOf(point), axis)
+  const baseVersionId = identity.baseVersionId ?? (resolvedNode ? nodes.find(node => node.id === resolvedNode)?.version ?? '' : '')
   const spec = manualBoardSeriesSpec(point)
   let scenario: WorkbenchScenario | undefined
   if (spec.scenario) {
