@@ -212,7 +212,10 @@ function buildTotalSeries(
     for (const buff of child.config.globalBuffs) buff.enabled = false
     reverse.push(panelStat()) // 再无全局/环境 Buff
 
-    for (const selection of Object.values(child.config.teammateBuffSelections)) selection.enabled = false
+    const disableOptionalTeammateBuffs = () => {
+      for (const selection of Object.values(child.config.teammateBuffSelections)) selection.enabled = false
+    }
+    disableOptionalTeammateBuffs()
     reverse.push(panelStat()) // 再无可开关队友 Buff，队友本体保留
 
     char.driveDisc.subStatAllocation = { [substat.stat]: 0 }
@@ -227,6 +230,9 @@ function buildTotalSeries(
     reverse.push(panelStat()) // 再无主词条（含固定 1/2/3）
 
     char.wEngineId = ''
+    // config 的 sync watcher 监听 wEngineId，会同步重开上面已拆的队友 Buff；
+    // 子场景必须重申反事实状态，否则音擎段会把队友增量反向算成音擎负收益。
+    disableOptionalTeammateBuffs()
     reverse.push(panelStat()) // 裸装保留项
 
     const forward = reverse.reverse()

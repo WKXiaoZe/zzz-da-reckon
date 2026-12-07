@@ -111,6 +111,16 @@
         </div>
       </div>
 
+      <MultiplierSourceExplorer
+        v-if="layer === 'bonus'"
+        :rows="bonusRows"
+        :selected-source-id="selectedSourceId"
+        :selected-zone-id="selectedZoneId"
+        @select-source="onExplorerSource"
+        @select-zone="onExplorerZone"
+        @clear="clearExplorerLink"
+      />
+
       <n-alert v-if="!table" type="info" class="empty-hint">该槽位没有角色</n-alert>
       <n-alert v-else-if="!visibleRows.length" type="info" class="empty-hint">
         当前筛选没有匹配的贡献。可清空筛选，或切换层与角色再看。
@@ -163,7 +173,7 @@
         </div>
         <!-- 矩阵：表头按「链 → 乘区 → 属性」三级分组（2026-11-20 用户口径：
              抗性≠易伤、资源不是伤害乘区、异常父子从属）。 -->
-        <div v-if="showMatrix" class="table-wrap">
+        <div v-if="showMatrix" ref="matrixRef" class="table-wrap" data-ledger-matrix>
           <table class="ledger-table">
             <thead>
               <tr>
@@ -223,7 +233,7 @@
                     type="button"
                     class="cell-button"
                     :title="cellTitle(row.origin.label, stat, row.cells.get(stat)!.entries.length)"
-                    @click="openDrill(row.origin.label, stat)"
+                    @click="openDrill(row.origin.label, stat, row.origin.key)"
                   >
                     {{ formatAttributeValue(stat, row.cells.get(stat)!.amount) }}
                     <span v-if="row.cells.get(stat)!.entries.length > 1" class="entry-count">
@@ -268,7 +278,7 @@
                         v-if="row.cells.get(stat)"
                         type="button"
                         class="cell-button"
-                        @click="openDrill(row.origin.label, stat)"
+                        @click="openDrill(row.origin.label, stat, row.origin.key)"
                       >
                         {{ formatAttributeValue(stat, row.cells.get(stat)!.amount) }}
                       </button>
@@ -328,12 +338,13 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import {
   NAlert, NButton, NCard, NCheckbox, NInput, NModal, NRadioButton, NRadioGroup, NSelect, NTag, useMessage,
 } from 'naive-ui'
 import { useConfigStore } from '@/stores/config'
 import { useCatalogStore } from '@/stores/catalog'
+import { useUiStore } from '@/stores/ui'
 import { computePanelPhases } from '@/composables/resourceCalc/panelPhases'
 import { buildAttributeLedger } from '@/composables/agentMechanicView'
 import {
@@ -347,10 +358,13 @@ import {
 import { statZoneOf } from '@/composables/attributeLedgerView'
 import { CONTENT_KIND_ORDER, type ContentKind } from '@/composables/agentMechanicView'
 import { localized } from '@/utils/format'
+import MultiplierSourceExplorer from '@/components/charts/MultiplierSourceExplorer.vue'
+import type { MultiplierSource } from '@/composables/multiplierCurve'
 
 const message = useMessage()
 const configStore = useConfigStore()
 const catalogStore = useCatalogStore()
+const uiStore = useUiStore()
 
 /**
  * 默认槽位 = 队伍里第一个真实有角色的槽。
@@ -358,6 +372,8 @@ const catalogStore = useCatalogStore()
  * 页面所有数值静默变 0（实机 2026-11-20 抓到）。
  */
 const defaultSlot = (() => {
+  const requested = uiStore.selectedSlot
+  if (configStore.team[requested]?.agentId) return requested
   const index = configStore.team.findIndex(char => !!char.agentId)
   return index >= 0 ? index : 0
 })()
@@ -372,6 +388,9 @@ const contents = ref<ContentKind[]>([])
 const activeStat = ref<string | null>(null)
 const activeProvider = ref<string | null>(null)
 const drillOpen = ref(false)
+const selectedSourceId = ref<string | null>(null)
+const selectedZoneId = ref<string | null>(null)
+const matrixRef = ref<HTMLElement | null>(null)
 
 const agentOptions = computed(() =>
   configStore.team
@@ -392,7 +411,14 @@ const ledger = computed(() => {
   )
 })
 
-const allRows = computed(() => ledger.value ? layerContributions(ledger.value, layer.value, phases.value?.discContributions) : [])
+/** 图表独占未筛选的加成行；providers/zone/search 只作用于下方账，不得删图来源。 */
+const bonusRows = computed(() => ledger.value
+  ? layerContributions(ledger.value, 'bonus', phases.value?.discContributions)
+  : [])
+const allRows = computed(() => {
+  if (layer.value === 'bonus') return bonusRows.value
+  return ledger.value ? layerContributions(ledger.value, layer.value, phases.value?.discContributions) : []
+})
 
 const query = computed(() => ({ ...EMPTY_LEDGER_QUERY, search: search.value, zone: zone.value, providers: providers.value, contents: contents.value }))
 const visibleRows = computed(() => queryContributions(allRows.value, query.value))
@@ -568,16 +594,54 @@ function toggleStat(stat: string) {
   activeStat.value = activeStat.value === stat ? null : stat
   activeProvider.value = null
 }
-function openDrill(provider: string, stat: string) {
+function openDrill(provider: string, stat: string, originKey?: string) {
   activeStat.value = stat
   activeProvider.value = provider
+  const sourceRow = originKey
+    ? bonusRows.value.find(row => row.originKey === originKey && (row.key === stat || row.stat === stat))
+      ?? bonusRows.value.find(row => row.originKey === originKey)
+    : undefined
+  selectedSourceId.value = sourceRow ? `${sourceRow.originKey}|${sourceRow.content}` : null
+  selectedZoneId.value = zoneOfColumn(stat)
   drillOpen.value = true
+}
+
+function onExplorerSource(source: MultiplierSource) {
+  if (selectedSourceId.value === source.id) {
+    selectedSourceId.value = null
+    providers.value = []
+    contents.value = []
+    return
+  }
+  selectedSourceId.value = source.id
+  // 只过滤下方贡献账；provider+content 精确到对象，图始终消费未过滤 bonusRows。
+  providers.value = [source.provider]
+  contents.value = [source.content]
+}
+
+function onExplorerZone(zoneId: string) {
+  selectedZoneId.value = zoneId
+  zone.value = zoneId
+  viewMode.value = 'matrix'
+  void nextTick(() => {
+    matrixRef.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  })
+}
+
+function clearExplorerLink() {
+  selectedSourceId.value = null
+  selectedZoneId.value = null
+  providers.value = []
+  contents.value = []
+  zone.value = 'all'
 }
 function resetFilters() {
   search.value = ''
   zone.value = 'all'
   providers.value = []
   contents.value = []
+  selectedSourceId.value = null
+  selectedZoneId.value = null
 }
 watch([slot, layer], () => {
   activeStat.value = null
@@ -585,6 +649,8 @@ watch([slot, layer], () => {
   providers.value = []
   contents.value = []
   zone.value = 'all'
+  selectedSourceId.value = null
+  selectedZoneId.value = null
 })
 
 async function copyCurrent() {
