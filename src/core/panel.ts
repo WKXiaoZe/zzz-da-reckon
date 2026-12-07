@@ -234,6 +234,14 @@ function inferStatMode(stat: string, statRules: StatRules | null): 'pct' | 'flat
   return driveDiscStatMode(stat, statRules)
 }
 
+/**
+ * 分析反事实专用的驱动盘扩展：不改公共 DriveDiscConfig。
+ * 旧配置的 mainStats 没有 1/2/3 键；只有本扩展显式拥有这些键且值为空时，才省略对应固定主词条。
+ */
+export type AnalysisDriveDiscConfig = DriveDiscConfig & {
+  mainStats: DriveDiscConfig['mainStats'] & Partial<Record<1 | 2 | 3, StatId | null | undefined>>
+}
+
 export function applyDriveDiscConfig(
   panel: PanelValues,
   config: DriveDiscConfig,
@@ -286,8 +294,11 @@ export function applyDriveDiscConfig(
 
   // 1、2、3 号位固定主词条（S级+15：HP 2200 / ATK 316 / DEF 184，数值唯一来源=statRules.sRankMaxMainStat）。
   // 此前缺 316 ATK 导致全库伤害系统性偏低 12-16%（实战对比远低于最低金击杀）。
-  // @fact engine:driveDisc/固定主词条 口径: 1/2/3号位固定主词条对全员无条件建模（S级+15），4/5/6号位走用户配置 | 据 用户@2026-09-05·复核@2026-09-25·锚未变@2026-09-27·复核@2026-10-07·复核@2026-12-02 | 验 discSetEffects.test.ts | 锚 src/core/panel.ts#applyDriveDiscConfig | 信 高
-  for (const stat of ['hpFlat', 'atkFlat', 'defFlat'] as const) {
+  // @fact engine:driveDisc/旧配置与普通UI固定主词条 口径: 旧配置与普通 UI 未显式拥有 1/2/3 键时固定主词条对全员无条件建模（S级+15），4/5/6号位走用户配置；AnalysisDriveDiscConfig 显式空键是唯一分析例外 | 据 用户@2026-09-05·复核@2026-09-25·锚未变@2026-09-27·复核@2026-10-07·复核@2026-12-02·总工设计契约@2026-12-07 | 验 discSetEffects.test.ts + totalStatCurve.test.ts | 锚 src/core/panel.ts#applyDriveDiscConfig | 信 高
+  // 分析桥唯一例外：扩展配置显式拥有 1/2/3 键且值为空时才省略；旧配置缺键仍无条件走原行为。
+  const analysisMainStats = config.mainStats as AnalysisDriveDiscConfig['mainStats']
+  for (const [slot, stat] of [[1, 'hpFlat'], [2, 'atkFlat'], [3, 'defFlat']] as const) {
+    if (Object.prototype.hasOwnProperty.call(analysisMainStats, slot) && !analysisMainStats[slot]) continue
     const value = maxMain[stat]
     if (value) {
       applyStat(result, stat, value, 'flat')
