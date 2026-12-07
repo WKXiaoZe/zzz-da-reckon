@@ -2,7 +2,7 @@
   <n-card size="small" :bordered="true">
     <template #header>
       <div class="subc-title">
-        <span>副词条收益曲线（相比于上一步 / 相比于基础）</span>
+        <span>总词条 / 副词条收益曲线</span>
         <div class="subc-controls">
           <n-select v-model:value="slot" :options="slotOptions" size="small" style="width:150px" placeholder="槽位" />
           <n-select v-model:value="sceneMode" :options="sceneOptions" size="small" style="width:170px" />
@@ -65,10 +65,12 @@
       图上用橙色虚线空心圈标出，「累计(到该步)」不计入它们。曲线其余部分会随词条连续漂移轴态，那是真实收益，照常计入。
     </div>
     <div v-if="stale" class="subc-stale">
-      配装 / 角色 / 现场已变：这两张图是上一次采样的现场，点「重算曲线」更新。
+      配装 / 角色 / Boss / Buff / 现场已变：这些图是上一次采样的现场，点「重算曲线」更新。
     </div>
 
     <template v-if="result && visibleSeries.length > 0">
+      <TotalStatCurveChart v-if="totalResult" :result="totalResult" />
+
       <ChartLegend
         :items="legendItems"
         :is-visible="legend.isVisible"
@@ -155,7 +157,8 @@
  * 数据/口径全在 `composables/substatCurve.ts`（采样 + 两种读数 + 门槛 + 下一步边际 + 轴范围），本组件只负责：
  * ① 起任务（`useBatchOwner` 吊销上一次 / 离开页面即停）、跑在**独立场景**上（`withAnalysisScenario`，
  *    采样不动页面正在用的 UI store）；② 图例筛选（共享 `useSeriesFilter` + `ChartLegend`）；
- * ③ 画**两张** SVG（同一批点、两种纵轴）与两张表（下一步决策表 / 明细表）。
+ * ③ 画原**两张** SVG（同一批点、两种纵轴）与两张表（下一步决策表 / 明细表）；
+ * ④ 在同一次 `sampleTotalStatCurves` 结果顶部承载 `TotalStatCurveChart`，原图/表只读其 `substat`，不二次采样。
  *
  * 口径要点（改之前读 `substatCurve.ts` 头注释）：
  * - **两种读法缺一不可**（用户 2026-10-24 裁决）：「相比于基础」分母固定 ⇒ 跨词条可比、决定下一步堆谁；
@@ -169,6 +172,7 @@ import { computed, reactive, ref } from "vue"
 import { NCard, NButton, NSelect, NProgress, NInputNumber } from "naive-ui"
 import ChartLegend from "@/components/charts/ChartLegend.vue"
 import ChartTable from "@/components/charts/ChartTable.vue"
+import TotalStatCurveChart from "@/components/charts/TotalStatCurveChart.vue"
 import { useSeriesFilter } from "@/composables/seriesFilter"
 import { useBatchOwner } from "@/composables/batchTask"
 import { withAnalysisScenario } from "@/composables/analysisScenario"
@@ -180,7 +184,6 @@ import {
   defaultVisibleStats,
   nextStepMarginals,
   pointGain,
-  sampleSubstatCurves,
   substatCurveCandidates,
   substatCurveVerdict,
   ZERO_GAIN_PCT,
@@ -188,6 +191,7 @@ import {
   type SubstatCurveResult,
   type SubstatCurveSeries,
 } from "@/composables/substatCurve"
+import { sampleTotalStatCurves, type TotalStatCurveResult } from "@/composables/totalStatCurve"
 import { useConfigStore } from "@/stores/config"
 import { useCatalogStore } from "@/stores/catalog"
 import { substatShortLabel } from "@/data/substatLabels"
@@ -264,12 +268,16 @@ const errorMsg = ref("")
 const progressPct = ref(0)
 const progressText = ref("")
 const result = ref<SubstatCurveResult | null>(null)
+const totalResult = ref<TotalStatCurveResult | null>(null)
 /** 采样时的现场签名：配装/角色/槽位/现场一变，曲线就不再对应当前现场 ⇒ 提示重算（不静默沿用旧图） */
 const signature = computed(() => JSON.stringify({
   slot: slot.value,
   mode: sceneMode.value,
   manual: sceneMode.value === "manual" ? { ...draft } : null,
   team: configStore.team,
+  globalBuffs: configStore.globalBuffs,
+  enemy: configStore.enemy,
+  teammateBuffSelections: configStore.teammateBuffSelections,
 }))
 const sampledSignature = ref("")
 const stale = computed(() => !!result.value && sampledSignature.value !== signature.value)
@@ -520,7 +528,7 @@ async function run() {
     ? undefined
     : sceneMode.value === "build" ? buildAllocation() : { ...draft }
   try {
-    const res = await withAnalysisScenario(s => sampleSubstatCurves(s, {
+    const res = await withAnalysisScenario(s => sampleTotalStatCurves(s, {
       slot: slot.value,
       control: { signal: task.signal },
       allocation,
@@ -529,15 +537,16 @@ async function run() {
       },
     }))
     task.commit(() => {
-      result.value = res
+      totalResult.value = res
+      result.value = res.substat
       sampledSignature.value = signature.value
       if (sceneMode.value === "auto") {
-        autoAllocation.value = { ...res.allocation }
+        autoAllocation.value = { ...res.substat.allocation }
         // 手动现场从「自动配比」起步（省得玩家自己从零填 10 个格子）
-        if (Object.keys(draft).length === 0) fillScene(res.allocation)
+        if (Object.keys(draft).length === 0) fillScene(res.substat.allocation)
       }
       legend.showAll()
-      applyDefaultVisibility(res)
+      applyDefaultVisibility(res.substat)
     })
   } catch (e) {
     task.commit(() => { errorMsg.value = "计算失败：" + (e instanceof Error ? e.message : String(e)) })
