@@ -2,8 +2,9 @@
   <n-card size="small" :bordered="true">
     <template #header>
       <div class="subc-title">
-        <span>总词条 / 副词条收益曲线</span>
+        <span>副词条收益曲线（相比于上一步 / 相比于基础）</span>
         <div class="subc-controls">
+          <n-button size="small" secondary @click="openMultiplierExplorer">乘区 × 来源总图</n-button>
           <n-select v-model:value="slot" :options="slotOptions" size="small" style="width:150px" placeholder="槽位" />
           <n-select v-model:value="sceneMode" :options="sceneOptions" size="small" style="width:170px" />
           <n-button size="small" type="primary" :loading="computing" @click="run">
@@ -20,6 +21,7 @@
       <br><strong>相比于基础</strong>：这一步的边际 ÷ <strong>现场总伤</strong>（分母固定）。加算词条（爆伤 / 大攻击 / 小攻击）在这里是直线——
       那是对的，一步的绝对增量本来就是常数；同分母 ⇒ <strong>跨词条可比</strong>，虚线与「下一步该堆谁」都只认它。
       <br>空心圆点 = 现场给该词条的步数；采样不动你的配装（跑在独立场景里）。
+      <br>展示到配装页当前单词条上限（{{ statCapSetting }}）后 {{ CURVE_EXTRA_STEPS }} 步，便于看后续趋势；表格「累计(到上限)」仍只算真实上限内。
     </div>
 
     <div v-if="sceneMode === 'manual'" class="subc-scene">
@@ -69,8 +71,6 @@
     </div>
 
     <template v-if="result && visibleSeries.length > 0">
-      <TotalStatCurveChart v-if="totalResult" :result="totalResult" />
-
       <ChartLegend
         :items="legendItems"
         :is-visible="legend.isVisible"
@@ -90,7 +90,6 @@
             <td>{{ r.rank }}</td>
             <td>
               <span class="subc-dot" :style="{ background: r.color }"></span>{{ r.label }}
-              <span v-if="r.best" class="subc-badge">下一步就堆它</span>
             </td>
             <td>{{ r.steps }}</td>
             <td>{{ r.nextText }}</td>
@@ -157,8 +156,8 @@
  * 数据/口径全在 `composables/substatCurve.ts`（采样 + 两种读数 + 门槛 + 下一步边际 + 轴范围），本组件只负责：
  * ① 起任务（`useBatchOwner` 吊销上一次 / 离开页面即停）、跑在**独立场景**上（`withAnalysisScenario`，
  *    采样不动页面正在用的 UI store）；② 图例筛选（共享 `useSeriesFilter` + `ChartLegend`）；
- * ③ 画原**两张** SVG（同一批点、两种纵轴）与两张表（下一步决策表 / 明细表）；
- * ④ 在同一次 `sampleTotalStatCurves` 结果顶部承载 `TotalStatCurveChart`，原图/表只读其 `substat`，不二次采样。
+ * ③ 画**两张** SVG（同一批点、两种纵轴）与两张表（下一步决策表 / 明细表）；
+ * ④ 乘区×来源总图已并入属性贡献账，这里只保留入口；上限外延伸只扩展展示，不改真实累计上限。
  *
  * 口径要点（改之前读 `substatCurve.ts` 头注释）：
  * - **两种读法缺一不可**（用户 2026-10-24 裁决）：「相比于基础」分母固定 ⇒ 跨词条可比、决定下一步堆谁；
@@ -172,7 +171,6 @@ import { computed, reactive, ref } from "vue"
 import { NCard, NButton, NSelect, NProgress, NInputNumber } from "naive-ui"
 import ChartLegend from "@/components/charts/ChartLegend.vue"
 import ChartTable from "@/components/charts/ChartTable.vue"
-import TotalStatCurveChart from "@/components/charts/TotalStatCurveChart.vue"
 import { useSeriesFilter } from "@/composables/seriesFilter"
 import { useBatchOwner } from "@/composables/batchTask"
 import { withAnalysisScenario } from "@/composables/analysisScenario"
@@ -184,6 +182,7 @@ import {
   defaultVisibleStats,
   nextStepMarginals,
   pointGain,
+  sampleSubstatCurves,
   substatCurveCandidates,
   substatCurveVerdict,
   ZERO_GAIN_PCT,
@@ -191,14 +190,21 @@ import {
   type SubstatCurveResult,
   type SubstatCurveSeries,
 } from "@/composables/substatCurve"
-import { sampleTotalStatCurves, type TotalStatCurveResult } from "@/composables/totalStatCurve"
 import { useConfigStore } from "@/stores/config"
 import { useCatalogStore } from "@/stores/catalog"
+import { useUiStore } from "@/stores/ui"
+import { SUBSTAT_CAP_SETTING } from "@/core/substatOptimizer"
 import { substatShortLabel } from "@/data/substatLabels"
 import { compact, fmt } from "@/utils/format"
 
 const configStore = useConfigStore()
 const catalogStore = useCatalogStore()
+const uiStore = useUiStore()
+const CURVE_EXTRA_STEPS = 10
+function openMultiplierExplorer() {
+  uiStore.selectSlot(slot.value)
+  uiStore.activeTab = "attributeLedger"
+}
 /** 图例/表格的词条名 = 中文简称（`data/substatLabels`，用户口径 2026-10-21「大攻击 / 精通 / 小穿透」） */
 const statLabel = substatShortLabel
 
@@ -233,7 +239,7 @@ const sceneOptions = [
   { label: "现场：手动步数", value: "manual" },
 ]
 const draft = reactive<Record<string, number>>({})
-const statCapSetting = computed(() => configStore.getMechanicSetting("optimizer.substatCap", 20))
+const statCapSetting = computed(() => configStore.getMechanicSetting(SUBSTAT_CAP_SETTING, 20))
 /** 自动配比现场（跑过一次 auto 才有；「载入自动配比」按钮只读它，不在这里重跑优化器） */
 const autoAllocation = ref<Record<string, number> | null>(null)
 
@@ -268,12 +274,12 @@ const errorMsg = ref("")
 const progressPct = ref(0)
 const progressText = ref("")
 const result = ref<SubstatCurveResult | null>(null)
-const totalResult = ref<TotalStatCurveResult | null>(null)
 /** 采样时的现场签名：配装/角色/槽位/现场一变，曲线就不再对应当前现场 ⇒ 提示重算（不静默沿用旧图） */
 const signature = computed(() => JSON.stringify({
   slot: slot.value,
   mode: sceneMode.value,
   manual: sceneMode.value === "manual" ? { ...draft } : null,
+  statCap: statCapSetting.value,
   team: configStore.team,
   globalBuffs: configStore.globalBuffs,
   enemy: configStore.enemy,
@@ -442,7 +448,6 @@ const nextRows = computed(() => {
       cumulativeText: s ? fmt(s.cumulativePct, 2) + "%" : "—",
       note,
       noteColor: i === 0 ? "var(--c-success-strong)" : "var(--fg-3)",
-      best: i === 0,
     }
   })
 })
@@ -528,8 +533,9 @@ async function run() {
     ? undefined
     : sceneMode.value === "build" ? buildAllocation() : { ...draft }
   try {
-    const res = await withAnalysisScenario(s => sampleTotalStatCurves(s, {
+    const res = await withAnalysisScenario(s => sampleSubstatCurves(s, {
       slot: slot.value,
+      extraSteps: CURVE_EXTRA_STEPS,
       control: { signal: task.signal },
       allocation,
       onProgress: p => {
@@ -537,16 +543,15 @@ async function run() {
       },
     }))
     task.commit(() => {
-      totalResult.value = res
-      result.value = res.substat
+      result.value = res
       sampledSignature.value = signature.value
       if (sceneMode.value === "auto") {
-        autoAllocation.value = { ...res.substat.allocation }
+        autoAllocation.value = { ...res.allocation }
         // 手动现场从「自动配比」起步（省得玩家自己从零填 10 个格子）
-        if (Object.keys(draft).length === 0) fillScene(res.substat.allocation)
+        if (Object.keys(draft).length === 0) fillScene(res.allocation)
       }
       legend.showAll()
-      applyDefaultVisibility(res.substat)
+      applyDefaultVisibility(res)
     })
   } catch (e) {
     task.commit(() => { errorMsg.value = "计算失败：" + (e instanceof Error ? e.message : String(e)) })
@@ -576,7 +581,6 @@ async function run() {
 .subc-next-title { font-size: 13px; font-weight: 600; color: var(--app-text-solid); }
 .subc-next-sub { font-size: 11px; color: var(--fg-3); }
 .subc-next-foot { font-size: 11px; color: var(--fg-3); padding: 4px 2px; }
-.subc-badge { display: inline-block; margin-left: 6px; padding: 0 5px; border-radius: 3px; font-size: 10px; color: var(--c-success-strong); background: var(--c-success-soft); }
 .subc-plot-block { margin-top: 14px; }
 .subc-plot-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
 .subc-plot-title { font-size: 13px; font-weight: 600; color: var(--app-text-solid); }

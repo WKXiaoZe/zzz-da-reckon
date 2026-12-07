@@ -131,7 +131,7 @@ export interface SubstatCurveResult {
   allocation: Record<string, number>
   /** 基线队伍总伤（所有百分比的分子分母基准） */
   baseDamage: number
-  /** 单词条上限（x 轴默认上限） */
+  /** 配装页同一权威单词条上限；展示可在其后延伸，累计到上限仍以此截断。 */
   statCap: number
   /** 模板总步数（只作说明：曲线不是按这个预算切的，见文件头口径） */
   totalSteps: number
@@ -160,6 +160,8 @@ export interface SubstatCurveOptions extends BatchTaskOptions {
    * 基线总伤 = 这份现场的总伤，所有百分比的分母、门槛、nextStepMarginals 都以它为起点。
    */
   allocation?: Record<string, number>
+  /** 在真实 statCap 之后额外展示的步数；只扩 x 轴，不改配装上限或「累计到上限」。 */
+  extraSteps?: number
 }
 
 const yieldToMacrotask = () => new Promise<void>(resolve => setTimeout(resolve, 0))
@@ -210,9 +212,9 @@ export async function sampleSubstatCurves(
   /** 暴击曲线截断点 = 该角色的暴击封顶（锋御 200，其余 100），与分配器同源（CC-186）。 */
   const critRateCap = template.critRateCap ?? 100
   const budget = resolveSubstatBudget(template, config.getMechanicSetting)
-  // x 上限 = 预算的单词条上限：再大也没有意义（现实中单词条不允许超上限），
-  // 且「越界多少步值得挪」是另一个问题，不在这张图的范围内。
-  const maxSteps = Math.max(1, budget.statCap)
+  // 配装上限与展示范围是两件事：上限仍读同一预算，extraSteps 只让用户继续看边际趋势。
+  // @fact ui:副词条收益曲线/上限外展示 口径: statCap唯一来源=配装预算；extraSteps只扩展示，累计到上限仍按statCap截断 | 据 用户@2026-12-07 | 验 src/composables/__tests__/substatCurve.test.ts | 锚 src/composables/substatCurve.ts#sampleSubstatCurves | 信 确认
+  const maxSteps = Math.max(1, budget.statCap) + Math.max(0, Math.floor(opts.extraSteps ?? 0))
   const pool = (catalog.statRules?.driveDisc.subStatPool ?? template.stats).filter(stat => stat.length > 0)
   const stats = opts.stats?.length ? [...opts.stats] : substatCurveCandidates(agent, pool)
   const report = batchReporter(opts)
@@ -328,13 +330,14 @@ export async function sampleSubstatCurves(
         if (p.axisJump) break
         stable++
       }
+      const capPoint = budget.statCap > 0 && points.length > budget.statCap ? points[budget.statCap - 1] : null
       series.push({
         stat,
         points,
         allocatedSteps: steps,
         originDamage: origin,
         cumulativePct: gainAt(steps),
-        cumulativeToCapPct: ((prev - origin) / baseDamage) * 100,
+        cumulativeToCapPct: (((capPoint?.damage ?? prev) - origin) / baseDamage) * 100,
         axisStableSteps: stable,
         axisChangedAt,
         stopped,

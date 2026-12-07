@@ -430,3 +430,19 @@ describe('暴击词条的百暴截断（用户 2026-10-24：「别让人觉得�
     expect(critOver.points.every(p => p.gainPct === 0), '越过 200% 封顶后边际为 0').toBe(true)
   }, 600000)
 })
+
+describe('配装上限与展示范围（用户 2026-12-07）', () => {
+  it('读取同一 SUBSTAT_CAP_SETTING，并允许展示到上限后；累计到上限不被延伸污染', async () => {
+    const h = await anomalyHarness() // 配装页同一设置 = 5，不是展示层另锁 20
+    const res = await withAnalysisScenario(s => sampleSubstatCurves(s, {
+      slot: 0, stats: ['anomalyProficiency'], extraSteps: 3,
+    }), h.config)
+    expect(res.statCap).toBe(h.config.getMechanicSetting(SUBSTAT_CAP_SETTING, 20))
+    expect(res.statCap).toBe(5)
+    const curve = res.series[0]!
+    expect(curve.points.map(p => p.x)).toEqual([1, 2, 3, 4, 5, 6, 7, 8])
+    const capDamage = curve.points[4]!.damage
+    expect(curve.cumulativeToCapPct).toBeCloseTo(((capDamage - curve.originDamage) / res.baseDamage) * 100, 10)
+    expect(curve.points[7]!.damage).not.toBe(capDamage)
+  }, 60000)
+})
