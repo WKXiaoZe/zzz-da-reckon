@@ -215,7 +215,8 @@ export async function sampleSubstatCurves(
   const critRateCap = template.critRateCap ?? 100
   const budget = resolveSubstatBudget(template, config.getMechanicSetting)
   // 配装上限与展示范围是两件事：上限仍读同一预算，extraSteps 只让用户继续看边际趋势。
-  // @fact ui:副词条收益曲线/上限外展示 口径: statCap唯一来源=配装预算；extraSteps只扩展示，累计到上限仍按statCap截断 | 据 用户@2026-12-07 | 验 src/composables/__tests__/substatCurve.test.ts | 锚 src/composables/substatCurve.ts#sampleSubstatCurves | 信 确认
+  // @fact ui:副词条收益曲线/上限外展示 口径: statCap唯一来源=配装预算；extraSteps只扩展示，累计到上限仍按statCap截断 | 据 用户@2026-12-07·复核@2026-12-08 | 验 src/composables/__tests__/substatCurve.test.ts | 锚 src/composables/substatCurve.ts#sampleSubstatCurves | 信 确认
+  // ⟳复核: SUBSTAT_CAP_SETTING/resolveSubstatBudget、extraSteps 或 cumulativeToCapPct 取点变化时，重跑 cap=5、extraSteps=3 专项，保持1..8点但累计取第5点 | 到期 2027-03-31
   const maxSteps = Math.max(1, budget.statCap) + Math.max(0, Math.floor(opts.extraSteps ?? 0))
   const pool = (catalog.statRules?.driveDisc.subStatPool ?? template.stats).filter(stat => stat.length > 0)
   const stats = opts.stats?.length ? [...opts.stats] : substatCurveCandidates(agent, pool)

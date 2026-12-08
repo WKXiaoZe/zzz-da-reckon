@@ -11,7 +11,8 @@
  * Boss 段只中和额外易伤/克制/盾/无敌修正；敌人本体 HP/DEF/等级/抗性和战斗轴保留。
  * 裸装保留角色本体、自身技能/影画、队友本体与不可关闭机制，只清目标槽装备和可关闭外部来源。
  *
- * @fact ui:总词条累计收益曲线/固定反事实路径 口径: 来源顺序=音擎→主词条→驱动套装→其他副词条→可开关队友buff→全局/环境buff→Boss→目标副词条；目标段复用原SubstatCurvePoint，零点投影不改y/damage/axisJump | 据 总工设计契约@2026-12-07 | 验 src/composables/__tests__/totalStatCurve.test.ts | 锚 src/composables/totalStatCurve.ts#sampleTotalStatCurves | 信 高
+ * @fact ui:总词条累计收益曲线/固定反事实路径 口径: 来源顺序=音擎→主词条→驱动套装→其他副词条→可开关队友buff→全局/环境buff→Boss→目标副词条；目标段复用原SubstatCurvePoint，零点投影不改y/damage/axisJump | 据 总工设计契约@2026-12-07·复核@2026-12-08 | 验 src/composables/__tests__/totalStatCurve.test.ts | 锚 src/composables/totalStatCurve.ts#sampleTotalStatCurves | 信 高
+ * ⟳复核: SOURCE_ORDER、反事实ablate顺序、目标段sourcePoint或projectSubstatPoints变化时，重跑真实引擎来源链与base/step零点投影，保持原点引用及axisJump不变 | 到期 2027-03-31
  */
 import { createAnalysisScenario, type AnalysisContext } from '@/composables/analysisScenario'
 import { isBatchAborted } from '@/composables/batchTask'

@@ -175,7 +175,8 @@ export async function runWorkbenchComparison(input: RunWorkbenchComparisonInput)
   const config = useConfigStore()
   const catalog = useCatalogStore()
   const { signal, onProgress, preferWorker = true, useCache = true, ...rawOptions } = input
-  // @fact ui:操作台/mainWorker目录契约 口径: 两种执行场所求值前都加载目录、队友Buff与配装推荐；缺任一同源数据不得用主线程较低数值冒充同场景结果 | 据 P5实机B32/B35对拍@2026-12-06 | 验 versionScenarioLinesWorkerParity | 锚 src/workers/freeCompareClient.ts#runWorkbenchComparison | 信 确认
+  // @fact ui:操作台/mainWorker目录契约 口径: 两种执行场所求值前都加载目录、队友Buff与配装推荐；缺任一同源数据不得用主线程较低数值冒充同场景结果 | 据 P5实机B32/B35对拍@2026-12-06·复核@2026-12-08 | 验 versionScenarioLinesWorkerParity | 锚 src/workers/freeCompareClient.ts#runWorkbenchComparison | 信 确认
+  // ⟳复核: main/Worker目录加载、队友Buff/配装推荐就绪门或主线程回退路径变化时，重跑P5 direct/Worker逐格对拍，并核对加载失败响亮拒绝而非降级出值 | 到期 2027-03-31
   await catalog.load()
   await catalog.loadBossPresets()
   await catalog.loadTeammateBuffs()

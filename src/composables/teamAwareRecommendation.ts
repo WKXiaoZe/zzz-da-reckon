@@ -40,7 +40,8 @@ function resolveInputs(slot: number, config: ConfigModel, catalog: CatalogStore)
 /**
  * 同步装配段的场景内端口。真实 Worker 没有 main.ts 启动安装；main 的全局端口又属于 UI 队，
  * 两者都不能拿来重放独立场景。run 必须同步，finally 在让出事件循环前恢复原端口。
- * @fact ui:workbench/推荐端口场景隔离 口径: 设置码重放的副词条推荐只读当前分析场景，不读UI队或Worker空端口；全局端口在同步段后恢复 | 据 P5真实B32/B35 Worker/main对拍@2026-12-06 | 验 versionScenarioLinesWorkerParity | 锚 src/composables/teamAwareRecommendation.ts#withTeamAwareRecommendationResolver | 信 确认
+ * @fact ui:workbench/推荐端口场景隔离 口径: 设置码重放的副词条推荐只读当前分析场景，不读UI队或Worker空端口；全局端口在同步段后恢复 | 据 P5真实B32/B35 Worker/main对拍@2026-12-06·复核@2026-12-08 | 验 versionScenarioLinesWorkerParity | 锚 src/composables/teamAwareRecommendation.ts#withTeamAwareRecommendationResolver | 信 确认
+ * ⟳复核: 同步场景端口/finally恢复或Worker/main推荐端口初始化变化时，重跑P5记录线对拍，确认空全局端口不读UI队且direct/Worker逐格一致 | 到期 2027-03-31
  */
 export function withTeamAwareRecommendationResolver<T>(config: ConfigModel, catalog: CatalogStore, run: () => T): T {
   const previous = installedResolver

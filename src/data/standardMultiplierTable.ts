@@ -106,7 +106,8 @@ export type MoveType =
   | 'ultimateStun' // 击破终结技
   | 'ultimateAnomaly' // 异常终结技
 
-// @fact ui:倍率系数/终结技职业标签 口径: ultimateAttack通用标签与公式覆盖强攻/支援/防护/命破/锋御，击破与异常仍分别使用ultimateStun/ultimateAnomaly | 据 用户@2026-12-05 | 验 src/composables/__tests__/hugieMoveTypeRoleLabels.test.ts | 锚 src/data/standardMultiplierTable.ts#MOVE_TYPE_LABELS | 信 确认
+// @fact ui:倍率系数/终结技职业标签 口径: ultimateAttack通用标签与公式覆盖强攻/支援/防护/命破/锋御，击破与异常仍分别使用ultimateStun/ultimateAnomaly | 据 用户@2026-12-05·复核@2026-12-08 | 验 src/composables/__tests__/hugieMoveTypeRoleLabels.test.ts | 锚 src/data/standardMultiplierTable.ts#MOVE_TYPE_LABELS | 信 确认
+// ⟳复核: 终结技职业集合、ultimateAttack/Stun/Anomaly标签或标准公式映射变化时，重跑五职业真实公式样本与全库分类反事实测试 | 到期 2027-03-31
 export const MOVE_TYPE_LABELS: Record<MoveType, string> = {
   basic: '普攻',
   special: '特殊技',

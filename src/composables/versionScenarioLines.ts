@@ -5,7 +5,8 @@
  * 每版深拷与同版多系列都在这里完成。调用方仍只运行 computeWorkbenchFreeCompare；
  * 本模块不读指标、不求值，也不包含角色/生态位特判。
  *
- * @fact ui:人工记录板/版本持续线 口径: X为versionTimeline有序版本（上下半折叠）；锚角色首次UP前=null；base与显式override独立，未覆盖版本继承最近前态，显式missing持续断线至下一显式场景；生态位仅metadata | 据 用户@2026-12-06 P5版本持续线语义 | 验 src/composables/__tests__/versionScenarioLines.test.ts | 锚 src/composables/versionScenarioLines.ts#adaptVersionScenarioLines | 信 确认
+ * @fact ui:人工记录板/版本持续线 口径: X为versionTimeline有序版本（上下半折叠）；锚角色首次UP前=null；base与显式override独立，未覆盖版本继承最近前态，显式missing持续断线至下一显式场景；生态位仅metadata | 据 用户@2026-12-06 P5版本持续线语义·复核@2026-12-08 | 验 src/composables/__tests__/versionScenarioLines.test.ts | 锚 src/composables/versionScenarioLines.ts#adaptVersionScenarioLines | 信 确认
+ * ⟳复核: versionTimeline折叠/首次UP、base/override继承、显式missing或niche用途变化时，重跑有序版本持续线测试，保持UP前null、前态继承与持续断线 | 到期 2027-03-31
  */
 import {
   releaseNodeOf as timelineReleaseNodeOf,

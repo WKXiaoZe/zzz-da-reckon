@@ -87,7 +87,8 @@ function zoneLabel(zoneId: string): string {
 }
 
 /**
- * @fact ui:乘区来源曲线 口径: 直接消费未筛选 bonusRows，按 phase→zone→statKey→mode 累计属性输入；sourceId=originKey与content拼接，首点即首个非零真实来源，不添加原点或伤害增量 | 据 任务裁决@2026-12-07 | 验 src/composables/__tests__/multiplierCurve.test.ts | 锚 src/composables/multiplierCurve.ts#buildMultiplierCurveModel | 信 确认
+ * @fact ui:乘区来源曲线 口径: 直接消费未筛选 bonusRows，按 phase→zone→statKey→mode 累计属性输入；sourceId=originKey与content拼接，首点即首个非零真实来源，不添加原点或伤害增量 | 据 任务裁决@2026-12-07·复核@2026-12-08 | 验 src/composables/__tests__/multiplierCurve.test.ts | 锚 src/composables/multiplierCurve.ts#buildMultiplierCurveModel | 信 确认
+ * ⟳复核: bonusRows 是否再经 queryContributions、phase/zone/statKey/mode 分组、sourceId 拼接或零点规则变化时，重跑合成行测试并核对首点、累计与单位边界 | 到期 2027-03-31
  *
  * 只在这里做聚合，图表与贡献账因此共享同一份来源、顺序和单位边界。
  * 0 金额行不形成一个“真实来源”点；正负金额都保留，不做钳零。
