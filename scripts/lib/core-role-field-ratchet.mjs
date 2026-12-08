@@ -39,7 +39,10 @@ export const CORE_ROLE_FIELD_BASELINE = 0
 //   2026-11-28（轴内异常整场口径）：追加 triggerCountTotal —— 语义 = 「整场触发次数」
 //   （= 代表窗触发数 × 该窗代表的失衡窗数），与 triggerCount / triggerCountValues 同族，
 //   与扳机（trigger.ts）无关。
-export const ROLE_FIELD_EXEMPT = ['triggerCount', 'triggerPanel', 'triggerSlot', 'triggerAgentId', 'triggerCountValues', 'triggerSources', 'triggerOccupiedSeconds', 'triggerCountTotal']
+//   2026-12-08 口径纠正（独立换尺，不改生产代码）：追加 triggerElement / triggerIndex ——
+//   实测 8 处 = 异常生命周期通用「触发元素」6 处 + 事件数组「触发序号」2 处，均非扳机角色字段。
+//   仅精确排除这两个标识符；triggerShotCount / triggerMateExCount 等扳机专属字段仍照常计数。
+export const ROLE_FIELD_EXEMPT = ['triggerCount', 'triggerPanel', 'triggerSlot', 'triggerAgentId', 'triggerCountValues', 'triggerSources', 'triggerOccupiedSeconds', 'triggerCountTotal', 'triggerElement', 'triggerIndex']
 const PREFIX_EXCLUDE = ['spec', 'starlight', 'index', 'shared', 'types']
 const SCOPE = ['src/core/*.ts', 'src/composables/resourceCalc/*.ts', 'src/composables/useResourceCalc.ts']
 

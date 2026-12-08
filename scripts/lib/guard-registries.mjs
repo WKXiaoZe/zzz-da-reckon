@@ -108,8 +108,8 @@ export const RATCHET_BURNDOWN = [
     frozen: 0,  // 与 CORE_ROLE_FIELD_BASELINE 同步
     target: 0,
     due: '2026-12-31',
-    current: '已清零（判据 22 硬门）。新增 <角色>Xxx 标识符即红——角色知识回模块，引擎不读角色字段。',
-    history: 'CC-14~CC-40 逐批改名见 git log --grep="角色前缀字段"',
+    current: '实测0：换尺排除通用 triggerElement/triggerIndex 误计；Trigger 专属字段与其他角色前缀仍新增即红。',
+    history: '2026-12-08口径纠正8→0（6个triggerElement+2个triggerIndex），非代码清偿；沿革见git log。',
   },
   {
     id: 'core 角色名中缀/子目录',
