@@ -97,6 +97,8 @@ function effectSkillDamageTargets(effect: BuffEffect): SkillDamageTarget[] {
 export function normalizePanelStatAlias(stat: string): string {
   switch (stat) {
     case 'anomalyDamageBonus': return 'anomalyDmgBonus'
+    case 'defIgnore': return 'enemyDefIgnoreDirect'
+    case 'resIgnore': return 'enemyResIgnoreDirect'
     default: return stat
   }
 }
@@ -843,7 +845,11 @@ export function applyEffect(panel: PanelValues, effect: BuffEffect, coverage?: n
   }
 }
 
-/** 应用单个属性加成 */
+/**
+ * 应用单个属性加成。
+ *
+ * @fact engine:buff旧名defIgnore/resIgnore 口径: Buff 面板旧名 defIgnore/resIgnore 分别只归一到 enemyDefIgnoreDirect/enemyResIgnoreDirect（自身直伤无视防御/抗性），不复用 exec 行级通道，也不发给异常 | 据 用户防御与抗性三通道裁决@2026-11-09 + lead轴Buff通道裁决@2026-12-09 | 验 src/composables/__tests__/axisBuffChannelAliases.test.ts | 锚 src/core/buff.ts#applyStat | 信 确认
+ */
 export function applyStat(panel: PanelValues, stat: StatId, value: number, mode: string): void {
   if (applyLegacyEnemyAlias(panel, stat, value)) return
   if (CORE_STAT_BY_BONUS[stat]) {
@@ -935,6 +941,7 @@ export function applyStat(panel: PanelValues, stat: StatId, value: number, mode:
     case 'enemyDefFlatReduction': panel.enemyDefFlatReduction += value; break
     case 'enemyAnomalyDefReduction': panel.enemyAnomalyDefReduction += value; break
     // 防御三通道（2026-11-09）：自身「造成伤害无视防御」= 直伤族，异常链读不到
+    case 'defIgnore':
     case 'enemyDefIgnoreDirect': panel.enemyDefIgnoreDirect += value; break
     case 'enemyPhysicalDefIgnoreDirect': panel.enemyPhysicalDefIgnoreDirect += value; break
     case 'enemyFireDefIgnoreDirect': panel.enemyFireDefIgnoreDirect += value; break
@@ -956,6 +963,7 @@ export function applyStat(panel: PanelValues, stat: StatId, value: number, mode:
     case 'enemyEtherResReduction': panel.enemyEtherResReduction += value; break
     case 'enemyWindResReduction': panel.enemyWindResReduction += value; break
     // 抗性两族（自身无视抗性，2026-11-09 三通道拆分）：直伤族只进 calcDirectDamage，异常族只进异常结算
+    case 'resIgnore':
     case 'enemyResIgnoreDirect': panel.enemyResIgnoreDirect += value; break
     case 'enemyPhysicalResIgnoreDirect': panel.enemyPhysicalResIgnoreDirect += value; break
     case 'enemyFireResIgnoreDirect': panel.enemyFireResIgnoreDirect += value; break
