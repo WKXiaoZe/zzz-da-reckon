@@ -69,6 +69,11 @@
             <strong>{{ compact(sideTotal(i)) }}</strong>
             <span class="muted">动作净耗时 {{ fmt(s.declaredDuration, 2) }}s · {{ s.windowCount }} 窗</span>
           </div>
+          <div class="metric" data-testid="compared-action-block-count">
+            <span class="muted">参与比较的有效动作块数</span>
+            <strong>{{ comparedActionBlockCountText }}</strong>
+            <span class="muted">次数为有限正数的动作块每块计 1，不按块内执行次数折算</span>
+          </div>
           <div class="metric">
             <span class="muted">平A补时（相对 A）</span>
             <strong>{{ fillerText }}</strong>
@@ -253,6 +258,14 @@ function syncSettingsLength(): void {
   axisSettings.value = next
 }
 const result = ref<AxisSequenceComparison | null>(null)
+/** 本次结果实际参与比较的动作块数快照：输入后续中间态编辑不改写已展示结果的口径。 */
+const comparedActionBlockCounts = ref<number[]>([])
+const comparedActionBlockCountText = computed(() => {
+  const counts = comparedActionBlockCounts.value
+  if (counts.length === 0) return '—'
+  const detail = counts.map((count, i) => `${labelOf(i)} ${count}`).join(' / ')
+  return `${detail} · 合计 ${counts.reduce((sum, count) => sum + count, 0)}`
+})
 const error = ref('')
 const loading = ref(false)
 const mode = ref<'local' | 'team'>('local')
@@ -689,12 +702,24 @@ function currentCompareInput(): AxisSequenceCompareInput {
 }
 
 async function run(): Promise<void> {
-  loading.value = true
   error.value = ''
+  const actionBlockCounts = drafts.value.map(list => list.filter(a => Number.isFinite(a.count) && a.count > 0).length)
+  if (actionBlockCounts.some(count => count === 0)) {
+    const emptyLabels = actionBlockCounts.flatMap((count, i) => count === 0 ? [labelOf(i)] : [])
+    const countText = actionBlockCounts.map((count, i) => `${labelOf(i)} ${count}`).join(' / ')
+    const total = actionBlockCounts.reduce((sum, count) => sum + count, 0)
+    result.value = null
+    comparedActionBlockCounts.value = []
+    error.value = `未产出结论：${emptyLabels.join('、')} 方案没有有效动作块；每条序列至少需要一条有效动作块（动作执行次数须为有限正数）。参与比较的有效动作块数：${countText}（合计 ${total}）。`
+    statusText.value = '未计算：空序列不产出结论'
+    return
+  }
+  loading.value = true
   try {
     mode.value = demoTeam.value ? 'team' : 'local'
     const out = await compareAxisSequences(currentCompareInput())
     result.value = out
+    comparedActionBlockCounts.value = actionBlockCounts
     statusText.value = `已计算 ${out.sides.length} 条序列（${new Date().toLocaleTimeString()}）`
   } catch (e) {
     error.value = String((e as Error)?.message ?? e)
