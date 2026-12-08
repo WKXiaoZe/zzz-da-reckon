@@ -57,6 +57,7 @@ function validateAxisFactorValues(variable: AxisFactorVariable, values: readonly
   }
 }
 
+// @fact ui:轴对比/012采样 口径: 连续文本 012 按 Number 解析为单一数值 12，不拆成 0/1/2；合法 0,1,2 经分隔符解析、Set 去重与排序后仍是三个独立采样 | 据 总工@2026-12-09 | 验 src/composables/__tests__/axisFactorAnalysis.test.ts（5条） | 锚 src/composables/axisFactorAnalysis.ts#parseAxisFactorValues | 信 确认
 export function parseAxisFactorValues(text: string, integer = false): number[] {
   const values = [...new Set(text.split(/[，,\s]+/).filter(Boolean).map(token => {
     const value = Number(token)

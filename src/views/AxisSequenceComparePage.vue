@@ -701,6 +701,7 @@ function currentCompareInput(): AxisSequenceCompareInput {
   }
 }
 
+// @fact ui:轴对比/空轴 口径: 每条序列至少一条 count 为有限正数的动作块才调用 compareAxisSequences；任一空轴清空旧结果并报告逐轴/合计有效块数，不产水填平A伤害或输赢结论 | 据 总工@2026-12-09 | 验 src/views/__tests__/axisSequenceComparePageEmptyGuard.test.ts（5条） | 锚 src/views/AxisSequenceComparePage.vue#run | 信 确认
 async function run(): Promise<void> {
   error.value = ''
   const actionBlockCounts = drafts.value.map(list => list.filter(a => Number.isFinite(a.count) && a.count > 0).length)

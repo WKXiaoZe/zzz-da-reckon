@@ -78,7 +78,11 @@ export interface StunAxisPreset {
   guarantee?: { stun?: number; fury?: number }
 }
 
-/** 手写预设（可选；也可全用 JSON 文件） */
+/**
+ * 手写预设（可选；也可全用 JSON 文件）。
+ * debt: 菲柚丹预设生产匹配：当前精确 1581/1411/1641 匹配 []；升级路径 = 未跟踪 WIP
+ * `src/data/feiyoudanAxisPresets.ts` 合并后 import `FEIYOUDAN_AXIS_PRESETS` 并注册到本数组，红测转绿后销号。
+ */
 const handwrittenPresets: StunAxisPreset[] = []
 
 /** 解析轴方案时读的队伍状态（失衡次数 / 好评 / 各槽能量 / 各槽命座 / 单窗时长） */
