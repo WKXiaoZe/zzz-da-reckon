@@ -34,13 +34,15 @@ const hitAt = (currentCombatTime: number) => [{
   kind: 'hit', sourceSlot: 2, moveId: '1671011', lastHitAt: 50, currentCombatTime,
 }]
 
-function entryEnergy(initial: number, additional: boolean) {
+function entryEnergy(initial: number, additional: boolean, teammateSpecialty = 'attack') {
   const cfg: any = { slot: 2, initialEnergyGift: initial, panel: { additionalAbilityActive: additional ? 1 : 0 } }
-  const characters = [
+  // 真实CharacterOperationConfig只有agentId；队友身份由ReadonlyTeam的agent提供。
+  const characters = [{ slot: 2, agentId: '1671' }, { slot: 3, agentId: '1081' }]
+  const team = [
     { slot: 2, agentId: '1671', agent: { specialty: 'support' } },
-    { slot: 3, agentId: '1081', agent: { specialty: 'attack' } },
+    { slot: 3, agentId: '1081', agent: { specialty: teammateSpecialty } },
   ]
-  const input = { phase: 'build', cfg, characters } as any
+  const input = { phase: 'build', cfg, characters, team } as any
   seciliaMechanic.applyTeamConfig!(input)
   seciliaMechanic.applyTeamConfig!(input)
   return cfg
@@ -80,6 +82,7 @@ describe('塞西莉亚 base 3.5.1', () => {
     expect(entryEnergy(20, false).initialEnergyGift).toBe(20)
     expect(entryEnergy(90, true).initialEnergyGift).toBe(90)
     expect(entryEnergy(20, true).seciliaHasAttackTeammate).toBe(true)
+    expect(entryEnergy(20, true, 'stun').seciliaHasAttackTeammate).toBe(false)
   })
 
   it('3.5.1 额外能力：初始暴击转异常掌控每点2且100封顶', () => {

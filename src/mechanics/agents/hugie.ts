@@ -100,6 +100,8 @@ function buildHugieExecutions({ cfg, executions }: AgentResourceInput): void {
     actionTime: 0,
     totalTime: 0,
     timeBucket: 'backstage',
+    // CC-391 (b)：本合成资源行按20s冷却覆盖近似生成，并非可放置主动招；只补喧响，不改attachedEvents。
+    autoSplitByStun: true,
     decibelRecovery: p.c4Decibel,
     totalDecibelRecovery: count * p.c4Decibel,
     decibelRecoveryOverride: true,

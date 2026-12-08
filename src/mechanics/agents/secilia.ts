@@ -458,9 +458,9 @@ function applySeciliaTeamPanelEffects({
   }
 }
 
-function applySeciliaTeamConfig({ phase, cfg, countStun, characters }: AgentTeamConfigInput): void {
+function applySeciliaTeamConfig({ phase, cfg, countStun, team }: AgentTeamConfigInput): void {
   if (phase === 'build') {
-    cfg.seciliaHasAttackTeammate = characters.some(ch => ch.slot !== cfg.slot && (ch as any).agent?.specialty === 'attack')
+    cfg.seciliaHasAttackTeammate = team.some(member => member.slot !== cfg.slot && member.agent?.specialty === 'attack')
     const previousTopUp = Math.max(0, Number(cfg.seciliaEntryEnergyApplied ?? 0))
     const withoutTopUp = Math.max(0, cfg.initialEnergyGift - previousTopUp)
     const topUp = additionalAbilityActiveOf(cfg.panel) ? Math.max(0, SECILIA_FIELD_ENTRY_ENERGY - withoutTopUp) : 0

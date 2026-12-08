@@ -91,13 +91,13 @@ describe('CC-193 结构守卫：每个角色都能解析普攻基准段', () => 
     )
     const skills = catalog.getAgentSkills('1671')
     const move = getBasicComboMoves(skills, '1671', catalog)
-    expect(move?.actionTime).toBeCloseTo(4.333, 12)
+    expect(move?.actionTime).toBeCloseTo(4.299, 12)
     // 五段聚合不是某一真实段，不能让单段专属 buff 借 benchmarkMoveId 错配整套。
     expect(move?.id).toBe('')
     const average = averageBasicRows(skills, '1671', catalog)
-    expect(average.damageMultiplier).toBeCloseTo(962.8 / 4.333, 12)
-    expect(average.dazeMultiplier).toBeCloseTo(462.8 / 4.333, 12)
-    expect(average.anomalyBuildUp).toBeCloseTo(201.16 / 4.333, 12)
+    expect(average.damageMultiplier).toBeCloseTo(923.4 / 4.299, 12)
+    expect(average.dazeMultiplier).toBeCloseTo(459.3 / 4.299, 12)
+    expect(average.anomalyBuildUp).toBeCloseTo(199.58 / 4.299, 12)
 
     // 支援职业默认权重 = 0：没有通用平A汇总行，符合「辅助通常不打」。
     expect(config.team[0]?.basicAttackTimeWeight).toBe(0)
@@ -105,7 +105,7 @@ describe('CC-193 结构守卫：每个角色都能解析普攻基准段', () => 
     config.setActionCount(0, 'basicAttackTimeWeight', 3)
     const row = basicRow(0)
     expect(row?.totalTime).toBeGreaterThan(0)
-    expect(row?.damageMultiplier).toBeCloseTo(962.8 / 4.333, 12)
+    expect(row?.damageMultiplier).toBeCloseTo(923.4 / 4.299, 12)
     expect(Number.isFinite(row?.damageMultiplier)).toBe(true)
     expect(row?.benchmarkMoveId).toBeUndefined()
   }, 60000)

@@ -88,8 +88,8 @@ describe('CC-391 D1 后台行在失衡轴模式下的易伤归类', () => {
   })
 
   it('(b) override 事件行：1671_spend_bonus 与既有 auto 对照行一样按失衡占比拆段', async () => {
-    const { calc } = await runAxis(['1671', '1631', '1361'], basicOnly())
-    const control = inAxisDamage(calc, 0, '1671006')
+    const { calc } = await runAxis(['1671', '1081', '1361'], basicOnly())
+    const control = inAxisDamage(calc, 0, '1671014')
     const bonus = inAxisDamage(calc, 0, '1671_spend_bonus')
     expect(control.total, '反空洞：既有 auto 对照行必须产生伤害').toBeGreaterThan(0)
     expect(control.inAxis, '反空洞：既有 auto 对照行必须有轴内段').toBeGreaterThan(0)

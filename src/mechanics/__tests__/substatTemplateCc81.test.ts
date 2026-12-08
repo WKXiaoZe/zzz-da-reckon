@@ -13,8 +13,8 @@ import type { Agent } from '@/types/catalog'
 /** 职业默认只是兜底；角色模块的 substatTemplate 优先，且声明者必须在这里登记。 */
 const DECLARED: Record<string, SubstatTemplate> = {
   '1451': { stats: ['hpPct', 'atkPct', 'defPct'] }, // 卢西娅：生命→全队攻击（局外）→ hpPct 优先
-  // 塞西莉亚：暴击率同时给自伤与全队转模（超 50% 每 1% → 全队 +24 攻）；攻击%提升她全部攻击基底伤害。
-  // 暴伤只放大她自己的暴击伤害，且强特01已供全队 30% / 自己额外 15%，边际收益低于攻击% ⇒ atkPct 先于 critDmg。
+  // 塞西莉亚：暴击率同时给自伤与全队转模（超 50% 每 1% → 全队 +20 攻）；攻击%提升她全部攻击基底伤害。
+  // 暴伤只放大她自己的暴击伤害，且强特01已供全队 20% / 自己额外 20%，边际收益低于攻击% ⇒ atkPct 先于 critDmg。
   '1671': { stats: ['critRate', 'atkPct', 'critDmg'] },
 }
 /**
