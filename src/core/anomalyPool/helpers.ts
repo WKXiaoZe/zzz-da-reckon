@@ -59,6 +59,13 @@ import {
 // 退出条件：上述 owner 落定并把 import 直指 scenarioRows 后，删除本行；clean 消费方不得再走 helpers。
 export { ANOMALY_DURATION, BUILDUP_THRESHOLD_TABLE } from './scenarioRows'
 
+declare module '@/types/catalog' {
+  interface PanelValues {
+    /** 轴 Buff 冰/碎冰专属暴击率（百分比）；缺省等价于 0，不写入通用 anomalyCritRate。 */
+    iceBreakCritRate?: number
+  }
+}
+
 // ============ 异常按跳计价（紊乱 / 乱流 / DoT 共用） ============
 
 /** 元素的默认异常持续时间（秒）：变种按基础元素取，表里没有的元素按 10 秒（兜底只写在这里） */
@@ -581,6 +588,9 @@ export interface AnomalyCritStats { rate: number; dmg: number; labelPrefix: stri
  * 同时服务 `core/damage.ts#calcAnomalyDamage`（直伤/异放/异常结算）与 `calcAnomalyCritExpect`（乱流结算）。
  * 物理族（含 physical_polar_assault）额外读取 assaultCritRate / assaultCritDmg，且默认继承自身触发强击暴伤
  * `selfAssaultCritDmgBonus`（简潜能觉醒·致命舞步；乱流传 `includeSelfAssaultBonus: false`）。
+ * 冰/碎冰额外读取独立 iceBreakCritRate；不映射到通用 anomalyCritRate。
+ *
+ * @fact engine:axisBuff/iceBreakCritRate冰碎冰专属 口径: iceBreakCritRate 只在 getBaseElement(element)=ice 时加入异常暴击率，不写通用 anomalyCritRate，火等其他元素不读取 | 据 lead轴Buff缺失通道修复brief@2026-12-09 | 验 src/composables/__tests__/axisBuffChannelMissingChannels.test.ts | 锚 src/core/anomalyPool/helpers.ts#getAnomalyCritStats | 信 确认
  */
 export function getAnomalyCritStats(
   panel: PanelValues,
@@ -591,7 +601,8 @@ export function getAnomalyCritStats(
   const assaultSource = sourcePanel ?? panel
   const baseElement = element ? getBaseElement(element) : undefined
   const isAssault = baseElement === 'physical'
-  const rate = panel.anomalyCritRate + (isAssault ? assaultSource.assaultCritRate : 0)
+  const iceBreakRate = baseElement === 'ice' ? (panel.iceBreakCritRate ?? 0) : 0
+  const rate = panel.anomalyCritRate + iceBreakRate + (isAssault ? assaultSource.assaultCritRate : 0)
   const selfAssaultBonus = options?.includeSelfAssaultBonus === false
     ? 0
     : assaultSource.selfAssaultCritDmgBonus
