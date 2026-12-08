@@ -34,7 +34,7 @@ import type { createRunCalcRound } from './convergence'
 import type { CalcRoundResult } from './roundResult'
 import { createOuterLoopSolver } from './outerLoop'
 import { AXIS_FALLBACK_TOLERANCE_SEC, continuityTruncEnabled, deliveredStunWindowClip } from './stunWindowDelivery'
-import { buildAgentTriggerTimelines, buildDefaultTriggerEventStream } from './triggerEvents'
+import { buildAgentTriggerTimelines, buildDefaultTriggerEventStream } from '@/mechanics/timelines/agentTriggerTimelines'
 
 
 /** 单轮计算工厂的返回类型（= composable 里 `createRunCalcRound(...)` 的产物）。 */

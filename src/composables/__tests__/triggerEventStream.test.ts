@@ -4,7 +4,7 @@ import { buildTriggerEventStream, type BattleTriggerEvent, type TriggerEventStre
 import {
   buildAgentTriggerTimelines, buildDefaultTriggerEventStream,
   luciaDreamSongBonusAt, observedLuciaDreamSongTailBonusAt,
-} from '@/composables/resourceCalc/triggerEvents'
+} from '@/mechanics/timelines/agentTriggerTimelines'
 
 const stream = (patch: Partial<TriggerEventStream>): TriggerEventStream => buildTriggerEventStream({
   battleStartMs: 0, battleEndMs: 50_000, complete: true,

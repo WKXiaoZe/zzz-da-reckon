@@ -5,7 +5,7 @@ import type { BossAnomalyStateResult } from '@/core/stunAxis/inStunAnomaly'
 import type { CalcRoundThreads } from './roundThreads'
 import type { StackTraversalResult } from '@/core/stunAxisStack'
 import type { TriggerEventStream } from '@/core/triggerEventStream'
-import type { AgentTriggerTimelines } from './triggerEvents'
+import type { AgentTriggerTimelines } from '@/mechanics/timelines/agentTriggerTimelines'
 
 /** 单轮计算输出：下游 computed 消费的 13 字段 + 下一轮收敛线程 */
 export interface CalcRoundResult {

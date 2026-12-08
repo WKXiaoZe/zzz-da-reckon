@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildObservedReplayTriggers, type ReplayTriggerHit, type ReplayTriggerSource } from '@/composables/replayTriggerEvents'
-import { buildAgentTriggerTimelines } from '@/composables/resourceCalc/triggerEvents'
+import { buildAgentTriggerTimelines } from '@/mechanics/timelines/agentTriggerTimelines'
 import { classifyLuciaSummonExecution } from '@/mechanics/timelines/luciaTriggerSemantics'
 import { buildJufufuObservedHitTimeline } from '@/mechanics/timelines/jufufuSpinTimeline'
 import { B32_GROUPS, B32_SPINS, B35_GROUPS, B35_SPINS, type ReplayGroupFixture } from './fixtures/replayTriggerObservations'
