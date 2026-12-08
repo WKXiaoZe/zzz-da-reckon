@@ -52,9 +52,11 @@ import type { Agent } from '@/types/catalog'
 import type { AnalysisContext } from '@/composables/analysisScenario'
 import { batchReporter, isBatchAborted, type BatchTaskOptions } from '@/composables/batchTask'
 import { computeSubstatAllocationForSlot, slotPanelCritReader } from '@/composables/substatOptimizer'
-import { getTemplate, resolveSubstatBudget } from '@/core/substatOptimizer'
+import { getTemplate, resolveSubstatBudget, SUBSTAT_CAP_SETTING } from '@/core/substatOptimizer'
 import { panelAt } from '@/core/panel'
 import { useCatalogStore } from '@/stores/catalog'
+
+export { SUBSTAT_CAP_SETTING }
 
 /** 相对基线视为「无提升」的阈值（%）。低于它连续两步即提前止损。 */
 export const ZERO_GAIN_PCT = 1e-6

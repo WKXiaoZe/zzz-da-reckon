@@ -185,6 +185,7 @@ import {
   sampleSubstatCurves,
   substatCurveCandidates,
   substatCurveVerdict,
+  SUBSTAT_CAP_SETTING,
   ZERO_GAIN_PCT,
   type SubstatCurveReading,
   type SubstatCurveResult,
@@ -193,7 +194,6 @@ import {
 import { useConfigStore } from "@/stores/config"
 import { useCatalogStore } from "@/stores/catalog"
 import { useUiStore } from "@/stores/ui"
-import { SUBSTAT_CAP_SETTING } from "@/core/substatOptimizer"
 import { substatShortLabel } from "@/data/substatLabels"
 import { compact, fmt } from "@/utils/format"
 
