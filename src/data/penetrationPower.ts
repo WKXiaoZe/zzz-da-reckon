@@ -25,7 +25,7 @@ export const PENETRATION_POWER_ATK_COEF = 0.3
 export const PENETRATION_POWER_HP_COEF = 0.1
 
 /**
- * @fact engine:axisBuff/sheerForcePct最终贯穿力 口径: sheerForcePct 只乘最终贯穿力基底（atk×0.3 + hp×0.1 + sheerForceFlat），不累加或改写 sheerForceFlat | 据 lead轴Buff缺失通道修复brief@2026-12-09 | 验 src/composables/__tests__/axisBuffChannelMissingChannels.test.ts | 锚 src/data/penetrationPower.ts#calcPenetrationPower | 信 确认
+ * @fact engine:axisBuff/sheerForcePct最终贯穿力 口径: sheerForcePct 只乘最终贯穿力基底（atk×0.3 + hp×0.1 + sheerForceFlat），不累加或改写 sheerForceFlat | 据 lead轴Buff缺失通道修复brief@2026-12-09·复核@2026-12-09 | 验 src/composables/__tests__/axisBuffChannelMissingChannels.test.ts | 锚 src/data/penetrationPower.ts#calcPenetrationPower | 信 确认 | ⟳复核: 贯穿力公式或sheerForcePct通道变化时，重跑缺失通道测试，确认2100→2625且flat=200 | 到期 2027-03-31
  */
 export function calcPenetrationPower(panel: PenetrationPowerInput): number {
   const base = panel.atk * PENETRATION_POWER_ATK_COEF + panel.hp * PENETRATION_POWER_HP_COEF + (panel.sheerForceFlat ?? 0)

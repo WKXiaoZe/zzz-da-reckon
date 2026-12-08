@@ -590,7 +590,7 @@ export interface AnomalyCritStats { rate: number; dmg: number; labelPrefix: stri
  * `selfAssaultCritDmgBonus`（简潜能觉醒·致命舞步；乱流传 `includeSelfAssaultBonus: false`）。
  * 冰/碎冰额外读取独立 iceBreakCritRate；不映射到通用 anomalyCritRate。
  *
- * @fact engine:axisBuff/iceBreakCritRate冰碎冰专属 口径: iceBreakCritRate 只在 getBaseElement(element)=ice 时加入异常暴击率，不写通用 anomalyCritRate，火等其他元素不读取 | 据 lead轴Buff缺失通道修复brief@2026-12-09 | 验 src/composables/__tests__/axisBuffChannelMissingChannels.test.ts | 锚 src/core/anomalyPool/helpers.ts#getAnomalyCritStats | 信 确认
+ * @fact engine:axisBuff/iceBreakCritRate冰碎冰专属 口径: iceBreakCritRate 只在 getBaseElement(element)=ice 时加入异常暴击率，不写通用 anomalyCritRate，火等其他元素不读取 | 据 lead轴Buff缺失通道修复brief@2026-12-09·复核@2026-12-09 | 验 src/composables/__tests__/axisBuffChannelMissingChannels.test.ts | 锚 src/core/anomalyPool/helpers.ts#getAnomalyCritStats | 信 确认 | ⟳复核: iceBreakCritRate或元素暴击通道变化时，重跑缺失通道2项，确认冰=50、火=0、通用=0 | 到期 2027-03-31
  */
 export function getAnomalyCritStats(
   panel: PanelValues,

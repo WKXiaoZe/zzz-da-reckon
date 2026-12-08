@@ -94,7 +94,7 @@ function buildCharConfig({ cinemaLevel, cfg }: AgentCharConfigInput): void {
 }
 
 /** 照的 E（流霜冻土）完全合轴，不占前台时间；后台蓄力最终裁决走 timeBucket=backstage，也不算前台。 */
-// @fact agent:1341/EQ合轴 口径: 照不战场，就 E+Q；E(流霜冻土)全合轴不占前台，Q(终结技·兔兔连斩)打一半能快速支援取消→前台时间减半；后台蓄力最终裁决走 timeBucket=backstage 不算前台 | 据 用户@2026-09 | 验 src/mechanics/__tests__/zhao.test.ts | 锚 src/mechanics/agents/zhao.ts#estimateExSpecialTime | 信 确认
+// @fact agent:1341/EQ合轴 口径: 照不战场，就 E+Q；E(流霜冻土)全合轴不占前台，Q(终结技·兔兔连斩)打一半能快速支援取消→前台时间减半；后台蓄力最终裁决走 timeBucket=backstage 不算前台 | 据 用户@2026-09·复核@2026-12-09 | 验 src/mechanics/__tests__/zhao.test.ts | 锚 src/mechanics/agents/zhao.ts#estimateExSpecialTime | 信 确认 | ⟳复核: 照EQ合轴或最终裁决归属变化时，重跑zhao的E/Q测试，确认E前台0、Q时间减半 | 到期 2027-03-31
 function estimateExSpecialTime({ cfg, exSpecialCount }: AgentExSpecialTimeInput): AgentExSpecialTimeEstimate {
   return {
     necessaryTime: 0,

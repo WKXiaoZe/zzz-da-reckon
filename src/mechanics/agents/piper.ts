@@ -65,8 +65,8 @@ export const PIPER_BUILDUP_COVERAGE_DEFAULT = 1
  */
 export const PIPER_C2_MOVE_WEIGHTS: Record<string, number> = { '1281014': 0.3 }
 
-// @fact agent:1281/动力 口径: 积蓄与影画2 拆成两条通道，均默认满层——只有开局启动那段逐层，整局平均≈满覆盖；滑块 piper.momentumCoverage 可显式建模爬坡 | 据 用户@2026-09-01·复核@2026-09-02·复核@2026-09-30·复核@2026-10-07 | 验 src/mechanics/__tests__/piper.test.ts | 锚 src/mechanics/agents/piper.ts#computePiperMomentum | 信 确认
-// @fact agent:1281/影画2 口径: 终结技(1281014)只有30%倍率是下砸，按占比折算增伤；增伤区加算 ⇒ 占比折算是精确换算而非近似 | 据 用户@2026-09-01·复核@2026-09-02·复核@2026-09-30 | 验 src/mechanics/__tests__/piper.test.ts | 锚 src/mechanics/agents/piper.ts#PIPER_C2_MOVE_WEIGHTS + src/mechanics/agents/piper.ts#patchPiperExecutions | 信 确认
+// @fact agent:1281/动力 口径: 积蓄与影画2 拆成两条通道，均默认满层——只有开局启动那段逐层，整局平均≈满覆盖；滑块 piper.momentumCoverage 可显式建模爬坡 | 据 用户@2026-09-01·复核@2026-09-02·复核@2026-09-30·复核@2026-10-07·复核@2026-12-09 | 验 src/mechanics/__tests__/piper.test.ts | 锚 src/mechanics/agents/piper.ts#computePiperMomentum | 信 确认 | ⟳复核: 动力覆盖或分层通道变化时，重跑piper动力循环，确认默认满层且调低覆盖只动积蓄侧 | 到期 2027-03-31
+// @fact agent:1281/影画2 口径: 终结技(1281014)只有30%倍率是下砸，按占比折算增伤；增伤区加算 ⇒ 占比折算是精确换算而非近似 | 据 用户@2026-09-01·复核@2026-09-02·复核@2026-09-30·复核@2026-12-09 | 验 src/mechanics/__tests__/piper.test.ts | 锚 src/mechanics/agents/piper.ts#PIPER_C2_MOVE_WEIGHTS + src/mechanics/agents/piper.ts#patchPiperExecutions | 信 确认 | ⟳复核: 影画2增伤或下砸占比变化时，重跑piper影画机制，确认1281014=40×0.3=12 | 到期 2027-03-31
 
 /**
  * 动力层数。默认满层（用户口径：平A回能+强特耗能容易续，一开始转满后面点一下续，不用管命中次数）；

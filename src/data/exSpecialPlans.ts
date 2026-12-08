@@ -41,7 +41,7 @@ export const EXTRA_EX_PLANS: Record<string, ExtraExPlanEntry[]> = {
   ],
 }
 
-// @fact engine:exSpecialPlan/千夏拍照 口径: 千夏强特2·特别拍照技巧（协同）=0耗能、每次主强特进入[天使协律]后1次并默认快速连放；40s仅持续/刷新不作全局冷却 | 据 nanoka full/1491.json + 用户@2026-12-03 | 验 src/composables/__tests__/exSpecialPlan.test.ts | 锚 src/data/exSpecialPlans.ts#EXTRA_EX_PLANS | 信 确认
+// @fact engine:exSpecialPlan/千夏拍照 口径: 千夏强特2·特别拍照技巧（协同）=0耗能、每次主强特进入[天使协律]后1次并默认快速连放；40s仅持续/刷新不作全局冷却 | 据 nanoka full/1491.json + 用户@2026-12-03·复核@2026-12-09 | 验 src/composables/__tests__/exSpecialPlan.test.ts | 锚 src/data/exSpecialPlans.ts#EXTRA_EX_PLANS | 信 确认 | ⟳复核: 千夏拍照计划或原文变化时，重跑exSpecialPlan，确认次数随主强特、0耗能且40s不作全局冷却 | 到期 2027-03-31
 // @fact engine:exSpecialPlan/成本类型化 口径: 强特成本按 energyCost 键语义分类（含 energy 键=能量计费；Sharpness Cost 等=替代资源不扣能量；无键=免费），不再把锐能 60 当能量 60 | 据 findExSpecial 2026-09 重写@2026-09·复核@2026-12-08 | 验 src/composables/__tests__/exSpecialPlan.test.ts | 锚 src/core/resource/moveLookup.ts#findExSpecial | 信 确认
 // ⟳复核: resolveEnergyResourceType、restoreEnergy→gainsEnergy或findExSpecial成本选择变化时，重跑extra/联动/fixed/exCopy四类测试，保持fixed直伤不注资且其余按实际次数 | 到期 2027-03-31
 

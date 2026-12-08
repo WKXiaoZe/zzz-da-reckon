@@ -57,7 +57,7 @@ function validateAxisFactorValues(variable: AxisFactorVariable, values: readonly
   }
 }
 
-// @fact ui:轴对比/012采样 口径: 连续文本 012 按 Number 解析为单一数值 12，不拆成 0/1/2；合法 0,1,2 经分隔符解析、Set 去重与排序后仍是三个独立采样 | 据 总工@2026-12-09 | 验 src/composables/__tests__/axisFactorAnalysis.test.ts（5条） | 锚 src/composables/axisFactorAnalysis.ts#parseAxisFactorValues | 信 确认
+// @fact ui:轴对比/012采样 口径: 连续文本 012 按 Number 解析为单一数值 12，不拆成 0/1/2；合法 0,1,2 经分隔符解析、Set 去重与排序后仍是三个独立采样 | 据 总工@2026-12-09·复核@2026-12-09 | 验 src/composables/__tests__/axisFactorAnalysis.test.ts（5条） | 锚 src/composables/axisFactorAnalysis.ts#parseAxisFactorValues | 信 确认 | ⟳复核: 采样解析变化时，重跑axisFactorAnalysis，确认012=12且0/1/2保持三个独立采样 | 到期 2027-03-31
 export function parseAxisFactorValues(text: string, integer = false): number[] {
   const values = [...new Set(text.split(/[，,\s]+/).filter(Boolean).map(token => {
     const value = Number(token)
@@ -70,7 +70,7 @@ export function parseAxisFactorValues(text: string, integer = false): number[] {
 }
 
 /**
- * @fact ui:轴对比/二维采样文本 口径: 输入中保留中间态，失焦/Enter/生成提交时按既有解析结果规范显示前导零与科学计数法；连续数字不拆分，排序去重语义不变 | 据 总工@2026-12-09 | 验 src/composables/__tests__/axisFactorAnalysis.test.ts | 锚 src/composables/axisFactorAnalysis.ts#normalizeAxisFactorValuesText | 信 确认
+ * @fact ui:轴对比/二维采样文本 口径: 输入中保留中间态，失焦/Enter/生成提交时按既有解析结果规范显示前导零与科学计数法；连续数字不拆分，排序去重语义不变 | 据 总工@2026-12-09·复核@2026-12-09 | 验 src/composables/__tests__/axisFactorAnalysis.test.ts | 锚 src/composables/axisFactorAnalysis.ts#normalizeAxisFactorValuesText | 信 确认 | ⟳复核: 采样文本提交逻辑变化时，重跑规范化断言，确认前导零与科学计数法规范化且排序去重不变 | 到期 2027-03-31
  */
 export function normalizeAxisFactorValuesText(text: string, integer = false): string {
   return parseAxisFactorValues(text, integer).join(', ')
