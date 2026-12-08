@@ -63,6 +63,8 @@ declare module '@/types/catalog' {
   interface PanelValues {
     /** 轴 Buff 冰/碎冰专属暴击率（百分比）；缺省等价于 0，不写入通用 anomalyCritRate。 */
     iceBreakCritRate?: number
+    /** 轴 Buff 冰/碎冰专属暴击伤害（百分比）；缺省等价于 0，不写入通用 anomalyCritDmg。 */
+    iceBreakCritDmg?: number
   }
 }
 
@@ -588,9 +590,10 @@ export interface AnomalyCritStats { rate: number; dmg: number; labelPrefix: stri
  * 同时服务 `core/damage.ts#calcAnomalyDamage`（直伤/异放/异常结算）与 `calcAnomalyCritExpect`（乱流结算）。
  * 物理族（含 physical_polar_assault）额外读取 assaultCritRate / assaultCritDmg，且默认继承自身触发强击暴伤
  * `selfAssaultCritDmgBonus`（简潜能觉醒·致命舞步；乱流传 `includeSelfAssaultBonus: false`）。
- * 冰/碎冰额外读取独立 iceBreakCritRate；不映射到通用 anomalyCritRate。
+ * 冰/碎冰额外读取独立 iceBreakCritRate / iceBreakCritDmg；均不映射到通用异常暴击字段。
  *
  * @fact engine:axisBuff/iceBreakCritRate冰碎冰专属 口径: iceBreakCritRate 只在 getBaseElement(element)=ice 时加入异常暴击率，不写通用 anomalyCritRate，火等其他元素不读取 | 据 lead轴Buff缺失通道修复brief@2026-12-09·复核@2026-12-09 | 验 src/composables/__tests__/axisBuffChannelMissingChannels.test.ts | 锚 src/core/anomalyPool/helpers.ts#getAnomalyCritStats | 信 确认 | ⟳复核: iceBreakCritRate或元素暴击通道变化时，重跑缺失通道2项，确认冰=50、火=0、通用=0 | 到期 2027-03-31
+ * @fact engine:axisBuff/iceBreakCritDmg冰碎冰专属 口径: iceBreakCritDmg 只在 getBaseElement(element)=ice 时加入异常暴击伤害，不写通用 anomalyCritDmg，火等其他元素不读取 | 据 lead轴Buff剩余6字段修复brief@2026-12-09 | 验 src/composables/__tests__/axisBuffRemainingChannels.test.ts + src/composables/__tests__/axisBuffChannelTeamIntegration.test.ts | 锚 src/core/anomalyPool/helpers.ts#getAnomalyCritStats | 信 确认
  */
 export function getAnomalyCritStats(
   panel: PanelValues,
@@ -602,11 +605,12 @@ export function getAnomalyCritStats(
   const baseElement = element ? getBaseElement(element) : undefined
   const isAssault = baseElement === 'physical'
   const iceBreakRate = baseElement === 'ice' ? (panel.iceBreakCritRate ?? 0) : 0
+  const iceBreakDmg = baseElement === 'ice' ? (panel.iceBreakCritDmg ?? 0) : 0
   const rate = panel.anomalyCritRate + iceBreakRate + (isAssault ? assaultSource.assaultCritRate : 0)
   const selfAssaultBonus = options?.includeSelfAssaultBonus === false
     ? 0
     : assaultSource.selfAssaultCritDmgBonus
-  const dmg = panel.anomalyCritDmg + (isAssault ? assaultSource.assaultCritDmg + selfAssaultBonus : 0)
+  const dmg = panel.anomalyCritDmg + iceBreakDmg + (isAssault ? assaultSource.assaultCritDmg + selfAssaultBonus : 0)
   const labelPrefix = isAssault && (assaultSource.assaultCritRate !== 0 || assaultSource.assaultCritDmg !== 0)
     ? '强击/异常暴击'
     : '异常暴击'

@@ -67,4 +67,40 @@ describe('轴 Buff 缺失通道：真实队伍完整引擎对照', () => {
     expect(before).toBeCloseTo(2289207.3944547647, 9)
     expect(after).toBeCloseTo(2301850.2106908276, 9)
   }, 120_000)
+
+  it('iceBreakCritDmg=50 注入莱卡恩真实队友 Buff，雨果冰队碎冰精确变为1.5倍且总伤同额增加', async () => {
+    const { catalog, config } = await setupHarness([
+      { agentId: '1291', parryCount: 0, dodgeCounterCount: 0 },
+      { agentId: '1141', parryCount: 6, dodgeCounterCount: 0 },
+      '',
+    ])
+    const buff = catalog.teammateBuffGroups.find(group => group.id === '1141')?.buffs
+      .find(candidate => candidate.effects.length > 0)
+    expect(buff, '只替换测试实例中的真实莱卡恩队友Buff，不声称原始数据含 iceBreakCritDmg').toBeDefined()
+    // 100%冰破暴击率使50%冰破暴伤的独立期望倍率确定为1+100%×50%=1.5；不使用通用暴伤。
+    buff!.effects = [probeEffect('iceBreakCritRate', 100), probeEffect('iceBreakCritDmg', 50)]
+    config.teammateBuffSelections[buff!.id] = { enabled: false, coverage: 100 }
+
+    const calc = useResourceCalc()
+    const shatter = () => (calc.damagePoolRows.value as Array<{ type?: string; totalDamage?: number }>)
+      .filter(row => row.type === '碎冰')
+    const beforeRows = shatter()
+    const before = calc.teamTotalDamage.value
+    const beforeShatter = beforeRows.reduce((sum, row) => sum + (row.totalDamage ?? 0), 0)
+    expect(beforeRows, '真实雨果冰队必须实际产出1条碎冰结算行').toHaveLength(1)
+
+    config.teammateBuffSelections[buff!.id].enabled = true
+    await nextTick()
+    const after = calc.teamTotalDamage.value
+    const afterShatter = shatter().reduce((sum, row) => sum + (row.totalDamage ?? 0), 0)
+    const expectedDelta = 12642.816236063295
+    expect(beforeShatter).toBeCloseTo(25285.632472126585, 9)
+    expect(afterShatter).toBeCloseTo(37928.44870818988, 9)
+    expect(afterShatter).toBeCloseTo(beforeShatter * 1.5, 9)
+    expect(before).toBeCloseTo(2289207.3944547647, 9)
+    expect(after).toBeCloseTo(2301850.2106908276, 9)
+    expect(afterShatter - beforeShatter).toBeCloseTo(expectedDelta, 6)
+    expect(after - before).toBeCloseTo(expectedDelta, 6)
+    expect(after - before).toBeCloseTo(afterShatter - beforeShatter, 6)
+  }, 120_000)
 })
