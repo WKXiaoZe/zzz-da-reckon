@@ -7,13 +7,13 @@
         <n-select v-model:value="xId" :options="variableOptions" filterable :disabled="running" />
       </label>
       <label class="field field-wide"><span>X 采样值（逗号分隔）</span>
-        <n-input v-model:value="xText" :disabled="running" placeholder="0, 1, 2, 3, 4, 5, 6" />
+        <n-input v-model:value="xText" :disabled="running" placeholder="0, 1, 2, 3, 4, 5, 6" @blur="normalizeSamples('x')" @keyup.enter="normalizeSamples('x')" />
       </label>
       <label class="field"><span>Y 因素</span>
         <n-select v-model:value="yId" :options="variableOptions" filterable :disabled="running" />
       </label>
       <label class="field field-wide"><span>Y 采样值（逗号分隔）</span>
-        <n-input v-model:value="yText" :disabled="running" placeholder="1, 1.25, 1.5, 1.75, 2" />
+        <n-input v-model:value="yText" :disabled="running" placeholder="1, 1.25, 1.5, 1.75, 2" @blur="normalizeSamples('y')" @keyup.enter="normalizeSamples('y')" />
       </label>
       <div class="factor-actions">
         <n-button type="primary" :loading="running" :disabled="axisCount === 0" @click="run">生成二维面</n-button>
@@ -73,7 +73,7 @@ import type { AxisSequenceCompareInput } from '@/composables/axisSequenceCompari
 import {
   AXIS_FACTOR_VARIABLES, DEFAULT_AXIS_FACTOR_X, DEFAULT_AXIS_FACTOR_Y,
   DEFAULT_AXIS_FACTOR_X_VALUES, DEFAULT_AXIS_FACTOR_Y_VALUES,
-  axisFactorVariable, computeAxisFactorAnalysis, parseAxisFactorValues,
+  axisFactorVariable, computeAxisFactorAnalysis, normalizeAxisFactorValuesText, parseAxisFactorValues,
 } from '@/composables/axisFactorAnalysis'
 
 const props = defineProps<{ baseInput: AxisSequenceCompareInput }>()
@@ -120,6 +120,16 @@ function defaultSamples(id: string): number[] {
   const [min, max] = axisFactorVariable(id).defaultRange
   return Array.from({ length: 5 }, (_, index) => Number((min + (max - min) * index / 4).toFixed(4)))
 }
+function normalizeSamples(dimension: 'x' | 'y'): void {
+  const id = dimension === 'x' ? xId.value : yId.value
+  const target = dimension === 'x' ? xText : yText
+  try {
+    target.value = normalizeAxisFactorValuesText(target.value, id.startsWith('axisCinema:'))
+    error.value = ''
+  } catch (cause) {
+    error.value = String((cause as Error)?.message ?? cause)
+  }
+}
 watch(xId, id => { xText.value = defaultSamples(id).join(', '); result.value = null })
 watch(yId, id => { yText.value = defaultSamples(id).join(', '); result.value = null })
 watch(() => props.baseInput, () => { result.value = null; error.value = '' })
@@ -139,6 +149,8 @@ async function run(): Promise<void> {
     const yVariable = axisFactorVariable(yId.value)
     const xValues = parseAxisFactorValues(xText.value, xVariable.id.startsWith('axisCinema:'))
     const yValues = parseAxisFactorValues(yText.value, yVariable.id.startsWith('axisCinema:'))
+    xText.value = xValues.join(', ')
+    yText.value = yValues.join(', ')
     result.value = await computeAxisFactorAnalysis(props.baseInput, {
       xId: xId.value, xValues, yId: yId.value, yValues,
       signal: controller.signal,

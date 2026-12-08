@@ -5,7 +5,8 @@ import { findMoveById } from '@/data/moveTableQueries'
 import { agentAxisBlockActionTime } from '@/composables/agentMechanicView'
 import { useCatalogStore } from '@/stores/catalog'
 import {
-  AXIS_FACTOR_VARIABLES, axisFactorVariable, computeAxisFactorAnalysis, parseAxisFactorValues,
+  AXIS_FACTOR_VARIABLES, axisFactorVariable, computeAxisFactorAnalysis,
+  normalizeAxisFactorValuesText, parseAxisFactorValues,
 } from '@/composables/axisFactorAnalysis'
 
 describe('轴对比 · 二维因素分析', () => {
@@ -16,6 +17,35 @@ describe('轴对比 · 二维因素分析', () => {
     expect(parseAxisFactorValues('6, 0，2, 2', true)).toEqual([0, 2, 6])
     expect(() => parseAxisFactorValues('1, NaN')).toThrow('有限数字')
     expect(() => parseAxisFactorValues(' ')).toThrow('至少')
+  })
+
+  it('合法的不同命座采样保持独立，不合并排序语义之外的值', () => {
+    expect(parseAxisFactorValues('0, 1, 2', true)).toEqual([0, 1, 2])
+    expect(parseAxisFactorValues('0 1 2', true)).toEqual([0, 1, 2])
+    expect(parseAxisFactorValues('0，1，2', true)).toEqual([0, 1, 2])
+  })
+
+  it('提交文本规范化前导零与科学计数法，合法不同值仍独立', () => {
+    expect(normalizeAxisFactorValuesText('012', true)).toBe('12')
+    expect(normalizeAxisFactorValuesText('1e1, 02, 0, 1', true)).toBe('0, 1, 2, 10')
+    expect(normalizeAxisFactorValuesText('1e1, 0.50')).toBe('0.5, 10')
+  })
+
+  it('真实引擎：越界命座不得显示未实际写入的标签', async () => {
+    const { config } = await setupHarness(
+      [{ agentId: '1601' }, { agentId: '1571' }, { agentId: '1661' }],
+      { recommendedBuild: true },
+    )
+    const axis = { name: 'A', kind: 'fallback' as const, actions: e2DemoActions('inside') }
+    await expect(computeAxisFactorAnalysis({
+      source: config,
+      beforeAxis: axis,
+      afterAxis: axis,
+      axes: [axis],
+      durationOf: () => 1, windowSeconds: 18, windowCount: 1, stunVuln: 1.5,
+    }, {
+      xId: 'axisCinema:0', xValues: [12], yId: 'stunVulnerability', yValues: [1],
+    })).rejects.toThrow('0–6')
   })
 
   it('真实引擎：0/6 命 × 两档失衡易伤生成 2×2 轴总伤，且不污染现场', async () => {

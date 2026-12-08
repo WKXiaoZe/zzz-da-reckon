@@ -48,6 +48,15 @@ export function axisFactorVariable(id: string): AxisFactorVariable {
   return variable
 }
 
+function validateAxisFactorValues(variable: AxisFactorVariable, values: readonly number[]): void {
+  if (!variable.id.startsWith('axisCinema:')) return
+  const [min, max] = variable.defaultRange
+  const invalid = values.find(value => !Number.isInteger(value) || value < min || value > max)
+  if (invalid !== undefined) {
+    throw new Error(`${variable.label}采样必须是 ${min}–${max} 的整数，收到 ${invalid}`)
+  }
+}
+
 export function parseAxisFactorValues(text: string, integer = false): number[] {
   const values = [...new Set(text.split(/[，,\s]+/).filter(Boolean).map(token => {
     const value = Number(token)
@@ -57,6 +66,13 @@ export function parseAxisFactorValues(text: string, integer = false): number[] {
   if (values.length === 0) throw new Error('至少填写一个采样值')
   if (values.length > 20) throw new Error('单个维度最多 20 个采样值（二维总格数会按轴数继续放大）')
   return values
+}
+
+/**
+ * @fact ui:轴对比/二维采样文本 口径: 输入中保留中间态，失焦/Enter/生成提交时按既有解析结果规范显示前导零与科学计数法；连续数字不拆分，排序去重语义不变 | 据 总工@2026-12-09 | 验 src/composables/__tests__/axisFactorAnalysis.test.ts | 锚 src/composables/axisFactorAnalysis.ts#normalizeAxisFactorValuesText | 信 确认
+ */
+export function normalizeAxisFactorValuesText(text: string, integer = false): string {
+  return parseAxisFactorValues(text, integer).join(', ')
 }
 
 export interface AxisFactorAnalysisOptions {
@@ -99,6 +115,8 @@ export async function computeAxisFactorAnalysis(
   const yVariable = axisFactorVariable(options.yId)
   const xValues = [...options.xValues]
   const yValues = [...options.yValues]
+  validateAxisFactorValues(xVariable, xValues)
+  validateAxisFactorValues(yVariable, yValues)
   const started = Date.now()
   const matrix: Array<Array<Array<number | null>>> = []
   const total = xValues.length * yValues.length
