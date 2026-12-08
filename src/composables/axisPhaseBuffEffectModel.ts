@@ -53,9 +53,9 @@ export function axisPhaseBuffEffectKey(buffId: string, effectId: string): string
   return JSON.stringify([buffId, effectId])
 }
 
-// 当前事实源：草案 §1.3 的 13 项，扣除 lead 于 2026-12-09 确认已由另一通道
-// 接到正式直伤通道的 defIgnore/resIgnore；本候选不声明该通道已提交，报告记录提交依赖。
-// 窄更新点：sheerForcePct/iceBreakCritRate 仍缺结算证据，不得在此标成已修。
+// 当前事实源：草案 §1.3 的 13 项，扣除通道提交 cab99fc8（def/res）与
+// 5bbf734a（sheerForcePct/iceBreakCritRate）后的 9 项；实现证据由报告追踪。
+// 后续仅在新的结算证据落地时更新此集合和测试，本纯模型不实现或迁移结算通道。
 const AXIS_PHASE_BUFF_EFFECT_UNCONSUMED_STATS: ReadonlySet<string> = new Set([
   'atkBasePct',
   'anomalyProficiencyPct',
@@ -64,10 +64,8 @@ const AXIS_PHASE_BUFF_EFFECT_UNCONSUMED_STATS: ReadonlySet<string> = new Set([
   'corruptionDamageBonus',
   'corruptionCoefficient',
   'iceBreakDamage',
-  'iceBreakCritRate',
   'iceBreakCritDmg',
   'chaosDamageBonus',
-  'sheerForcePct',
 ])
 
 /** 当前静态消费通道查询，不是一次求值的审计结果；白名单资格不等于本次结算消费。 */

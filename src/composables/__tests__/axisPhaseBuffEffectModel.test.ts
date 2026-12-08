@@ -143,23 +143,22 @@ describe('轴对比逐 effect 纯模型候选', () => {
       .not.toBe(axisPhaseBuffEffectSignature({ before: [{ buffId: 'a', effectId: 'one', overrideResolvedValue: 0, coverage: 0 }] }, 'before'))
   })
 
-  it('def/res 通道确认后 11 项仍标注未消费，白名单有资格不等于结算消费', () => {
+  it('四个字段通道修复后 9 项仍标注未消费，白名单有资格不等于结算消费', () => {
     const unconsumed = [
       'atkBasePct', 'anomalyProficiencyPct',
       'enemyAllDmgTakenBonus', 'enemyStunDmgTakenBonus',
       'corruptionDamageBonus', 'corruptionCoefficient',
-      'iceBreakDamage', 'iceBreakCritRate', 'iceBreakCritDmg',
-      'chaosDamageBonus', 'sheerForcePct',
+      'iceBreakDamage', 'iceBreakCritDmg', 'chaosDamageBonus',
     ]
-    expect(unconsumed).toHaveLength(11)
-    expect(unconsumed.map(isAxisPhaseBuffEffectConsumed)).toEqual(Array(11).fill(false))
+    expect(unconsumed).toHaveLength(9)
+    expect(unconsumed.map(isAxisPhaseBuffEffectConsumed)).toEqual(Array(9).fill(false))
     expect(isAxisPhaseBuffEffectConsumed('atkPct')).toBe(true)
-    // lead 转交另一通道的 applyEffect + 真实完整引擎共 4 绿；提交 hash 由报告追踪。
+    // cab99fc8：def/res 4 绿；5bbf734a：sheer/ice 原红测 2/2 + aliases 4/4。
     expect(isAxisPhaseBuffEffectConsumed('defIgnore')).toBe(true)
     expect(isAxisPhaseBuffEffectConsumed('resIgnore')).toBe(true)
-    expect(isAxisPhaseBuffEffectConsumed('sheerForcePct')).toBe(false)
-    expect(isAxisPhaseBuffEffectConsumed('iceBreakCritRate')).toBe(false)
-    const candidate = axisPhaseBuffEffectCandidates(buff('legacy', [fixedEffect('sheer', 'sheerForcePct')]))[0]!
+    expect(isAxisPhaseBuffEffectConsumed('sheerForcePct')).toBe(true)
+    expect(isAxisPhaseBuffEffectConsumed('iceBreakCritRate')).toBe(true)
+    const candidate = axisPhaseBuffEffectCandidates(buff('legacy', [fixedEffect('ice-crit-dmg', 'iceBreakCritDmg')]))[0]!
     expect(candidate.hasSettlementConsumer).toBe(false)
   })
 })
