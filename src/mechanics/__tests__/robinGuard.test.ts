@@ -7,6 +7,8 @@
  * 以及星耀值循环（追击 +20 / 上限 120 / ≥100 触发登场技；CD = ROBIN_AFTERSHOCK_CD_SECONDS，
  * 3.4.1+19997538 热更由 8 → 10s，判据按常量取、只把「5 次追击 = 1 次登场技」的整数关系写死）。
  */
+import { effectiveBattleTime } from '@/core/effectiveTime'
+import { ROBIN_C4_GUARANTEE_CD_SECONDS } from '@/mechanics/agents/robin'
 import { describe, expect, it } from 'vitest'
 import { setupHarness } from '@/test/harness'
 import { useResourceCalc } from '@/composables/useResourceCalc'
@@ -86,8 +88,10 @@ describe('1661 知更鸟 · 星耀值循环（追击 +20 / 上限 140 / ≥120 �
 
 describe('1661 知更鸟 · 震律齐鸣 1661006（v2：能量≥40 升级 / 影画4 保底 / 影画6 必定暴击）', () => {
   it('队伍有队友时：能量升级是核心被动（C0 就有）；影画6 才带行级 critRateBonus；未升级部分仍在 1661005', async () => {
+    let effectiveSeconds = 0
     const run = async (cinema: number) => {
-      await setupHarness([{ agentId: '1661', cinemaLevel: cinema }, { agentId: '1601' }, { agentId: '1011' }])
+      const h = await setupHarness([{ agentId: '1661', cinemaLevel: cinema }, { agentId: '1601' }, { agentId: '1011' }])
+      effectiveSeconds = effectiveBattleTime(h.config.enemy)
       const calc = useResourceCalc()
       return calc.resourceResult.value!.characters.find(c => c.slot === 0)!.executions
     }
@@ -101,7 +105,9 @@ describe('1661 知更鸟 · 震律齐鸣 1661006（v2：能量≥40 升级 / 影
     expect(r6.count).toBeGreaterThan(0)
     expect(r6.critRateBonus ?? 0, '影画6：必定暴击 ⇒ 行级 critRateBonus 抬到 100 − 面板暴击率').toBeGreaterThan(0)
     expect(r0?.critRateBonus ?? 0, 'C0 不必定暴击').toBe(0)
-    expect(r4.count).toBeGreaterThanOrEqual(r0?.count ?? 0)
+    const unupgraded0 = c0.find(e => e.moveId === '1661005')!
+    const expectedGuarantee = Math.min(unupgraded0.count, Math.floor(effectiveSeconds / ROBIN_C4_GUARANTEE_CD_SECONDS))
+    expect(r4.count - (r0?.count ?? 0), '影画4 精确差分 = min(C0未升级供给, floor(有效战斗秒数/60))').toBeCloseTo(expectedGuarantee, 10)
     expect(c0.find(e => e.moveId === '1661005')?.count ?? 0, '未升级部分仍走 1661005').toBeGreaterThan(0)
     expect(c6.find(e => e.moveId === '1661005')?.count ?? 0).toBeGreaterThan(0)
   })

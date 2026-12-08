@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * 2026-12-01 陈旧 pending 清理：两批重分诊共 10 条 C 类记录。
+ * 2026-12-01 陈旧 pending 清理：前两批重分诊共 10 条 C 类记录；2026-12-08 本批新增 3 条（1511/1661/1131），累计 13 条。
  *
  * 为什么用脚本而不是手改 JSON：public/static/*.json 是生成物，必须走 scripts/ 管道；
  * 本脚本用完整原文精确定位、幂等 skip，并经 writeJsonCompact 紧凑写（LF、末尾换行）。
  *
- * 硬边界：只改 pending[]。9 条死记录撤下，1621/core_passive_1621 pending[0] 收窄为真实缺口；
+ * 硬边界：只改 pending[]。累计 12 条死记录撤下，1621/core_passive_1621 pending[0] 收窄为真实缺口；
  * 不改 status / implemented / implementedParts，也不把已实现的口径复制进其它字段。
  * 每条 original = 原文，replacement = 改成什么（null = 撤下），why = 过时原因 + 提交/代码/测试依据。
  */
@@ -80,6 +80,24 @@ const FIXES = [
     original: '无缺口（dead_record，2026-10-03 分诊口径）：本机制已实现并有逐位断言（remielle.test.ts 乘区断言；落点 remielle.ts#extraAnomalyRows specialMultiplier×2.5 → calcVoidflareDamage）。本条 pending 原为历史误写「待建」的纠偏记录，保留 implemented 字段全文作否决记录（防再次双建 ×6.25）；spec/档案为记录，真值在模块（规则4）。',
     replacement: null,
     why: '原文自己已标 dead_record；否决记录仍在 implemented，撤下 pending 不丢证据。b45652cd 迁 remielleSpecialVoidflareCount（remielle.ts:334-344），de1cc8d6 迁 specialMultiplier = rainbowMultiplier × 2.5 → calcVoidflareDamage（:363-413,1167-1175）；remielle.test.ts:165-208 锁特殊行逐位 ×2.5 且普通虚耀不乘。',
+  },
+  {
+    file: 'character-mechanics.json', agentId: '1511', mechId: 'core_passive_1511',
+    original: '同句式「全队伤害 +25%」未录入，本模块不声称生效。',
+    replacement: null,
+    why: '该效果已由 teammate-buffs.json 的 1511.buff_1f08564414 唯一采集（dmgBonus +25，additionalGateActive=false），spec notes 明确禁止重复录入；nangongSmoke.test.ts:128-136 直接断言队友 inCombat dmgBonus 差分 +25，2026-12-08 实测 18/18 通过。',
+  },
+  {
+    file: 'character-constellations.json', agentId: '1661', cinema: 4,
+    original: '追加攻击每 60s 一次保底升级为强化追加攻击——已随 1661006 建模（见 C6）。',
+    replacement: null,
+    why: 'robin.ts:380-399 已按 floor(effectiveCombatTime/60) 将未升级 1661005 转为不耗能 1661006；robinGuard.test.ts 的 C0/C4 差分已收紧为 min(C0未升级供给, floor(有效战斗秒数/60))，2026-12-08 实测 11/11 通过。',
+  },
+  {
+    file: 'character-mechanics.json', agentId: '1131', mechId: 'core_passive_1131',
+    original: '扇/团段喧响单独计入未建模（衍生段沿用 decibel=0）。',
+    replacement: null,
+    why: '用户已裁决扇/团为强化特殊技衍生段，同爱莲衍生段不另计喧响；soukaku.ts:143-159 仅让砸下 1131011 结算 decibel，扇/团固定 decibel=0。soukaku.test.ts:89-147 锁 22/29/44 与 unshareableBonus=0，2026-12-08 实测 12/12 通过。',
   },
 ]
 
