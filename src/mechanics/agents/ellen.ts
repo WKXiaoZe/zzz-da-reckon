@@ -281,7 +281,8 @@ function pushEllenExecution(executions: AgentResourceInput['executions'], input:
   actionTime: number
 }): void {
   if (input.count <= 0) return
-  // @fact agent:1191/喧响行级回填审计 口径: 本 helper 全部 9 个调用行（1191006 急冻修剪法#3=61.38、1191007 回旋斩击=15.565、1191009 蓄力剪击=30.415、1191011 横扫=140.36、1191012 鲨卷风C2追加=130.71、1191027 挥刀=6.435、1191028 剑气=1.4025、1191029/1191030 冰刃浪=16.7475/21.0375）均为真实招式 moveId 且倍率表 decibel_recovery 为每次值——删除旧 decibelRecovery:0 硬编码后由 enrichExecutionPlan/记账层 Σ 按表回填；与通用强特行（鲨卷风本体）不重叠（C2 行是「全鲨卷风」的第二次施放），旧 0 曾使这些行在账本与展示双侧漏计 | 据 catalog 1191 表值逐行核对@2026-09-08·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30·复核@2026-10-07 | 验 src/core/__tests__/decibelRowParity.test.ts | 锚 src/mechanics/agents/ellen.ts#pushEllenExecution | 信 确认
+  // @fact agent:1191/喧响行级回填审计 口径: 本 helper 全部 9 个调用行（1191006 急冻修剪法#3=61.38、1191007 回旋斩击=15.565、1191009 蓄力剪击=30.415、1191011 横扫=140.36、1191012 鲨卷风C2追加=130.71、1191027 挥刀=6.435、1191028 剑气=1.4025、1191029/1191030 冰刃浪=16.7475/21.0375）均为真实招式 moveId 且倍率表 decibel_recovery 为每次值——删除旧 decibelRecovery:0 硬编码后由 enrichExecutionPlan/记账层 Σ 按表回填；与通用强特行（鲨卷风本体）不重叠（C2 行是「全鲨卷风」的第二次施放），旧 0 曾使这些行在账本与展示双侧漏计 | 据 catalog 1191 表值逐行核对@2026-09-08·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30·复核@2026-10-07·复核@2026-12-08 | 验 src/core/__tests__/decibelRowParity.test.ts | 锚 src/mechanics/agents/ellen.ts#pushEllenExecution | 信 确认
+// ⟳复核: 9个moveId/调用次数、decibelRecoveryByMoveId表值或enrichExecutionPlan回填变化时，重跑行级Σ=skillRegen与1191027专项，禁止恢复decibelRecovery=0硬编码 | 到期 2027-03-31
   executions.push(moduleExecRow({
     moveId: input.moveId,
     moveName: input.moveName,

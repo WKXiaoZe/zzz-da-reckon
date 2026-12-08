@@ -50,7 +50,8 @@ export function sustainedDamageScale(spec: SustainedExSpec, sustainMove: SkillMo
   return spec.sustain.maxSeconds / at
 }
 
-// @fact engine:sustainedEx/基准秒 口径: 持续段倍率行的基准秒=actionTime(=ether_purify/100)，缩放=sustain倍率×(实际秒/actionTime)，不是按1秒 | 据 用户@2026-09·nanoka full/1031.json | 验 src/composables/__tests__/sustainedEx.test.ts | 锚 src/data/sustainedEx.ts#sustainedDamageScale | 信 确认
+// @fact engine:sustainedEx/基准秒 口径: 持续段倍率行的基准秒=actionTime(=ether_purify/100)，缩放=sustain倍率×(实际秒/actionTime)，不是按1秒 | 据 用户@2026-09·nanoka full/1031.json·复核@2026-12-08 | 验 src/composables/__tests__/sustainedEx.test.ts | 锚 src/data/sustainedEx.ts#sustainedDamageScale | 信 确认
+// ⟳复核: nanoka 1031 param/actionTime、ether_purify或持续段发行变化时，重跑真实合成行缩放与countsTime=false测试，保持以actionTime为基准秒 | 到期 2027-03-31
 
 export const SUSTAINED_EX_SPECS: Record<string, SustainedExSpec> = {
   // 可琳·小心裙角：回旋(20) + 持续斩击(40最大,2.79s) + 爆炸(20)。持续倍率行 2071.4% 即对应满 2.79s。

@@ -251,7 +251,6 @@ export const CALIBER_TRIGGER_ALLOWLIST = [
   "src/composables/timeWeightAllocation.ts engine:分配策略/主C判定",
   "src/core/damage.ts engine:damage/乘区顺序",
   "src/core/effectiveTime.ts engine:stun/时间守恒",
-  "src/core/panel.ts engine:driveDisc/固定主词条",
   // ⚠ R43 结构熵切面：`engine:时间线截断` 的实现与 @fact 随截断族整段迁进
   // `core/resource/timeTruncation.ts`，故豁免键**随之改指**。**这是路径跟随、不是销号**：
   // 口径内容一字未改、触发器仍未补 ⇒ 存量面（game 条数）不变。
@@ -267,13 +266,7 @@ export const CALIBER_TRIGGER_ALLOWLIST = [
   "src/core/resource.ts engine:findChainAttack/多段连携",
   "src/data/exSpecialPlans.ts engine:exSpecialPlan/千夏拍照",
   "src/data/exSpecialPlans.ts engine:exSpecialPlan/成本类型化",
-  "src/data/moveFusions.ts engine:moveFusion/飞雪斩击",
-  "src/data/moveFusions.ts engine:moveFusion/春临",
-  "src/data/moveFusions.ts engine:moveFusion/兔兔连斩",
-  "src/data/moveFusions.ts engine:moveFusion/孤影断獠",
-  "src/data/moveFusions.ts engine:moveFusion/泡泡糖轰炸",
   "src/data/moveFusions.ts engine:autoField/能量场不占前台时间",
-  "src/data/sustainedEx.ts engine:sustainedEx/基准秒",
   "src/data/teamPresets.ts preset:队伍分类口径",
   "src/mechanics/__tests__/remielle.test.ts agent:1581/异化C2加算单写者",
   "src/mechanics/agents/banyue.ts engine:banyue/补齐时间上限",
@@ -282,7 +275,6 @@ export const CALIBER_TRIGGER_ALLOWLIST = [
   "src/mechanics/agents/claret.ts agent:1611/平A双基准",
   "src/mechanics/agents/claret.ts agent:1611/琢形送残痕",
   "src/mechanics/agents/claret.ts agent:1611/铭刻窗口·停表",
-  "src/mechanics/agents/ellen.ts agent:1191/喧响行级回填审计",
   "src/mechanics/agents/liuyin.ts agent:1481/60转大上限",
   "src/mechanics/agents/liuyin.ts agent:1481/强特计划估时",
   "src/mechanics/agents/nicole.ts agent:1031/影画1能量场",
@@ -303,12 +295,9 @@ export const CALIBER_TRIGGER_ALLOWLIST = [
   "src/mechanics/agents/yeshuguang.ts agent:1431/短轴资源",
   "src/mechanics/agents/yeshuguang.ts agent:1431/轮数实数化",
   "src/mechanics/agents/zhao.ts agent:1341/EQ合轴",
-  "src/mechanics/agents/zhuYuan.ts agent:1241朱鸢特化",
   "src/mechanics/agents/zhuYuan.ts agent:1241/压制以太弹时间",
   "src/stores/config.ts engine:平A权重阶梯",
-  "src/mechanics/interactionBaseline.ts engine:交互基准", // CC-478（r658）：口径随函数搬家，条目数不变
   "src/types/resource/team.ts engine:收敛读数归属",
-  "src/composables/teamCompareSweep.ts sweepPage:第三人候选圈定",
   "scripts/import-nanoka-bosses.mjs data:bossBodySize",
   // 2026-10-30：data:1611/反制支援两行秽盾基数 → 收成单一事实源 data:反制支援/秽盾定点基数 并补了 ⟳复核 触发器，本豁免销号（棘轮只减不增）
 ]

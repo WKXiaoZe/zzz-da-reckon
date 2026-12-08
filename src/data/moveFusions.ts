@@ -42,8 +42,10 @@ export interface MoveFusionGroup {
   note: string
 }
 
-// @fact engine:moveFusion/飞雪斩击 口径: 星见雅强化特殊技「斩击」= 飞雪#1(1091009)+飞雪#2(1091010)=788.3%，追击(1091011+1091012)是第二次E不融 | 据 nanoka full/1091.json param.desc + 用户@2026-09 | 验 src/composables/__tests__/moveFusion.test.ts | 锚 src/data/moveFusions.ts#MIYABI_EX_SLASH | 信 确认
-// @fact engine:moveFusion/春临 口径: 星见雅连携技·春临一次 = #1+#2+#3 三段求和（1091015+1091016+1091017）| 据 nanoka full/1091.json param.desc | 验 src/composables/__tests__/moveFusion.test.ts | 锚 src/data/moveFusions.ts#MIYABI_CHAIN | 信 确认
+// @fact engine:moveFusion/飞雪斩击 口径: 星见雅强化特殊技「斩击」= 飞雪#1(1091009)+飞雪#2(1091010)=788.3%，追击(1091011+1091012)是第二次E不融 | 据 nanoka full/1091.json param.desc + 用户@2026-09·复核@2026-12-08 | 验 src/composables/__tests__/moveFusion.test.ts | 锚 src/data/moveFusions.ts#MIYABI_EX_SLASH | 信 确认
+// ⟳复核: nanoka 1091 param.desc、飞雪斩击/追击动作边界或双计护栏变化时，重跑融合值与全预设反证，保持斩击788.3%且第二次E不融 | 到期 2027-03-31
+// @fact engine:moveFusion/春临 口径: 星见雅连携技·春临一次 = #1+#2+#3 三段求和（1091015+1091016+1091017）| 据 nanoka full/1091.json param.desc·复核@2026-12-08 | 验 src/composables/__tests__/moveFusion.test.ts | 锚 src/data/moveFusions.ts#MIYABI_CHAIN | 信 确认
+// ⟳复核: nanoka 1091春临三段组成或findChain主段变化时，重跑1091015+1091016+1091017融合值与双计护栏 | 到期 2027-03-31
 
 /** 星见雅·强化特殊技·斩击（第一次 E）＝ 飞雪 #1 + #2 */
 const MIYABI_EX_SLASH: MoveFusionGroup = {
@@ -211,9 +213,12 @@ const KOLEDA_ENHANCED_BASIC: MoveFusionGroup = {
   note: 'full/1101.json「强化普攻一段」={1101005}、「强化普攻二段」={1101006}；本在队时二段=协同二段(1101007)（data/moveVariants.ts，CC-405）；消耗层数额外火伤 75%/150% 未建模。',
 }
 
-// @fact engine:moveFusion/兔兔连斩 口径: 照终结技·兔兔连斩一次 = #1+#2 两段求和（1341014+1341023，引擎只取 #1 主段） | 据 nanoka full/1341.json param.desc + 用户@2026-09 | 验 src/composables/__tests__/moveFusion.test.ts | 锚 src/data/moveFusions.ts#ZHAO_ULT_BUNNY_BARRAGE | 信 确认
-// @fact engine:moveFusion/孤影断獠 口径: 真斗支援突击·孤影·断獠「连打最大」= #1+#2（1441024+1441025）；单打档=仅 #1，总量口径取连打满 | 据 nanoka full/1441.json param.desc | 验 src/composables/__tests__/moveFusion.test.ts | 锚 src/data/moveFusions.ts#ZHENDOU_ASSIST_BREAKING_FANG | 信 确认
-// @fact engine:moveFusion/泡泡糖轰炸 口径: 千夏强特·泡泡糖轰炸一次 = #1+#2（1491007+1491018）；「快速衔接特别拍照技巧时」仅 #1 的变体只适用接拍照的轴 | 据 nanoka full/1491.json param.desc | 验 src/composables/__tests__/moveFusion.test.ts | 锚 src/data/moveFusions.ts#QIANXIA_EX_BUBBLEGUM_BARRAGE | 信 确认
+// @fact engine:moveFusion/兔兔连斩 口径: 照终结技·兔兔连斩一次 = #1+#2 两段求和（1341014+1341023，引擎只取 #1 主段） | 据 nanoka full/1341.json param.desc + 用户@2026-09·复核@2026-12-08 | 验 src/composables/__tests__/moveFusion.test.ts | 锚 src/data/moveFusions.ts#ZHAO_ULT_BUNNY_BARRAGE | 信 确认
+// ⟳复核: nanoka 1341兔兔连斩段组成或减秽盾秒数分档变化时，重跑4375.2%与1.8336s定点测试 | 到期 2027-03-31
+// @fact engine:moveFusion/孤影断獠 口径: 真斗支援突击·孤影·断獠「连打最大」= #1+#2（1441024+1441025）；单打档=仅 #1，总量口径取连打满 | 据 nanoka full/1441.json param.desc·复核@2026-12-08 | 验 src/composables/__tests__/moveFusion.test.ts | 锚 src/data/moveFusions.ts#ZHENDOU_ASSIST_BREAKING_FANG | 信 确认
+// ⟳复核: nanoka 1441连打最大/单打档组成变化时，重跑1141.0%融合值并保持未连打档只取1441024 | 到期 2027-03-31
+// @fact engine:moveFusion/泡泡糖轰炸 口径: 千夏强特·泡泡糖轰炸一次 = #1+#2（1491007+1491018）；「快速衔接特别拍照技巧时」仅 #1 的变体只适用接拍照的轴 | 据 nanoka full/1491.json param.desc·复核@2026-12-08 | 验 src/composables/__tests__/moveFusion.test.ts | 锚 src/data/moveFusions.ts#QIANXIA_EX_BUBBLEGUM_BARRAGE | 信 确认
+// ⟳复核: nanoka 1491主强特/拍照变体或带能耗查找变化时，重跑1491007+1491018与findExSpecial定点，避免额外拍照抢主行 | 到期 2027-03-31
 /** 照·终结技·兔兔连斩＝ #1 + #2（引擎取 #1 作主段，尾段整段丢失） */
 const ZHAO_ULT_BUNNY_BARRAGE: MoveFusionGroup = {
   moveId: '1341014',
