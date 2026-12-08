@@ -92,11 +92,15 @@ function effectSkillDamageTargets(effect: BuffEffect): SkillDamageTarget[] {
  * （用户实测：「风化/风属性异常伤害提升 anomalyDamageBonus 怎么区分成两个栏了」）。
  *
  * ⇒ 凡「按 stat 建键」的地方（属性矩阵 / 贡献账）必须先过本函数，与引擎落点同源。
- * 新增别名时**只改这里**，并把 `applyStat` 的对应 case 指向同一字段（两者由测试钉住一致）。
+ * 新增别名时**只改这里**；`applyStat` 入口统一经本函数转发到正式字段（两者由测试钉住一致）。
  */
+// @fact engine:轴Buff面板旧名/攻击与承伤 口径: 仅 Buff 面板旧名 atkBasePct→atkPct、enemyAllDmgTakenBonus→enemyDamageTakenBonus、enemyStunDmgTakenBonus→enemyStunTakenBonus；分别复用既有攻击百分比/易伤/受到失衡值通道，不新增或复制乘区 | 据 lead轴Buff旧名映射裁决@2026-12-09 | 验 src/composables/__tests__/axisBuffLegacyAliases.test.ts | 锚 src/core/buff.ts#normalizePanelStatAlias | 信 确认
 export function normalizePanelStatAlias(stat: string): string {
   switch (stat) {
     case 'anomalyDamageBonus': return 'anomalyDmgBonus'
+    case 'atkBasePct': return 'atkPct'
+    case 'enemyAllDmgTakenBonus': return 'enemyDamageTakenBonus'
+    case 'enemyStunDmgTakenBonus': return 'enemyStunTakenBonus'
     case 'defIgnore': return 'enemyDefIgnoreDirect'
     case 'resIgnore': return 'enemyResIgnoreDirect'
     default: return stat
@@ -851,6 +855,11 @@ export function applyEffect(panel: PanelValues, effect: BuffEffect, coverage?: n
  * @fact engine:buff旧名defIgnore/resIgnore 口径: Buff 面板旧名 defIgnore/resIgnore 分别只归一到 enemyDefIgnoreDirect/enemyResIgnoreDirect（自身直伤无视防御/抗性），不复用 exec 行级通道，也不发给异常 | 据 用户防御与抗性三通道裁决@2026-11-09 + lead轴Buff通道裁决@2026-12-09 | 验 src/composables/__tests__/axisBuffChannelAliases.test.ts | 锚 src/core/buff.ts#applyStat | 信 确认
  */
 export function applyStat(panel: PanelValues, stat: StatId, value: number, mode: string): void {
+  const normalizedStat = normalizePanelStatAlias(stat)
+  if (normalizedStat !== stat) {
+    applyStat(panel, normalizedStat, value, mode)
+    return
+  }
   if (applyLegacyEnemyAlias(panel, stat, value)) return
   if (CORE_STAT_BY_BONUS[stat]) {
     applyCoreStatBonus(panel, stat as CoreStatBonus, value)
