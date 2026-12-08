@@ -554,7 +554,8 @@ function buildRoxyExecutions({ cfg, state, executions }: AgentResourceInput): vo
     const spinMoveMult = Number(cfg.roxySpinSecondDamage ?? 0)
     const spinDecibelPerSec = Number(cfg.roxySpinSecondDecibel ?? 0)
     if (source.spinSeconds > 0) {
-// @fact agent:1621/自旋喧响每秒口径 口径: 自旋(1621008)倍率表 damage=2608.6 与 decibel_recovery=84.343 同为「每秒」值——damage 侧已按 每秒×spinSeconds 录入并被 roxy 测试锁定，喧响同构：耗能自旋按满发/零散拆行，每行值=84.343×该行每发秒数、行总量再×该行 count，合计=84.343×effectiveSpinSecondsTotal；C2 免费自旋另按 freeSeconds 单行同式，不再统一 ×exCount；表值直填会把持续段少算 spinSeconds 倍，故 decibelRecoveryOverride 跳过 enrich 表值覆盖 | 据 catalog 1621008 行值+damage 侧已录口径@2026-09-08·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30·复核@2026-10-07·复核@2026-12-02 | 验 src/core/__tests__/decibelRowParity.test.ts | 锚 src/mechanics/agents/roxy.ts#buildRoxyExecutions + src/core/resource/rowAccounting.ts#resolveRecoveryPerCount | 信 高
+// @fact agent:1621/自旋喧响每秒口径 口径: 自旋(1621008)倍率表 damage=2608.6 与 decibel_recovery=84.343 同为「每秒」值——damage 侧已按 每秒×spinSeconds 录入并被 roxy 测试锁定，喧响同构：耗能自旋按满发/零散拆行，每行值=84.343×该行每发秒数、行总量再×该行 count，合计=84.343×effectiveSpinSecondsTotal；C2 免费自旋另按 freeSeconds 单行同式，不再统一 ×exCount；表值直填会把持续段少算 spinSeconds 倍，故 decibelRecoveryOverride 跳过 enrich 表值覆盖 | 据 catalog 1621008 行值+damage 侧已录口径@2026-09-08·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30·复核@2026-10-07·复核@2026-12-02·复核@2026-12-08 | 验 src/core/__tests__/decibelRowParity.test.ts | 锚 src/mechanics/agents/roxy.ts#buildRoxyExecutions + src/core/resource/rowAccounting.ts#resolveRecoveryPerCount | 信 高
+// ⟳复核: 自旋decibel_recovery秒口径、resolveRecoveryPerCount或C2 freeSeconds变化时，重跑喧响行级Σ守恒，保持每行84.343×每发秒数且不再统一×exCount | 到期 2027-03-31
       /**
        * 自旋段**拆成两行**（用户口径 2026-10-19「他会放多次满秒数和 1 次零散的，打出全部能量」）：
        *  · 满发行：`count = 满发次数`，每发 2.5s；

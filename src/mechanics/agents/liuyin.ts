@@ -275,7 +275,8 @@ function buildLiuyinCharConfig({ slot, cinemaLevel, team, skills, cfg, getRowVal
  * 配套（同一轮）：折叠环收敛判据从 1e-6 放宽到量化残差容差——精确估时把 excess 压到 ~5e-4s
  * 量级，1e-6 判据 8 轮耗尽 → timeBudgetConverged=false 而 allAgentsSweep 硬断言恒 true。
  */
-// @fact agent:1481/强特计划估时 口径: 琉音必要时间 = 三强特（石头0.617/剪刀0.867/布1.383 × 轮转次数）+ 送客（好评转大窗 promoteFarewellCount + 经失衡缺口反馈兑现的纯伤害抱拳 pureDamageFarewellCount）× farewellActionTime；纯伤害抱拳不超过自身终结技次数，缺省/首轮为0，不再按全部自身终结技次数计；仍由 estimateExSpecialTime 计账，强化A（猜拳把戏）从平A池 carve 不进必要时间，逐招合轴只影响 comboAlignTime、不改上述 necessaryTime | 据 实测@2026-09-06 + sigrid 同款修复·复核@2026-09-08·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30·复核@2026-10-07·复核@2026-10-09（r760 只换额外能力读口）·复核@2026-10-09（r761 删 extraAbilityActive 透传，口径不变）·复核@2026-10-09（r762 改经 liuyinSourceOf 装配，口径不变）·复核@2026-12-05 | 验 src/mechanics/__tests__/liuyin.test.ts#强特计划估时 | 锚 src/mechanics/agents/liuyin.ts#liuyinExSpecialTime | 信 高
+// @fact agent:1481/强特计划估时 口径: 琉音必要时间 = 三强特（石头0.617/剪刀0.867/布1.383 × 轮转次数）+ 送客（好评转大窗 promoteFarewellCount + 经失衡缺口反馈兑现的纯伤害抱拳 pureDamageFarewellCount）× farewellActionTime；纯伤害抱拳不超过自身终结技次数，缺省/首轮为0，不再按全部自身终结技次数计；仍由 estimateExSpecialTime 计账，强化A（猜拳把戏）从平A池 carve 不进必要时间，逐招合轴只影响 comboAlignTime、不改上述 necessaryTime | 据 实测@2026-09-06 + sigrid 同款修复·复核@2026-09-08·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30·复核@2026-10-07·复核@2026-10-09（r760 只换额外能力读口）·复核@2026-10-09（r761 删 extraAbilityActive 透传，口径不变）·复核@2026-10-09（r762 改经 liuyinSourceOf 装配，口径不变）·复核@2026-12-05·复核@2026-12-08 | 验 src/mechanics/__tests__/liuyin.test.ts#强特计划估时 | 锚 src/mechanics/agents/liuyin.ts#liuyinExSpecialTime | 信 高
+// ⟳复核: 三强特/送客actionTime、pureDamageFarewellCount兑现或强化A carve变化时，重跑强特计划估时测试，保持缺省纯伤害抱拳0且comboAlignTime不改necessaryTime | 到期 2027-03-31
 function liuyinComboAlignRatioOf(cfg: AgentExSpecialTimeInput['cfg'], moveId: string): number {
   // 轴态保留既有栈口径；非轴的逐招覆盖必须同时进入估时与物化行，不能只改显示。
   if (cfg.chainCountTotalOverride !== undefined) return 0

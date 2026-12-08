@@ -52,7 +52,8 @@ export const TIME_BUDGET_TOLERANCE_SECONDS = 1
 // `cycleProbeKey`（内层环检测预键）已随 `runInnerLoop` 迁 src/core/resource/innerLoop.ts（CC-3）。
 // 下列 `@fact` 的**实现已迁** `src/core/resource/innerLoop.ts`，声明按既有惯例留在本文件
 // （同 CC-1 `moveLookup.ts` 的处理）；**锚已随实现改指新文件**，豁免清单键（`src/core/resource.ts engine:判稳含平A时间`）不变。
-// @fact engine:判稳含平A时间 口径: 内环次数收敛判稳 = 强特/终结次数 + basicAttackTime 严格相等（bat 是预算与次数的确定性函数；折叠边界 bat 跳变而次数暂不动时旧判稳提前 clean，停点带「驱动快照 ≠ 终局态行重放」伪不动点——实测雅 C2 快照 585.8 vs 重放 307.5、命座伤害 C4<C2 非单调） | 据 实测@2026-09-09 能量行级Σ专项·复核@2026-09-25·复核@2026-09-30 | 验 src/mechanics/__tests__/miyabiCinema.test.ts | 锚 src/core/resource/innerLoop.ts#runInnerLoop | 信 确认
+// @fact engine:判稳含平A时间 口径: 内环次数收敛判稳 = 强特/终结次数 + basicAttackTime 严格相等（bat 是预算与次数的确定性函数；折叠边界 bat 跳变而次数暂不动时旧判稳提前 clean，停点带「驱动快照 ≠ 终局态行重放」伪不动点——实测雅 C2 快照 585.8 vs 重放 307.5、命座伤害 C4<C2 非单调） | 据 实测@2026-09-09 能量行级Σ专项·复核@2026-09-25·复核@2026-09-30·复核@2026-12-08 | 验 src/mechanics/__tests__/miyabiCinema.test.ts | 锚 src/core/resource/innerLoop.ts#runInnerLoop | 信 确认
+// ⟳复核: innerLoop判稳字段、basicAttackTime快照或C2/C4驱动数据变化时，重跑雅C2/C4快照sanity与重放测试，保持判稳含平A严格相等 | 到期 2027-03-31
 
 /**
  * 欠打回填的启动门槛（秒）：平A权重队的剩余自由时间必须按权重全部分配（用户口径 2026-09-08），
@@ -397,5 +398,7 @@ export function calcTeamResources(config: ResourceCalcConfig): TeamResourceResul
 
 // 下列两条 `@fact` 的**实现已迁** `src/core/resource/moveLookup.ts`，声明按既有惯例留在
 // 本文件（同 `data/exSpecialPlans.ts` 声明 → 锚 `findExSpecial`）；**锚已随实现改指新文件**。
-// @fact engine:fusedGroupMetrics/一次动作整段量 口径: 登记融合组的「一次动作」在倍率·失衡·积蓄·喧响上 Σ 全部段、在前台时间上只 Σ countsTime≠false 的段（能力场/自动攻击段不站场）；未登记段仍取本段值 | 据 用户@2026-09-11「倍率表必须融合，因为连携本身就是打3段」+「时间通道只回头段那也不行，必须改」+「只有炮击算时间，能力场是自动攻击，不算时间」·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30·复核@2026-10-07 | 验 src/composables/__tests__/moveFusion.test.ts | 锚 src/core/resource/moveLookup.ts#fusedGroupMetrics | 信 确认
-// @fact engine:findChainAttack/多段连携 口径: 登记融合组的连携「一次动作」时长 = Σ 站场段 actionTime（星见雅春临 0.515+0.515+0.687=1.717s；妮可 0.25+0.25=0.5s，能量场段不计时），喧响 = Σ 全部段（雅 230.15、妮可 217.25，全体基线 168~278）；未登记连携仍取头段 | 据 nanoka full/1091.json + full/1031.json param.desc + 用户@2026-09-11·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30·复核@2026-10-07·复核@2026-12-04 | 验 src/composables/__tests__/moveFusion.test.ts | 锚 src/core/resource/moveLookup.ts#findChainAttack | 信 确认
+// @fact engine:fusedGroupMetrics/一次动作整段量 口径: 登记融合组的「一次动作」在倍率·失衡·积蓄·喧响上 Σ 全部段、在前台时间上只 Σ countsTime≠false 的段（能力场/自动攻击段不站场）；未登记段仍取本段值 | 据 用户@2026-09-11「倍率表必须融合，因为连携本身就是打3段」+「时间通道只回头段那也不行，必须改」+「只有炮击算时间，能力场是自动攻击，不算时间」·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30·复核@2026-10-07·复核@2026-12-08 | 验 src/composables/__tests__/moveFusion.test.ts | 锚 src/core/resource/moveLookup.ts#fusedGroupMetrics | 信 确认
+// ⟳复核: fusedGroupMetrics各量求和或countsTime=false语义变化时，重跑融合组倍率/失衡/积蓄/喧响与前台时间测试，保持自动段不占前台 | 到期 2027-03-31
+// @fact engine:findChainAttack/多段连携 口径: 登记融合组的连携「一次动作」时长 = Σ 站场段 actionTime（星见雅春临 0.515+0.515+0.687=1.717s；妮可 0.25+0.25=0.5s，能量场段不计时），喧响 = Σ 全部段（雅 230.15、妮可 217.25，全体基线 168~278）；未登记连携仍取头段 | 据 nanoka full/1091.json + full/1031.json param.desc + 用户@2026-09-11·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30·复核@2026-10-07·复核@2026-12-04·复核@2026-12-08 | 验 src/composables/__tests__/moveFusion.test.ts | 锚 src/core/resource/moveLookup.ts#findChainAttack | 信 确认
+// ⟳复核: findChainAttack站场段/喧响求和或妮可能量场段变化时，重跑雅1.717s/230.15、妮可0.5s/217.25及未登记回落测试 | 到期 2027-03-31

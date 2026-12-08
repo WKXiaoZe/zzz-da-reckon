@@ -384,7 +384,8 @@ export const SUNBRINGER_COUNTER_ASSIST: MoveFusionGroup = {
   note: 'full/1601.json assist「支援突击：灯塔，立于苍穹」desc =「发动[反制支援]后，点按 攻击 发动」→ 与 1601204 同属一次动作。',
 }
 
-// @fact engine:autoField/能量场不占前台时间 口径: 自动攻击/能力场段（妮可 1031303 连携能量场、1031305 终结能量场、1031106 强特能量场）倍率·失衡·积蓄·喧响照算，时间通道按 0 计——一次招式「打是全打，站场不算」 | 据 用户@2026-09-11「只有炮击算时间，能力场是自动攻击，不算时间」+ nanoka full/1031.json 炮击/能量场分行·复核@2026-09-25·复核@2026-10-07 | 验 src/composables/__tests__/moveFusion.test.ts#倍率融合：时间通道（连携技「单次时长」） | 锚 src/data/moveFusions.ts#NICOLE_CHAIN + src/data/moveFusions.ts#NICOLE_ULTIMATE + src/data/sustainedEx.ts#1031 + src/core/resource/moveLookup.ts#fusedGroupMetrics | 信 确认
+// @fact engine:autoField/能量场不占前台时间 口径: 自动攻击/能力场段（妮可 1031303 连携能量场、1031305 终结能量场、1031106 强特能量场）倍率·失衡·积蓄·喧响照算，时间通道按 0 计——一次招式「打是全打，站场不算」 | 据 用户@2026-09-11「只有炮击算时间，能力场是自动攻击，不算时间」+ nanoka full/1031.json 炮击/能量场分行·复核@2026-09-25·复核@2026-10-07·复核@2026-12-08 | 验 src/composables/__tests__/moveFusion.test.ts#倍率融合：时间通道（连携技「单次时长」） | 锚 src/data/moveFusions.ts#NICOLE_CHAIN + src/data/moveFusions.ts#NICOLE_ULTIMATE + src/data/sustainedEx.ts#1031 + src/core/resource/moveLookup.ts#fusedGroupMetrics | 信 确认
+// ⟳复核: fusedGroupMetrics/countsTime或妮可能量场/自动段发行变化时，重跑融合组前台时间与回能守恒，保持自动段倍率/喧响计入但不占前台 | 到期 2027-03-31
 
 /**
  * 卡芙卡（1651）强特两形态的「末轮」是**追加段**、不是弱化版另一招：

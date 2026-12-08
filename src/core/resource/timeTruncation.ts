@@ -13,7 +13,8 @@
 import type { SkillExecution, TruncationCut } from '@/types/resource'
 import { isFrontlineExecution } from '@/types/resource'
 
-// @fact engine:时间线截断 口径: 资源允许的动作量超过可用前台时按时间线截断（实战 180s 到点结算，不管这套连段打没打完），次数必须整数（floor+小数降序加回装包）、平A填充行先占位不参与截断、砍到0次的行整行消失；overflowSeconds 语义=被截断的秒数 | 据 用户@2026-09-05·复核@2026-09-08·复核@2026-09-25·锚未变@2026-09-27·复核@2026-10-07·复核@2026-10-08（r739 装包拆进 truncateMoveRows，口径未变） | 验 src/composables/__tests__/timeTruncation.test.ts | 锚 src/core/resource/timeTruncation.ts#truncateExecutionsToFrontline + src/core/resource/timeTruncation.ts#truncateMoveRows | 信 确认
+// @fact engine:时间线截断 口径: 资源允许的动作量超过可用前台时按时间线截断（实战 180s 到点结算，不管这套连段打没打完），次数必须整数（floor+小数降序加回装包）、平A填充行先占位不参与截断、砍到0次的行整行消失；overflowSeconds 语义=被截断的秒数 | 据 用户@2026-09-05·复核@2026-09-08·复核@2026-09-25·锚未变@2026-09-27·复核@2026-10-07·复核@2026-10-08（r739 装包拆进 truncateMoveRows，口径未变）·复核@2026-12-08 | 验 src/composables/__tests__/timeTruncation.test.ts | 锚 src/core/resource/timeTruncation.ts#truncateExecutionsToFrontline + src/core/resource/timeTruncation.ts#truncateMoveRows | 信 确认
+// ⟳复核: overflowSeconds取整、前端截断、move行与普通basic carve变化时，重跑溢出向上截断、砍到0和主C槽序号测试，保持平A时间不为负且次数整数 | 到期 2027-03-31
 /**
  * 折叠环收敛容差（秒）= 截断入口容差（秒）——**同一个数，只此一处**。
  *

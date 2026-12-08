@@ -237,7 +237,6 @@ export const CALIBER_TRIGGER_ALLOWLIST = [
   // 已改为钉真正的不变量（`ALLOWLIST.length === game.length` + 两侧非空）；
   // 实测「新增裸奔口径仍被拦」（`missing` 非空 ⇒ 红）⇒ 护栏未变松。
   // ⇒ **现在补这条 `⟳复核` 是安全的**（销号后 `game` 79 不再触发任何断言）。
-  "src/composables/resourceCalc/damagePool.ts engine:damage/减防通道",
   "src/composables/resourceCalc/damagePool.ts engine:damage/非轴失衡易伤",
   "src/composables/resourceCalc/feasibilitySearch.ts engine:降配搜索/非下闭可行集",
   // ⚠ 2026-09-18 round 22 / T67-a1 刀 A：`disc:覆盖率并入范围` 的**键随实现改路径**——
@@ -254,19 +253,13 @@ export const CALIBER_TRIGGER_ALLOWLIST = [
   // ⚠ R43 结构熵切面：`engine:时间线截断` 的实现与 @fact 随截断族整段迁进
   // `core/resource/timeTruncation.ts`，故豁免键**随之改指**。**这是路径跟随、不是销号**：
   // 口径内容一字未改、触发器仍未补 ⇒ 存量面（game 条数）不变。
-  "src/core/resource/timeTruncation.ts engine:时间线截断",
   "src/core/resource/helpers.ts yidhari:refund不动点",
   "src/core/resource/helpers.ts engine:合轴预算抵扣",
   "src/core/resource/helpers.ts engine:单角色前线上限",
   "src/core/resource.ts engine:欠打回填",
   "src/core/resource.ts engine:折叠环上限",
-  "src/core/resource.ts engine:判稳含平A时间",
   "src/core/resource.ts engine:收敛环停点规范化",
-  "src/core/resource.ts engine:fusedGroupMetrics/一次动作整段量",
-  "src/core/resource.ts engine:findChainAttack/多段连携",
   "src/data/exSpecialPlans.ts engine:exSpecialPlan/千夏拍照",
-  "src/data/exSpecialPlans.ts engine:exSpecialPlan/成本类型化",
-  "src/data/moveFusions.ts engine:autoField/能量场不占前台时间",
   "src/data/teamPresets.ts preset:队伍分类口径",
   "src/mechanics/__tests__/remielle.test.ts agent:1581/异化C2加算单写者",
   "src/mechanics/agents/banyue.ts engine:banyue/补齐时间上限",
@@ -276,15 +269,11 @@ export const CALIBER_TRIGGER_ALLOWLIST = [
   "src/mechanics/agents/claret.ts agent:1611/琢形送残痕",
   "src/mechanics/agents/claret.ts agent:1611/铭刻窗口·停表",
   "src/mechanics/agents/liuyin.ts agent:1481/60转大上限",
-  "src/mechanics/agents/liuyin.ts agent:1481/强特计划估时",
   "src/mechanics/agents/nicole.ts agent:1031/影画1能量场",
   "src/mechanics/agents/piper.ts agent:1281/动力",
   "src/mechanics/agents/piper.ts agent:1281/影画2",
   "src/mechanics/agents/remielle.ts agent:1581/耀变倍率提升",
-  "src/mechanics/agents/roxy.ts agent:1621/自旋喧响每秒口径",
-  "src/mechanics/agents/sigrid.ts agent:1591/出枪式段时间",
   "src/mechanics/agents/sigrid.ts agent:1591/影画1溢出",
-  "src/mechanics/agents/sigrid.ts agent:1591/敛枪式估时",
   "src/mechanics/agents/sigrid.ts agent:1591/出枪式机会计数",
   "src/mechanics/agents/sigrid.ts agent:1591/影画6破阵提速",
   "src/mechanics/agents/sigrid.ts agent:1591/影画1第三段送机会",

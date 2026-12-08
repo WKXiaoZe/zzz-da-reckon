@@ -219,7 +219,8 @@ export function countBasicFinisherHits(basicTime: number, cycle: { moveId: strin
  * hits_i = T ≥ prefix_i ? 1 + floor((T − prefix_i) / cycleTime) : 0。
  * 压枪开：只打 #3/#4（1.765s/循环）；关：打 #1-#4（2.983s/循环）。
  */
-// @fact agent:1591/出枪式段时间 口径: 凛冽枪尖 #1-#4 分段行由 `countBasicSegments(basicAttackTime,…)` 推出 ⇒ 占的就是平A池那份时间，必须从通用 basic_attack 聚合行挤出等量时间（只缩时间、保留回能：回能源于整段平A时长而分段行不带 energyRecovery）；伤害侧本就已归零聚合行防双算，时间侧 2026-09-05 才补上 | 据 用户@2026-09-03（段行行级物化）·2026-09-05（时间 carve）·复核@2026-09-08·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30 | 验 src/mechanics/__tests__/sigrid.test.ts#出枪式段的时间占用 | 锚 src/mechanics/agents/sigrid.ts#countBasicSegments | 信 确认
+// @fact agent:1591/出枪式段时间 口径: 凛冽枪尖 #1-#4 分段行由 `countBasicSegments(basicAttackTime,…)` 推出 ⇒ 占的就是平A池那份时间，必须从通用 basic_attack 聚合行挤出等量时间（只缩时间、保留回能：回能源于整段平A时长而分段行不带 energyRecovery）；伤害侧本就已归零聚合行防双算，时间侧 2026-09-05 才补上 | 据 用户@2026-09-03（段行行级物化）·2026-09-05（时间 carve）·复核@2026-09-08·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30·复核@2026-12-08 | 验 src/mechanics/__tests__/sigrid.test.ts#出枪式段的时间占用 | 锚 src/mechanics/agents/sigrid.ts#countBasicSegments | 信 确认
+// ⟳复核: countBasicSegments/carveBasicTimeOnly或聚合basic归零变化时，重跑凛冽枪尖#1-#4时间物化，保持平A时间单计且分段不带energyRecovery | 到期 2027-03-31
 export function countBasicSegments(
   basicTime: number,
   cycle: { moveId: string; actionTime: number }[],
@@ -413,7 +414,8 @@ function buildSigridExecutions({ cfg, state, executions }: AgentResourceInput): 
  * 命中随之变多，把砍掉的双计补回了一部分。队友丽娜前台恒定 35.3s 不受影响（敛枪式吃的是她
  * 自己的平A池，不抢队友）。buildExecutions/estimateExSpecialTime 共用本函数，估时与物化才不分裂。
  */
-// @fact agent:1591/敛枪式估时 口径: 敛枪式三段行时间（机会 spend + 破阵套数 × 真实 actionTime）由 estimateExSpecialTime 计入必要时间——机会命中从 state 直算（与 patch 行计数同口径），估时与 buildExecutions 共用同一 spec 资源账本，不再经 cfgField 轮间滞后（滞后让估时与行差一轮演化 ≈40s lance，折叠积分器风卷成账本虚高）；出枪式段占平A池时间不进必要时间 | 据 实测@2026-09-06 + 用户@2026-09-07 + 青衣 1571 前例·复核@2026-09-08·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30·复核@2026-10-07 | 验 src/mechanics/__tests__/sigrid.test.ts#估时钩子 | 锚 src/mechanics/agents/sigrid.ts#sigridExSpecialTime | 信 高
+// @fact agent:1591/敛枪式估时 口径: 敛枪式三段行时间（机会 spend + 破阵套数 × 真实 actionTime）由 estimateExSpecialTime 计入必要时间——机会命中从 state 直算（与 patch 行计数同口径），估时与 buildExecutions 共用同一 spec 资源账本，不再经 cfgField 轮间滞后（滞后让估时与行差一轮演化 ≈40s lance，折叠积分器风卷成账本虚高）；出枪式段占平A池时间不进必要时间 | 据 实测@2026-09-06 + 用户@2026-09-07 + 青衣 1571 前例·复核@2026-09-08·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30·复核@2026-10-07·复核@2026-12-08 | 验 src/mechanics/__tests__/sigrid.test.ts#估时钩子 | 锚 src/mechanics/agents/sigrid.ts#sigridExSpecialTime | 信 高
+// ⟳复核: 机会spend、spec资源账本、lance actionTime或estimateExSpecialTime变化时，重跑估时钩子与实际行对账，保持同轮state直算且不读出枪式为必要时间 | 到期 2027-03-31
 // @fact agent:1591/出枪式机会计数 口径: 一次[出枪式]命中只记 1 次机会——#4 双计（段行 + countBasicFinisherHits 各数一次）已删；行循环跳过 SIGRID_BASIC_SEGMENT_MOVE_IDS，#4 只由 countBasicFinisherHits 按段循环计数 | 据 用户@2026-09-07（「他说了只回复一次，为什么要打两次」）·复核@2026-09-08·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30·复核@2026-10-07| 验 src/mechanics/__tests__/sigrid.test.ts#一次出枪式命中只记一次机会 | 锚 src/mechanics/agents/sigrid.ts#sigridChuqiangFromState | 信 确认
 export function sigridChuqiangFromState(
   state: { exSpecialCount: number; ultimateCount: number; chainCountTotal: number; basicAttackTime: number },
