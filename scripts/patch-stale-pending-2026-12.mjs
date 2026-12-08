@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * 2026-12-01 陈旧 pending 清理：前两批重分诊共 10 条 C 类记录；2026-12-08 本批新增 3 条（1511/1661/1131），累计 13 条。
+ * 2026-12-01 陈旧 pending 清理：前两批重分诊共 10 条 C 类记录；2026-12-08 两批各新增 3 条（1511/1661/1131、1271/1461/1531），累计 16 条。
  *
  * 为什么用脚本而不是手改 JSON：public/static/*.json 是生成物，必须走 scripts/ 管道；
  * 本脚本用完整原文精确定位、幂等 skip，并经 writeJsonCompact 紧凑写（LF、末尾换行）。
  *
- * 硬边界：只改 pending[]。累计 12 条死记录撤下，1621/core_passive_1621 pending[0] 收窄为真实缺口；
+ * 硬边界：只改 pending[]。累计 15 条死记录撤下，1621/core_passive_1621 pending[0] 收窄为真实缺口；
  * 不改 status / implemented / implementedParts，也不把已实现的口径复制进其它字段。
  * 每条 original = 原文，replacement = 改成什么（null = 撤下），why = 过时原因 + 提交/代码/测试依据。
  */
@@ -98,6 +98,24 @@ const FIXES = [
     original: '扇/团段喧响单独计入未建模（衍生段沿用 decibel=0）。',
     replacement: null,
     why: '用户已裁决扇/团为强化特殊技衍生段，同爱莲衍生段不另计喧响；soukaku.ts:143-159 仅让砸下 1131011 结算 decibel，扇/团固定 decibel=0。soukaku.test.ts:89-147 锁 22/29/44 与 unshareableBonus=0，2026-12-08 实测 12/12 通过。',
+  },
+  {
+    file: 'character-constellations.json', agentId: '1271', cinema: 2,
+    original: '[意气]资源本体不建模：属规则4 记录性死数据（spec 仅记录，模块 seth.ts 无意气通道）；唯一生效通道=电属性异常积蓄+35%已接入 electricAnomalyBuildUpEfficiency。进场75%意气与雷霆击门槛不进入计算（口径同 2026-09-27 CC-90 核实）。',
+    replacement: null,
+    why: 'seth.ts:61-70 仅在 C2 输出 SETH_C2_ELECTRIC_BUILDUP，:134-136 唯一消费到 panel.electricAnomalyBuildUpEfficiency；seth.test.ts:48-50 锁 C2=常量/C1=0，:126-134 锁资源池与面板生效，2026-12-08 实测 11/11。',
+  },
+  {
+    file: 'character-constellations.json', agentId: '1461', cinema: 1,
+    original: '原文未写 CD，按每套崩坠计（用户确认）',
+    replacement: null,
+    why: 'xide.ts:257-264 对 C1 每条 1461007/1461008 行逐项 +30 critDmgBonus，无 CD 门；xide.test.ts:263-279 枚举 9 行精确差分均为 +30，并锁 C1 一式消耗 100，2026-12-08 实测 17/17。',
+  },
+  {
+    file: 'character-mechanics.json', agentId: '1531', mechId: 'core_passive_1531',
+    original: '伊德海莉无回血联动（用户确认：其烧血→喧响只接卢西娅星光汇聚之地）',
+    replacement: null,
+    why: 'starlightBilly.ts 回血只入自身 HP 池，不写 yidhariExternalHealPct；luciaElowen.ts 才是卢西娅回血 provider。billySmoke 负控锁自身 traction/chain>0 且伊德海莉 external=0（13/13），luciaElowen 正控锁 external=12.8（18/18），2026-12-08 均 exit0。',
   },
 ]
 

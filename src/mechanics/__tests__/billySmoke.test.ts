@@ -92,6 +92,18 @@ describe('星徽·比利链数实数化（1051/1431 targeted 骨架，2026-09-06
   })
 })
 
+describe('星徽·比利回血边界（1531）', () => {
+  it('自身 HP 池确有回血，但不写伊德海莉外部回血', async () => {
+    await setupHarness([{ agentId: '1531', cinemaLevel: 6 }, { agentId: '1051' }, { agentId: '1251' }])
+    const calc = useResourceCalc()
+    const billy = calc.resourceResult.value!.characters.find(c => c.agentId === '1531')!
+    expect(billy.billyChain!.traction).toBeGreaterThan(0)
+    expect(billy.billyChain!.chain).toBeGreaterThan(0)
+    const yidhari = calc.resourceConfig.value!.characters.find(c => c.slot === 1)!
+    expect(yidhari.yidhariExternalHealPct ?? 0).toBe(0)
+  })
+})
+
 describe('星徽·比利全管线冒烟（1531）', () => {
   it('EX 链/决意/星辉/煊赫星辉在资源池中正常产出', async () => {
     // 队伍：星徽·比利(6命) + 青衣(击破，触发额外能力) + 赛斯(防护)
