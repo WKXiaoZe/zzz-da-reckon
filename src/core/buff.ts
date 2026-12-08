@@ -94,7 +94,7 @@ function effectSkillDamageTargets(effect: BuffEffect): SkillDamageTarget[] {
  * ⇒ 凡「按 stat 建键」的地方（属性矩阵 / 贡献账）必须先过本函数，与引擎落点同源。
  * 新增别名时**只改这里**；`applyStat` 入口统一经本函数转发到正式字段（两者由测试钉住一致）。
  */
-// @fact engine:轴Buff面板旧名/攻击与承伤 口径: 仅 Buff 面板旧名 atkBasePct→atkPct、enemyAllDmgTakenBonus→enemyDamageTakenBonus、enemyStunDmgTakenBonus→enemyStunTakenBonus；分别复用既有攻击百分比/易伤/受到失衡值通道，不新增或复制乘区 | 据 lead轴Buff旧名映射裁决@2026-12-09 | 验 src/composables/__tests__/axisBuffLegacyAliases.test.ts | 锚 src/core/buff.ts#normalizePanelStatAlias | 信 确认
+// @fact engine:轴Buff面板旧名/攻击与承伤 口径: 仅 Buff 面板旧名 atkBasePct→atkPct、enemyAllDmgTakenBonus→enemyDamageTakenBonus、enemyStunDmgTakenBonus→enemyStunTakenBonus；分别复用既有攻击百分比/易伤/受到失衡值通道，不新增或复制乘区 | 据 lead轴Buff旧名映射裁决@2026-12-09·复核@2026-12-09 | 验 src/composables/__tests__/axisBuffLegacyAliases.test.ts | 锚 src/core/buff.ts#normalizePanelStatAlias | 信 确认 | ⟳复核: 三项旧名或正式字段映射变化时，重跑LegacyAliases6项，确认atkPct、易伤、受到失衡值各归其通道 | 到期 2027-03-31
 export function normalizePanelStatAlias(stat: string): string {
   switch (stat) {
     case 'anomalyDamageBonus': return 'anomalyDmgBonus'
@@ -852,7 +852,7 @@ export function applyEffect(panel: PanelValues, effect: BuffEffect, coverage?: n
 /**
  * 应用单个属性加成。
  *
- * @fact engine:buff旧名defIgnore/resIgnore 口径: Buff 面板旧名 defIgnore/resIgnore 分别只归一到 enemyDefIgnoreDirect/enemyResIgnoreDirect（自身直伤无视防御/抗性），不复用 exec 行级通道，也不发给异常 | 据 用户防御与抗性三通道裁决@2026-11-09 + lead轴Buff通道裁决@2026-12-09 | 验 src/composables/__tests__/axisBuffChannelAliases.test.ts | 锚 src/core/buff.ts#applyStat | 信 确认
+ * @fact engine:buff旧名defIgnore/resIgnore 口径: Buff 面板旧名 defIgnore/resIgnore 分别只归一到 enemyDefIgnoreDirect/enemyResIgnoreDirect（自身直伤无视防御/抗性），不复用 exec 行级通道，也不发给异常 | 据 用户防御与抗性三通道裁决@2026-11-09 + lead轴Buff通道裁决@2026-12-09·复核@2026-12-09 | 验 src/composables/__tests__/axisBuffChannelAliases.test.ts | 锚 src/core/buff.ts#applyStat | 信 确认 | ⟳复核: defIgnore/resIgnore或防御抗性三通道变化时，重跑Aliases4项，确认只进自身直伤且真实队伍总伤上升 | 到期 2027-03-31
  */
 export function applyStat(panel: PanelValues, stat: StatId, value: number, mode: string): void {
   const normalizedStat = normalizePanelStatAlias(stat)

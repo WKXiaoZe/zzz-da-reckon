@@ -593,7 +593,7 @@ export interface AnomalyCritStats { rate: number; dmg: number; labelPrefix: stri
  * 冰/碎冰额外读取独立 iceBreakCritRate / iceBreakCritDmg；均不映射到通用异常暴击字段。
  *
  * @fact engine:axisBuff/iceBreakCritRate冰碎冰专属 口径: iceBreakCritRate 只在 getBaseElement(element)=ice 时加入异常暴击率，不写通用 anomalyCritRate，火等其他元素不读取 | 据 lead轴Buff缺失通道修复brief@2026-12-09·复核@2026-12-09 | 验 src/composables/__tests__/axisBuffChannelMissingChannels.test.ts | 锚 src/core/anomalyPool/helpers.ts#getAnomalyCritStats | 信 确认 | ⟳复核: iceBreakCritRate或元素暴击通道变化时，重跑缺失通道2项，确认冰=50、火=0、通用=0 | 到期 2027-03-31
- * @fact engine:axisBuff/iceBreakCritDmg冰碎冰专属 口径: iceBreakCritDmg 只在 getBaseElement(element)=ice 时加入异常暴击伤害，不写通用 anomalyCritDmg，火等其他元素不读取 | 据 lead轴Buff剩余6字段修复brief@2026-12-09 | 验 src/composables/__tests__/axisBuffRemainingChannels.test.ts + src/composables/__tests__/axisBuffChannelTeamIntegration.test.ts | 锚 src/core/anomalyPool/helpers.ts#getAnomalyCritStats | 信 确认
+ * @fact engine:axisBuff/iceBreakCritDmg冰碎冰专属 口径: iceBreakCritDmg 只在 getBaseElement(element)=ice 时加入异常暴击伤害，不写通用 anomalyCritDmg，火等其他元素不读取 | 据 lead轴Buff剩余6字段修复brief@2026-12-09·复核@2026-12-09 | 验 src/composables/__tests__/axisBuffRemainingChannels.test.ts + src/composables/__tests__/axisBuffChannelTeamIntegration.test.ts | 锚 src/core/anomalyPool/helpers.ts#getAnomalyCritStats | 信 确认 | ⟳复核: iceBreakCritDmg或异常暴伤通道变化时，重跑Remaining2项与TeamIntegration3项，确认冰=50、火=0、通用=0且碎冰精确1.5倍 | 到期 2027-03-31
  */
 export function getAnomalyCritStats(
   panel: PanelValues,
