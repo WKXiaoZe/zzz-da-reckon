@@ -22,6 +22,12 @@ function sha256(text) {
   return createHash('sha256').update(text).digest('hex')
 }
 
+/** entries 的完整 SHA-256；生成与漂移校验共用这一契约，键序不影响结果。 */
+export function computeEntriesFingerprint(entries) {
+  const sorted = Object.fromEntries(Object.keys(entries).sort().map(key => [key, entries[key]]))
+  return sha256(JSON.stringify(sorted))
+}
+
 /** Canonical SHA-256 of the sorted, duplicate-free test-path manifest. */
 export function fingerprintManifest(paths) {
   if (!Array.isArray(paths)) throw new Error('Test manifest paths must be an array')
@@ -192,7 +198,7 @@ export function buildTestDurationsDocument({
     generatorSha256,
     manifestSha256,
     versionFingerprint,
-    entriesFingerprint: sha256(JSON.stringify(entries)),
+    entriesFingerprint: computeEntriesFingerprint(entries),
     crossCheckWarnings,
     entries,
     staleEntries,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 // @ts-expect-error -- scripts 纯 JS 模块，沿用既有测试约定：不为它新建手写 .d.mts
-import { analyzeTestDrift, formatTestDriftReport } from '../../../scripts/check-test-drift.mjs'
+import { analyzeTestDrift, computeEntriesFingerprint, formatTestDriftReport } from '../../../scripts/check-test-drift.mjs'
 
 const a = 'src/a/__tests__/same.test.ts'
 const b = 'src/b/__tests__/other.test.ts'
@@ -87,5 +87,34 @@ describe('check-test-drift 纯分析核心', () => {
     expect(result.fingerprintErrors[0].table).toBe('current')
     expect(result.exitCode).toBe(1)
     expect(formatTestDriftReport(result)).toContain('✗ fingerprint 不符（表被手改过？）')
+  })
+
+  it('⑨ 合法 64 位指纹通过；entries 篡改后同一指纹必须失败', () => {
+    const entries = { [a]: 1 }
+    const currentFingerprint = computeEntriesFingerprint(entries)
+    expect(currentFingerprint).toMatch(/^[0-9a-f]{64}$/)
+
+    const valid = analyzeTestDrift({
+      baseline: entries,
+      current: entries,
+      allPaths: [a],
+      currentFingerprint,
+    })
+    expect(valid.fingerprintErrors).toEqual([])
+    expect(valid.exitCode).toBe(0)
+
+    const tamperedEntries = { [a]: 2 }
+    const tampered = analyzeTestDrift({
+      baseline: entries,
+      current: tamperedEntries,
+      allPaths: [a],
+      currentFingerprint,
+    })
+    expect(tampered.fingerprintErrors).toEqual([{
+      table: 'current',
+      expected: currentFingerprint,
+      actual: computeEntriesFingerprint(tamperedEntries),
+    }])
+    expect(tampered.exitCode).toBe(1)
   })
 })

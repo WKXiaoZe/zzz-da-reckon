@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 
-import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { computeEntriesFingerprint } from './gen-test-ring.mjs'
 import { createDurationLookup, TEST_FILE_PATHS } from './lib/test-duration-keys.mjs'
 
 // 根目录按脚本位置推（与 gen-test-ring.mjs 同口径）：从任何 cwd 调都不跑偏
@@ -11,11 +11,7 @@ const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
 const currentPath = path.join(root, 'scripts/lib/test-durations.json')
 const defaultBaseline = path.join(root, 'scripts/lib/test-durations.baseline.json')
 
-/** entries 的键按代码单元排序后紧凑序列化；与 test-durations.json 的 16 位指纹同口径。 */
-export function computeEntriesFingerprint(entries) {
-  const sorted = Object.fromEntries(Object.keys(entries).sort().map(key => [key, entries[key]]))
-  return createHash('sha256').update(JSON.stringify(sorted)).digest('hex').slice(0, 16)
-}
+export { computeEntriesFingerprint }
 
 /**
  * 比较基线与当前读数。返回值本身给出退出门：removed 合法，其余异常必须失败。
