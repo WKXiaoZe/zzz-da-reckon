@@ -65,57 +65,19 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref, watch, defineAsyncComponent, h, type AsyncComponentLoader, type Component } from 'vue'
+import { computed, onMounted, watch, defineAsyncComponent, h, type AsyncComponentLoader, type Component } from 'vue'
 import { NSpin, NAlert, NButton, NTabs, NTabPane } from 'naive-ui'
 import { useUiStore } from '@/stores/ui'
 import { useConfigStore } from '@/stores/config'
 import { useResourceCalc } from '@/composables/useResourceCalc'
 import { useTimeWeightAutoAllocation } from '@/composables/timeWeightAllocation'
-import { useCalculatorStartup } from '@/composables/calculatorStartup'
-import { ensureAgentMechanics } from '@/mechanics'
+import { useCalculatorMechanics } from '@/composables/calculatorMechanics'
 import AppHeader from '@/components/AppHeader.vue'
 import RecordWindow from '@/components/RecordWindow.vue'
 
 const uiStore = useUiStore()
 const configStore = useConfigStore()
-const { status: startupStatus, error: startupError, start } = useCalculatorStartup()
-
-// 换队是同步 store 写入、角色代码是异步取码：先用 sync watch 关内容门，再 await 当前队。
-// revision 丢弃慢请求的旧完成态，快速连续换队时只有最后一队能把页面重新打开。
-const mechanicsStatus = ref<'loading' | 'ready' | 'error'>('loading')
-const mechanicsError = ref<string | null>(null)
-let mechanicsRevision = 0
-async function ensureCurrentTeamMechanics(): Promise<boolean> {
-  const revision = ++mechanicsRevision
-  mechanicsStatus.value = 'loading'
-  mechanicsError.value = null
-  try {
-    await ensureAgentMechanics(configStore.team.map(member => member.agentId))
-    if (revision === mechanicsRevision) mechanicsStatus.value = 'ready'
-    return true
-  } catch (cause: unknown) {
-    if (revision === mechanicsRevision) {
-      mechanicsStatus.value = 'error'
-      mechanicsError.value = cause instanceof Error ? cause.message : '角色机制加载失败，请重试'
-    }
-    return false
-  }
-}
-watch(
-  () => configStore.team.map(member => member.agentId),
-  () => { void ensureCurrentTeamMechanics() },
-  { immediate: true, flush: 'sync' },
-)
-
-const contentStatus = computed<'loading' | 'ready' | 'error'>(() => {
-  if (startupStatus.value === 'error' || mechanicsStatus.value === 'error') return 'error'
-  if (startupStatus.value === 'ready' && mechanicsStatus.value === 'ready') return 'ready'
-  return 'loading'
-})
-const contentError = computed(() => mechanicsError.value ?? startupError.value)
-async function retry(): Promise<void> {
-  await Promise.all([start(), ensureCurrentTeamMechanics()])
-}
+const { contentStatus, contentError, start, retry } = useCalculatorMechanics()
 
 /**
  * 应用级资源计算实例：记录小窗的读数来源（经 props 传给小窗）。
