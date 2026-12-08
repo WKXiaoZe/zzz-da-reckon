@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * 2026-12-01 陈旧 pending 清理：前两批重分诊共 10 条 C 类记录；2026-12-08 两批各新增 3 条（1511/1661/1131、1271/1461/1531），累计 16 条。
+ * 2026-12-01 陈旧 pending 清理：前两批重分诊共 10 条 C 类记录；2026-12-08 新增 7 条（1511/1661/1131、1271/1461/1531、1421），累计 17 条。
  *
  * 为什么用脚本而不是手改 JSON：public/static/*.json 是生成物，必须走 scripts/ 管道；
  * 本脚本用完整原文精确定位、幂等 skip，并经 writeJsonCompact 紧凑写（LF、末尾换行）。
  *
- * 硬边界：只改 pending[]。累计 15 条死记录撤下，1621/core_passive_1621 pending[0] 收窄为真实缺口；
+ * 硬边界：只改 pending[]。累计 16 条死记录/重复登记撤下，1621/core_passive_1621 pending[0] 收窄为真实缺口；
  * 不改 status / implemented / implementedParts，也不把已实现的口径复制进其它字段。
  * 每条 original = 原文，replacement = 改成什么（null = 撤下），why = 过时原因 + 提交/代码/测试依据。
  */
@@ -116,6 +116,12 @@ const FIXES = [
     original: '伊德海莉无回血联动（用户确认：其烧血→喧响只接卢西娅星光汇聚之地）',
     replacement: null,
     why: 'starlightBilly.ts 回血只入自身 HP 池，不写 yidhariExternalHealPct；luciaElowen.ts 才是卢西娅回血 provider。billySmoke 负控锁自身 traction/chain>0 且伊德海莉 external=0（13/13），luciaElowen 正控锁 external=12.8（18/18），2026-12-08 均 exit0。',
+  },
+  {
+    file: 'character-constellations.json', agentId: '1421', cinema: 2,
+    original: '破劲资源的逐发时序（获取/消耗状态机）不单独建模，按强特×3 总量口径。',
+    replacement: null,
+    why: '与 core_passive_1421 保留的「破劲逐发时序不单独建模，按强特×3总量口径」是同一资源债的重复登记，并非第二个缺口；panYinhu.ts:34-58 已按每发EX三段、C2回能4×floor(3×EX/6)消费。panYinhu.test.ts 锁执行行、回能与幂等，2026-12-08 实测 6/6。',
   },
 ]
 
