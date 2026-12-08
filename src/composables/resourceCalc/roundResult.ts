@@ -4,11 +4,10 @@ import type { ParrySplitResult } from '@/core/parrySplit'
 import type { BossAnomalyStateResult } from '@/core/stunAxis/inStunAnomaly'
 import type { CalcRoundThreads } from './roundThreads'
 import type { StackTraversalResult } from '@/core/stunAxisStack'
-import type { TriggerEventStream } from '@/core/triggerEventStream'
-import type { AgentTriggerTimelines } from '@/mechanics/timelines/agentTriggerTimelines'
+import type { AgentTriggerDiagnostics } from '@/mechanics/timelines/agentTriggerTimelines'
 
-/** 单轮计算输出：下游 computed 消费的 13 字段 + 下一轮收敛线程 */
-export interface CalcRoundResult {
+/** 单轮计算输出：下游 computed 消费的 13 字段 + 下一轮收敛线程；诊断仅在最终接受轮追加。 */
+export interface CalcRoundResult extends Partial<AgentTriggerDiagnostics> {
     resourceResult: TeamResourceResult
     /** CC-421：恒非 null（来源 `promoteFixpoint().pool`；空失衡贡献 ⇒ stunCount 0 的合法池，见 CC-417） */
     stunPool: StunPoolResult
@@ -71,9 +70,6 @@ export interface CalcRoundResult {
      * 真假值兼任，伤害池因此依赖一份纯展示计算；且与引擎是否注入轴块不同源。
      */
     axisActive: boolean
-    /** 最终接受轮的触发证据与两机制诊断；纯追加，不参与选点或伤害。中间轮尚未生成。 */
-    triggerEventStream?: TriggerEventStream
-    agentTriggerTimelines?: AgentTriggerTimelines
     /**
      * CC-303：Boss 弹刀反推（失衡次数四舍五入）本轮是否生效 + 击破位槽位（无 stun 特性槽位时回落 0 = 主C 承担）。
      * 交互栏 `parrySplitResult` 的门控与槽位唯一来源——原先 useResourceCalc 逐字复制了一份

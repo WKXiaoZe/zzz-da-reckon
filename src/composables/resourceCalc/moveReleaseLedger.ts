@@ -110,6 +110,25 @@ export function moveReleaseId(slot: number, moveId: string, occurrence: number):
   return 'slot:' + slot + ':move:' + moveId + ':occurrence:' + occurrence
 }
 
+type MoveReleaseIdentity = Pick<MoveReleaseEntry, 'slot' | 'agentId' | 'moveId'>
+
+/** Structured tuple keeps slot + agent + move matching intact without delimiter ambiguity. */
+function moveReleaseIdentityKey(identity: Readonly<MoveReleaseIdentity>): string {
+  return JSON.stringify([identity.slot, identity.agentId, identity.moveId])
+}
+
+function indexExecutionEntries(entries: readonly MoveReleaseEntry[]): Map<string, MoveReleaseEntry[]> {
+  const index = new Map<string, MoveReleaseEntry[]>()
+  for (const entry of entries) {
+    if (entry.releaseKind !== 'execution') continue
+    const key = moveReleaseIdentityKey(entry)
+    const group = index.get(key) ?? []
+    group.push(entry)
+    index.set(key, group)
+  }
+  return index
+}
+
 function emptyDamage(status: MoveReleaseDamageEvidence['mapping']['status'], kind: MoveReleaseDamageEvidence['mapping']['kind'], reason: string | null): MoveReleaseDamageEvidence {
   return {
     mapping: { status, kind, reason },
@@ -379,19 +398,15 @@ function observedFinal(observed: ObservedMoveRelease): MoveReleaseCountEvidence 
     : unknown('observed:' + observed.source, status, 'observation')
 }
 
-function attachObserved(entries: MoveReleaseEntry[], input: BuildMoveReleaseLedgerInput, violations: MoveReleaseInvariantViolation[]) {
+function attachObserved(entries: MoveReleaseEntry[], input: BuildMoveReleaseLedgerInput, violations: MoveReleaseInvariantViolation[], executionsByIdentity: ReadonlyMap<string, MoveReleaseEntry[]>) {
   const unassigned: MoveReleaseLedger['unassignedObservedReleases'] = []
   for (const [observedIndex, observed] of (input.observedReleases ?? []).entries()) {
     let candidates: MoveReleaseEntry[] = []
     if (observed.releaseId) {
       candidates = entries.filter(entry => entry.releaseId === observed.releaseId)
     }
-    if (candidates.length === 0 && observed.association === 'aggregate' && observed.moveId != null) {
-      candidates = entries.filter(entry => entry.releaseKind === 'execution'
-        && entry.slot === observed.slot && entry.agentId === observed.agentId && entry.moveId === observed.moveId)
-    } else if (!observed.releaseId && observed.moveId != null) {
-      candidates = entries.filter(entry => entry.releaseKind === 'execution'
-        && entry.slot === observed.slot && entry.agentId === observed.agentId && entry.moveId === observed.moveId)
+    if (candidates.length === 0 && observed.moveId != null && (observed.association === 'aggregate' || !observed.releaseId)) {
+      candidates = executionsByIdentity.get(moveReleaseIdentityKey(observed)) ?? []
     }
     // summary/actionCounts 只有跨 occurrence 总数时，保留一条显式聚合观测；不按预测比例拆 self/gift，也不重复挂 hits。
     if (candidates.length > 1 && observed.association === 'aggregate' && observed.releaseId) {
@@ -554,14 +569,14 @@ export function buildMoveReleaseLedger(input: BuildMoveReleaseLedgerInput): Move
     })
   }
 
+  const executionsByIdentity = indexExecutionEntries(entries)
   const damageEvents: MoveReleaseEntry[] = []
   const unmappedDamageRowIds: string[] = []
   for (const row of input.damageRows) {
     const route = routeMoveReleaseDamage(row)
     let candidates: MoveReleaseEntry[] = []
     if (route) {
-      candidates = entries.filter(entry => entry.releaseKind === 'execution'
-        && entry.slot === row.slot && entry.agentId === row.agentId && entry.moveId === route.moveId)
+      candidates = executionsByIdentity.get(moveReleaseIdentityKey({ slot: row.slot, agentId: row.agentId, moveId: route.moveId })) ?? []
       if (route.occurrence != null) {
         if (route.kind === 'generic-direct') {
           // direct-* 的 dup 在零倍率/零次数行之后才开始计数，不能直接等同最终同 moveId 行号。
@@ -688,7 +703,7 @@ export function buildMoveReleaseLedger(input: BuildMoveReleaseLedgerInput): Move
   }
 
   reconcileModuleReplayCounts(entries, violations)
-  const unassignedObservedReleases = attachObserved(entries, input, violations)
+  const unassignedObservedReleases = attachObserved(entries, input, violations, executionsByIdentity)
   if (input.mode === 'observed') {
     for (const entry of entries) {
       if (entry.observed) entry.gaps = entry.gaps.filter(gap => gap !== 'observed-release-not-yet-associated')

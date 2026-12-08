@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { StackTraversalResult } from '@/core/stunAxisStack'
 import { buildTriggerEventStream, type BattleTriggerEvent, type TriggerEventStream } from '@/core/triggerEventStream'
 import {
-  buildAgentTriggerTimelines, buildDefaultTriggerEventStream,
+  buildAgentTriggerDiagnostics, buildAgentTriggerTimelines, buildDefaultTriggerEventStream,
   luciaDreamSongBonusAt, observedLuciaDreamSongTailBonusAt,
 } from '@/mechanics/timelines/agentTriggerTimelines'
 
@@ -28,6 +28,12 @@ describe('全场trigger事件流与既有时间轴消费者', () => {
     ])
     expect(buildAgentTriggerTimelines(result).lucia.status).toBe('unavailable')
     expect(buildAgentTriggerTimelines(result).jufufu.status).toBe('unavailable')
+  })
+
+  it('最终诊断聚合同源派生stream与机制时间轴', () => {
+    const diagnostics = buildAgentTriggerDiagnostics(null, 180_000)
+    expect(diagnostics.triggerEventStream.battleEndMs).toBe(180_000)
+    expect(diagnostics.agentTriggerTimelines).toEqual(buildAgentTriggerTimelines(diagnostics.triggerEventStream))
   })
 
   it('合轴观察按开始时刻排序，同时保留原执行sequence', () => {

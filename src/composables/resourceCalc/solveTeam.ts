@@ -34,7 +34,7 @@ import type { createRunCalcRound } from './convergence'
 import type { CalcRoundResult } from './roundResult'
 import { createOuterLoopSolver } from './outerLoop'
 import { AXIS_FALLBACK_TOLERANCE_SEC, continuityTruncEnabled, deliveredStunWindowClip } from './stunWindowDelivery'
-import { buildAgentTriggerTimelines, buildDefaultTriggerEventStream } from '@/mechanics/timelines/agentTriggerTimelines'
+import { buildAgentTriggerDiagnostics } from '@/mechanics/timelines/agentTriggerTimelines'
 
 
 /** 单轮计算工厂的返回类型（= composable 里 `createRunCalcRound(...)` 的产物）。 */
@@ -624,9 +624,5 @@ export function solveTeam(input: SolveTeamInput): SolveTeamResult {
   const chars = finalOut.resourceResult.characters
   for (const c of chars) getAgentMechanic(c.agentId)?.patchTeamReadouts?.({ characters: chars })
   // 纯追加诊断：只读最终接受轮，不回写资源、选点、覆盖或伤害。
-  const triggerEventStream = buildDefaultTriggerEventStream(
-    finalOut.axisStack,
-    stunEffTime * 1000,
-  )
-  return { out: { ...finalOut, triggerEventStream, agentTriggerTimelines: buildAgentTriggerTimelines(triggerEventStream) } }
+  return { out: { ...finalOut, ...buildAgentTriggerDiagnostics(finalOut.axisStack, stunEffTime * 1000) } }
 }

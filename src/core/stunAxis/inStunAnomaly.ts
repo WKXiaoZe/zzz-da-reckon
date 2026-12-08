@@ -385,6 +385,11 @@ export function computeBossAnomalyStateTimeline(input: {
         fullDuration: defaultAnomalyDuration(trig.element),
         moveId: trig.moveId, srcIndex: trig.srcIndex, source,
       })
+      const pushTransition = (kind: 'refresh' | 'overwrite') => lifecycleEvents.push({
+        kind, windowIndex: w, eventId: `${instanceId}:${kind}`,
+        victimInstanceId: stdInstanceId!, at: t, triggerElement: trig.element,
+        moveId: trig.moveId, srcIndex: trig.srcIndex, source,
+      })
       if (!std || std.end <= t) {
         // 无活跃状态（含过期后重激活）：不算紊乱
         pushApply()
@@ -395,22 +400,14 @@ export function computeBossAnomalyStateTimeline(input: {
       }
       if (getBaseElement(std.element) === base) {
         // stateChain 仍只延长原 segment；并行时间线另记 refresh + 新 apply，供 DoT 实例结算。
-        lifecycleEvents.push({
-          kind: 'refresh', windowIndex: w, eventId: `${instanceId}:refresh`,
-          victimInstanceId: stdInstanceId!, at: t, triggerElement: trig.element,
-          moveId: trig.moveId, srcIndex: trig.srcIndex, source,
-        })
+        pushTransition('refresh')
         pushApply()
         stdInstanceId = instanceId
         std.end = t + defaultAnomalyDuration(trig.element)
         continue
       }
       // 替换型紊乱：归因取被替换的原状态（当前时点状态），随后状态切到新元素
-      lifecycleEvents.push({
-        kind: 'overwrite', windowIndex: w, eventId: `${instanceId}:overwrite`,
-        victimInstanceId: stdInstanceId!, at: t, triggerElement: trig.element,
-        moveId: trig.moveId, srcIndex: trig.srcIndex, source,
-      })
+      pushTransition('overwrite')
       pushApply()
       stdInstanceId = instanceId
       disorders.push({ windowIndex: w, time: t, element: std.element })

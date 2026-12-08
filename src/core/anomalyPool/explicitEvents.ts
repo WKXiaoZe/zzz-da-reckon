@@ -81,6 +81,7 @@ export function resolveExplicitAnomalyLifecycle(
     }
 
     const isRefresh = event.kind === 'refresh'
+    const transitionElement = event.triggerElement
     if (!event.eventId.trim()) throw new RangeError(event.kind + '.eventId must not be empty')
     if (lifecycleEventIds.has(event.eventId)) throw new RangeError('duplicate lifecycle eventId: ' + event.eventId)
     lifecycleEventIds.add(event.eventId)
@@ -88,13 +89,13 @@ export function resolveExplicitAnomalyLifecycle(
     const victim = instances.get(event.victimInstanceId)
     if (!victim) throw new RangeError(event.kind + ' victim has no explicit apply: ' + event.victimInstanceId)
     if (terminated.has(victim.instanceId)) throw new RangeError('victim is terminated more than once: ' + victim.instanceId)
-    if (getBaseElement(victim.element) === 'wind' || getBaseElement(event.triggerElement) === 'wind') {
+    if (getBaseElement(victim.element) === 'wind' || getBaseElement(transitionElement) === 'wind') {
       throw new RangeError('wind overlay is not an ordinary Disorder overwrite')
     }
-    if (!isRefresh && victim.element === event.triggerElement) {
+    if (!isRefresh && victim.element === transitionElement) {
       throw new RangeError('same-element refresh is not an ordinary Disorder overwrite')
     }
-    if (isRefresh && getBaseElement(victim.element) !== getBaseElement(event.triggerElement)) {
+    if (isRefresh && getBaseElement(victim.element) !== getBaseElement(transitionElement)) {
       throw new RangeError('refresh must name the same base element as its victim')
     }
     if (at < victim.appliedAt) throw new RangeError(event.kind + ' must not precede victim apply')
@@ -111,7 +112,7 @@ export function resolveExplicitAnomalyLifecycle(
       appliedAt: victim.appliedAt,
       fullDuration: victim.fullDuration,
       overwrittenAt: at,
-      triggerElement: event.triggerElement,
+      triggerElement: transitionElement,
       triggerSlot: event.triggerSlot,
       remainingTime: victim.naturalEnd - at,
       source: event.source,

@@ -15,6 +15,12 @@ export interface AgentTriggerTimelines {
   readonly jufufu: MechanicTriggerTimeline<JufufuSpinTimelineResult>
 }
 
+/** Final-round diagnostic payload: one evidence stream and every consumer derived from it. */
+export interface AgentTriggerDiagnostics {
+  readonly triggerEventStream: TriggerEventStream
+  readonly agentTriggerTimelines: AgentTriggerTimelines
+}
+
 const unavailableReasons = (stream: TriggerEventStream): readonly string[] => [
   ...stream.limitations,
   ...stream.gaps.map(gap => gap.reason + ' [' + gap.startMs + ',' + gap.endMs + ')'),
@@ -101,6 +107,12 @@ export function buildAgentTriggerTimelines(stream: TriggerEventStream): AgentTri
     lucia,
     jufufu: { status: 'ready', timeline: spinTimeline },
   }
+}
+
+/** Build the shared stream once, then derive all final-round mechanic diagnostics from that same evidence. */
+export function buildAgentTriggerDiagnostics(stack: StackTraversalResult | null, battleTimeMs: number): AgentTriggerDiagnostics {
+  const stream = buildDefaultTriggerEventStream(stack, battleTimeMs)
+  return { triggerEventStream: stream, agentTriggerTimelines: buildAgentTriggerTimelines(stream) }
 }
 
 /** Per-hit consumer: null means unavailable, never the same thing as a proven zero buff. */

@@ -289,6 +289,18 @@ describe('MoveReleaseLedger', () => {
     expect(ledger.invariantViolations).toEqual([expect.objectContaining({ code: 'OBSERVED_ASSIGNMENT_AMBIGUOUS' })])
   })
 
+  it('keeps agentId in structured observed matching when slot and moveId coincide', () => {
+    const ledger = buildMoveReleaseLedger({
+      mode: 'observed',
+      resource: resource([exec('1481013', 1)], { agentId: '1481' }),
+      damageRows: [],
+      nonDamageReasons: { '1481013': 'test:identity-only' },
+      observedReleases: [{ slot: 0, agentId: '1491', moveId: '1481013', count: 1, countUnit: 'release', damage: 0, source: 'test:wrong-agent' }],
+    })
+    expect(ledger.entries.find(entry => entry.releaseKind === 'execution')?.observed).toBeUndefined()
+    expect(ledger.entries.find(entry => entry.releaseKind === 'observedOnly')).toMatchObject({ slot: 0, agentId: '1491', moveId: '1481013' })
+  })
+
   it('emits observed-only rows for missing production releases such as 1431026', () => {
     const ledger = buildMoveReleaseLedger({
       mode: 'observed',

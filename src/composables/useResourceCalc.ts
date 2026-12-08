@@ -394,12 +394,11 @@ function createResourceCalcSingle(
 
     const windowEntryIdx = boss.windowEntryIdx ?? []
     const windowAlloc = out.inStunAnomalyState?.windowAlloc ?? []
-    const ownerOf = (raw: NonNullable<BossAnomalyStateResult['lifecycleEvents']>[number]): number | null => {
+    const ownerOf = (raw: NonNullable<BossAnomalyStateResult['lifecycleEvents']>[number], element: string): number | null => {
       if (!raw.moveId || raw.srcIndex === undefined) return null // 边界状态没有施加者证据
       const entryIdx = windowEntryIdx[raw.windowIndex] ?? raw.windowIndex
       const action = out.resolvedAxes[entryIdx]?.actions[raw.srcIndex]
       if (!action || action.moveId !== raw.moveId || !Number.isSafeInteger(action.slot) || action.slot < 0) return null
-      const element = raw.kind === 'apply' ? raw.element : raw.triggerElement
       const proven = pool.perElement.some(prog => prog.element === element && prog.contributions.some(
         c => c.moveId === raw.moveId && c.slot === action.slot,
       ))
@@ -409,7 +408,8 @@ function createResourceCalcSingle(
     const explicitEvents: ExplicitAnomalyLifecycleEvent[] = []
     for (const raw of boss.lifecycleEvents) {
       const copies = Math.max(1, Math.floor(windowAlloc[raw.windowIndex] ?? 1))
-      const slot = ownerOf(raw)
+      const element = raw.kind === 'apply' ? raw.element : raw.triggerElement
+      const slot = ownerOf(raw, element)
       if (slot === null) return pool
       for (let rep = 0; rep < copies; rep++) {
         const suffix = `:r${rep}`
@@ -428,7 +428,7 @@ function createResourceCalcSingle(
           explicitEvents.push({
             kind: raw.kind, eventId: raw.eventId + suffix,
             victimInstanceId: raw.victimInstanceId + suffix, at: raw.at,
-            triggerElement: raw.triggerElement, triggerSlot: slot,
+            triggerElement: element, triggerSlot: slot,
             source, axisWindowDuration,
           })
         }
@@ -1244,7 +1244,7 @@ function createResourceCalcSingle(
           agentId: char.agentId,
           level: {
             status: 'known',
-            value: configStore.team.find(cfg => cfg?.agentId === char.agentId)?.cinemaLevel ?? 0,
+            value: configStore.team[char.slot]?.cinemaLevel ?? 0,
             source: 'config.team.cinemaLevel',
           },
         })),
