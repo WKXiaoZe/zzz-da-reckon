@@ -143,22 +143,20 @@ describe('轴对比逐 effect 纯模型候选', () => {
       .not.toBe(axisPhaseBuffEffectSignature({ before: [{ buffId: 'a', effectId: 'one', overrideResolvedValue: 0, coverage: 0 }] }, 'before'))
   })
 
-  it('四个字段通道修复后 9 项仍标注未消费，白名单有资格不等于结算消费', () => {
+  it('八个字段通道修复后 5 项仍标注未消费，白名单有资格不等于结算消费', () => {
     const unconsumed = [
-      'atkBasePct', 'anomalyProficiencyPct',
-      'enemyAllDmgTakenBonus', 'enemyStunDmgTakenBonus',
-      'corruptionDamageBonus', 'corruptionCoefficient',
-      'iceBreakDamage', 'iceBreakCritDmg', 'chaosDamageBonus',
+      'anomalyProficiencyPct', 'corruptionDamageBonus', 'corruptionCoefficient',
+      'iceBreakDamage', 'chaosDamageBonus',
     ]
-    expect(unconsumed).toHaveLength(9)
-    expect(unconsumed.map(isAxisPhaseBuffEffectConsumed)).toEqual(Array(9).fill(false))
+    expect(unconsumed).toHaveLength(5)
+    expect(unconsumed.map(isAxisPhaseBuffEffectConsumed)).toEqual(Array(5).fill(false))
     expect(isAxisPhaseBuffEffectConsumed('atkPct')).toBe(true)
-    // cab99fc8：def/res 4 绿；5bbf734a：sheer/ice 原红测 2/2 + aliases 4/4。
-    expect(isAxisPhaseBuffEffectConsumed('defIgnore')).toBe(true)
-    expect(isAxisPhaseBuffEffectConsumed('resIgnore')).toBe(true)
-    expect(isAxisPhaseBuffEffectConsumed('sheerForcePct')).toBe(true)
-    expect(isAxisPhaseBuffEffectConsumed('iceBreakCritRate')).toBe(true)
-    const candidate = axisPhaseBuffEffectCandidates(buff('legacy', [fixedEffect('ice-crit-dmg', 'iceBreakCritDmg')]))[0]!
+    // cab99fc8 / 5bbf734a / e5a3a7a4 / e9558dc0 的通道证据由报告追踪。
+    for (const stat of [
+      'defIgnore', 'resIgnore', 'sheerForcePct', 'iceBreakCritRate',
+      'atkBasePct', 'enemyAllDmgTakenBonus', 'enemyStunDmgTakenBonus', 'iceBreakCritDmg',
+    ]) expect(isAxisPhaseBuffEffectConsumed(stat)).toBe(true)
+    const candidate = axisPhaseBuffEffectCandidates(buff('legacy', [fixedEffect('ice-break', 'iceBreakDamage')]))[0]!
     expect(candidate.hasSettlementConsumer).toBe(false)
   })
 })
