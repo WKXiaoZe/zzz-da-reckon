@@ -294,7 +294,8 @@ export function applyDriveDiscConfig(
 
   // 1、2、3 号位固定主词条（S级+15：HP 2200 / ATK 316 / DEF 184，数值唯一来源=statRules.sRankMaxMainStat）。
   // 此前缺 316 ATK 导致全库伤害系统性偏低 12-16%（实战对比远低于最低金击杀）。
-  // @fact engine:driveDisc/旧配置与普通UI固定主词条 口径: 旧配置与普通 UI 未显式拥有 1/2/3 键时固定主词条对全员无条件建模（S级+15），4/5/6号位走用户配置；AnalysisDriveDiscConfig 显式空键是唯一分析例外 | 据 用户@2026-09-05·复核@2026-09-25·锚未变@2026-09-27·复核@2026-10-07·复核@2026-12-02·总工设计契约@2026-12-07 | 验 discSetEffects.test.ts + totalStatCurve.test.ts | 锚 src/core/panel.ts#applyDriveDiscConfig | 信 高
+  // @fact engine:driveDisc/旧配置与普通UI固定主词条 口径: 旧配置与普通 UI 未显式拥有 1/2/3 键时固定主词条对全员无条件建模（S级+15），4/5/6号位走用户配置；AnalysisDriveDiscConfig 显式空键是唯一分析例外 | 据 用户@2026-09-05·复核@2026-09-25·锚未变@2026-09-27·复核@2026-10-07·复核@2026-12-02·总工设计契约@2026-12-07·复核@2026-12-08 | 验 discSetEffects.test.ts + totalStatCurve.test.ts | 锚 src/core/panel.ts#applyDriveDiscConfig | 信 高
+  // ⟳复核: 旧配置缺 1/2/3 键仍分别得到 hpFlat/atkFlat/defFlat，扩展配置仅显式空键省略且 4/5/6 号位选择不变；重跑固定主词条与驱动盘既有断言 | 到期 2027-03-31
   // 分析桥唯一例外：扩展配置显式拥有 1/2/3 键且值为空时才省略；旧配置缺键仍无条件走原行为。
   const analysisMainStats = config.mainStats as AnalysisDriveDiscConfig['mainStats']
   for (const [slot, stat] of [[1, 'hpFlat'], [2, 'atkFlat'], [3, 'defFlat']] as const) {
