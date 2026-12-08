@@ -58,13 +58,18 @@ export function axisPhaseBuffEffectKey(buffId: string, effectId: string): string
 // 后续仅在新的结算证据落地时更新此集合和测试，本纯模型不实现或迁移结算通道。
 const AXIS_PHASE_BUFF_EFFECT_UNCONSUMED_STATS: ReadonlySet<string> = new Set([
   'atkBasePct',
+  // debt: anomalyProficiencyPct 缺精确百分比通道, 百分比基底未定，同名 panel 键不进入 AP 结算。
   'anomalyProficiencyPct',
   'enemyAllDmgTakenBonus',
   'enemyStunDmgTakenBonus',
+  // debt: corruptionDamageBonus 缺精确对象通道, 风蚀/侵蚀对象未绑定，通用异常增伤会污染非目标事件。
   'corruptionDamageBonus',
+  // debt: corruptionCoefficient 缺单位与加乘区口径, 同名 panel 键不进入任何腐蚀/侵蚀系数计算。
   'corruptionCoefficient',
+  // debt: iceBreakDamage 缺单位与增伤区口径, 不得当作 ANOMALY_SINGLE_HIT_MULTIPLIER.ice=500 基础倍率。
   'iceBreakDamage',
   'iceBreakCritDmg',
+  // debt: chaosDamageBonus 缺游戏事件映射, 同名 panel 键无结算读点，不得默认等同紊乱或通用异常增伤。
   'chaosDamageBonus',
 ])
 

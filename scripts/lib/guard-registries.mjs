@@ -128,6 +128,11 @@ export const RATCHET_BURNDOWN = [
  * 格式：'<file>:<标记关键词>' -> { since: '引入日期', due: '到期动作' }
  */
 export const DEBT_REGISTRY = {
+  'src/composables/axisPhaseBuffEffectModel.ts:anomalyProficiencyPct 缺精确百分比通道': { since: '2026-12-09', due: '先确认 AP% 百分比基底（局外白值/局外最终值/局内批次基底）与相位口径，再接入 AP 百分比消费，以生效测试验证后销号' },
+  'src/composables/axisPhaseBuffEffectModel.ts:corruptionDamageBonus 缺精确对象通道': { since: '2026-12-09', due: '先绑定风蚀/侵蚀对象及其结算事件，再实现仅限该对象的增伤通道，以其它异常不受影响的对照测试验证后销号' },
+  'src/composables/axisPhaseBuffEffectModel.ts:corruptionCoefficient 缺单位与加乘区口径': { since: '2026-12-09', due: '先确认单位（倍率百分点/倍率百分比/独立系数）与加乘区，再绑定作用对象和结算事件，实现精准消费并以生效测试验证后销号' },
+  'src/composables/axisPhaseBuffEffectModel.ts:iceBreakDamage 缺单位与增伤区口径': { since: '2026-12-09', due: '先确认单位与增伤区，再仅接入碎冰结算并以跨元素负控测试验证后销号；不得当作 ANOMALY_SINGLE_HIT_MULTIPLIER.ice=500 基础倍率' },
+  'src/composables/axisPhaseBuffEffectModel.ts:chaosDamageBonus 缺游戏事件映射': { since: '2026-12-09', due: '先确认 chaos→游戏事件映射，再按映射接入对应事件结算，以非目标事件负控测试验证后销号；不得默认等同紊乱' },
   'src/data/stunAxisPresets.ts:菲柚丹预设生产匹配': { since: '2026-12-09', due: 'WIP合并注册并使红测转绿后销号：合并 src/data/feiyoudanAxisPresets.ts 后 import FEIYOUDAN_AXIS_PRESETS 注册到手写数组' },
   'src/mechanics/agents/velina.ts:风蚀 #2 的随机赋彩': { since: '2026-11-30', due: '补足染色与双广域重叠样本后，在异常池预构建阶段统一结算风蚀 #2 积蓄；B43 仅见 107/107 Fire hit、缺 13/120 hit，不能单场外推概率；染到流明时不得生成火积蓄' },
   // 2026-09-04：全局实数化收敛重构（正反馈模块统一连续通道 + 逐模块重校准）。伊德海莉
