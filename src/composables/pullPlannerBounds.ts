@@ -60,7 +60,8 @@ export function makePlannerBounds(lowerBound: number, upperBound: number): Plann
 }
 
 /**
- * @fact engine:抽卡规划/首版可证上界 口径: UB=起点日期（含）之后各期实际房间数×危局单房伤害分cap；不依赖全卡满档或候选排序 | 据 用户@2026-12-03 | 验 src/composables/__tests__/pullPlannerBounds.test.ts | 锚 src/composables/pullPlannerBounds.ts#plannerDamageCapUpperBound | 信 确认
+ * @fact engine:抽卡规划/首版可证上界 口径: UB=起点日期（含）之后各期实际房间数×危局单房伤害分cap；不依赖全卡满档或候选排序 | 据 用户@2026-12-03·复核@2026-12-08 | 验 src/composables/__tests__/pullPlannerBounds.test.ts | 锚 src/composables/pullPlannerBounds.ts#plannerDamageCapUpperBound | 信 确认
+ * ⟳复核: 危局单房伤害分 cap、startDate 含端点过滤或实际房间计数口径变化时，重跑上界与反证测试 | 到期 2027-03-31
  *
  * 与 planPullStrategy 使用完全相同的字符串日期过滤 p.date >= startDate。
  * 即使 MATE_TOP、持有档排序或 lead×mate 截断漏掉真实最优队，每房得分仍不超过 cap，

@@ -101,7 +101,8 @@ export interface WorkbenchDerivedSaver {
 
 /**
  * stale、缺单元、覆盖未完整应用或任一 21Y 非有限值都拒绝提升为 engine 副本。
- * @fact ui:人工记录板/操作台副本 口径: 旧点不可变；仅当前revision完整有效的新场景单元可saveDerived，失败或取消不覆盖有效evaluation | 据 用户@2026-12-05 人工对账操作台方案 | 验 src/composables/__tests__/manualBoardWorkbench.integration.test.ts | 锚 src/components/manualBoard/WorkbenchParams.vue#saveManualBoardDerivedCell | 信 确认
+ * @fact ui:人工记录板/操作台副本 口径: 旧点不可变；仅当前revision完整有效的新场景单元可saveDerived，失败或取消不覆盖有效evaluation | 据 用户@2026-12-05 人工对账操作台方案·复核@2026-12-08 | 验 src/composables/__tests__/manualBoardWorkbench.integration.test.ts | 锚 src/components/manualBoard/WorkbenchParams.vue#saveManualBoardDerivedCell | 信 确认
+ * ⟳复核: saveDerived 的 revision/完整性门或旧点不可变契约改动时，重跑集成测试确认无效候选零调用、有效候选克隆保存且旧点逐位不变 | 到期 2027-03-31
  */
 export function workbenchCellForSave(
   result: FreeCompareResult | null,

@@ -42,7 +42,8 @@ function allocateBoostedEvents(globalTotalEvents: number, elementEvents: number,
 }
 
 /**
- * @fact engine:anomaly/普通紊乱·显式生命周期 口径: 仅当 apply/overwrite 覆盖完整普通紊乱次数时逐事件取 victim naturalEnd−overwrittenAt，tick 按 victim 元素查共享表并 floor；缺时序入口默认继续 α，显式 approximation 仅 aggregate fallback 调 resolver，explicit details 每行 events=1，不把 trigger/assault/shatter/后台 DoT 当 victim | 据 用户显式事件任务@2026-12-03 + B37/B42 tick锚 + disorder-algorithm-options@2026-12-05 | 验 src/core/anomalyPool/__tests__/explicitEvents.test.ts + src/composables/__tests__/anomalyAlgorithmOptions.test.ts | 锚 src/core/anomalyPool/damageSummary.ts#calcDisorderDamage | 信 高
+ * @fact engine:anomaly/普通紊乱·显式生命周期 口径: 仅当 apply/overwrite 覆盖完整普通紊乱次数时逐事件取 victim naturalEnd−overwrittenAt，tick 按 victim 元素查共享表并 floor；缺时序入口默认继续 α，显式 approximation 仅 aggregate fallback 调 resolver，explicit details 每行 events=1，不把 trigger/assault/shatter/后台 DoT 当 victim | 据 用户显式事件任务@2026-12-03 + B37/B42 tick锚 + disorder-algorithm-options@2026-12-05·复核@2026-12-08 | 验 src/core/anomalyPool/__tests__/explicitEvents.test.ts + src/composables/__tests__/anomalyAlgorithmOptions.test.ts | 锚 src/core/anomalyPool/damageSummary.ts#calcDisorderDamage | 信 高
+ * ⟳复核: 显式 apply/overwrite 生命周期、victim 元素 tick 表或 aggregate fallback 优先级变化时，重跑逐事件、floor 边界、负面对照与缺省 α 测试 | 到期 2027-03-31
  */
 export function calcDisorderDamage(
   elements: DisorderElementInput[],

@@ -24,7 +24,8 @@ import type { AnomalyPoolInput } from './anomalyPool/helpers'
 import { withCompanionShare } from '@/data/decibelCompanion'
 import { ANOMALY_DECIBEL_BONUS, DISORDER_DECIBEL_BONUS, TURBULENCE_DECIBEL_BONUS, PARRY_DECIBEL_BONUS, CHAIN_DECIBEL_BONUS, DODGE_COUNTER_DECIBEL_BONUS } from '@/data/anomalyDecibelBonuses'
 
-// @fact engine:anomaly/聚合DoT·元素总量预算 口径: 每元素先扣旧tick舍入后的openingGap与同元素实际紊乱perEvent remaining T，再把未兑现DoT截到battleTime−openingGap；紊乱T不截尾，显式生命周期不消费此预算 | 据 用户@2026-12-04 | 验 src/composables/__tests__/anomalyAggregateBudget.test.ts | 锚 src/core/anomalyPool.ts#calcAggregateDotBudget | 信 确认
+// @fact engine:anomaly/聚合DoT·元素总量预算 口径: 每元素先扣旧tick舍入后的openingGap与同元素实际紊乱perEvent remaining T，再把未兑现DoT截到battleTime−openingGap；紊乱T不截尾，显式生命周期不消费此预算 | 据 用户@2026-12-04·复核@2026-12-08 | 验 src/composables/__tests__/anomalyAggregateBudget.test.ts | 锚 src/core/anomalyPool.ts#calcAggregateDotBudget | 信 确认
+// ⟳复核: openingGap 旧 tick 舍入、同元素紊乱 remaining T、战斗截尾或显式生命周期绕路变化时，重跑元素预算守恒与紊乱不截尾测试 | 到期 2027-03-31
 function calcAggregateDotBudget(input: {
   element: string
   effectiveTriggerCount: number
