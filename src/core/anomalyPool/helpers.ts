@@ -737,16 +737,22 @@ export function calcDisorderSettlement(
 }
 
 /**
- * 获取指定元素的主要施加者slot
- * （积蓄贡献最大的slot）
+ * 获取指定元素的主要施加者slot（积蓄贡献最大的slot）。
+ * 柚叶彩糖花火/·极（1411020/1411021）的十人十色转积蓄仍计入总池与逐槽触发权重，
+ * 但不参与异常伤害施加者候选；其它柚叶招式与其它角色贡献不按槽位误排。
+ * 候选全被排除时回退原贡献，空贡献仍回退槽0；并列仍取首个达到最大值的槽位。
+ * 这些边界仅保留既有稳定技术行为，不宣称真实游戏的并列/全柚叶归属已裁决。
  */
+const YUZUHA_TRANSFER_BUILD_UP_MOVE_IDS: ReadonlySet<string> = new Set(['1411020', '1411021'])
 export function getMainApplierSlot(contribs: AnomalyContribution[]): number {
   if (!contribs || contribs.length === 0) return 0
+  const eligible = contribs.filter(c => !YUZUHA_TRANSFER_BUILD_UP_MOVE_IDS.has(c.moveId))
+  const candidates = eligible.length > 0 ? eligible : contribs
   const slotMap = new Map<number, number>()
-  for (const c of contribs) {
+  for (const c of candidates) {
     slotMap.set(c.slot, (slotMap.get(c.slot) ?? 0) + c.totalBuildUp)
   }
-  let maxSlot = contribs[0].slot
+  let maxSlot = candidates[0].slot
   let maxBuildUp = 0
   for (const [slot, buildup] of slotMap) {
     if (buildup > maxBuildUp) {
