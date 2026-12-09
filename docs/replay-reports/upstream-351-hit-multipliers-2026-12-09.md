@@ -57,7 +57,7 @@ node scripts/audit-upstream-351-hit-multipliers.mjs --root /mnt/f/zzz_upgrade/_r
 | crit | `run_1796580044239_nwgbadi` / 157 | 4.096002 | 4.096 | +2.000e-6 |
 | anomalyProficiency | `run_1796599040866_3nxsc38` / 129 | 5.1757493 | 5.175750000000001 | −7.000e-7 |
 
-暴击只套普通直伤 `crit=Yes` 口径：另排除 `crit!=Yes` 15,082 行、critMultiplier 缺测 2,546 行及未连接 684 行，共 17,628 行；不是把这些行强行按非暴击倍率 1 拟合。
+暴击只对普通直伤 `crit=Yes` 求值：字段完备的 `crit!=Yes` 非适用行 15,082 行与 critMultiplier 缺测 2,546 行合计排除 17,628 行，另有未连接 684 行，总未求值 18,312 行。字段完整性先于适用性计数，因此 2,546 行中混有 `crit!=Yes`，不能解读为 `crit=Yes` 缺测；所有非适用行均未强行按非暴击倍率 1 拟合。
 
 ## 4. 缺输入，真实数据不评估
 

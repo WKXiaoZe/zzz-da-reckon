@@ -90,6 +90,8 @@ data/raw/          nanoka 原始数据（含 nanoka_missing/）
 | `docs/AGENT_RECORDING_SOP.md` | **角色录入 SOP（AI 快速上手）**：spec 字段→消费者→生效测试清单、防死数据铁律、踩坑清单 |
 | `docs/MOVE_RELEASE_RECONCILE.md` | **招式释放分层复刻完成闸**：配置→次数→物化→单发属性区→总伤、四类次数账、observed/predicted 分离、unknown/ambiguous 与外部逆向升级停止条件 |
 | `docs/COMBAT_RECONCILE.md` | **「虚实对账」工作流（AI 必读）**：用户去「打几把」后怎么用本机原始战斗日志（`/mnt/f/3.2/Combat Logs`）核对计算器读数——两个目录各是什么、五步流程、10 张关键表与字典化解引用、已踩过的坑、失衡覆盖率唯一口径（`stun_multiplier` 非空）、**夹具必须从日志取（§2.4）**、**异常族逐击闭式（§2.5）**。固定工具：`reconcile-reality.mjs`（单场一页）/ `anomaly-closure.mjs`（闭式校验）/ `export-falsifiers.mjs`（假设出口，A3） |
+| `docs/replay-reports/upstream-351-readiness-all-2026-12-09.md` | 上游 3.5.1 二十七包刷新树复核：54/54 SHA-256 一致，readiness `adapt=0 / assert=27`，完整 store 缺测不补 0 |
+| `docs/replay-reports/upstream-351-hit-multipliers-2026-12-09.md` | 上游 3.5.1 逐击乘区诊断：49,115 行连接与六项恒等式残差；缺减防/减抗输入的三项不评估，诊断不等于完整放行 |
 | `docs/MECHANIC_PATTERNS.md` | **机制模式目录**：游戏文本 → 计算逻辑的翻译词典——九个计算维度、确定性四级（L0 直读/L1 直译/L2 近似/L3 凹分拍板）、凹分思想提炼路径（录新角色先做模式匹配） |
 | `docs/GAME_TERM_TO_CODE_FIELD.md` | 中文游戏术语 → 计算器字段映射（AI 录入时查字段用） |
 | `docs/MECHANICS_IMPLEMENTATION.md` | **逐角色机制档案**（录角色前先 grep 该角色段）：当前实现状态行 + 只有档案知道的用户裁决与未建模项 + 实现指针；§0 特化中英映射表、§3.05 名词缺口挂账。机制细节以 `src/specs/agents/<id>.json` notes 与模块头注释为唯一事实源，档案不复述它们 |

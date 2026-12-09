@@ -502,6 +502,7 @@ agentId 棘轮计数——规则 6 的真实漏网面）——现已收口：cor
     **否决记录**：① 只在直伤补、异放不补 → 同一面板值两条通道表现不一致，UI 伤害来源分解自相矛盾
     （异放行与直伤行同吃一个面板）→ 否决；② 把面板减防折进 `enemy.defense` → 异常质量区已经吃过
     一份（`calcAnomalyMass` 读施加者面板）→ 双计 → 否决；③ 在异常**结算区**再补一次 → 同双计 → 否决。
+    ④ 上游 3.5.1 逐击诊断把未采集的固定减防/减抗槽补 0：假零防御 `effectiveDef` n=42,480、严格容差外 3,943、max=485.13398，假零抗性 n=48,431、严格容差外 1,989、max=0.25 → 全部撤回；缺测逐行排除，三项主输入关系 `evaluatedRows=0`，旧残差不得作通过或证伪依据（证据 `docs/replay-reports/upstream-351-hit-multipliers-2026-12-09.md`）。
 
 27. **直伤主C相对异常主C系统性偏低（2026-09-08 实测定位；公式已核无问题，成因未收口）**：
     跑 `PROBE_LOWGOLD=1 npx vitest run src/composables/__tests__/lowGoldFrontierProbe.test.ts`
