@@ -839,6 +839,7 @@ export function resolveEffectValue(effect: BuffEffect, panel: PanelValues, cover
   }
 }
 
+// debt: BuffEffectOrigin来源账复制边界，panelPhases.ts:659/822/865展开后需显式传side-channel；解锁须真实多buff还原+3队damage/breakdown零差分
 /** 应用单个 buff 效果到面板 */
 export function applyEffect(panel: PanelValues, effect: BuffEffect, coverage?: number): void {
   const value = resolveEffectValue(effect, panel, coverage)

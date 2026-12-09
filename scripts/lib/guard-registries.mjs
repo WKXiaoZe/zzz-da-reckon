@@ -128,6 +128,7 @@ export const RATCHET_BURNDOWN = [
  * 格式：'<file>:<标记关键词>' -> { since: '引入日期', due: '到期动作' }
  */
 export const DEBT_REGISTRY = {
+  'src/core/buff.ts:BuffEffectOrigin来源账复制边界': { since: '2026-12-09', due: 'panelPhases.ts WIP owner 在659/822/865三处展开复制边界显式传递BuffEffectOrigin side-channel后，以真实多buff逐笔provider还原及3队damage+breakdown双零差分复核，通过后销号；当前探针未实现，不得宣称完成' },
   'src/scripts/__tests__/gameTermCoverage.test.ts:GAME_TERM双向乘区链接合并门': { since: '2026-12-09', due: 'GAME_TERM WIP释放后合并155行、启用双向链接skip测试并删除本debt' },
   'src/data/stunAxisPresets.ts:菲柚丹预设生产匹配': { since: '2026-12-09', due: 'WIP合并注册并使红测转绿后销号：合并 src/data/feiyoudanAxisPresets.ts 后 import FEIYOUDAN_AXIS_PRESETS 注册到手写数组' },
   'src/mechanics/agents/velina.ts:风蚀 #2 的随机赋彩': { since: '2026-11-30', due: '补足染色与双广域重叠样本后，在异常池预构建阶段统一结算风蚀 #2 积蓄；B43 仅见 107/107 Fire hit、缺 13/120 hit，不能单场外推概率；染到流明时不得生成火积蓄' },
