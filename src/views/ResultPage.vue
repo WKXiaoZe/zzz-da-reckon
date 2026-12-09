@@ -97,7 +97,7 @@
         <n-alert :type="convergenceOk ? 'success' : 'warning'" size="small">
           <template #header>
             迭代 {{ resourceResult.iterations }} 次
-            {{ resourceResult.converged ? '已收敛' : '未收敛（已达最大迭代次数）' }}
+            {{ innerConvergenceText }}
             · 失衡次数: {{ stunPoolResult ? stunPoolResult.stunCount : '（失衡池未产出）' }}
           </template>
           <div v-if="!convergenceOk" style="font-size:12px;line-height:1.6">
@@ -246,6 +246,7 @@ import ResourcePoolView from '@/components/ResourcePoolView.vue'
 import FinalPanel from '@/components/FinalPanel.vue'
 import { resourcePoolSnapshotFromCalc } from '@/composables/resourcePoolView'
 import { comboAlignEditable, comboAlignFixedHint, comboAlignFixedLabel, comboAlignFixedReason, totalComboAlignTimeOf } from '@/composables/resourceCalc/comboAlignDisplay'
+import { innerConvergenceText as formatInnerConvergenceText } from './resultConvergence'
 
 const configStore = useConfigStore()
 const calc = useResourceCalc()
@@ -285,6 +286,11 @@ const convergenceOk = computed(() => {
   return r.converged
     && c.timeBudgetConverged
     && (c.outerExit === undefined || c.outerExit !== 'maxIter')
+})
+
+const innerConvergenceText = computed(() => {
+  const r = resourceResult.value
+  return r ? formatInnerConvergenceText(r.converged, r.convergence.innerExit) : ''
 })
 
 /** 全队弹刀/闪避反击总次数（per-character 求和）——**输入侧**配置值，只给参数区只读框用 */

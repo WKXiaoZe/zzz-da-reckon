@@ -11,11 +11,15 @@
  * 依赖方向：本文件不得 import 任何求解实现（防环），只导出类型与工厂。
  */
 
+import type { InnerExit } from '@/types/resource'
+
 export interface SolveDiagnostics {
   /** 内层不动点是否判稳（折叠环内任一 pass 判稳即 true） */
   converged: boolean
   /** 诊断量 `iterations`：只记折叠环的内层轮数（欠打回填试探复用 `runInnerLoop` 但不覆盖它） */
   iterations: number
+  /** 最后一次折叠环内层求解的出口；缺省保守按预算耗尽，不能伪报稳定。 */
+  innerExit: InnerExit
   /** 折叠环实际 pass 数 */
   timeBudgetPasses: number
   /** 时间预算外层是否收敛（残差达标 / 停滞判据） */
@@ -51,6 +55,7 @@ export function createSolveDiagnostics(): SolveDiagnostics {
   return {
     converged: false,
     iterations: 0,
+    innerExit: 'maxIter',
     timeBudgetPasses: 0,
     timeBudgetConverged: false,
     timeBudgetResidualSeconds: 0,

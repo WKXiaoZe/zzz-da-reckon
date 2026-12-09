@@ -5,14 +5,14 @@
  * 严格相等）→ 精确环检测（全状态 JSON 签名重复）→ 环停点（任何精确环都取 `integerCycleStop`「不透支成员中
  * 次数最多者」，不论第几轮检出；浮点噪声环只把收敛标志报成 true）→ 预算耗尽则返回末轮状态（414 例探针面
  * 0 例）。**纯函数**：只读 `ctx`，不写任何
- * 闭包/模块级状态，返回 `{ end, clean, iterations }`。`core/resource.ts#calcTeamResources` 内以一行
+ * 闭包/模块级状态，返回 `{ end, clean, iterations, exit }`。`core/resource.ts#calcTeamResources` 内以一行
  * `runInnerLoop` 包装注入只读上下文；两个调用点（折叠环 `runFoldLoop`、欠打回填试探 `convergeCounts`）
  * 行为逐位不变。
  *
  * 依赖方向：本文件**不得** import `core/resource.ts`（防循环依赖）；只依赖类型、`./helpers#iterate`
  * 与 `./floatNoiseCycle#isFloatNoiseCycle`。
  */
-import type { CharacterOperationConfig, IterationState, ResourceCalcConfig } from '@/types/resource'
+import type { CharacterOperationConfig, InnerExit, IterationState, ResourceCalcConfig } from '@/types/resource'
 import { iterate } from './helpers'
 import { isFloatNoiseCycle } from './floatNoiseCycle'
 
@@ -96,7 +96,7 @@ function integerCycleStop(members: IterationState[][]): IterationState[] {
 export function runInnerLoop(
   from: IterationState[],
   ctx: InnerLoopContext,
-): { end: IterationState[]; clean: boolean; iterations: number } {
+): { end: IterationState[]; clean: boolean; iterations: number; exit: InnerExit } {
   const { configs, config, maxIter } = ctx
   // 环检测：预键 → 同预键的快照下标（升序）。全状态 JSON 只在预键撞上时才算（见下方循环注释）
   const cycleBuckets = new Map<string, number[]>()
@@ -128,7 +128,7 @@ export function runInnerLoop(
     }
 
     cur = newStates
-    if (!changed) return { end: cur, clean: true, iterations: k }
+    if (!changed) return { end: cur, clean: true, iterations: k, exit: 'stable' }
     // 环检测：签名 = 全状态 JSON（含 energySource 快照——iterate 消费的一切）；快照/恢复用
     // structuredClone 而非 JSON roundtrip——JSON 会把 NaN 物化成 null 写回状态（毒路径）
     // 全状态 JSON 按需算（2026-09-23，原为逐轮必算、占 runInnerLoop 自耗时大头）：先比「次数 + 平A时间」预键——
@@ -148,7 +148,13 @@ export function runInnerLoop(
       // 停点一律取「不透支成员中次数最多者」（`integerCycleStop`，CC-326/327/328），不论第几轮检出、不论环的种类。
       // 收敛标志：浮点噪声环（成员逐字段相对 1e-9 内，典型 = 连续收缩到 ulp 级后 1 ulp 交替的 2-循环）= 已收敛，
       // 口径与实测见 floatNoiseCycle.ts；真整数环（Δ≥1）= clean=false。
-      return { end: structuredClone(integerCycleStop(members)), clean: isFloatNoiseCycle(members), iterations: k }
+      const floatNoise = isFloatNoiseCycle(members)
+      return {
+        end: structuredClone(integerCycleStop(members)),
+        clean: floatNoise,
+        iterations: k,
+        exit: floatNoise ? 'floatNoiseCycle' : 'integerCycle',
+      }
     }
     if (bucket) bucket.push(cycleSnapshots.length)
     else cycleBuckets.set(probe, [cycleSnapshots.length])
@@ -159,5 +165,5 @@ export function runInnerLoop(
   }
   // 预算耗尽（既没判稳也没进精确环）：返回末轮状态，clean=false。起点确定则停点确定。
   // 探针面 414 例（104 预设 + 62 角色 × c0/c3–c6）0 次走到这里（第 345 轮）；1051 连续松弛队历来就是这个出口。
-  return { end: cur, clean: false, iterations: k }
+  return { end: cur, clean: false, iterations: k, exit: 'maxIter' }
 }

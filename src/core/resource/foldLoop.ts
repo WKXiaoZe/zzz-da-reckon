@@ -99,6 +99,7 @@ export function runFoldLoop(
     let inner = runInnerLoop(st, ctx.innerCtx)
     st = inner.end
     diag.iterations = inner.iterations // 诊断量 `iterations` 只记折叠环的内层轮数（欠打回填试探复用 runInnerLoop 但不覆盖它）
+    diag.innerExit = inner.exit
     if (inner.clean) diag.converged = true
 
     // 测量每个角色执行计划的**前台**时间（后台行不占共享轴），对自家账本收敛：

@@ -14,6 +14,9 @@ function betaMechanic(mod: Record<string, unknown>, path: string): AgentMechanic
   return candidate
 }
 
+// @fact engine:beta完整模块加载 口径: agents/beta/*.ts 全部经非 eager glob 合并进唯一懒加载表，spec 骨架不得替代完整模块；同族新快照继承最近的显式 requires | 据 实测@2026-12-09 七模块被骨架替代·用户要求修生产正确性 | 验 src/mechanics/__tests__/ensure.test.ts | 锚 src/mechanics/ensure.ts#ensureNow | 信 确认
+const betaModules = import.meta.glob<Record<string, unknown>>('./agents/beta/*.ts')
+
 const loadByModuleId: Record<string, () => Promise<AgentMechanicModule>> = {
   'agent:velina': () => import('./agents/velina').then(m => m.velinaMechanic),
   'agent:alice': () => import('./agents/alice').then(m => m.aliceMechanic),
@@ -82,25 +85,34 @@ const loadByModuleId: Record<string, () => Promise<AgentMechanicModule>> = {
   'agent:yixuan': () => import('./agents/yixuan').then(m => m.yixuanMechanic),
   'agent:1141': () => import('./agents/lycaon').then(m => m.lycaonMechanic),
   'agent:soldier11': () => import('./agents/soldier11').then(m => m.soldier11Mechanic),
-  'agent:1601v1': () => import('./agents/beta/1601v1').then(m => betaMechanic(m, './agents/beta/1601v1.ts')),
-  'agent:1601v2': () => import('./agents/beta/1601v2').then(m => betaMechanic(m, './agents/beta/1601v2.ts')),
-  'agent:1601v3': () => import('./agents/beta/1601v3').then(m => betaMechanic(m, './agents/beta/1601v3.ts')),
-  'agent:1601v4': () => import('./agents/beta/1601v4').then(m => betaMechanic(m, './agents/beta/1601v4.ts')),
-  'agent:1601v5': () => import('./agents/beta/1601v5').then(m => betaMechanic(m, './agents/beta/1601v5.ts')),
-  '1651v1': () => import('./agents/beta/1651v1').then(m => betaMechanic(m, './agents/beta/1651v1.ts')),
-  'agent:1661v1': () => import('./agents/beta/1661v1').then(m => betaMechanic(m, './agents/beta/1661v1.ts')),
-  'agent:1661v2': () => import('./agents/beta/1661v2').then(m => betaMechanic(m, './agents/beta/1661v2.ts')),
-  'agent:1661v3': () => import('./agents/beta/1661v3').then(m => betaMechanic(m, './agents/beta/1661v3.ts')),
-  'agent:1661v4': () => import('./agents/beta/1661v4').then(m => betaMechanic(m, './agents/beta/1661v4.ts')),
+}
+
+const discoveredBetaEntries: (MechanicManifestEntry & { beta: true })[] = []
+for (const [path, load] of Object.entries(betaModules)) {
+  const agentId = path.slice(path.lastIndexOf('/') + 1, -3)
+  const existing = mechanicManifest.find(entry => entry.agentIds.includes(agentId))
+  const moduleId = existing?.moduleId ?? agentId
+  loadByModuleId[moduleId] = () => load().then(mod => betaMechanic(mod, path))
+  const family = agentId.replace(/v\d+$/, '')
+  const inherited = [...mechanicManifest].reverse().find(entry =>
+    entry.requires && entry.agentIds.some(id => id.replace(/v\d+$/, '') === family),
+  )
+  if (!existing) discoveredBetaEntries.push({
+    moduleId,
+    agentIds: [agentId],
+    beta: true,
+    ...(inherited?.requires ? { requires: inherited.requires } : {}),
+  })
 }
 
 interface MechanicLoaderEntry extends MechanicManifestEntry {
+  readonly beta?: boolean
   readonly load: () => Promise<AgentMechanicModule>
   loaded?: AgentMechanicModule
   pending?: Promise<AgentMechanicModule>
 }
 
-const entries: MechanicLoaderEntry[] = mechanicManifest.map(entry => ({
+const entries: MechanicLoaderEntry[] = [...mechanicManifest, ...discoveredBetaEntries].map(entry => ({
   ...entry,
   load: loadByModuleId[entry.moduleId]!,
 }))
@@ -133,7 +145,8 @@ function loadEntry(entry: MechanicLoaderEntry): Promise<AgentMechanicModule> {
   if (entry.loaded) return Promise.resolve(entry.loaded)
   if (entry.pending) return entry.pending
   entry.pending = entry.load().then(module => {
-    if (module.id !== entry.moduleId || JSON.stringify(module.agentIds) !== JSON.stringify(entry.agentIds)) {
+    const moduleIdMatches = module.id === entry.moduleId || (entry.beta && module.id === 'agent:' + entry.moduleId)
+    if (!moduleIdMatches || JSON.stringify(module.agentIds) !== JSON.stringify(entry.agentIds)) {
       throw new Error(`[mechanics] lazy manifest mismatch for ${entry.moduleId}: got ${module.id} [${module.agentIds.join(', ')}]`)
     }
     entry.loaded = module

@@ -1,5 +1,8 @@
 import { createHash } from 'node:crypto'
 import { describe, expect, it, vi } from 'vitest'
+import type { AgentMechanicModule } from '../types'
+
+const betaModules = import.meta.glob<Record<string, unknown>>('../agents/beta/*.ts')
 
 async function freshRegistry() {
   vi.resetModules()
@@ -22,10 +25,10 @@ describe('按需角色机制注册', () => {
       id: setting.id, default: setting.default,
     }))
     const digest = createHash('sha256').update(JSON.stringify({ modules, settings })).digest('hex')
-    expect(modules).toHaveLength(76)
-    expect(settings).toHaveLength(190)
-    // 由改造前静态 index 经 Vite SSR 实测冻结，不是从 ensure 清单重算的期望。
-    expect(digest).toBe('126b0d180cee9fa788e7729543934079171bee44cd94ffd136dfc2df8541328b')
+    expect(modules).toHaveLength(84)
+    expect(settings).toHaveLength(191)
+    // 同 HEAD 干净对拍：自动发现补齐 7 个完整 beta，模块 77→84、settings 190→191；digest 只锁这次有意增量。
+    expect(digest).toBe('4be72f4ad69e0a32d433a3217a31f3dfac40a5905d3e95ad841a495d08f3301a')
   })
 
   it('只加载请求角色，后续换队仍按 canonical 顺序派发队伍钩子', async () => {
@@ -57,5 +60,28 @@ describe('按需角色机制注册', () => {
     ])
     expect(registry.getRegisteredAgentMechanics().map(module => module.id)).toEqual(['agent:alice'])
     expect(registry.getAgentMechanic('9999')).toBeUndefined()
+  })
+
+  it.each([
+    { agentId: '1601v6', moduleIds: ['agent:claret', 'agent:sunbringer', 'agent:1601v6'] },
+    { agentId: '1661v5', moduleIds: ['agent:robin', 'agent:1661v5'] },
+  ])('ensure $agentId 继承同家族依赖', async ({ agentId, moduleIds }) => {
+    const { registry, mechanics } = await freshRegistry()
+    await mechanics.ensureAgentMechanics([agentId])
+    expect(registry.getRegisteredAgentMechanics().map(module => module.id)).toEqual(moduleIds)
+  })
+
+  it.each(Object.keys(betaModules))('ensure 注册磁盘完整模块而非 spec 骨架：%s', async path => {
+    const { registry, mechanics } = await freshRegistry()
+    const agentId = path.slice(path.lastIndexOf('/') + 1, -3)
+    await mechanics.ensureAgentMechanics([agentId])
+    const exported = await betaModules[path]!()
+    const full = Object.values(exported).find(
+      value => !!value && typeof value === 'object'
+        && Array.isArray((value as AgentMechanicModule).agentIds)
+        && (value as AgentMechanicModule).agentIds.includes(agentId),
+    )
+    expect(full).toBeDefined()
+    expect(registry.getAgentMechanic(agentId)).toBe(full)
   })
 })

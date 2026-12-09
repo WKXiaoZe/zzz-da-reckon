@@ -378,6 +378,7 @@ export function calcTeamResources(config: ResourceCalcConfig): TeamResourceResul
     // 诺姆膛温换连携赠链时间（对称暴露，供「账本预留 == 装配赠行」机器判据核对）
     chainGiftTimeReserved: tail.chainGiftTime > 0 ? tail.chainGiftTime : undefined,
     convergence: {
+      innerExit: diag.innerExit,
       timeBudgetConverged: diag.timeBudgetConverged,
       timeBudgetPasses: diag.timeBudgetPasses,
       timeBudgetResidualSeconds: diag.timeBudgetResidualSeconds,

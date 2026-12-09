@@ -35,10 +35,16 @@ export interface SlotTruncation {
  *
  * @fact engine:收敛读数归属 口径: 本结构中由 `calcTeamResources` 产出的字段全部同源于**被接受的那次**调用（`outerConverged/outerRounds/outerExit/axisFallback/interactionScale/outerCyclePickedEarlier` 6 个由编排层 `useResourceCalc.ts` 在外层循环与降配后覆写，不属此列）；一次预设求值会跑 N 次（外层不动点轮 + 非轴对照 + 降配二分 6×2 + 下游重算，实测 billy-roxy-lucia 18 次 / auto-1591-1161-1211 6 次），逐 pass 打表不按调用分组会把可行试探的末轮（残差 0.000）误读成被接受管线的末轮 | 据 实测@2026-09-10 尾巴专项（PROBE_TRACE_FOLD + PROBE_CONV_TEAM）·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30·复核@2026-10-07·复核@2026-12-02 | 验 src/composables/__tests__/convergenceProbe.test.ts | 锚 src/types/resource/team.ts#ConvergenceReport | 信 确认
  */
+// @fact engine:内层收敛出口诊断 口径: innerExit 区分 stable/floatNoiseCycle/integerCycle/maxIter；integerCycle 已选不透支停点但 converged 仍为 false，只有 maxIter 表示迭代预算耗尽 | 据 1631实测@2026-12-09·用户要求处理 converged=false 不误报 | 验 src/core/__tests__/innerExit.test.ts | 锚 src/core/resource/innerLoop.ts#runInnerLoop | 信 确认
+/** 内层不动点的退出方式（camelCase 与 `outerExit` 风格一致） */
+export type InnerExit = 'stable' | 'floatNoiseCycle' | 'integerCycle' | 'maxIter'
+
 /** 失衡外层不动点的退出方式（各取值的含义见 `ConvergenceReport.outerExit`） */
 export type OuterExit = 'stable' | 'cycle' | 'maxIter'
 
 export interface ConvergenceReport {
+  /** 内层退出方式；`integerCycle` 是已选不透支停点，不等于已收敛。可选以兼容既有夹具。 */
+  innerExit?: InnerExit
   /** 时间预算外层：是否在上限内收敛（Σ执行行前台时间 ≤ 战斗时间） */
   timeBudgetConverged: boolean
   /** 时间预算外层实际跑的轮数 */
