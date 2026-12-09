@@ -259,6 +259,11 @@ export function auditGameTermCoverage(root) {
     internalSelfResolved: fields.filter(field => field.registration.some(row => row.detail.includes('内部术语/已核'))).length,
     pendingReview: pendingReviewKeys.length,
     userGamePending: pendingReviewKeys.length,
+    templateCandidates: fields.filter(field => field.registration.some(row => row.detail.includes('模板机器推断'))).length,
+    templateInferredTotal: fields.filter(field => field.registration.some(row => row.detail.includes('模板机器推断') || row.detail.includes('引擎消费verified'))).length,
+    nonTemplatePending: fields.filter(field => pendingReviewKeys.includes(field.key) && field.registration.some(row => row.detail.includes('非模板单键'))).length,
+    directConsumptionVerified: fields.filter(field => field.registration.some(row => row.detail.includes('引擎消费verified'))).length,
+    awaitingChannelAttribution: fields.filter(field => field.registration.some(row => row.detail.includes('待核归属'))).length,
   }
   const damageGameLinkMissing = fields.filter(field => field.registeredInGame
     && !field.registration.some(row => row.detail.includes('GAME_TERM_TO_CODE_FIELD.md'))).map(field => field.key)

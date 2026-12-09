@@ -110,8 +110,8 @@ Phase 1 只迁普通直伤 8 键：`dmgBonus`、6 个元素直伤键（`physical
 | `additionalAbilityActive` | 结构 | 内部技术字段（非官方术语）：额外能力激活开关；乘区=无独立乘区（内部技术属性）；来源=src/types/catalog.ts |
 | `aliceCinema4` | 结构 | 内部技术字段（非官方术语）：爱丽丝影画4激活标记（0/1），模块分支读取；乘区=无独立乘区（内部技术属性）；来源=src/mechanics/agents/alice.ts:77,322；内部术语/已核 |
 | `anomalyBuildUpEfficiency` | 数据 | 官方中文/正式原文：异常积蓄效率提升 X%；乘区=异常结算；来源=正式原文（GAME_TERM_TO_CODE_FIELD.md:262） |
-| `anomalyBuildUpEfficiencyOnStunBonus` | 结构 | 内部技术字段（非官方术语）：命中失衡目标时异常积蓄效率提升；乘区=异常结算；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
-| `anomalyBuildUpEfficiencyOnStunChainBonus` | 结构 | 内部技术字段（非官方术语）：连携技命中失衡目标时额外异常积蓄效率提升；乘区=异常结算；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
+| `anomalyBuildUpEfficiencyOnStunBonus` | 结构 | 内部技术字段（非官方术语）：命中失衡目标时异常积蓄效率提升；乘区=异常结算；来源=src/types/catalog.ts；候选，待用户确认（非模板单键，游戏可见术语）；待人工确认 |
+| `anomalyBuildUpEfficiencyOnStunChainBonus` | 结构 | 内部技术字段（非官方术语）：连携技命中失衡目标时额外异常积蓄效率提升；乘区=异常结算；来源=src/types/catalog.ts；候选，待用户确认（非模板单键，游戏可见术语）；待人工确认 |
 | `anomalyCritDmg` | 结构 | 内部技术字段（非官方术语）：异常暴击伤害；乘区=异常暴击；来源=src/core/damageFormulaFields.ts；中文行=GAME_TERM_TO_CODE_FIELD.md:77 |
 | `anomalyCritRate` | 结构 | 内部技术字段（非官方术语）：异常暴击率；乘区=异常暴击；来源=src/core/damageFormulaFields.ts；中文行=GAME_TERM_TO_CODE_FIELD.md:76 |
 | `anomalyDamageBonus` | 别名 | 内部技术字段（旧代码键，无独立官方中文）：归一到 `anomalyDmgBonus`；乘区=异常增伤；来源=core/buff.ts#normalizePanelStatAlias |
@@ -130,14 +130,14 @@ Phase 1 只迁普通直伤 8 键：`dmgBonus`、6 个元素直伤键（`physical
 | `defBase` | 数据 | 官方中文/正式原文：基础防御力；乘区=伤害基底（局外输入）；来源=raw/catalog正式原文（data/raw/nanoka_wengine_13017_zh.json base_property.name/name2=基础防御力；statDisplay=Base DEF）；消费=src/core/panel.ts:204 写入panel.def基础值；已核（官方/raw） |
 | `demaraEnergyGainEfficiency` | 数据 | 官方中文/正式原文：电属性伤害提升15%/17.5%/20%/22%/24%；[闪避反击]或[支援攻击]命中敌人时，装备者的能量获得效率提升18%/20.5%/23%/25%/27.5%，持续8秒。；乘区=资源/时间（非伤害乘区）；来源=raw/catalog正式原文 |
 | `disorderBaseMultiplierBonus` | 数据 | 官方中文/正式原文：紊乱基础倍率提升 X 点；乘区=紊乱结算；来源=正式原文（GAME_TERM_TO_CODE_FIELD.md:283） |
-| `disorderCritDmg` | 结构 | 内部技术字段（非官方术语）：紊乱暴击伤害；乘区=异常暴击；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
-| `disorderStunVuln` | 结构 | 内部技术字段（非官方术语）：紊乱失衡易伤；乘区=紊乱结算；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
+| `disorderCritDmg` | 结构 | 内部技术字段（非官方术语）：紊乱暴击伤害；乘区=异常暴击；来源=src/types/catalog.ts；候选，待用户确认（非模板单键，游戏可见术语）；待人工确认 |
+| `disorderStunVuln` | 结构 | 内部技术字段（非官方术语）：紊乱失衡易伤；乘区=紊乱结算；来源=src/types/catalog.ts；候选，待用户确认（非模板单键，游戏可见术语）；待人工确认 |
 | `electricAnomalyBuildUpEfficiency` | 数据 | 官方中文/正式原文：装备者的电属性异常积蓄效率提升30%/35%/40%/45%/50%；[特殊技]或[强化特殊技]命中处于属性异常状态下的敌人时，装备者的异常精通提升75/85/95/105/115点，持续15秒；当装备者的异常精通大于等于375点时，由装备者造成的[紊乱]伤害提升25%/27.5%/30%/32.5%/35%。；乘区=异常积蓄效率；来源=raw/catalog正式原文 |
-| `electricAnomalyDurationBonusSeconds` | 结构 | 内部技术字段（非官方术语）：电属性异常持续时间延长（秒）；乘区=异常时长；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
-| `electricCritDmg` | 数据 | 官方中文/正式原文：电属性暴击伤害；乘区=直伤暴击（元素增量）；来源=raw正式原文与statDisplay/catalog键；待人工确认（游戏可见术语缺正式中文来源） |
+| `electricAnomalyDurationBonusSeconds` | 结构 | 内部技术字段（非官方术语）：电属性异常持续时间延长（秒）；乘区=异常时长；来源=src/types/catalog.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
+| `electricCritDmg` | 数据 | 候选中文（非官方确认）：电属性暴击伤害；乘区=直伤暴击（元素增量）；来源=raw正式原文与statDisplay/catalog键；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
 | `electricDmg` | 数据 | 官方中文/正式原文：电属性伤害提升 X%；乘区=直伤增伤；来源=正式原文（GAME_TERM_TO_CODE_FIELD.md:93） |
 | `electricSharpDmg` | 数据 | 官方中文/正式原文：装备者暴击率提升25%/27.5%/30%/32.5%/35%；电属性伤害提升15%/17.5%/20%/22.5%/25%；装备者发动[强化特殊技]或触发[毁伤]时，造成的电属性锐化伤害提升10%/11.5%/13%/14.5%/16%，持续40秒，重复触发时刷新持续时间（默认满覆盖）。；乘区=锐化伤害；来源=raw/catalog正式原文 |
-| `electricSheerDmg` | 数据 | 官方中文/正式原文：电属性贯穿伤害提升；乘区=贯穿伤害；来源=raw正式原文与statDisplay/catalog键；待人工确认（游戏可见术语缺正式中文来源） |
+| `electricSheerDmg` | 数据 | 候选中文（非官方确认）：电属性贯穿伤害提升；乘区=贯穿伤害；来源=raw正式原文与statDisplay/catalog键；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
 | `enemyAnomalyDefReduction` | 数据 | 官方中文/正式原文：**异常父层**；乘区=防御/穿透；来源=正式原文（GAME_TERM_TO_CODE_FIELD.md:128） |
 | `enemyAnomalyReleaseDefReduction` | 结构 | 内部技术字段（非官方术语）：异放专属无视防御：**只在异放行**与异常父层相加，其他异常事件读不到；乘区=防御/穿透；来源=src/core/damageFormulaFields.ts；中文行=GAME_TERM_TO_CODE_FIELD.md:160 |
 | `enemyAnomalyReleaseResIgnore` | 结构 | 内部技术字段（非官方术语）：异放专属无视抗性：**只在异放行**与异常父层相加，其他异常事件读不到；乘区=resistance.anomaly；来源=src/core/damageFormulaFields.ts |
@@ -147,53 +147,53 @@ Phase 1 只迁普通直伤 8 键：`dmgBonus`、6 个元素直伤键（`physical
 | `enemyDamageTakenBonus` | 结构 | 内部技术字段（非官方术语）：敌人受到伤害提升（易伤）；乘区=易伤；来源=src/core/damageFormulaFields.ts；中文行=GAME_TERM_TO_CODE_FIELD.md:236 |
 | `enemyDefFlatReduction` | 数据 | 官方中文/正式原文：防御力降低 X 点；乘区=防御/穿透；来源=正式原文（GAME_TERM_TO_CODE_FIELD.md:117） |
 | `enemyDefIgnoreDirect` | 数据 | 官方中文/正式原文：**直伤无视**（自身无视防御）；乘区=防御/穿透；来源=正式原文（GAME_TERM_TO_CODE_FIELD.md:127） |
-| `enemyElectricAnomalyResReduction` | 结构 | 内部技术字段（非官方术语）：敌人电属性异常积蓄抗性降低；乘区=异常积蓄抗性；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
+| `enemyElectricAnomalyResReduction` | 结构 | 内部技术字段（非官方术语）：敌人电属性异常积蓄抗性降低；乘区=异常积蓄抗性；来源=src/types/catalog.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
 | `enemyElectricDefIgnoreDirect` | 数据 | 官方中文/正式原文：拥有[毒素]时，使全队角色对敌人造成的电属性伤害无视敌人6%防御力（技能Lv.12）；希希芙初始能量自动回复大于1.4时，超过部分每超过0.12，额外无视敌人1%防御力，至多无视25%防御力，持续至[毒素]耗尽后30秒（静态面板按[毒素]常持有近似）。；乘区=防御/穿透；来源=raw/catalog正式原文 |
-| `enemyElectricDefReduction` | 数据 | 官方中文/正式原文：电属性防御降低；乘区=防御/穿透；来源=raw正式原文与statDisplay/catalog键；待人工确认（游戏可见术语缺正式中文来源） |
-| `enemyElectricResIgnoreAnomaly` | 结构 | 内部技术字段（非官方术语）：电属性异常伤害无视抗性；乘区=抗性；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
+| `enemyElectricDefReduction` | 数据 | 候选中文（非官方确认）：待核归属——防御降低/直伤无视防御（不预先定族）；乘区=防御/穿透；来源=statDisplay与现有消费线索，独立引擎线核查中；候选，待用户确认（模板机器推断+待核归属，非verified）；待人工确认 |
+| `enemyElectricResIgnoreAnomaly` | 结构 | 内部技术字段（非官方术语）：电属性异常伤害无视抗性；乘区=抗性；来源=src/core/resistanceChannels.ts:75-88；src/core/damage.ts:523-525（仅异常）；已核（引擎消费verified，非官方中文认证） |
 | `enemyElectricResIgnoreDirect` | 数据 | 官方中文/正式原文：[核心被动]中无视敌人防御力效果提升至原本的140%（buffModifiers ×1.4）；并使全队角色造成的伤害无视目标5%电属性伤害抗性。；乘区=抗性；来源=raw/catalog正式原文 |
-| `enemyElectricResReduction` | 数据 | 官方中文/正式原文：电属性抗性降低；乘区=抗性；来源=raw正式原文与statDisplay/catalog键；待人工确认（游戏可见术语缺正式中文来源） |
-| `enemyElectricStunResReduction` | 结构 | 内部技术字段（非官方术语）：敌人电属性失衡抗性降低；乘区=失衡抗性；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
-| `enemyEtherAnomalyResReduction` | 结构 | 内部技术字段（非官方术语）：敌人以太属性异常积蓄抗性降低；乘区=异常积蓄抗性；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
-| `enemyEtherDefIgnoreDirect` | 结构 | 内部技术字段（非官方术语）：以太属性直伤无视防御；乘区=防御/穿透；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
-| `enemyEtherDefReduction` | 数据 | 官方中文/正式原文：以太属性防御降低；乘区=防御/穿透；来源=raw正式原文与statDisplay/catalog键；待人工确认（游戏可见术语缺正式中文来源） |
-| `enemyEtherResIgnoreAnomaly` | 结构 | 内部技术字段（非官方术语）：以太属性异常伤害无视抗性；乘区=抗性；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
+| `enemyElectricResReduction` | 数据 | 候选中文（非官方确认）：待核归属——抗性降低/无视抗性（不预先定族）；乘区=抗性；来源=statDisplay与现有消费线索，独立引擎线核查中；候选，待用户确认（模板机器推断+待核归属，非verified）；待人工确认 |
+| `enemyElectricStunResReduction` | 结构 | 内部技术字段（非官方术语）：敌人电属性失衡抗性降低；乘区=失衡抗性；来源=src/types/catalog.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
+| `enemyEtherAnomalyResReduction` | 结构 | 内部技术字段（非官方术语）：敌人以太属性异常积蓄抗性降低；乘区=异常积蓄抗性；来源=src/types/catalog.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
+| `enemyEtherDefIgnoreDirect` | 结构 | 内部技术字段（非官方术语）：以太属性直伤无视防御；乘区=防御/穿透；来源=src/core/defenseChannels.ts:36-60；src/core/damage.ts:327-350（仅直伤）；已核（引擎消费verified，非官方中文认证） |
+| `enemyEtherDefReduction` | 数据 | 候选中文（非官方确认）：待核归属——防御降低/直伤无视防御（不预先定族）；乘区=防御/穿透；来源=statDisplay与现有消费线索，独立引擎线核查中；候选，待用户确认（模板机器推断+待核归属，非verified）；待人工确认 |
+| `enemyEtherResIgnoreAnomaly` | 结构 | 内部技术字段（非官方术语）：以太属性异常伤害无视抗性；乘区=抗性；来源=src/core/resistanceChannels.ts:75-88；src/core/damage.ts:523-525（仅异常）；已核（引擎消费verified，非官方中文认证） |
 | `enemyEtherResIgnoreDirect` | 数据 | 官方中文/正式原文：暴击率提升20%；装备者为佩洛伊斯时，发动[终结技]获得[日蚀]效果，[日蚀]效果下，装备者造成的伤害无视16%/17.5%/19%/20.5%/22%以太伤害抗性，持续45秒，重复触发时刷新持续时间，进入接战状态时，获得[日蚀]效果。；乘区=抗性；来源=raw/catalog正式原文 |
-| `enemyEtherResReduction` | 数据 | 官方中文/正式原文：以太属性抗性降低；乘区=抗性；来源=raw正式原文与statDisplay/catalog键；待人工确认（游戏可见术语缺正式中文来源） |
-| `enemyEtherStunResReduction` | 结构 | 内部技术字段（非官方术语）：敌人以太属性失衡抗性降低；乘区=失衡抗性；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
-| `enemyFireAnomalyResReduction` | 结构 | 内部技术字段（非官方术语）：敌人火属性异常积蓄抗性降低；乘区=异常积蓄抗性；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
-| `enemyFireDefIgnoreDirect` | 结构 | 内部技术字段（非官方术语）：火属性直伤无视防御；乘区=防御/穿透；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
+| `enemyEtherResReduction` | 数据 | 候选中文（非官方确认）：待核归属——抗性降低/无视抗性（不预先定族）；乘区=抗性；来源=statDisplay与现有消费线索，独立引擎线核查中；候选，待用户确认（模板机器推断+待核归属，非verified）；待人工确认 |
+| `enemyEtherStunResReduction` | 结构 | 内部技术字段（非官方术语）：敌人以太属性失衡抗性降低；乘区=失衡抗性；来源=src/types/catalog.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
+| `enemyFireAnomalyResReduction` | 结构 | 内部技术字段（非官方术语）：敌人火属性异常积蓄抗性降低；乘区=异常积蓄抗性；来源=src/types/catalog.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
+| `enemyFireDefIgnoreDirect` | 结构 | 内部技术字段（非官方术语）：火属性直伤无视防御；乘区=防御/穿透；来源=src/core/defenseChannels.ts:36-60；src/core/damage.ts:327-350（仅直伤）；已核（引擎消费verified，非官方中文认证） |
 | `enemyFireDefReduction` | 数据 | 官方中文/正式原文：装备者的暴击率提升12%，装备者造成火属性锐化伤害时，无视敌人16%防御力。；乘区=防御/穿透；来源=raw/catalog正式原文 |
-| `enemyFireResIgnoreAnomaly` | 结构 | 内部技术字段（非官方术语）：火属性异常伤害无视抗性；乘区=抗性；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
+| `enemyFireResIgnoreAnomaly` | 结构 | 内部技术字段（非官方术语）：火属性异常伤害无视抗性；乘区=抗性；来源=src/core/resistanceChannels.ts:75-88；src/core/damage.ts:523-525（仅异常）；已核（引擎消费verified，非官方中文认证） |
 | `enemyFireResIgnoreDirect` | 数据 | 官方中文/正式原文：装备者局内冲击力、造成伤害无视火属性伤害抗性；非操作中角色时按非操作/合轴时间获得额外自动回能。；乘区=抗性；来源=raw/catalog正式原文 |
 | `enemyFireResReduction` | 数据 | 官方中文/正式原文：[士气喷发]状态下，轻拳起攻或刺拳连击命中敌人时，目标冰/火抗性降低15%，持续30秒。默认整局覆盖。；乘区=抗性；来源=raw/catalog正式原文 |
-| `enemyFireStunResReduction` | 结构 | 内部技术字段（非官方术语）：敌人火属性失衡抗性降低；乘区=失衡抗性；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
-| `enemyIceAnomalyResReduction` | 结构 | 内部技术字段（非官方术语）：敌人冰属性异常积蓄抗性降低；乘区=异常积蓄抗性；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
-| `enemyIceDefIgnoreDirect` | 结构 | 内部技术字段（非官方术语）：冰属性直伤无视防御；乘区=防御/穿透；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
-| `enemyIceDefReduction` | 数据 | 官方中文/正式原文：冰属性防御降低；乘区=防御/穿透；来源=raw正式原文与statDisplay/catalog键；待人工确认（游戏可见术语缺正式中文来源） |
-| `enemyIceResIgnoreAnomaly` | 结构 | 内部技术字段（非官方术语）：冰属性异常伤害无视抗性；乘区=抗性；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
+| `enemyFireStunResReduction` | 结构 | 内部技术字段（非官方术语）：敌人火属性失衡抗性降低；乘区=失衡抗性；来源=src/types/catalog.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
+| `enemyIceAnomalyResReduction` | 结构 | 内部技术字段（非官方术语）：敌人冰属性异常积蓄抗性降低；乘区=异常积蓄抗性；来源=src/types/catalog.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
+| `enemyIceDefIgnoreDirect` | 结构 | 内部技术字段（非官方术语）：冰属性直伤无视防御；乘区=防御/穿透；来源=src/core/defenseChannels.ts:36-60；src/core/damage.ts:327-350（仅直伤）；已核（引擎消费verified，非官方中文认证） |
+| `enemyIceDefReduction` | 数据 | 候选中文（非官方确认）：待核归属——防御降低/直伤无视防御（不预先定族）；乘区=防御/穿透；来源=statDisplay与现有消费线索，独立引擎线核查中；候选，待用户确认（模板机器推断+待核归属，非verified）；待人工确认 |
+| `enemyIceResIgnoreAnomaly` | 结构 | 内部技术字段（非官方术语）：冰属性异常伤害无视抗性；乘区=抗性；来源=src/core/resistanceChannels.ts:75-88；src/core/damage.ts:523-525（仅异常）；已核（引擎消费verified，非官方中文认证） |
 | `enemyIceResIgnoreDirect` | 数据 | 官方中文/正式原文：装备者的普通攻击和强化特殊技的重击命中敌人时获得1层兵锋，暴击伤害提升32%/36.8%/41.6%/46.4%/51.2%，持续25秒，最多叠加2层（默认满2层）；拥有2层兵锋时获得彻骨：造成的伤害无视目标20%/23%/26%/29%/32%冰属性伤害抗性。；乘区=抗性；来源=raw/catalog正式原文 |
 | `enemyIceResReduction` | 数据 | 官方中文/正式原文：「展旗」攻击命中敌人时，目标的冰属性伤害抗性降低10%，持续8秒。；乘区=抗性；来源=raw/catalog正式原文 |
-| `enemyIceStunResReduction` | 结构 | 内部技术字段（非官方术语）：敌人冰属性失衡抗性降低；乘区=失衡抗性；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
-| `enemyPhysicalAnomalyResReduction` | 结构 | 内部技术字段（非官方术语）：敌人物理属性异常积蓄抗性降低；乘区=异常积蓄抗性；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
-| `enemyPhysicalDefIgnoreDirect` | 结构 | 内部技术字段（非官方术语）：物理属性直伤无视防御；乘区=防御/穿透；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
-| `enemyPhysicalDefReduction` | 数据 | 官方中文/正式原文：物理属性防御降低；乘区=防御/穿透；来源=raw正式原文与statDisplay/catalog键；待人工确认（游戏可见术语缺正式中文来源） |
-| `enemyPhysicalResIgnoreAnomaly` | 结构 | 内部技术字段（非官方术语）：物理属性异常伤害无视抗性；乘区=抗性；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
+| `enemyIceStunResReduction` | 结构 | 内部技术字段（非官方术语）：敌人冰属性失衡抗性降低；乘区=失衡抗性；来源=src/types/catalog.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
+| `enemyPhysicalAnomalyResReduction` | 结构 | 内部技术字段（非官方术语）：敌人物理属性异常积蓄抗性降低；乘区=异常积蓄抗性；来源=src/types/catalog.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
+| `enemyPhysicalDefIgnoreDirect` | 结构 | 内部技术字段（非官方术语）：物理属性直伤无视防御；乘区=防御/穿透；来源=src/core/defenseChannels.ts:36-60；src/core/damage.ts:327-350（仅直伤）；已核（引擎消费verified，非官方中文认证） |
+| `enemyPhysicalDefReduction` | 数据 | 候选中文（非官方确认）：待核归属——防御降低/直伤无视防御（不预先定族）；乘区=防御/穿透；来源=statDisplay与现有消费线索，独立引擎线核查中；候选，待用户确认（模板机器推断+待核归属，非verified）；待人工确认 |
+| `enemyPhysicalResIgnoreAnomaly` | 结构 | 内部技术字段（非官方术语）：物理属性异常伤害无视抗性；乘区=抗性；来源=src/core/resistanceChannels.ts:75-88；src/core/damage.ts:523-525（仅异常）；已核（引擎消费verified，非官方中文认证） |
 | `enemyPhysicalResIgnoreDirect` | 数据 | 官方中文/正式原文：装备者造成的伤害无视目标20%/22%/24%/26%/28%物理属性伤害抗性；装备者开启[以太帷幕]时，自身造成的伤害提升25%/28.7%/32.5%/36.2%/40%，暴击伤害提升25%/28.7%/32.5%/36.2%/40%，持续40秒，重复触发时刷新持续时间。；乘区=抗性；来源=raw/catalog正式原文 |
-| `enemyPhysicalResReduction` | 数据 | 官方中文/正式原文：物理属性抗性降低；乘区=抗性；来源=raw正式原文与statDisplay/catalog键；待人工确认（游戏可见术语缺正式中文来源） |
-| `enemyPhysicalStunResReduction` | 结构 | 内部技术字段（非官方术语）：敌人物理属性失衡抗性降低；乘区=失衡抗性；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
+| `enemyPhysicalResReduction` | 数据 | 候选中文（非官方确认）：待核归属——抗性降低/无视抗性（不预先定族）；乘区=抗性；来源=statDisplay与现有消费线索，独立引擎线核查中；候选，待用户确认（模板机器推断+待核归属，非verified）；待人工确认 |
+| `enemyPhysicalStunResReduction` | 结构 | 内部技术字段（非官方术语）：敌人物理属性失衡抗性降低；乘区=失衡抗性；来源=src/types/catalog.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
 | `enemyResIgnoreAnomaly` | 结构 | 内部技术字段（非官方术语）：自身「造成异常伤害时无视抗性」：**只进异常结算抗性区**，直伤读不到；乘区=resistance.anomaly；来源=src/core/damageFormulaFields.ts；中文行=GAME_TERM_TO_CODE_FIELD.md:208 |
 | `enemyResIgnoreDirect` | 数据 | 官方中文/正式原文：**自身面板**；乘区=resistance.directIgnore；来源=正式原文（GAME_TERM_TO_CODE_FIELD.md:159） |
 | `enemyStunDurationBonusSeconds` | 数据 | 官方中文/正式原文：南宫羽的「普通攻击：可爱地雷飞天撞」第三段攻击或「终结技：流落星群」命中敌人时，敌人获得「踉跄」效果，失衡易伤倍率提升30%；乘区=无独立乘区（内部技术属性）；来源=raw/catalog正式原文 |
 | `enemyStunResReduction` | 结构 | 内部技术字段（非官方术语）：失衡抗性降低 X%；乘区=资源/时间（非伤害乘区）；来源=src/types/catalog.ts；中文行=GAME_TERM_TO_CODE_FIELD.md:250 |
 | `enemyStunTakenBonus` | 结构 | 内部技术字段（非官方术语）：受到的失衡值提升 X%；乘区=失衡易伤；来源=src/types/catalog.ts；中文行=GAME_TERM_TO_CODE_FIELD.md:249 |
-| `enemyWindAnomalyResReduction` | 结构 | 内部技术字段（非官方术语）：敌人风属性异常积蓄抗性降低；乘区=异常积蓄抗性；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
-| `enemyWindDefIgnoreDirect` | 结构 | 内部技术字段（非官方术语）：风属性直伤无视防御；乘区=防御/穿透；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
-| `enemyWindDefReduction` | 数据 | 官方中文/正式原文：风属性防御降低；乘区=防御/穿透；来源=raw正式原文与statDisplay/catalog键；待人工确认（游戏可见术语缺正式中文来源） |
-| `enemyWindResIgnoreAnomaly` | 结构 | 内部技术字段（非官方术语）：风属性异常伤害无视抗性；乘区=抗性；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
+| `enemyWindAnomalyResReduction` | 结构 | 内部技术字段（非官方术语）：敌人风属性异常积蓄抗性降低；乘区=异常积蓄抗性；来源=src/types/catalog.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
+| `enemyWindDefIgnoreDirect` | 结构 | 内部技术字段（非官方术语）：风属性直伤无视防御；乘区=防御/穿透；来源=src/core/defenseChannels.ts:36-60；src/core/damage.ts:327-350（仅直伤）；已核（引擎消费verified，非官方中文认证） |
+| `enemyWindDefReduction` | 数据 | 候选中文（非官方确认）：待核归属——防御降低/直伤无视防御（不预先定族）；乘区=防御/穿透；来源=statDisplay与现有消费线索，独立引擎线核查中；候选，待用户确认（模板机器推断+待核归属，非verified）；待人工确认 |
+| `enemyWindResIgnoreAnomaly` | 结构 | 内部技术字段（非官方术语）：风属性异常伤害无视抗性；乘区=抗性；来源=src/core/resistanceChannels.ts:75-88；src/core/damage.ts:523-525（仅异常）；已核（引擎消费verified，非官方中文认证） |
 | `enemyWindResIgnoreDirect` | 数据 | 官方中文/正式原文：装备者暴击率提升20%/23%/26%/29%/32%；装备者的[普通攻击]命中敌人时，使自身攻击力提升10%/11.5%/13%/14.5%/16%，造成的伤害无视目标15%/17.3%/19.5%/21.8%/24%风属性伤害抗性，持续16秒（普攻命中刷新→默认满覆盖）。；乘区=抗性；来源=raw/catalog正式原文 |
 | `enemyWindResReduction` | 数据 | 官方中文/正式原文：装备者发动[强化特殊技]造成风属性伤害时获得 1 层：每层全队伤害 +12%/13.8%/15.6%/17.4%/19.2%、装备者额外 +8%/9.2%/10.4%/11.6%/12.8%，持续 40 秒、最多叠 2 层、重复触发刷新；拥有 2 层时全队攻击力 +10%/11.5%/13%/14.5%/16%，装备者造成的风属性伤害无视目标 10%/11.5%/13%/14.5%/16% 风属性抗性（全队唯一）。（2 层条件按默认满层建模：塞西莉亚唯一的付费强特每次 60 能量、循环内持续刷新）；乘区=抗性；来源=raw/catalog正式原文 |
-| `enemyWindStunResReduction` | 结构 | 内部技术字段（非官方术语）：敌人风属性失衡抗性降低；乘区=失衡抗性；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
+| `enemyWindStunResReduction` | 结构 | 内部技术字段（非官方术语）：敌人风属性失衡抗性降低；乘区=失衡抗性；来源=src/types/catalog.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
 | `enemy{attribute}AnomalyResReduction` | 结构 | 内部技术字段（非官方术语）：属性异常抗性降低的数据模板键，不是可直接写入的具体字段；乘区=异常积蓄抗性；来源=字段读写结构 |
 | `energyGainEfficiency` | 数据 | 官方中文/正式原文：能量获得效率提升 X%；乘区=资源/时间（非伤害乘区）；来源=正式原文（GAME_TERM_TO_CODE_FIELD.md:322） |
 | `energyMax` | 结构 | 内部技术字段（非官方术语）：能量上限提升 X 点；乘区=无独立乘区（内部技术属性）；来源=src/types/catalog.ts；中文行=GAME_TERM_TO_CODE_FIELD.md:327 |
@@ -201,32 +201,32 @@ Phase 1 只迁普通直伤 8 键：`dmgBonus`、6 个元素直伤键（`physical
 | `energyRegenBonusFlat` | 数据 | 官方中文/正式原文：能量自动回复提升 X 点/秒；乘区=资源/时间（非伤害乘区）；来源=正式原文（GAME_TERM_TO_CODE_FIELD.md:321） |
 | `energyRegenBonusPct` | 结构 | 内部技术字段（非官方术语）：能量自动回复提升 X%；乘区=资源/时间（非伤害乘区）；来源=src/types/catalog.ts；中文行=GAME_TERM_TO_CODE_FIELD.md:320 |
 | `energyRegenOutOfCombat` | 结构 | 内部技术字段（非官方术语）：局外能量自动回复总计（基础×局外加成），供回能转模读取；乘区=无独立乘区（内部技术属性）；来源=src/core/panel.ts:443；src/types/catalog.ts:78；内部术语/已核 |
-| `etherAnomalyBuildUpEfficiency` | 结构 | 内部技术字段（非官方术语）：以太异常积蓄效率；乘区=异常积蓄效率；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
-| `etherAnomalyDurationBonusSeconds` | 结构 | 内部技术字段（非官方术语）：以太异常持续时间延长（秒）；乘区=异常时长；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
-| `etherCritDmg` | 数据 | 官方中文/正式原文：以太属性暴击伤害；乘区=直伤暴击（元素增量）；来源=raw正式原文与statDisplay/catalog键；待人工确认（游戏可见术语缺正式中文来源） |
+| `etherAnomalyBuildUpEfficiency` | 结构 | 内部技术字段（非官方术语）：以太异常积蓄效率；乘区=异常积蓄效率；来源=src/types/catalog.ts；候选，待用户确认（非模板单键，游戏可见术语）；待人工确认 |
+| `etherAnomalyDurationBonusSeconds` | 结构 | 内部技术字段（非官方术语）：以太异常持续时间延长（秒）；乘区=异常时长；来源=src/types/catalog.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
+| `etherCritDmg` | 数据 | 候选中文（非官方确认）：以太属性暴击伤害；乘区=直伤暴击（元素增量）；来源=raw正式原文与statDisplay/catalog键；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
 | `etherDmg` | 数据 | 官方中文/正式原文：以太伤害提升 X%；乘区=直伤增伤；来源=正式原文（GAME_TERM_TO_CODE_FIELD.md:94） |
-| `etherSharpDmg` | 结构 | 内部技术字段（非官方术语）：以太属性锐化增伤；乘区=锐化伤害；来源=src/utils/statMeta.ts；待人工确认（游戏可见术语缺正式中文来源） |
+| `etherSharpDmg` | 结构 | 内部技术字段（非官方术语）：以太属性锐化增伤；乘区=锐化伤害；来源=src/utils/statMeta.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
 | `etherSheerDmg` | 数据 | 官方中文/正式原文：暴击率提升20%/23%/26%/29%/32%；装备者释放[强化特殊技]时角色获得[青溟同行]效果，最多叠加2层，持续15秒，进入战斗时直接获得2层，重复触发时刷新持续时间；每层[青溟同行]效果使装备者造成的以太伤害提升8%/9.2%/10.4%/11.6%/12.8%，[终结技]或[强化特殊技]造成的以太贯穿伤害提升10%/11.5%/13%/14.5%/16%。；乘区=贯穿伤害；来源=raw/catalog正式原文 |
-| `finalDmgBonus` | 结构 | 内部技术字段（非官方术语）：最终伤害提升；乘区=最终伤害独立乘区；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
-| `fireAnomalyDurationBonusSeconds` | 结构 | 内部技术字段（非官方术语）：火属性异常持续时间延长（秒）；乘区=异常时长；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
+| `finalDmgBonus` | 结构 | 内部技术字段（非官方术语）：最终伤害提升；乘区=最终伤害独立乘区；来源=src/types/catalog.ts；候选，待用户确认（非模板单键，游戏可见术语）；待人工确认 |
+| `fireAnomalyDurationBonusSeconds` | 结构 | 内部技术字段（非官方术语）：火属性异常持续时间延长（秒）；乘区=异常时长；来源=src/types/catalog.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
 | `fireCritDmg` | 数据 | 官方中文/正式原文：发动[快速支援]或[极限支援]时，装备者的冲击力提升25%/28.75%/32.5%/36.25%/40%，持续8秒；装备者的[普通攻击]命中敌人时，对目标施加一层[萎靡]，最多叠加20层，持续30秒，重复触发时刷新持续时间；队伍中任意角色攻击命中敌人时，目标每拥有一层[萎靡]，本次攻击中冰属性伤害和火属性伤害的暴击伤害提升1.5%/1.72%/1.95%/2.17%/2.4%，该效果全队唯一。；乘区=直伤暴击（元素增量）；来源=raw/catalog正式原文 |
 | `fireDmg` | 数据 | 官方中文/正式原文：火属性伤害提升 X%；乘区=直伤增伤；来源=正式原文（GAME_TERM_TO_CODE_FIELD.md:91） |
 | `fireSharpDmg` | 数据 | 官方中文/正式原文：装备者暴击率提升20%/22%/24%/26%/28%；发动[强化特殊技]或进入接战状态时，自身火属性伤害提升20%/23%/26%/29%/32%，火属性锐化伤害提升10%/11.5%/13%/14.5%/16%，持续25秒，重复触发刷新持续时间（默认满覆盖）。；乘区=锐化伤害；来源=raw/catalog正式原文 |
 | `fireSheerDmg` | 数据 | 官方中文/正式原文：暴击率提升20%/23%/26%/29%/32%；装备者启动[强化特殊技]时，装备者造成的火属性贯穿伤害提升9%/10.35%/11.7%/13.05%/14.4%，最多2层，持续20秒，每层效果结算单独持续时间。；乘区=贯穿伤害；来源=raw/catalog正式原文 |
 | `flashEnergyGainEfficiency` | 结构 | 内部技术字段（非官方术语）：闪能获得效率提升 X%；乘区=资源/时间（非伤害乘区）；来源=src/types/catalog.ts；中文行=GAME_TERM_TO_CODE_FIELD.md:324 |
-| `flashEnergyMax` | 结构 | 内部技术字段（非官方术语）：闪能上限；乘区=无独立乘区（内部技术属性）；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
+| `flashEnergyMax` | 结构 | 内部技术字段（非官方术语）：闪能上限；乘区=无独立乘区（内部技术属性）；来源=src/types/catalog.ts；候选，待用户确认（非模板单键，游戏可见术语）；待人工确认 |
 | `flashEnergyRegen` | 结构 | 内部技术字段（非官方术语）：闪能自动回复基础值；乘区=资源/时间（非伤害乘区）；来源=src/types/catalog.ts；中文行=GAME_TERM_TO_CODE_FIELD.md:325 |
-| `flashEnergyRegenBonusFlat` | 结构 | 内部技术字段（非官方术语）：闪能回复固定加成；乘区=资源/时间（非伤害乘区）；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
+| `flashEnergyRegenBonusFlat` | 结构 | 内部技术字段（非官方术语）：闪能回复固定加成；乘区=资源/时间（非伤害乘区）；来源=src/types/catalog.ts；候选，待用户确认（非模板单键，游戏可见术语）；待人工确认 |
 | `flashEnergyRegenBonusPct` | 结构 | 内部技术字段（非官方术语）：闪能自动回复提升 X%；乘区=资源/时间（非伤害乘区）；来源=src/types/catalog.ts；中文行=GAME_TERM_TO_CODE_FIELD.md:323 |
 | `harumasaPotentialAtk` | 结构 | 内部技术字段（非官方术语）：悠真潜能攻击力内部折算值；乘区=无独立乘区（内部技术属性）；来源=src/mechanics/agents/harumasa.ts:191；内部术语/已核 |
 | `healingAmount` | 结构 | 内部技术字段（非官方术语）：招式回血统计键；面板无直接读者，实际回血走resourceCalc/helpers；乘区=资源/时间（非伤害乘区）；来源=src/types/catalog.ts:265；内部术语/已核 |
 | `hp` | 结构 | 内部技术字段（非官方术语）：命破贯穿力 = atk×系数 + hp×系数 + 贯穿力提升；乘区=伤害基底；来源=src/core/damageFormulaFields.ts |
-| `hpBase` | 数据 | 官方中文/正式原文：基础生命值；乘区=伤害基底（局外输入）；来源=raw正式原文与statDisplay/catalog键；待人工确认（游戏可见术语缺正式中文来源） |
+| `hpBase` | 数据 | 候选中文（非官方确认）：基础生命值；乘区=伤害基底（局外输入）；来源=raw正式原文与statDisplay/catalog键；候选，待用户确认（非模板单键，游戏可见术语）；待人工确认 |
 | `hugoEchoCoverage` | 结构 | 内部技术字段（非官方术语）：雨果 Echo 覆盖率内部值（代码机制名）；乘区=无独立乘区（内部技术属性）；来源=src/mechanics/agents/hugo.ts:167；内部术语/已核 |
 | `hugoStunTeammateAtkBonus` | 结构 | 内部技术字段（非官方术语）：雨果失衡队友攻击力内部折算值；乘区=无独立乘区（内部技术属性）；来源=src/mechanics/agents/hugo.ts:160；内部术语/已核 |
 | `iceCritDmg` | 数据 | 官方中文/正式原文：发动[快速支援]或[极限支援]时，装备者的冲击力提升25%/28.75%/32.5%/36.25%/40%，持续8秒；装备者的[普通攻击]命中敌人时，对目标施加一层[萎靡]，最多叠加20层，持续30秒，重复触发时刷新持续时间；队伍中任意角色攻击命中敌人时，目标每拥有一层[萎靡]，本次攻击中冰属性伤害和火属性伤害的暴击伤害提升1.5%/1.72%/1.95%/2.17%/2.4%，该效果全队唯一。；乘区=直伤暴击（元素增量）；来源=raw/catalog正式原文 |
 | `iceDmg` | 数据 | 官方中文/正式原文：冰属性伤害提升 X%；乘区=直伤增伤；来源=正式原文（GAME_TERM_TO_CODE_FIELD.md:92） |
-| `iceSharpDmg` | 结构 | 内部技术字段（非官方术语）：冰属性锐化增伤；乘区=锐化伤害；来源=src/utils/statMeta.ts；待人工确认（游戏可见术语缺正式中文来源） |
+| `iceSharpDmg` | 结构 | 内部技术字段（非官方术语）：冰属性锐化增伤；乘区=锐化伤害；来源=src/utils/statMeta.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
 | `iceSheerDmg` | 数据 | 官方中文/正式原文：装备者暴击伤害提升48%；发动[强化特殊技]时，冰属性贯穿伤害提升8%，持续15秒，最多叠加3层，重复触发刷新持续时间（默认满3层）。；乘区=贯穿伤害；来源=raw/catalog正式原文 |
 | `impact` | 数据 | 官方中文/正式原文：冲击力；乘区=资源/时间（非伤害乘区）；来源=raw/catalog正式原文（data/raw/_archive/nanoka_1391_live-3.3.json 原文“冲击力提升25点”；statDisplay=Impact）；消费=src/components/StatPanel.vue:136-148 以冲击力/100进入失衡区，失衡值提升另列；已核（官方/raw） |
 | `impactFlat` | 数据 | 官方中文/正式原文：冲击力提升 X 点；乘区=资源/时间（非伤害乘区）；来源=正式原文（GAME_TERM_TO_CODE_FIELD.md:247） |
@@ -255,9 +255,9 @@ Phase 1 只迁普通直伤 8 键：`dmgBonus`、6 个元素直伤键（`physical
 | `penDmgBonus` | 结构 | 内部技术字段（非官方术语）：贯穿伤害提升 X%；乘区=贯穿伤害；来源=src/types/catalog.ts；中文行=GAME_TERM_TO_CODE_FIELD.md:338 |
 | `physicalAnomalyBuildUpEfficiency` | 结构 | 内部技术字段（非官方术语）：X 属性异常积蓄效率提升 X%；乘区=异常积蓄效率；来源=src/types/catalog.ts；中文行=GAME_TERM_TO_CODE_FIELD.md:263 |
 | `physicalAnomalyDurationBonusSeconds` | 结构 | 内部技术字段（非官方术语）：异常持续时间延长 X 秒；乘区=异常时长；来源=src/types/catalog.ts；中文行=GAME_TERM_TO_CODE_FIELD.md:284 |
-| `physicalCritDmg` | 数据 | 官方中文/正式原文：物理属性暴击伤害；乘区=直伤暴击（元素增量）；来源=raw正式原文与statDisplay/catalog键；待人工确认（游戏可见术语缺正式中文来源） |
+| `physicalCritDmg` | 数据 | 候选中文（非官方确认）：物理属性暴击伤害；乘区=直伤暴击（元素增量）；来源=raw正式原文与statDisplay/catalog键；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
 | `physicalDmg` | 数据 | 官方中文/正式原文：物理伤害提升 X%；乘区=直伤增伤；来源=正式原文（GAME_TERM_TO_CODE_FIELD.md:90） |
-| `physicalSharpDmg` | 结构 | 内部技术字段（非官方术语）：物理属性锐化增伤；乘区=锐化伤害；来源=src/utils/statMeta.ts；待人工确认（游戏可见术语缺正式中文来源） |
+| `physicalSharpDmg` | 结构 | 内部技术字段（非官方术语）：物理属性锐化增伤；乘区=锐化伤害；来源=src/utils/statMeta.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
 | `physicalSheerDmg` | 数据 | 官方中文/正式原文：暴击率提升20%/23%/26%/29%/32%；装备者发动[特殊技]时，装备者造成的物理贯穿伤害提升10%/11.5%/13%/14.5%/16%，最多叠加2层，持续30秒，重复触发时刷新时间。；乘区=贯穿伤害；来源=raw/catalog正式原文 |
 | `piperMomentumStacks` | 结构 | 内部技术字段（非官方术语）：派派动力层数上限内部值；乘区=无独立乘区（内部技术属性）；来源=src/mechanics/agents/piper.ts:122；内部术语/已核 |
 | `potentialLevel` | 结构 | 内部技术字段（非官方术语）：潜能等级输入参数（1..6）；乘区=无独立乘区（内部技术属性）；来源=src/types/catalog.ts:269-270；内部术语/已核 |
@@ -282,13 +282,13 @@ Phase 1 只迁普通直伤 8 键：`dmgBonus`、6 个元素直伤键（`physical
 | `selfAssaultCritDmgBonus` | 结构 | 内部技术字段（非官方术语）：简自身强击暴击伤害增量，乱流不继承；乘区=异常暴击；来源=src/types/catalog.ts:145；内部术语/已核 |
 | `sharpCritDmg` | 数据 | 官方中文/正式原文：锐暴伤害 X%；乘区=直伤暴击；来源=正式原文（GAME_TERM_TO_CODE_FIELD.md:73） |
 | `sharpDmgBonus` | 数据 | 官方中文/正式原文：装备者暴击率大于等于50%时，暴击伤害提升30%，攻击造成的失衡值提升5%。装备者为[击破]角色时，发动[强化特殊技]或[连携技]会使全队角色造成的锐化伤害提升8%，持续25秒，重复触发时刷新持续时间，该效果全队唯一。；乘区=锐化伤害；来源=raw/catalog正式原文 |
-| `sheerForce` | 数据 | 官方中文/正式原文：贯穿力；乘区=贯穿力基底；来源=raw正式原文与statDisplay/catalog键；raw=audit/1421“贯穿力提升”；statDisplay=Sheer Force(number)；消费差异=当前引擎使用sheerForceFlat而非sheerForce；待人工确认（术语已核但字段映射未确认） |
+| `sheerForce` | 数据 | 候选中文（非官方确认）：贯穿力；乘区=贯穿力基底；来源=raw正式原文与statDisplay/catalog键；候选，待用户确认（非模板单键，游戏可见术语）；待人工确认 |
 | `shieldAppliedBonus` | 数据 | 官方中文/正式原文：装备者施加的护盾值提升；当前计算器不计算护盾量，字段仅显式留档，后续护盾公式需要接入。；乘区=资源/时间（非伤害乘区）；来源=raw/catalog正式原文 |
 | `skillLevelBonus` | 数据 | 官方中文/正式原文：技能等级+2；乘区=无独立乘区（内部技术属性）；来源=正式原文（GAME_TERM_TO_CODE_FIELD.md:361） |
 | `slot` | 结构 | 内部技术字段（非官方术语）：队伍槽位标识；乘区=无独立乘区（内部技术属性）；来源=src/types/catalog.ts |
 | `stunBuildUpBonus` | 数据 | 官方中文/正式原文：造成的失衡值提升 X%；乘区=资源/时间（非伤害乘区）；来源=正式原文（GAME_TERM_TO_CODE_FIELD.md:248） |
 | `stunDmgMultiplierBonusCapAlways` | 结构 | 内部技术字段（非官方术语）：失衡易伤倍率上限；乘区=失衡易伤/失衡抗性；来源=src/core/damageFormulaFields.ts |
-| `stunDurationBonusSeconds` | 结构 | 内部技术字段（非官方术语）：失衡持续时间延长（秒）；乘区=无独立乘区（内部技术属性）；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
+| `stunDurationBonusSeconds` | 结构 | 内部技术字段（非官方术语）：失衡持续时间延长（秒）；乘区=无独立乘区（内部技术属性）；来源=src/types/catalog.ts；候选，待用户确认（非模板单键，游戏可见术语）；待人工确认 |
 | `timeSliceAssistDecibel` | 数据 | 官方中文/正式原文：闪避反击/强化特殊技/支援攻击/连携技触发固定喧响，并为装备者回复固定能量；资源池按现有动作次数近似结算。；乘区=资源/时间（非伤害乘区）；来源=raw/catalog正式原文 |
 | `timeSliceChainDecibel` | 数据 | 官方中文/正式原文：闪避反击/强化特殊技/支援攻击/连携技触发固定喧响，并为装备者回复固定能量；资源池按现有动作次数近似结算。；乘区=资源/时间（非伤害乘区）；来源=raw/catalog正式原文 |
 | `timeSliceDodgeCounterDecibel` | 数据 | 官方中文/正式原文：闪避反击/强化特殊技/支援攻击/连携技触发固定喧响，并为装备者回复固定能量；资源池按现有动作次数近似结算。；乘区=资源/时间（非伤害乘区）；来源=raw/catalog正式原文 |
@@ -304,12 +304,12 @@ Phase 1 只迁普通直伤 8 键：`dmgBonus`、6 个元素直伤键（`physical
 | `velinaCinema6` | 结构 | 内部技术字段（非官方术语）：维琳娜影画6激活标记（0/1）；乘区=无独立乘区（内部技术属性）；来源=src/mechanics/agents/velina.ts:245；内部术语/已核 |
 | `vivianC4AtkBonus` | 结构 | 内部技术字段（非官方术语）：薇薇安影画4攻击力内部折算值；乘区=无独立乘区（内部技术属性）；来源=src/mechanics/agents/vivian.ts:495；内部术语/已核 |
 | `windAnomalyDmgBonus` | 数据 | 官方中文/正式原文：X 属性异常伤害提升 X%；乘区=异常增伤；来源=正式原文（GAME_TERM_TO_CODE_FIELD.md:282） |
-| `windAnomalyDurationBonusSeconds` | 结构 | 内部技术字段（非官方术语）：风化异常持续时间延长（秒）；乘区=异常时长；来源=src/types/catalog.ts；待人工确认（游戏可见术语缺正式中文来源） |
-| `windCritDmg` | 数据 | 官方中文/正式原文：风属性暴击伤害；乘区=直伤暴击（元素增量）；来源=raw正式原文与statDisplay/catalog键；待人工确认（游戏可见术语缺正式中文来源） |
+| `windAnomalyDurationBonusSeconds` | 结构 | 内部技术字段（非官方术语）：风化异常持续时间延长（秒）；乘区=异常时长；来源=src/types/catalog.ts；候选，待用户确认（非模板单键，游戏可见术语）；待人工确认 |
+| `windCritDmg` | 数据 | 候选中文（非官方确认）：风属性暴击伤害；乘区=直伤暴击（元素增量）；来源=raw正式原文与statDisplay/catalog键；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
 | `windDmg` | 数据 | 官方中文/正式原文：风属性伤害提升 X%；乘区=直伤增伤；来源=正式原文（GAME_TERM_TO_CODE_FIELD.md:95） |
 | `windInfectionRate` | 结构 | 内部技术字段（非官方术语）：风化侵染覆盖率原值（0..1），由damagePanels盖章；乘区=无独立乘区（内部技术属性）；来源=src/types/catalog.ts:273-277；内部术语/已核 |
-| `windSharpDmg` | 结构 | 内部技术字段（非官方术语）：风属性锐化增伤；乘区=锐化伤害；来源=src/utils/statMeta.ts；待人工确认（游戏可见术语缺正式中文来源） |
-| `windSheerDmg` | 数据 | 官方中文/正式原文：风属性贯穿伤害提升；乘区=贯穿伤害；来源=raw正式原文与statDisplay/catalog键；待人工确认（游戏可见术语缺正式中文来源） |
+| `windSharpDmg` | 结构 | 内部技术字段（非官方术语）：风属性锐化增伤；乘区=锐化伤害；来源=src/utils/statMeta.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
+| `windSheerDmg` | 数据 | 候选中文（非官方确认）：风属性贯穿伤害提升；乘区=贯穿伤害；来源=raw正式原文与statDisplay/catalog键；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
 | `zhaoCinema2SelfAtk` | 结构 | 内部技术字段（非官方术语）：zhao 影画2自身攻击力内部折算值（代码角色键）；乘区=无独立乘区（内部技术属性）；来源=src/mechanics/agents/zhao.ts:82；内部术语/已核 |
 | `zhaoCoreCritRate` | 结构 | 内部技术字段（非官方术语）：zhao 核心技暴击率内部折算值（代码角色键）；乘区=无独立乘区（内部技术属性）；来源=src/mechanics/agents/zhao.ts:77；内部术语/已核 |
 | `zhendouC4HpBonus` | 结构 | 内部技术字段（非官方术语）：真斗影画4生命值内部折算值；乘区=无独立乘区（内部技术属性）；来源=src/mechanics/agents/zhendou.ts:89；内部术语/已核 |
