@@ -13,7 +13,14 @@ export interface GameTermFieldAudit {
 }
 export declare const REQUIRED_ANCHORS: readonly string[]
 export declare function auditGameTermCoverage(root: string): {
-  summary: Record<string, number>
+  summary: Record<string, number> & {
+    pendingReview: number
+    templateCandidates: number
+    userSemanticVerified: number
+    templateUserVerified: number
+    nonTemplateUserVerified: number
+    resolvedClassifications: number
+  }
   fields: GameTermFieldAudit[]
   aliases: Record<string, string>
   missingAnchors: string[]

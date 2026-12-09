@@ -194,7 +194,8 @@ export function auditGameTermCoverage(root) {
       if (row.kind === '数据' && !DATA_SOURCE_MARKERS.some(marker => row.detail.includes(marker))) problems.push('数据字段缺正式中文来源')
       const verifiedOfficial = row.kind === '数据' && (row.detail.includes('中文行=GAME_TERM') || row.detail.includes('来源=正式原文（GAME_TERM') || row.detail.includes('来源=raw/catalog正式原文'))
       const resolvedAttribution = row.detail.includes('归属verified')
-      const needsReview = (row.kind === '数据' && !verifiedOfficial && !resolvedAttribution) || (row.kind === '结构' && (row.detail.includes('引擎内部结算参数') || row.detail.includes('游戏可见术语')))
+      const userVerified = row.detail.includes('用户确认@2026-12-09')
+      const needsReview = (row.kind === '数据' && !verifiedOfficial && !resolvedAttribution && !userVerified) || (row.kind === '结构' && !userVerified && (row.detail.includes('引擎内部结算参数') || row.detail.includes('游戏可见术语')))
       if (needsReview && !row.detail.includes('待人工确认')) problems.push('机器整理中文必须显式标待人工确认')
       if (row.kind === '别名' && !row.detail.includes('旧代码键') && !row.detail.includes('normalizePanelStatAlias')) problems.push('别名缺归一来源')
       if (problems.length) invalidRegistrations.push({ key, line: row.line, problems })
@@ -260,12 +261,16 @@ export function auditGameTermCoverage(root) {
     internalSelfResolved: fields.filter(field => field.registration.some(row => row.detail.includes('内部术语/已核'))).length,
     pendingReview: pendingReviewKeys.length,
     userGamePending: pendingReviewKeys.length,
-    templateCandidates: fields.filter(field => field.registration.some(row => row.detail.includes('模板机器推断'))).length,
+    templateCandidates: fields.filter(field => pendingReviewKeys.includes(field.key) && field.registration.some(row => row.detail.includes('模板机器推断'))).length,
     templateInferredTotal: fields.filter(field => field.registration.some(row => row.detail.includes('模板机器推断') || row.detail.includes('引擎消费verified') || row.detail.includes('归属verified'))).length,
     nonTemplatePending: fields.filter(field => pendingReviewKeys.includes(field.key) && field.registration.some(row => row.detail.includes('非模板单键'))).length,
     directConsumptionVerified: fields.filter(field => field.registration.some(row => row.detail.includes('引擎消费verified'))).length,
     awaitingChannelAttribution: fields.filter(field => field.registration.some(row => row.detail.includes('待核归属'))).length,
     channelAttributionVerified: fields.filter(field => field.registration.some(row => row.detail.includes('归属verified'))).length,
+    userSemanticVerified: fields.filter(field => field.registration.some(row => row.detail.includes('用户确认@2026-12-09'))).length,
+    templateUserVerified: fields.filter(field => field.registration.some(row => row.detail.includes('用户确认@2026-12-09') && row.detail.includes('模板机器推断'))).length,
+    nonTemplateUserVerified: fields.filter(field => field.registration.some(row => row.detail.includes('用户确认@2026-12-09') && row.detail.includes('非模板单键'))).length,
+    resolvedClassifications: fields.length - pendingReviewKeys.length,
   }
   const damageGameLinkMissing = fields.filter(field => field.registeredInGame
     && !field.registration.some(row => row.detail.includes('GAME_TERM_TO_CODE_FIELD.md'))).map(field => field.key)
