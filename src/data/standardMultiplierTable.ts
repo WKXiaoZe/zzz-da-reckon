@@ -222,15 +222,44 @@ export const COUNTER_ASSIST_REWARD_ENERGY = 20
  * 锋御的锐能有两种用法，在倍率表上长得完全不一样，只能逐角色判：
  * - **挽昼(1601)：锐能 = 能量**。四个强化特殊技行各耗 30 点（raw「锐能消耗 30点」），把 30 代入强特标准式的
  *   `e` 后，失衡/喧响/积蓄三列全部落在 1.000~1.001 带内（四行 12 个格子反解出的 e 都是 30.0~30.1），
- *   伤害列 = 1.09（她的直伤系数，支援突击锚点独立算出 1.091）⇒ 与普通能量同价，登记 30。
+ *   理论版本档位 = 1.09（canonical 以支援突击实测为准，二者不混用）⇒ 与普通能量同价，登记 30。
  *   ⚠「（改）」两行**伤害与失衡整列另 ×1.1**（喧响/积蓄/秽盾不变），登记值仍是 30。
  * - **克拉蕾(1611)：锐能 = 入场门禁**，不进公式。她的 60 锐能买的是 16s [猩红铭刻]；三列速率量实测是
  *   **特殊技基线**（失衡 1.0014 / 喧响 1.1000 = 她自己的喧响系数 / 积蓄 0.9998），
  *   按强特式 e=60 评估会得 0.34~0.42 的假象、e=0 得 0.73~0.77，都是把她的设计读错 ⇒ 不登记。
  *
- * @fact data:倍率系数/锋御锐能 口径: 挽昼(1601) 四个强特行的锐能 30 点按能量等价计入强特标准式（e 通道）；克拉蕾(1611) 不登记——60 锐能是 [猩红铭刻] 的入场门禁、不产生 perE 奖励，2026-12-04 起按无耗能普攻式兜底 | 据 用户@2026-10-26（「挽昼加进去，克拉蕾不进公式，太特殊了」）+ 用户@2026-12-04 无耗能强特普攻兜底·四行 12 格反解 e=30.0~30.1·伤害列 1.09=她的直伤系数·复核@2026-12-02 | 验 src/composables/__tests__/multiplierCoefficients.test.ts | 锚 src/data/standardMultiplierTable.ts#EX_SHARPNESS_ENERGY | 信 确认
+ * @fact data:倍率系数/锋御锐能 口径: 挽昼(1601) 四个强特行的锐能 30 点按能量等价计入强特标准式（e 通道）；克拉蕾(1611) 不登记——60 锐能是 [猩红铭刻] 的入场门禁、不产生 perE 奖励，2026-12-04 起按无耗能普攻式兜底 | 据 用户@2026-10-26（「挽昼加进去，克拉蕾不进公式，太特殊了」）+ 用户@2026-12-04 无耗能强特普攻兜底·四行 12 格反解 e=30.0~30.1·1.09仅为用户理论版本档位·canonical以实测为准@2026-12-09 | 验 src/composables/__tests__/multiplierCoefficients.test.ts | 锚 src/data/standardMultiplierTable.ts#EX_SHARPNESS_ENERGY | 信 确认
  * ⟳复核: 新增锋御角色/锐能强特时先拿它的四列反解 e——若速率列落到特殊技基线或解出非整数，说明它走「门禁」而不是「能量」，不要登记 | 到期 2027-06-30
  */
+export interface SharpenVersionCoefficientModel {
+  /** 用户提供的职业基础理论系数（描述性候选，非全职业已证实常数） */
+  professionBase: number
+  /** 用户提供的角色版本档位 */
+  versionTier: number
+  /** professionBase × versionTier，仅用于审计展示 */
+  product: number
+  provenance: 'user-theory'
+}
+
+// @fact data:倍率系数/锋御理论版本分解 口径: 职业基础0.96与挽昼1.09/克拉蕾1.27是用户提供的理论结构/描述性候选；乘积只作记录展示，canonical仍由支援突击实测，原始R5背景存在22.09%反例，不得把0.96额外乘入DPS | 据 用户@2026-12-09 | 验 src/composables/__tests__/multiplierCoefficients.test.ts + src/composables/__tests__/directDamageChart.test.ts | 锚 src/data/standardMultiplierTable.ts#sharpenVersionCoefficientModelOf | 信 中
+export const SHARPEN_PROFESSION_BASE_COEFFICIENT = 0.96
+const SHARPEN_VERSION_TIER_COEFFICIENT: Readonly<Partial<Record<string, number>>> = {
+  '1601': 1.09,
+  '1611': 1.27,
+}
+
+/** 锋御理论分解的唯一读取口；不覆盖、不修改支援突击 canonical。 */
+export function sharpenVersionCoefficientModelOf(agentId: string): SharpenVersionCoefficientModel | undefined {
+  const versionTier = SHARPEN_VERSION_TIER_COEFFICIENT[agentId]
+  if (versionTier == null) return undefined
+  return {
+    professionBase: SHARPEN_PROFESSION_BASE_COEFFICIENT,
+    versionTier,
+    product: SHARPEN_PROFESSION_BASE_COEFFICIENT * versionTier,
+    provenance: 'user-theory',
+  }
+}
+
 export const EX_SHARPNESS_ENERGY: Partial<Record<string, number>> = {
   // 挽昼（1601）强化特殊技：焚夜·曦生 / 燃灯·晦尽 及其（改）
   '1601106': 30,

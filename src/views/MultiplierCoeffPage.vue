@@ -19,6 +19,9 @@
       <div class="sub-title">
         失衡列：击破仅在「站场普攻中位数 &lt;95%、强特群均值 &gt;105%」时取 &gt;100% 强化招式群中位数；其余沿用干净类型中位数。
       </div>
+      <div class="sub-title">
+        锋御「职业基础0.96 × 版本档位1.09/1.27」是用户提供的理论结构与描述性候选；原始R5背景已有22.09%反例，故不替代canonical、不额外乘入DPS。理论乘积与canonical并列仅供审计。
+      </div>
       <n-data-table
         size="small"
         :columns="verticalColumns"
@@ -229,9 +232,24 @@ const verticalColumns: DataTableColumns<AgentVerticalRow> = [
   { title: '回能', key: 'energy', width: 90, render: verticalCell('energy_recovery') },
   { title: '秽盾', key: 'purify', width: 90, render: verticalCell('ether_purify') },
   {
-    title: '直伤系数',
+    title: '职业基础（理论）',
+    key: 'professionBaseCoefficient',
+    width: 140,
+    render: (r) => pct(r.directDamage?.versionModel?.professionBase),
+  },
+  {
+    title: '版本档位（理论）',
+    key: 'versionTierCoefficient',
+    width: 180,
+    render: (r) => {
+      const model = r.directDamage?.versionModel
+      return model ? pct(model.versionTier) + '（乘积 ' + pct(model.product) + '）' : '—'
+    },
+  },
+  {
+    title: '直伤系数（canonical）',
     key: 'directDamage',
-    width: 130,
+    width: 160,
     render: (r) =>
       r.directDamage ? h('span', { style: ratioStyle(r.directDamage.value) }, pct(r.directDamage.value)) : '—',
   },

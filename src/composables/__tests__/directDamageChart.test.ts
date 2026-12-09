@@ -13,11 +13,13 @@ import {
   buildDirectDamageChart,
   ddBandOf,
   ddColor,
+  ddDisplayValue,
   ddJitter,
   ddLabelSlotsOf,
   ddNeedLabel,
   ddNodeWidthsOf,
   ddShortName,
+  ddTooltip,
   ddXTicksOf,
 } from '@/composables/directDamageChart'
 import type { VersionNode } from '@/data/versionTimeline'
@@ -165,5 +167,30 @@ describe('分档 / 颜色 / 抖动 / 截断（阈值一族）', () => {
     expect(ddShortName('「11号」')).toBe('11号')
     expect(ddShortName('123456')).toBe('123456')
     expect(ddShortName('1234567')).toBe('123456…')
+  })
+})
+
+describe('锋御理论版本档位的展示与 canonical 审计', () => {
+  it('主显示用版本档位，tooltip 同时保留职业基础、乘积和 canonical，几何也走展示值', () => {
+    const point = {
+      ...pt('1611', 0, 1.2270377099694063),
+      versionModel: { professionBase: 0.96, versionTier: 1.27, product: 1.2192, provenance: 'user-theory' as const },
+    }
+    expect(point.value).toBe(1.2270377099694063)
+    expect(ddDisplayValue(point)).toBe(1.27)
+    const { versionModel, ...canonicalOnly } = point
+    expect(versionModel.versionTier).toBe(1.27)
+    expect(ddDisplayValue(canonicalOnly)).toBe(1.2270377099694063)
+
+    const tooltip = ddTooltip(point)
+    expect(tooltip).toContain('版本档位 127.0%')
+    expect(tooltip).toContain('职业基础 96.0%')
+    expect(tooltip).toContain('理论乘积 121.9%')
+    expect(tooltip).toContain('canonical 122.7%')
+    expect(tooltip).toContain('不进入 DPS')
+
+    const g = buildDirectDamageChart({ points: [point], svgW: 1000, versionNodes: [vn('n', '2.0')] })
+    expect(g.labelY(point)).toBeLessThan(g.y(1.27))
+    expect(g.labelY(point)).toBeGreaterThan(g.y(1.27) - 10)
   })
 })

@@ -17,11 +17,13 @@ import { describe, expect, it } from 'vitest'
 import type { Agent, AgentSkills } from '@/types/catalog'
 import { LEVEL1_TO_LEVEL12 } from '@/core/skillLevel'
 import {
+  COEFFICIENT_ROW_IDS,
   EQUIVALENT_ENERGY,
   EX_ENERGY_CONVERSION,
   MOVE_TYPE_TIME_SCALE,
   RESOURCE_ROW_IDS,
   STANDARD_MULTIPLIER_TABLE,
+  STANDARD_ROW_IDS,
   STANDARD_S_AGENT_IDS,
   type CoefficientRowId,
   type MoveType,
@@ -190,6 +192,24 @@ describe('倍率表系数演算：角色纵向系数', () => {
       const v = verticalOf(agentId).directDamage
       expect(v, `${agentId} 应有直伤系数`).toBeDefined()
       expect(v!.samples, `${agentId} 的两条支援突击都是真样本，不该被排除`).toBe(2)
+    }
+  })
+
+  it('锋御理论版本分解与 canonical 并列记录，不改原直伤锚点', () => {
+    const w = verticalOf('1601').directDamage
+    const c = verticalOf('1611').directDamage
+    expect(w?.value).toBeCloseTo(1.0456532707737463, 12)
+    expect(c?.value).toBeCloseTo(1.2270377099694063, 12)
+    expect(w?.versionModel).toMatchObject({ professionBase: 0.96, versionTier: 1.09, provenance: 'user-theory' })
+    expect(c?.versionModel).toMatchObject({ professionBase: 0.96, versionTier: 1.27, provenance: 'user-theory' })
+    expect(w?.versionModel?.product).toBeCloseTo(1.0464, 12)
+    expect(c?.versionModel?.product).toBeCloseTo(1.2192, 12)
+
+    const points = buildDirectDamageTimeline(catalogData.agents, catalogData.agentSkills)
+    for (const [agentId, canonical] of [['1601', w?.value], ['1611', c?.value]] as const) {
+      const point = points.find(p => p.agentId === agentId)
+      expect(point?.value, agentId + ' timeline canonical 不得被理论档位覆盖').toBe(canonical)
+      expect(point?.versionModel).toEqual(verticalOf(agentId).directDamage?.versionModel)
     }
   })
 
@@ -496,6 +516,23 @@ describe('倍率表系数演算：招式分类', () => {
     expect(classifyMove(mkMove({ id: 'x3', name: { zhCN: '特殊技：飞雪' } }), 'special', 'anomaly')).toBe('special')
     expect(classifyMove(mkMove({ id: 'x4', name: { zhCN: '冲刺攻击：冬蜂' } }), 'dodge', 'attack')).toBe('dashAttack')
     expect(classifyMove(mkMove({ id: 'x5', name: { zhCN: '普通攻击：扫除开始 #3' }, skillTags: ['dashAttack'] }), 'basic', 'attack')).toBe('dashAttack')
+  })
+
+  it('专属资源只属于资源行：标准表不生成该列，evaluateUnit 不重复生成单元格', () => {
+    const yisha4 = report.moves.find((m) => m.moveId === '1251004')
+    expect(yisha4, '青衣一煞#4 应在演算结果中').toBeDefined()
+    const rowIds = yisha4!.cells.map((cell) => cell.rowId)
+    expect(rowIds.filter((rowId) => rowId === 'attack_data_0'), '同一招只应有一个专属资源格').toHaveLength(1)
+    expect(new Set(rowIds).size, '同一招的 cells 不应有重复 rowId').toBe(rowIds.length)
+    expect(STANDARD_ROW_IDS, '无标准式的专属资源不属于标准表列').toEqual([
+      'damage',
+      'daze',
+      'energy_recovery',
+      'decibel_recovery',
+      'anomaly_buildup',
+      'ether_purify',
+    ])
+    expect(new Set(COEFFICIENT_ROW_IDS).size, '标准行与资源行的全集不应重复').toBe(COEFFICIENT_ROW_IDS.length)
   })
 
   it('专属资源列（attack_data_0）：无标准式也展示实际值——青衣一煞#4 平A电压可见（用户报告的显示缺口）', () => {

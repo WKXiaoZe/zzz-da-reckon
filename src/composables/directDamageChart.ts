@@ -16,6 +16,26 @@
 import type { VersionNode } from '@/data/versionTimeline'
 import type { DirectDamagePoint } from '@/composables/multiplierCoefficients'
 
+/** 图表主显示值：锋御展示用户理论版本档位，其他角色及 canonical 审计仍读 value。 */
+export function ddDisplayValue(point: Pick<DirectDamagePoint, 'value' | 'versionModel'>): number | null {
+  return point.versionModel?.versionTier ?? point.value
+}
+
+/** 悬浮审计：理论结构、派生乘积和原始 canonical 并列，明确不进入 DPS。 */
+export function ddTooltip(point: DirectDamagePoint): string {
+  const node = point.nodeLabel + (point.nodeNote ? '，' + point.nodeNote : '')
+  const prefix = point.agentName + '（' + node + '）'
+  const canonical = point.value == null ? '—' : (point.value * 100).toFixed(1) + '%'
+  const model = point.versionModel
+  if (!model) return prefix + '：' + canonical
+  return prefix
+    + '：版本档位 ' + (model.versionTier * 100).toFixed(1) + '%'
+    + '；职业基础 ' + (model.professionBase * 100).toFixed(1) + '%'
+    + '；理论乘积 ' + (model.product * 100).toFixed(1) + '%'
+    + '；canonical ' + canonical
+    + '（用户理论分解，仅记录/展示，不进入 DPS）'
+}
+
 /** 画布留白与高度（常量：改动会改变该图观感，故集中在此并配单测） */
 export const DD_CHART_LAYOUT = {
   padL: 46,
@@ -92,7 +112,8 @@ export function ddXTicksOf(versionNodes: ReadonlyArray<VersionNode>): Array<{ in
 export function ddLabelSlotsOf(points: ReadonlyArray<DirectDamagePoint>): Map<string, number> {
   const groups = new Map<number, string[]>()
   for (const p of points) {
-    if (p.value == null || !ddNeedLabel(p.value)) continue
+    const value = ddDisplayValue(p)
+    if (value == null || !ddNeedLabel(value)) continue
     const arr = groups.get(p.nodeIndex) ?? []
     arr.push(p.agentId)
     groups.set(p.nodeIndex, arr)
@@ -173,7 +194,7 @@ export function buildDirectDamageChart(input: {
   }
 
   // 纵轴：至少覆盖 0.7~1.3，再按数据外扩 ±0.03
-  const vs = points.map(p => p.value).filter((v): v is number => v != null)
+  const vs = points.map(ddDisplayValue).filter((v): v is number => v != null)
   const vMin = Math.min(0.7, ...(vs.length ? vs : [0.7])) - 0.03
   const vMax = Math.max(1.3, ...(vs.length ? vs : [1.3])) + 0.03
   const y = (v: number) => {
@@ -190,7 +211,7 @@ export function buildDirectDamageChart(input: {
 
   const labelSlots = ddLabelSlotsOf(points)
   const labelY = (p: DirectDamagePoint) => {
-    const v = p.value ?? 1
+    const v = ddDisplayValue(p) ?? 1
     const slot = labelSlots.get(p.agentId) ?? 0
     return v >= 1 ? y(v) - (9 + slot * 13) : y(v) + 16 + slot * 13
   }
