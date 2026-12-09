@@ -101,6 +101,25 @@ Phase 1 只迁普通直伤 8 键：`dmgBonus`、6 个元素直伤键（`physical
 
 `anomalyProficiencyPct`、`corruptionDamageBonus`、`corruptionCoefficient`、`iceBreakDamage`、`chaosDamageBonus` 均没有数据来源、真实别名或独立结构依据，已从轴时段白名单删除。尤其 `chaosDamageBonus` 的英文命名及中文“混沌”都是此前二次瞎译；原始中文“混沌伤害”扫描为零，不得当作“紊乱”。此前用英文代码键询问游戏语义的做法作废。
 
+### 伤害归属录入四步检查清单（已确认案例）
+
+固定顺序为 **原文 → 归属族 → 写槽 → 负控**。只让 `defenseChannels` **10/10**、`resistanceChannels` **12/12** 与迁移 **dry=0** 全绿，仍抓不到 producer 把原文写错族；reader 正确不等于 producer 归属正确，测试必须绑定具体 producer 原文。
+
+1. **原文**：先摘录伤害主语、目标、元素和“直伤/异常/通用”限定，不只匹配“无视/降低”字符串。
+2. **归属族**：自身×元素直伤无视进 `enemy{Element}*IgnoreDirect`；目标抗性/防御下降进对方通用 debuff；角色自身无视且无直伤限定按自身通用处理，不能看到 `Reduction` 就盲迁。
+3. **写槽**：provider 本人不得因 self `applyPanel` 与 `teamPanelEffects` 双计；目标 debuff 经 `teamPanelEffects` 让队友逐槽可见。伤害主语、目标 debuff、自身通用必须结合 raw 与实际 consumer 双重判定。
+4. **负控**：非物理/非目标元素必须 **0Δ**；修复后本人直伤应 **0Δ** 或只按原文变化。报告真实队伍总伤及目标行的 Δ 数值与方向，并验证异常该吃/不该吃、队友逐槽可见和自身不双计。
+
+| producer / raw 原文 | 归属族与写槽 | 必须绑定的负控 | 已确认真实 Δ |
+|---|---|---|---:|
+| 星之碑 34300/v1：“造成火锐化伤害时无视防御” | 自身火直伤 → `enemyFireDefIgnoreDirect` | 异常不得吃；非火/非目标行 0Δ | **−2471.61** |
+| 沧心遗珠 14167/v1/v2：风直伤无视抗性 | 自身风直伤 → `enemyWindResIgnoreDirect` | 异常不得吃；非风/非目标行 0Δ | **−46604.49** |
+| 可琳(1061) C2：“目标物理抗性下降” | 对方通用 debuff，经 `teamPanelEffects` 覆盖队友 | 物理直伤＋异常都吃；非物理 0Δ；自身不双计、队友逐槽可见 | **+1563071.29** |
+
+对应修复存档：**be005648 / 1608faa3**。
+
+已核边界：安比、真斗、猫又、爱丽丝、菲欧妮等“角色自身无视”且无直伤限定时，当前只写自己且直伤＋异常通用是正确口径；琉音 C1 全队共享符合 raw。不得把这些 producer 与上述自身×元素直伤或目标 debuff 混迁。
+
 ### 二维来源账停止门（WIP owner 待接）
 
 - **现状证据**：provider 已在 `BuffEffectOrigin` 中可得，但 `panelPhases.ts:659/822/865` 三次对象展开使 WeakMap 来源账丢失；实测 `sourceEntries=1 / copyEntries=0`。
