@@ -10,18 +10,44 @@ export type AxisPhaseBuffSelections = Record<AxisBuffPhase, string[]>
 export const AXIS_BUFF_PHASES: readonly AxisBuffPhase[] = ['before', 'inside', 'after']
 
 /**
+ * @fact ui:轴Buff/异常暴击机制增量矩阵 口径: 异常暴击=通用anomalyCritRate/anomalyCritDmg+机制专属增量；碎冰、强击、菲欧妮异常暴击是已出现例，只允许推演有实际机制和结算消费者的专属增量空格，不得衍生fireCritRate等通用元素字段；冰×碎冰两格与简的强击同构，由helpers冰50/火0/通用0及雨果碎冰1.5倍验证，不能外推碎冰增伤，也不补写未确认的菲欧妮元素或id | 据 用户裁决@2026-12-09 | 验 src/composables/__tests__/axisBuffChannelMissingChannels.test.ts + src/composables/__tests__/axisBuffRemainingChannels.test.ts + src/composables/__tests__/axisBuffChannelTeamIntegration.test.ts + src/composables/__tests__/axisPhaseBuffs.test.ts | 锚 src/composables/axisPhaseBuffs.ts#AXIS_PHASE_BUFF_ANOMALY_CRIT_MATRIX | 信 确认
+ * ⟳复核: 通用异常暴击、机制专属增量或矩阵已出现例变化时，重核白名单格与冰火负控 | 到期 2027-03-31
+ */
+export const AXIS_PHASE_BUFF_ANOMALY_CRIT_MATRIX = {
+  dimensions: ['机制/异常事件', '元素限定', '暴击属性（率/伤）'],
+  observedExamples: ['碎冰机制专属增量', '简的强击机制专属增量', '菲欧妮异常暴击'],
+  derivableCellRule: '只推演有实际机制与结算消费者的专属增量空格；不得衍生通用元素暴击字段或增伤字段',
+  sharedStats: ['anomalyCritRate', 'anomalyCritDmg'],
+  cells: [
+    { element: '冰', event: '碎冰', stats: ['iceBreakCritRate', 'iceBreakCritDmg'] },
+  ],
+} as const
+
+/**
+ * @fact ui:轴Buff/贯穿力百分比保留 口径: sheerForcePct由用户直接裁决保留，不是异常暴击矩阵格，也不冒充原始数据键；真实命破队引擎消费证据为总伤增量+797001 | 据 用户裁决@2026-12-09 | 验 src/composables/__tests__/axisBuffChannelTeamIntegration.test.ts + src/composables/__tests__/axisPhaseBuffs.test.ts | 锚 src/composables/axisPhaseBuffs.ts#AXIS_PHASE_BUFF_USER_RETAINED_STATS | 信 确认
+ * ⟳复核: 用户保留裁决或真实命破队消费证据变化时，重核此显式例外 | 到期 2027-03-31
+ */
+export const AXIS_PHASE_BUFF_USER_RETAINED_STATS: ReadonlySet<string> = new Set(['sheerForcePct'])
+
+/**
+ * @fact ui:轴Buff/固定附加伤害 口径: flatDamageBonus是固定附加伤害，不是dmgBonus百分比增伤，不并入直伤增伤区1+Σ/100 | 据 用户裁决@2026-12-09 | 验 src/composables/__tests__/axisPhaseBuffs.test.ts | 锚 src/composables/axisPhaseBuffs.ts#AXIS_PHASE_BUFF_FIXED_ADDITIONAL_DAMAGE_STAT | 信 确认
+ * ⟳复核: 固定附加伤害结算位置变化时，重核其与百分比增伤的隔离 | 到期 2027-03-31
+ */
+export const AXIS_PHASE_BUFF_FIXED_ADDITIONAL_DAMAGE_STAT = 'flatDamageBonus'
+
+/**
  * 这些字段只改伤害结算，不改能量、喧响、动作次数、失衡/异常轨迹或窗口长度。
  * 分时段求值会把同一轨迹的三份伤害行按时段合并，所以结构型 Buff 不能进入该选择器。
  */
-const DAMAGE_ONLY_BUFF_STATS = new Set([
+export const DAMAGE_ONLY_BUFF_STATS: ReadonlySet<string> = new Set([
   'atkFlat', 'atkPct', 'atkBasePct', 'hpFlat', 'hpPct', 'defFlat', 'defPct',
-  'anomalyProficiency', 'anomalyProficiencyPct',
-  'critRate', 'critDmg', 'dmgBonus', 'sheerDmgBonus', 'flatDamageBonus',
+  'anomalyProficiency',
+  'critRate', 'critDmg', 'dmgBonus', 'sheerDmgBonus', AXIS_PHASE_BUFF_FIXED_ADDITIONAL_DAMAGE_STAT,
   'penRatio', 'penFlat', 'defIgnore', 'resIgnore', 'skillDmgBonus',
   'enemyDefReduction', 'enemyResReduction', 'enemyAllDmgTakenBonus', 'enemyStunDmgTakenBonus',
   'stunDmgMultiplierBonus', 'stunDmgMultiplierBonusAlways',
-  'disorderDamageBonus', 'corruptionDamageBonus', 'corruptionCoefficient',
-  'iceBreakDamage', 'iceBreakCritRate', 'iceBreakCritDmg', 'chaosDamageBonus',
+  'disorderDamageBonus',
+  'iceBreakCritRate', 'iceBreakCritDmg',
   'sheerForceFlat', 'sheerForcePct',
 ])
 

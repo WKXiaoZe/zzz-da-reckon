@@ -53,21 +53,9 @@ export function axisPhaseBuffEffectKey(buffId: string, effectId: string): string
   return JSON.stringify([buffId, effectId])
 }
 
-// 当前事实源：草案 §1.3 的 13 项，扣除 cab99fc8、5bbf734a、e5a3a7a4 与
-// e9558dc0 已接入的八个字段后剩 5 项；实现证据由报告追踪。
-// 后续仅在新的结算证据落地时更新此集合和测试，本纯模型不实现或迁移结算通道。
-const AXIS_PHASE_BUFF_EFFECT_UNCONSUMED_STATS: ReadonlySet<string> = new Set([
-  // debt: anomalyProficiencyPct 缺精确百分比通道, 百分比基底未定，同名 panel 键不进入 AP 结算。
-  'anomalyProficiencyPct',
-  // debt: corruptionDamageBonus 缺精确对象通道, 风蚀/侵蚀对象未绑定，通用异常增伤会污染非目标事件。
-  'corruptionDamageBonus',
-  // debt: corruptionCoefficient 缺单位与加乘区口径, 同名 panel 键不进入任何腐蚀/侵蚀系数计算。
-  'corruptionCoefficient',
-  // debt: iceBreakDamage 缺单位与增伤区口径, 不得当作 ANOMALY_SINGLE_HIT_MULTIPLIER.ice=500 基础倍率。
-  'iceBreakDamage',
-  // debt: chaosDamageBonus 缺游戏事件映射, 同名 panel 键无结算读点，不得默认等同紊乱或通用异常增伤。
-  'chaosDamageBonus',
-])
+// 五项旧“未消费”键已查明是白名单曾编入的数据源不存在字段，而非待接入的真实游戏效果。
+// 当前未消费集合归 0；后续新键必须先有数据来源与结算证据，本纯模型不实现或迁移结算通道。
+const AXIS_PHASE_BUFF_EFFECT_UNCONSUMED_STATS: ReadonlySet<string> = new Set()
 
 /** 当前静态消费通道查询，不是一次求值的审计结果；白名单资格不等于本次结算消费。 */
 export function isAxisPhaseBuffEffectConsumed(stat: string): boolean {

@@ -143,20 +143,16 @@ describe('轴对比逐 effect 纯模型候选', () => {
       .not.toBe(axisPhaseBuffEffectSignature({ before: [{ buffId: 'a', effectId: 'one', overrideResolvedValue: 0, coverage: 0 }] }, 'before'))
   })
 
-  it('八个字段通道修复后 5 项仍标注未消费，白名单有资格不等于结算消费', () => {
-    const unconsumed = [
-      'anomalyProficiencyPct', 'corruptionDamageBonus', 'corruptionCoefficient',
-      'iceBreakDamage', 'chaosDamageBonus',
-    ]
-    expect(unconsumed).toHaveLength(5)
-    expect(unconsumed.map(isAxisPhaseBuffEffectConsumed)).toEqual(Array(5).fill(false))
-    expect(isAxisPhaseBuffEffectConsumed('atkPct')).toBe(true)
+  it('数据源不存在字段移出后未消费集合归零，已接通道保持标注', () => {
     // cab99fc8 / 5bbf734a / e5a3a7a4 / e9558dc0 的通道证据由报告追踪。
     for (const stat of [
       'defIgnore', 'resIgnore', 'sheerForcePct', 'iceBreakCritRate',
       'atkBasePct', 'enemyAllDmgTakenBonus', 'enemyStunDmgTakenBonus', 'iceBreakCritDmg',
+      'atkPct', 'dmgBonus',
     ]) expect(isAxisPhaseBuffEffectConsumed(stat)).toBe(true)
-    const candidate = axisPhaseBuffEffectCandidates(buff('legacy', [fixedEffect('ice-break', 'iceBreakDamage')]))[0]!
-    expect(candidate.hasSettlementConsumer).toBe(false)
+    for (const stat of [
+      'anomalyProficiencyPct', 'corruptionDamageBonus', 'corruptionCoefficient',
+      'iceBreakDamage', 'chaosDamageBonus',
+    ]) expect(axisPhaseBuffEffectCandidates(buff('phantom', [fixedEffect('phantom-effect', stat)]))).toEqual([])
   })
 })
