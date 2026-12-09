@@ -58,7 +58,7 @@ export interface KoledaCycle {
   note: string
 }
 
-// @fact agent:1101/影画2动能回收 口径: 回能次数=min(实际强特次数,cooldownTriggerCap(有效战斗时长,45))，首次机会不白等CD，每次60走bonusEnergy | 据 原文+既有cooldownTriggerCap@2026-12-05 | 验 src/mechanics/__tests__/koleda.test.ts#影画2 | 锚 src/mechanics/agents/koleda.ts#computeKoledaC2Energy | 信 高
+// @fact agent:1101/影画2动能回收 口径: 回能次数=min(实际强特次数,cooldownTriggerCap(有效战斗时长,45))，首次机会不白等CD，每次60走bonusEnergy | 据 原文+既有cooldownTriggerCap@2026-12-05·复核@2026-12-09 | 验 src/mechanics/__tests__/koleda.test.ts#影画2 | 锚 src/mechanics/agents/koleda.ts#computeKoledaC2Energy | 信 高 | ⟳复核: 影画2回能或45秒CD变化时，重跑koleda影画2，确认180秒上限4、首次不白等且bonusEnergy每次60 | 到期 2027-03-31
 export function computeKoledaC2Energy(input: { cinemaLevel: number; battleTime: number; exSpecialCount: number }): number {
   if (cinemaLevelOf(input.cinemaLevel) < 2) return 0
   const triggers = Math.min(

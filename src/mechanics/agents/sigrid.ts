@@ -416,7 +416,7 @@ function buildSigridExecutions({ cfg, state, executions }: AgentResourceInput): 
  */
 // @fact agent:1591/敛枪式估时 口径: 敛枪式三段行时间（机会 spend + 破阵套数 × 真实 actionTime）由 estimateExSpecialTime 计入必要时间——机会命中从 state 直算（与 patch 行计数同口径），估时与 buildExecutions 共用同一 spec 资源账本，不再经 cfgField 轮间滞后（滞后让估时与行差一轮演化 ≈40s lance，折叠积分器风卷成账本虚高）；出枪式段占平A池时间不进必要时间 | 据 实测@2026-09-06 + 用户@2026-09-07 + 青衣 1571 前例·复核@2026-09-08·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30·复核@2026-10-07·复核@2026-12-08 | 验 src/mechanics/__tests__/sigrid.test.ts#估时钩子 | 锚 src/mechanics/agents/sigrid.ts#sigridExSpecialTime | 信 高
 // ⟳复核: 机会spend、spec资源账本、lance actionTime或estimateExSpecialTime变化时，重跑估时钩子与实际行对账，保持同轮state直算且不读出枪式为必要时间 | 到期 2027-03-31
-// @fact agent:1591/出枪式机会计数 口径: 一次[出枪式]命中只记 1 次机会——#4 双计（段行 + countBasicFinisherHits 各数一次）已删；行循环跳过 SIGRID_BASIC_SEGMENT_MOVE_IDS，#4 只由 countBasicFinisherHits 按段循环计数 | 据 用户@2026-09-07（「他说了只回复一次，为什么要打两次」）·复核@2026-09-08·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30·复核@2026-10-07| 验 src/mechanics/__tests__/sigrid.test.ts#一次出枪式命中只记一次机会 | 锚 src/mechanics/agents/sigrid.ts#sigridChuqiangFromState | 信 确认
+// @fact agent:1591/出枪式机会计数 口径: 一次[出枪式]命中只记 1 次机会——#4 双计（段行 + countBasicFinisherHits 各数一次）已删；行循环跳过 SIGRID_BASIC_SEGMENT_MOVE_IDS，#4 只由 countBasicFinisherHits 按段循环计数 | 据 用户@2026-09-07（「他说了只回复一次，为什么要打两次」）·复核@2026-09-08·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30·复核@2026-10-07| 验 src/mechanics/__tests__/sigrid.test.ts#一次出枪式命中只记一次机会 | 锚 src/mechanics/agents/sigrid.ts#sigridChuqiangFromState | 信 确认 | ⟳复核: 出枪式段循环或机会计数变化时，重跑一次出枪式命中只记一次机会，确认#4不在段行和countBasicFinisherHits双计 | 到期 2027-03-31
 export function sigridChuqiangFromState(
   state: { exSpecialCount: number; ultimateCount: number; chainCountTotal: number; basicAttackTime: number },
   cfg: AgentCharConfigInput['cfg'],
@@ -438,7 +438,7 @@ export function sigridChuqiangFromState(
  * ×0.75 是用户 2026-02 第二轮口径（spec notes ③）。**2026-02 起只写在注释/spec notes 里、
  * 代码零实现 = 规则16① 点名的死口径，2026-09-07 落地为活代码。**
  */
-// @fact agent:1591/影画6破阵提速 口径: 影画6「破阵状态下更快发动敛枪式」= **破阵套数**那段时长 ×0.75（轮转部分原价）；轴模式不打折（破阵块时间由轴引擎按窗口计账，再折=双算）| 据 用户@2026-02第二轮（spec notes ③）+ 用户@2026-09-07「6命必须实现」·复核@2026-09-08·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30| 验 src/mechanics/__tests__/sigrid.test.ts#影画6 破阵「更快发动」| 锚 src/mechanics/agents/sigrid.ts#sigridPozhenTimeFactor | 信 确认
+// @fact agent:1591/影画6破阵提速 口径: 影画6「破阵状态下更快发动敛枪式」= **破阵套数**那段时长 ×0.75（轮转部分原价）；轴模式不打折（破阵块时间由轴引擎按窗口计账，再折=双算）| 据 用户@2026-02第二轮（spec notes ③）+ 用户@2026-09-07「6命必须实现」·复核@2026-09-08·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30| 验 src/mechanics/__tests__/sigrid.test.ts#影画6 破阵「更快发动」| 锚 src/mechanics/agents/sigrid.ts#sigridPozhenTimeFactor | 信 确认 | ⟳复核: 破阵提速或轴窗口计账变化时，重跑影画6更快发动，确认非轴破阵×0.75、轮转原价、轴模式不双折 | 到期 2027-03-31
 export const SIGRID_C6_POZHEN_TIME_FACTOR = 0.75
 
 /**

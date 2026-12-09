@@ -147,7 +147,7 @@ export function patchKafkaExecutions({ cfg, state, executions }: AgentResourceIn
  * 只在**已物化**的通用强特行上做手术（不 set skipGenericExSpecial）：能量/时间/喧响三项账
  * 按次数比例分摊，池守恒不重算 ⇒ 不碰 `resolveExSpecialCount` 的求解（那条由 exUseRatio 管）。
  *
- * @fact agent:1651/强特两形态耗能 口径: 宣叙/咏叹各自每次 20 点（nanoka full/1651.json:1168-1169、:1338-1339），3 宣叙 + 3 咏叹 = 120，形态分配前后总次数与总能量守恒，不是共享一次 20，也不因拆行重复扣费 | 据 nanoka 原文 + 用户@2026-12-05「各自独立 20」 | 验 src/mechanics/__tests__/kafka.test.ts | 锚 src/mechanics/agents/kafka.ts#splitKafkaExForms | 信 确认
+ * @fact agent:1651/强特两形态耗能 口径: 宣叙/咏叹各自每次 20 点（nanoka full/1651.json:1168-1169、:1338-1339），3 宣叙 + 3 咏叹 = 120，形态分配前后总次数与总能量守恒，不是共享一次 20，也不因拆行重复扣费 | 据 nanoka 原文 + 用户@2026-12-05「各自独立 20」·复核@2026-12-09 | 验 src/mechanics/__tests__/kafka.test.ts | 锚 src/mechanics/agents/kafka.ts#splitKafkaExForms | 信 确认 | ⟳复核: 宣叙/咏叹耗能或拆分比例变化时，重跑kafka测试，确认各20、3+3=120且拆分前后总账守恒 | 到期 2027-03-31
  */
 function splitKafkaExForms(cfg: CharacterOperationConfig, executions: SkillExecution[]): void {
   const ex = executions.find(e => e.moveId === cfg.exSpecialMoveId)

@@ -274,8 +274,6 @@ export const CALIBER_TRIGGER_ALLOWLIST = [
   "src/mechanics/agents/claret.ts agent:1611/铭刻窗口·停表",
   "src/mechanics/agents/remielle.ts agent:1581/耀变倍率提升",
   "src/mechanics/agents/sigrid.ts agent:1591/影画1溢出",
-  "src/mechanics/agents/sigrid.ts agent:1591/出枪式机会计数",
-  "src/mechanics/agents/sigrid.ts agent:1591/影画6破阵提速",
   "src/mechanics/agents/sigrid.ts agent:1591/影画1第三段送机会",
   "src/mechanics/agents/soukaku.ts agent:1131/强特",
   "src/mechanics/agents/starlightBilly.ts agent:1531/链数实数化",
