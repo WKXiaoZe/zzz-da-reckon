@@ -116,7 +116,7 @@ describe('runReplayAdapter 橘福福raw执行行翻译', () => {
     expect(member.observedMoveCounts).toMatchObject({ '1391010': 1 })
     expect(member.observedMoveCounts?.['1391013']).toBeCloseTo(0.68, 12)
     expect(member.observedMoveInStunCounts?.['1391013']).toBeCloseTo(0.24, 12)
-    expect(member.observedMoveCounts?.['1391012']).toBeCloseTo(0.2, 8)
+    expect(member.observedMoveCounts['1391012']).toBeCloseTo(0.2, 8)
   })
 })
 
@@ -215,7 +215,6 @@ describe('runReplayAdapter 橘福福raw执行行翻译', () => {
     expect(member.observedMoveInStunCounts?.['1391003']).toBe(0)
   })
 
-
   it('1391002 Basic第二段按raw整数hit翻译，B35=4全窗外', () => {
     const pkg = config()
     pkg.CharacterConfig = [{ ...character(1), agentId: '1391' }]
@@ -228,7 +227,6 @@ describe('runReplayAdapter 橘福福raw执行行翻译', () => {
     expect(member.observedMoveCounts?.['1391002']).toBe(4)
     expect(member.observedMoveInStunCounts?.['1391002']).toBe(0)
   })
-
 
   it('1391001 Basic第一段保留raw 0.4/0.6切片，B35=4全窗外', () => {
     const pkg = config()
@@ -244,7 +242,6 @@ describe('runReplayAdapter 橘福福raw执行行翻译', () => {
     expect(member.observedMoveInStunCounts?.['1391001']).toBe(0)
   })
 
-
   it('1391008 冲刺按raw两片0.5翻译，B35=2全外且不混1391022', () => {
     const pkg = config()
     pkg.CharacterConfig = [{ ...character(1), agentId: '1391' }]
@@ -258,6 +255,19 @@ describe('runReplayAdapter 橘福福raw执行行翻译', () => {
     expect(member.observedMoveInStunCounts?.['1391008']).toBe(0)
   })
 
+  it('1391011 闪避反击保留0.125/0.25切片，两场rowCall=2全外', () => {
+    const pkg = config()
+    pkg.CharacterConfig = [{ ...character(1), agentId: '1391' }]
+    const hits = [
+      ...Array.from({ length: 4 }, (_, i) => ({ seq: i, time_s: 1 + i * 0.1, damage_owner_id: '1391', moveId: '1391011', attack_tags: 'AttackNormal|Counter', hit_split: 0.125, during_stun: 'No' })),
+      ...Array.from({ length: 6 }, (_, i) => ({ seq: 10 + i, time_s: 2 + i * 0.1, damage_owner_id: '1391', moveId: '1391011', attack_tags: 'AttackNormal|Counter', hit_split: 0.25, during_stun: 'No' })),
+      { seq: 100, time_s: 4, damage_owner_id: '1391', moveId: '1391008', attack_tags: 'AttackNormal|Counter', hit_split: 9, during_stun: 'Yes' },
+      { seq: 101, time_s: 5, damage_owner_id: '1471', moveId: '1391011', attack_tags: 'AttackNormal|Counter', hit_split: 9, during_stun: 'Yes' },
+    ]
+    const member = adaptRunReplay(pkg, { format: 'calculator-replay/1', meta: { durationSeconds: 10 }, hits }).team[0]!
+    expect(member.observedMoveCounts?.['1391011']).toBeCloseTo(2, 8)
+    expect(member.observedMoveInStunCounts?.['1391011']).toBe(0)
+  })
 
   it('1391004 Basic第四段B35=1全外，B32零raw不补造', () => {
     const pkg = config()
@@ -275,7 +285,6 @@ describe('runReplayAdapter 橘福福raw执行行翻译', () => {
     expect(empty.observedMoveCounts?.['1391004']).toBe(0)
     expect(empty.observedMoveInStunCounts?.['1391004']).toBe(0)
   })
-
 
 describe('runReplayAdapter 三态与 null 契约', () => {
   it('① observed 直接用、derived 标反解值、modeled 标假设值并保留 affectedRows', () => {
@@ -353,6 +362,28 @@ describe('runReplayAdapter 三态与 null 契约', () => {
     expect(() => assertRunReplayCalculatorReady(result)).toThrow(/enemy.defense.*damageResistances.ice|damageResistances.ice.*enemy.defense/)
   })
 
+  it('③b 非 EnemyConfig 扩展与逐行抗性只作诊断，不进 null 计算输入拒绝门', async () => {
+    const pkg = config()
+    pkg.EnemyConfig.kind = { value: null, source: 'unknown' }
+    pkg.EnemyConfig.initialHp = { value: 1000, source: 'derived' }
+    pkg.EnemyConfig.finalHp = { value: 40, source: 'observed' }
+    const resistanceRows = [{ seq: 1, element: 'Ice', enemyResPct: 0, resMultiplier: 1 }]
+    const result = adaptRunReplay(pkg, {
+      format: 'calculator-replay/1',
+      enemy: { observed: { defReductionPerRow: [], resistancePerRow: resistanceRows } },
+    })
+    expect(result.enemyDiagnostics).toEqual({
+      kind: null, initialHp: 1000, finalHp: 40, resistancePerRow: resistanceRows,
+    })
+    expect(result.enemyDiagnostics.resistancePerRow).not.toBe(resistanceRows)
+    expect(result.enemy).toMatchObject({ kind: null, initialHp: 1000, finalHp: 40 })
+    expect(() => assertRunReplayCalculatorReady(result)).not.toThrow()
+
+    const { config: store } = await setupHarness([])
+    applyRunReplayToConfigStore(result, store)
+    expect(store.enemy).toMatchObject({ kind: null, initialHp: 1000, finalHp: 40 })
+  })
+
   it('④ defReduction 保持 perRow，不取 candidates、不平均、不写成 EnemyConfig 常数', () => {
     const pkg = config()
     pkg.EnemyConfig.defReduction = { identifiable: false, perRowDerivable: true, candidates: [0, 54.01, 74.5], deliverAs: 'perRow', spread: 74.5 }
@@ -366,6 +397,22 @@ describe('runReplayAdapter 三态与 null 契约', () => {
     expect(result.defReductionPerRow).not.toBe(rows)
     expect(result.enemy.defReduction).toMatchObject({ deliverAs: 'perRow', candidates: [0, 54.01, 74.5] })
     expect(result.enemy).not.toHaveProperty('defReduction.value')
+  })
+
+  it('④b 按声明 perRowPath 读取 full 观测，不回填 enemy.defense', () => {
+    const pkg = config()
+    pkg.EnemyConfig.defense = null
+    pkg.EnemyConfig.defReduction = { deliverAs: 'perRow', perRowPath: 'enemy.observed.defReductionPerRowFull' }
+    const rows = [{ seq: 1, enemyDef: 952.8, defReduction: 0, effectiveDef: 629.904 }]
+    const result = adaptRunReplay(pkg, {
+      format: 'calculator-replay/1',
+      enemy: { observed: { defReductionPerRowFull: rows } },
+    })
+    expect(result.defReductionPerRow).toEqual(rows)
+    expect(result.defReductionPerRow).not.toBe(rows)
+    expect(result.enemy.defense).toBeNull()
+    expect(result.inputGaps.join('\n')).not.toContain('defReductionPerRowFull：未提供')
+    expect(() => assertRunReplayCalculatorReady(result)).toThrow(/enemy.defense/)
   })
 
   it('⑤ P0 actionInstances 只汇总关联覆盖，兼容字符串/数值 castMoveId 并保留空态', () => {
@@ -697,6 +744,75 @@ describe('runReplayAdapter catalog 与引擎集成', () => {
     expect(store.team[0].skillLevelsByType).toBeUndefined()
   }, 90_000)
 
+  it('core 等级：B16 缺公开多档数据，core=7 仅留快照且旧路径与双跑零 delta', async () => {
+    const { config: store, catalog } = await setupHarness([])
+    for (const { agentId } of battle16Team) {
+      const agent = catalog.getAgent(agentId)
+      expect(agent?.coreSkill.levels, `${agentId} coreSkill 没有可选档`).toEqual([])
+      expect(catalog.agentSkillsByAgentMap.get(agentId)?.categories.some(row => row.id === 'core'), `${agentId} agentSkills 没有 core 分类`).toBe(false)
+      expect(agent?.combatBuffs.corePassive ?? null, `${agentId} 当前也没有 corePassive 单值效果`).toBeNull()
+    }
+    const pkgWithCore = (core?: number) => {
+      const pkg = config()
+      pkg.CharacterConfig = structuredClone(battle16Team)
+      if (core !== undefined) {
+        for (const row of pkg.CharacterConfig) row.skillLevelsByType = { core }
+      }
+      return pkg
+    }
+    const apply = (core?: number) => {
+      const adapted = adaptRunReplay(pkgWithCore(core))
+      applyRunReplayToConfigStore(adapted, store)
+      store.syncTeammateBuffsFromTeam()
+      return adapted
+    }
+    const calc = useResourceCalc()
+    const snapshot = () => ({
+      total: calc.teamTotalDamage.value,
+      rows: calc.damagePoolRows.value.map(row => ({
+        id: row.id,
+        slot: row.slot,
+        moveId: row.moveId,
+        multiplier: row.multiplier,
+        count: row.count,
+        totalDamage: row.totalDamage,
+        note: row.note,
+      })),
+      executions: calc.resourceResult.value?.characters.map(character => ({
+        slot: character.slot,
+        agentId: character.agentId,
+        rows: character.executions.map(row => ({
+          moveId: row.moveId,
+          multiplier: row.damageMultiplier,
+          skillLevel: row.skillLevel,
+          count: row.count,
+        })),
+      })),
+    })
+    const legacyAdapted = apply()
+    const legacy = snapshot()
+    expect(legacyAdapted.inputGaps.join('\n')).not.toContain('skillLevelsByType.core')
+    const adapted7 = apply(7)
+    const seven = snapshot()
+    expect(store.team.map(row => row.skillLevelsByType?.core)).toEqual([7, 7, 7])
+    const coreGaps = adapted7.inputGaps.filter(row => row.startsWith('skillLevelsByType.core'))
+    expect(coreGaps).toHaveLength(3)
+    for (const { agentId, slot } of battle16Team) expect(coreGaps.join('\n')).toContain(`${agentId}#slot${slot}`)
+    const legacyDelta = seven.total - legacy.total
+    expect(legacyDelta, '只增加 core 快照不得改变旧引擎输出').toBe(0)
+    expect(seven).toEqual(legacy)
+    const adapted7Again = apply(7)
+    const sevenAgain = snapshot()
+    expect(adapted7Again.inputGaps).toEqual(adapted7.inputGaps)
+    expect(sevenAgain, '同输入双跑必须逐字段一致').toEqual(seven)
+    const adapted1 = apply(1)
+    const one = snapshot()
+    const coreOneDelta = one.total - seven.total
+    expect(coreOneDelta, 'core=1/7 都无公开档位可消费，不能伪造效果').toBe(0)
+    expect(one).toEqual(seven)
+    expect(adapted1.inputGaps.filter(row => row.startsWith('skillLevelsByType.core'))).toHaveLength(3)
+    console.log(`[skill-level-core-passive] B16 total=${seven.total} legacyDelta=${legacyDelta} core1vs7Delta=${coreOneDelta} rows=${seven.rows.length} coreGaps=${coreGaps.length}`)
+  }, 90_000)
 })
 
 describe('runReplayAdapter 真实 EX hit/cast → 1671 面板门控', () => {
@@ -857,4 +973,149 @@ describe('runReplayAdapter 真实 EX hit/cast → 1671 面板门控', () => {
     expect(filteredReplay.sourceCastWindows).toBeUndefined()
     expect(filteredReplay.sourceCastWindowGap).toContain('角色过滤')
   }, 120_000)
+})
+
+describe('runReplayAdapter 般岳实战 ledger 同态翻译', () => {
+  it('从 raw cast 而非付费实例数派生地动八次，并保留窗内外与资源账', () => {
+    const pkg = config()
+    pkg.CharacterConfig = [{ ...character(0), agentId: '1471', cinemaLevel: 6 }]
+    const hits = Array.from({ length: 8 }, (_, i) => ({
+      seq: i + 1, time_s: i + 1, damage_owner_id: '1471', moveId: '1471013',
+      target: 'enemy (main)', damage: 100, hit_split: 1, during_stun: i === 3 ? 'Yes' : 'No',
+    }))
+    const replay = {
+      format: 'calculator-replay/1', meta: { durationSeconds: 10 }, hits,
+      axis: {
+        actionInstances: hits.slice(0, 6).map((hit, i) => ({
+          instanceId: 'paid-' + i, category: 'exSpecial', owner: 'Banyue', moveId: '1471013',
+          start_s: hit.time_s, hitSeqs: [hit.seq], resource: { resource: 'Adrenaline', change: -20 },
+        })),
+        resources: { Banyue: { Adrenaline: { spend: 160 }, CurAngerValue: { income: 120 } } },
+        resourceEvents: [
+          { member: 'Banyue', resource: 'Adrenaline', change: 0.25 },
+          { member: 'Banyue', resource: 'Adrenaline', change: 20 },
+        ],
+      },
+      ledger: { byMember: { Banyue: { Adrenaline: { income: { total: 100 } } } } },
+    } as unknown as CalculatorReplayPackage
+    const member = adaptRunReplay(pkg, replay).team[0]!
+    expect(member.banyueReplay).toMatchObject({
+      flashIncome: 100, furyIncome: 120, totalSpend: 160, axisSpend: 20,
+      axisEx: { lunDao: 0, shiZiHouNu: 0, diDong: 1, shanYaoNu: 0 },
+      outEx: { lunDao: 0, shiZiHouNu: 0, diDong: 7, shanYaoNu: 0 },
+    })
+  })
+
+  it('generic 非1471与缺原始资源事件都不派生般岳 ledger', () => {
+    const pkg = config()
+    pkg.CharacterConfig = [{ ...character(0), agentId: '1611' }]
+    const replay = {
+      hits: [{ seq: 1, time_s: 1, damage_owner_id: '1471', moveId: '1471013', target: 'enemy (main)', damage: 100, hit_split: 1, during_stun: 'No' }],
+      axis: { actionInstances: [], resources: { Banyue: { Adrenaline: { spend: 20 }, CurAngerValue: { income: 10 } } }, resourceEvents: [] },
+      ledger: { byMember: { Banyue: { Adrenaline: { income: { total: 20 } } } } },
+    } as unknown as CalculatorReplayPackage
+    expect(adaptRunReplay(pkg, replay).team[0]!.banyueReplay).toBeUndefined()
+    pkg.CharacterConfig = [{ ...character(0), agentId: '1471' }]
+    expect(adaptRunReplay(pkg, { ...replay, axis: { ...replay.axis, resourceEvents: undefined } }).team[0]!.banyueReplay).toBeUndefined()
+  })
+})
+
+describe('runReplayAdapter 般岳1471002实战计数', () => {
+  const hits = Array.from({ length: 20 }, (_, i) => ({
+    seq: i + 1, time_s: i + 1, damage_owner_id: '1471', moveId: '1471002', skill_id: 1471002,
+    attack_tags: 'AttackNormal|Normal', target: 'enemy (main)', damage: 100 + i, hit_split: 1,
+    during_stun: i === 3 ? 'Yes' : 'No',
+  }))
+  const replay = () => ({
+    format: 'calculator-replay/1', meta: { durationSeconds: 30 }, hits,
+    axis: { actionInstances: [] },
+  }) as unknown as CalculatorReplayPackage
+  const pkg = () => {
+    const value = config()
+    value.CharacterConfig = [{
+      ...character(0), agentId: '1471',
+      observedMoveCounts: { '1471013': 8, '1471021': 4 },
+      observedMoveInStunCounts: { '1471021': 4 },
+    }]
+    return value
+  }
+
+  it('完整hit时钟从raw派生总次数与窗内次数，不依赖actionInstances', () => {
+    const member = adaptRunReplay(pkg(), replay()).team[0]!
+    expect(member.observedMoveCounts).toMatchObject({ '1471002': 20, '1471013': 8, '1471021': 4 })
+    expect(member.observedMoveInStunCounts).toMatchObject({ '1471002': 1, '1471021': 4 })
+  })
+
+  it('只补缺键，不用raw重复覆盖已有实测计数', () => {
+    const value = pkg()
+    value.CharacterConfig[0]!.observedMoveCounts = { '1471002': 7, '1471013': 8, '1471021': 4 }
+    value.CharacterConfig[0]!.observedMoveInStunCounts = { '1471002': 0.5, '1471021': 4 }
+    const member = adaptRunReplay(value, replay()).team[0]!
+    expect(member.observedMoveCounts).toMatchObject({ '1471002': 7, '1471013': 8, '1471021': 4 })
+    expect(member.observedMoveInStunCounts).toMatchObject({ '1471002': 0.5, '1471021': 4 })
+  })
+
+  it('非1471、缺时钟或Basic身份不完整都fail-closed', () => {
+    const other = pkg()
+    other.CharacterConfig = [{ ...character(0), agentId: '1611' }]
+    expect(adaptRunReplay(other, replay()).team[0]!.observedMoveCounts?.['1471002']).toBeUndefined()
+    const missingClock = replay()
+    missingClock.hits = hits.map((hit, i) => i === 0 ? { ...hit, time_s: null } : hit)
+    expect(adaptRunReplay(pkg(), missingClock).team[0]!.observedMoveCounts?.['1471002']).toBeUndefined()
+    const missingIdentity = replay()
+    missingIdentity.hits = hits.map((hit, i) => i === 0 ? { ...hit, moveId: null } : hit)
+    const member = adaptRunReplay(pkg(), missingIdentity).team[0]!
+    expect(member.observedMoveCounts?.['1471002']).toBeUndefined()
+    expect(member.observedMoveInStunCounts?.['1471002']).toBeUndefined()
+  })
+})
+
+describe('runReplayAdapter 橘福福虎啸精确接触时序', () => {
+  it('把PotEffect前的完整窗外EX片段和首虎釜contact放进team并自然写入store', async () => {
+    const pkg = config()
+    pkg.CharacterConfig = [{ ...character(0), agentId: '1391' }]
+    const replay = {
+      format: 'calculator-replay/1', meta: { durationSeconds: 10 },
+      hits: [
+        { seq: 1, time_s: 1, damage_owner_id: '1391', moveId: '1391007', hit_split: 0.15, during_stun: 'No' },
+        { seq: 2, time_s: 1.5, damage_owner_id: '1391', moveId: '1391007', hit_split: 0.2, during_stun: 'No' },
+        { seq: 3, time_s: 3, damage_owner_id: '1391', moveId: '1391007', hit_split: 0.3, during_stun: 'No' },
+        { seq: 4, time_s: 5, damage_owner_id: '1391', moveId: '1391013', hit_split: 0.2, during_stun: 'No' },
+        { seq: 5, time_s: 6, damage_owner_id: '1391', moveId: '1391007', hit_split: 0.35, during_stun: 'No' },
+      ],
+      buffSpans: [{ buff: 'Jufufu_PotEffectModifier (Ju Fufu)', holder: 'Ju Fufu', start_s: 2, end_s: 8 }],
+    } as unknown as CalculatorReplayPackage
+    const adapted = adaptRunReplay(pkg, replay)
+    const expected = {
+      precision: 'observedHitContacts',
+      tigerRoarActivationMs: 2000,
+      preTigerRoarExSpecial: { moveId: '1391007', startMs: 1000, endMs: 1500, hitSplit: 0.35, hitSeqs: [1, 2] },
+      firstTigerChainContact: { moveId: '1391013', startMs: 5000, endMs: 5000, hitSplit: 0.2, hitSeq: 4 },
+    }
+    expect(adapted.team[0]!.jufufuObservedTigerRoarTiming).toEqual(expected)
+    const { config: store } = await setupHarness([])
+    applyRunReplayToConfigStore(adapted, store)
+    expect(store.team[0]!.jufufuObservedTigerRoarTiming).toEqual(expected)
+  })
+
+  it('缺激活、首chain、hitSplit或前置窗外证据时保持unavailable', () => {
+    const pkg = config()
+    pkg.CharacterConfig = [{ ...character(0), agentId: '1391' }]
+    const base = {
+      format: 'calculator-replay/1', meta: { durationSeconds: 10 },
+      hits: [
+        { seq: 1, time_s: 1, damage_owner_id: '1391', moveId: '1391007', hit_split: 1, during_stun: 'No' },
+        { seq: 2, time_s: 5, damage_owner_id: '1391', moveId: '1391013', hit_split: 0.2, during_stun: 'No' },
+      ],
+      buffSpans: [{ buff: 'Jufufu_PotEffectModifier (Ju Fufu)', holder: 'Ju Fufu', start_s: 2, end_s: 8 }],
+    } as unknown as CalculatorReplayPackage
+    const cases = [
+      { ...base, buffSpans: undefined },
+      { ...base, hits: [base.hits![0]!] },
+      { ...base, hits: [{ ...base.hits![0]!, hit_split: undefined }, base.hits![1]!] },
+      { ...base, hits: [{ ...base.hits![0]!, during_stun: 'Yes' }, base.hits![1]!] },
+      { ...base, buffSpans: [{ ...base.buffSpans![0]!, start_s: 6 }] },
+    ]
+    for (const replay of cases) expect(adaptRunReplay(pkg, replay).team[0]!.jufufuObservedTigerRoarTiming).toBeUndefined()
+  })
 })

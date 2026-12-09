@@ -3,9 +3,11 @@ import type { CharacterConfig, ConfigModel, EnemyConfig, GlobalBuffRow } from '@
 import type { Catalog, DriveDiscConfig, PanelValues } from '@/types/catalog'
 import { STANDARD_ENEMY_DEBUFF_ELEMENTS } from '@/utils/damageElements'
 import type { ResistanceTable } from '@/utils/enemyDebuffStats'
-import { buildObservedReplayTriggers, type ObservedReplayTriggers, type ReplayTriggerSource } from '@/composables/replayTriggerEvents'
+import type { BanyueObservedReplay, InteractionCountOverride, JufufuObservedTigerRoarTiming } from '@/types/resource'
 import type { SourceCastWindow, SourceHitEventWindow, SourceHitWindow } from '@/mechanics/types'
 import { SECILIA_EX2_MOVE_ID, SECILIA_EX_MOVE_ID } from '@/mechanics/agents/secilia'
+import { buildObservedReplayTriggers, type ObservedReplayTriggers, type ReplayTriggerSource } from '@/composables/replayTriggerEvents'
+import { LUCIA_ADDITIONAL_ATTACK_MOVE_IDS } from '@/mechanics/timelines/luciaTriggerSemantics'
 import { getAgentMechanic } from '@/mechanics/registry'
 
 /** calculator-replay/1 的证据来源；null 是未知，不是 calculator 默认值。 */
@@ -23,6 +25,22 @@ export interface ReplayDefReductionRow {
   defReduction?: number | null
   value?: number | null
   [key: string]: unknown
+}
+
+export interface ReplayResistanceRow {
+  seq?: number
+  element?: string
+  enemyResPct?: number | null
+  resMultiplier?: number | null
+  [key: string]: unknown
+}
+
+/** 非 EnemyConfig 的包内证据：可保留作诊断，但不进入计算路径或顶替计算输入。 */
+export interface ReplayEnemyDiagnostics {
+  kind: string | null
+  initialHp: number | null
+  finalHp: number | null
+  resistancePerRow: ReplayResistanceRow[]
 }
 
 export interface ReplayNullPolicy {
@@ -71,7 +89,10 @@ export type ReplayEnemyInput = {
   [K in Exclude<keyof EnemyConfig, 'damageResistances' | 'stunResistances' | 'anomalyResistances'>]?: EnemyConfig[K] | ReplayProvenanceValue<EnemyConfig[K] | null> | null
 } & {
   /** replay 的敌人识别扩展字段，不属于 EnemyConfig。 */
-  kind?: string
+  kind?: string | ReplayProvenanceValue<string | null> | null
+  /** 战斗入场/结束的剩余 HP 证据；不是 EnemyConfig.hp（最大 HP）。 */
+  initialHp?: EnemyConfig['hp'] | ReplayProvenanceValue<EnemyConfig['hp'] | null> | null
+  finalHp?: EnemyConfig['hp'] | ReplayProvenanceValue<EnemyConfig['hp'] | null> | null
   defReduction?: ReplayDefReduction | null
   damageResistances?: ReplayResistanceTable | ResistanceTable | null
   stunResistances?: ReplayResistanceTable | ResistanceTable | null
@@ -114,7 +135,54 @@ export interface CalculatorConfigPackage {
    * 再当一次输入（双计）。缺省 = 沿用 catalog 的 `coverage.default`。
    */
   discEffectCoverages?: Record<string, number>
+  /** 从 switchIns/casts 观察到的事件次数；agentId 是身份外键，slot 只作交叉校验。 */
+  interactionInputs?: ReplayInteractionInput[]
+  /** 已确认能被对应模块时间账消费的逐招覆盖；未支持招式只保留测量，不自动写入。 */
+  comboAlignOverrides?: ReplayComboAlignOverride[]
   nullPolicy?: ReplayNullPolicy
+}
+
+export type ReplayOperationalSource = 'observed' | 'derived'
+export interface ReplayInteractionInput {
+  agentId: string
+  source: ReplayOperationalSource
+  slot?: number
+  member?: string
+  parryCount?: number
+  parryNoFollowUpCount?: number
+  dodgeCounterCount?: number
+}
+export interface ReplayComboAlignOverride {
+  agentId: string
+  moveId: string
+  ratio: number
+  source: ReplayOperationalSource
+  slot?: number
+  basis?: string
+}
+export type AppliedReplayInteractionInput = ReplayInteractionInput & { slot: number }
+export type AppliedReplayComboAlignOverride = ReplayComboAlignOverride & { slot: number }
+
+export interface ReplayObservedOwnerMetrics {
+  readonly hits?: number | null
+  readonly damage?: number | null
+}
+
+export interface ReplayObservedOwnerRow {
+  /** byOwner 的原始键；unknown 等未知归属原样保留，不从 raw attacker 回填。 */
+  readonly owner: string
+  readonly hits: number | null
+  readonly damage: number | null
+}
+
+export interface ReplayObservedOwnerSummary {
+  readonly status: 'observed' | 'unavailable'
+  /** replay.summary.totalDamage 原值；缺失或 null 时保持 null。 */
+  readonly totalDamage: number | null
+  /** byOwner 全行 hits 均有数值时的合计；否则为 null，不把未知当 0。 */
+  readonly hits: number | null
+  /** byOwner 全行 damage 均有数值时的合计；否则为 null，不把未知当 0。 */
+  readonly damage: number | null
 }
 
 export interface ReplayHitRecord {
@@ -126,6 +194,8 @@ export interface ReplayHitRecord {
   readonly calculatorMoveId?: string | number | null
   readonly skill_id?: string | number | null
   readonly attack_tags?: string | null
+  readonly damage?: number | null
+  readonly target?: string | null
   readonly hit_split?: number | null
   readonly during_stun?: string | null
   readonly time_s?: number | null
@@ -143,8 +213,19 @@ export interface ReplayCastRecord {
   readonly attacker?: string | null
 }
 
+export interface ReplayBuffSpanRecord {
+  readonly buff?: string | null
+  readonly holder?: string | null
+  readonly start_s?: number | null
+  readonly end_s?: number | null
+}
+
 export interface CalculatorReplayPackage {
   format?: string
+  summary?: {
+    readonly totalDamage?: number | null
+    readonly byOwner?: Readonly<Record<string, ReplayObservedOwnerMetrics | null>> | null
+  } | null
   team?: ReadonlyArray<{
     readonly slot?: number | null
     readonly agentId?: string | number | null
@@ -155,8 +236,14 @@ export interface CalculatorReplayPackage {
   hits?: readonly ReplayHitRecord[] | null
   /** 完整 cast 快照；只提供 lastCastAt，绝不提供 sourceHitWindows 的命中时刻。 */
   casts?: readonly ReplayCastRecord[] | null
+  /** 实测buff跨度；虎啸只读Ju Fufu持有者的PotEffect激活start_s。 */
+  buffSpans?: readonly ReplayBuffSpanRecord[] | null
   enemy?: {
-    observed?: { defReductionPerRow?: ReplayDefReductionRow[] }
+    observed?: {
+      defReductionPerRow?: ReplayDefReductionRow[]
+      resistancePerRow?: ReplayResistanceRow[]
+      [key: string]: unknown
+    }
     [key: string]: unknown
   }
   meta?: {
@@ -164,7 +251,39 @@ export interface CalculatorReplayPackage {
     provenance?: { derived?: string[]; modeled?: string[] }
   }
   openGaps?: Array<Record<string, unknown>>
-  axis?: { actionInstances?: Array<Record<string, unknown>> }
+  axis?: {
+    actionInstances?: Array<Record<string, unknown>>
+    resources?: Record<string, Record<string, { income?: number | null; spend?: number | null } | null> | null> | null
+    resourceEvents?: Array<{ member?: string | null; resource?: string | null; change?: number | null }> | null
+  }
+  ledger?: {
+    byMember?: Record<string, Record<string, { income?: { total?: number | null } | null; spend?: number | null } | null> | null> | null
+  } | null
+}
+
+export interface ReplayActionAssociationSummary {
+  total: number
+  resolved: number
+  unresolved: number
+  countUnitExplicit: number
+  castMoveIdPresent: number
+  fullActionBounds: number
+  timeBasisExplicit: number
+}
+
+/** P0 只度量关联覆盖；proxy slot、候选 moveId 与代理时间均不是可执行同轴。 */
+export function summarizeReplayActionAssociations(replay?: CalculatorReplayPackage): ReplayActionAssociationSummary {
+  const actions = replay?.axis?.actionInstances ?? []
+  const nonEmpty = (value: unknown) => typeof value === 'string' && value.length > 0
+  const resolved = actions.filter(row => row.identityStatus === 'resolved'
+    && nonEmpty(row.agentId) && Number.isInteger(row.slot)).length
+  const countUnitExplicit = actions.filter(row => nonEmpty(row.countUnit)).length
+  // reader-cast 的 moveId 是数值；资源反推行仍可写字符串或 null，不能用字符串口径把前者漏成 0。
+  const castMoveIdPresent = actions.filter(row => nonEmpty(row.castMoveId)
+    || (typeof row.castMoveId === 'number' && Number.isInteger(row.castMoveId) && row.castMoveId > 0)).length
+  const fullActionBounds = actions.filter(row => row.fullActionBounds === true).length
+  const timeBasisExplicit = actions.filter(row => nonEmpty(row.startBasis) && nonEmpty(row.endBasis)).length
+  return { total: actions.length, resolved, unresolved: actions.length - resolved, countUnitExplicit, castMoveIdPresent, fullActionBounds, timeBasisExplicit }
 }
 
 export interface ReplayProvenanceDiagnostic {
@@ -187,6 +306,14 @@ export interface RunReplayAdapterResult {
   team: ReplayCharacterConfig[]
   discEffectCoverages: Record<string, number>
   defReductionPerRow: ReplayDefReductionRow[]
+  interactionInputs: AppliedReplayInteractionInput[]
+  /** 调用方在计算前传给 setInteractionOverrides，结束后清 null；不遗留模块级状态。 */
+  interactionOverrides: InteractionCountOverride[]
+  comboAlignOverrides: AppliedReplayComboAlignOverride[]
+  actionAssociations: ReplayActionAssociationSummary
+  readonly observedOwnerRows: readonly ReplayObservedOwnerRow[]
+  readonly observedOwnerSummary: ReplayObservedOwnerSummary
+  readonly enemyDiagnostics: ReplayEnemyDiagnostics
   /** 纯真实 hit 快照；undefined=unavailable，[]=完整快照确认零 EX hit。 */
   readonly sourceHitWindows: readonly SourceHitEventWindow[] | undefined
   readonly sourceHitWindowStatus: 'complete' | 'unavailable'
@@ -370,6 +497,45 @@ function combineRunReplaySourcePanelWindows(
   } else windows.push(...(casts.sourceCastWindows ?? []))
   return windows
 }
+function summarizeObservedOwners(replay?: CalculatorReplayPackage): Pick<RunReplayAdapterResult, 'observedOwnerRows' | 'observedOwnerSummary'> {
+  const summary = replay?.summary
+  const byOwner = summary?.byOwner
+  if (!summary || !isRecord(byOwner)) {
+    return {
+      observedOwnerRows: [],
+      observedOwnerSummary: {
+        status: 'unavailable',
+        totalDamage: typeof summary?.totalDamage === 'number' ? summary.totalDamage : null,
+        hits: null,
+        damage: null,
+      },
+    }
+  }
+  const observedOwnerRows: ReplayObservedOwnerRow[] = Object.entries(byOwner).map(([owner, row]) => ({
+    owner,
+    hits: isRecord(row) && typeof row.hits === 'number' ? row.hits : null,
+    damage: isRecord(row) && typeof row.damage === 'number' ? row.damage : null,
+  }))
+  const sum = (field: 'hits' | 'damage'): number | null => {
+    let total = 0
+    for (const row of observedOwnerRows) {
+      const value = row[field]
+      if (value === null) return null
+      total += value
+    }
+    return total
+  }
+  return {
+    observedOwnerRows,
+    observedOwnerSummary: {
+      status: 'observed',
+      totalDamage: typeof summary.totalDamage === 'number' ? summary.totalDamage : null,
+      hits: sum('hits'),
+      damage: sum('damage'),
+    },
+  }
+}
+
 export class RunReplayModeledRejectionError extends Error {
   readonly issues: ReplayProvenanceDiagnostic[]
 
@@ -603,13 +769,188 @@ export function applyRunReplayChainEvidence(
   }
 }
 
+type BanyueRawCast = { start: number; end: number; inStun: boolean }
+
+const BANYUE_REPLAY_MOVES = {
+  lunDao: '1471015', shiZiHouNu: '1471016', diDong: '1471013', shanYaoNu: '1471017',
+} as const
+const BANYUE_FREE_COMBO_MOVES = new Set([BANYUE_REPLAY_MOVES.lunDao, BANYUE_REPLAY_MOVES.shiZiHouNu])
+const BANYUE_QINGSHAN_MOVE = '1471009'
+const BANYUE_EX_COST = { lunDao: 20, shiZiHouNu: 40, diDong: 20, shanYaoNu: 40 } as const
+const BANYUE_CAST_EPS = 1e-7
+
+/**
+ * @fact engine:replay/般岳实战ledger 口径: 只用1471主目标正伤害raw hit_split累计到1的施放组；每次1471009倾山前最后两组论道/狮子吼·怒是怒相免费组，其余按during_stun拆axisEx/outEx；flashIncome直接采用ledger.byMember.Banyue.Adrenaline.income.total闭合总收入；resourceEvents中小于1的per-frame tick不按阈值扣减，不把付费actionInstances数量或小数hit_split当次数 | 据 B35原始日志与banyueB35AxisPreset免费连段口径@2026-12-06 | 验 src/composables/__tests__/runReplayAdapter.test.ts | 锚 src/composables/runReplayAdapter.ts#deriveBanyueReplayLedger | 信 高
+ */
+export function deriveBanyueReplayLedger(replay?: CalculatorReplayPackage): BanyueObservedReplay | undefined {
+  if (!replay?.hits || !replay.axis?.resources || !Array.isArray(replay.axis.resourceEvents) || !replay.ledger?.byMember) return undefined
+  const hits = replay.hits
+  const castsByMove = new Map<string, BanyueRawCast[]>()
+  const moveOf = (hit: (typeof hits)[number]) => String(hit.moveId ?? hit.calculatorMoveId ?? hit.skill_id ?? '')
+  const wanted = new Set([...Object.values(BANYUE_REPLAY_MOVES), BANYUE_QINGSHAN_MOVE])
+  for (const moveId of wanted) {
+    const rows = hits.filter(hit => String(hit.damage_owner_id ?? '') === '1471'
+      && moveOf(hit) === moveId
+      && (hit.target === undefined || hit.target === 'enemy (main)')
+      && Number(hit.damage ?? 1) > 0)
+      .map((hit, index) => ({ hit, index }))
+      .sort((a, b) => (Number(a.hit.seq ?? a.hit.time_s ?? a.index) - Number(b.hit.seq ?? b.hit.time_s ?? b.index)) || a.index - b.index)
+    const casts: BanyueRawCast[] = []
+    let start = 0, end = 0, split = 0, inStun = false, hasRow = false
+    const flush = () => {
+      if (!hasRow) return
+      // hit_split 的浮点尾差不是一个额外施放；完整施放边界遵循 preset 的累计 1 口径。
+      if (split > BANYUE_CAST_EPS) casts.push({ start, end, inStun })
+      start = 0; end = 0; split = 0; inStun = false; hasRow = false
+    }
+    for (const { hit } of rows) {
+      if (hasRow && split >= 1 - BANYUE_CAST_EPS) flush()
+      const time = Number(hit.time_s ?? 0)
+      if (!hasRow) start = time
+      end = time
+      split += Math.max(0, Number(hit.hit_split ?? 1))
+      inStun ||= hit.during_stun === 'Yes'
+      hasRow = true
+    }
+    flush()
+    castsByMove.set(moveId, casts)
+  }
+  const free = new Set<BanyueRawCast>()
+  const qingShan = castsByMove.get(BANYUE_QINGSHAN_MOVE) ?? []
+  for (const moveId of BANYUE_FREE_COMBO_MOVES) {
+    const casts = castsByMove.get(moveId) ?? []
+    for (const qing of qingShan) {
+      const candidates = casts.filter(cast => !free.has(cast) && cast.start < qing.start - BANYUE_CAST_EPS)
+      for (const cast of candidates.slice(-2)) free.add(cast)
+    }
+  }
+  const axisEx = { lunDao: 0, shiZiHouNu: 0, diDong: 0, shanYaoNu: 0 }
+  const outEx = { lunDao: 0, shiZiHouNu: 0, diDong: 0, shanYaoNu: 0 }
+  for (const key of Object.keys(BANYUE_REPLAY_MOVES) as Array<keyof typeof BANYUE_REPLAY_MOVES>) {
+    for (const cast of castsByMove.get(BANYUE_REPLAY_MOVES[key]) ?? []) {
+      if (free.has(cast)) continue
+      if (cast.inStun) axisEx[key]++
+      else outEx[key]++
+    }
+  }
+  // 没有 raw 施放证据时不把资源快照伪造成一套零招式 ledger。
+  if (Object.values(axisEx).every(v => v === 0) && Object.values(outEx).every(v => v === 0)) return undefined
+  const banyueResources = replay.axis.resources.Banyue
+  const adrenaline = banyueResources?.Adrenaline
+  const fury = banyueResources?.CurAngerValue
+  const ledgerAdrenaline = replay.ledger.byMember.Banyue?.Adrenaline
+  const totalIncome = ledgerAdrenaline?.income?.total
+  const totalSpend = adrenaline?.spend ?? ledgerAdrenaline?.spend
+  const furyIncome = fury?.income
+  if (![totalIncome, totalSpend, furyIncome].every(value => Number.isFinite(value))) return undefined
+  const outSpend = (Object.keys(outEx) as Array<keyof typeof outEx>).reduce((sum, key) => sum + outEx[key] * BANYUE_EX_COST[key], 0)
+  return {
+    flashIncome: Number(totalIncome),
+    furyIncome: Number(furyIncome),
+    totalSpend: Number(totalSpend),
+    axisSpend: Math.max(0, Number(totalSpend) - outSpend),
+    axisEx,
+    outEx,
+  }
+}
+
+function deriveJufufuObservedTigerRoarTiming(replay: CalculatorReplayPackage): JufufuObservedTigerRoarTiming | undefined {
+  if (!replay.hits || !replay.buffSpans) return undefined
+  const moveIdOf = (hit: ReplayHitRecord): string | undefined => {
+    const moveId = hit.moveId ?? hit.skill_id
+    return moveId == null ? undefined : String(moveId)
+  }
+  const tagsOf = (hit: ReplayHitRecord): string[] => (hit.attack_tags ?? '').split('|').filter(Boolean)
+  const hits = replay.hits.filter(hit => String(hit.damage_owner_id ?? '') === '1391')
+  const exHits = hits.filter(hit => moveIdOf(hit) === '1391007').sort((a, b) => Number(a.time_s) - Number(b.time_s) || Number(a.seq) - Number(b.seq))
+  const chainHits = hits.filter(hit => moveIdOf(hit) === '1391013' || (!hit.moveId && hit.skill_id == null && tagsOf(hit).includes('ChainAttack')))
+    .sort((a, b) => Number(a.time_s) - Number(b.time_s) || Number(a.seq) - Number(b.seq))
+  const firstChain = chainHits[0]
+  const validContact = (hit: ReplayHitRecord | undefined): boolean => !!hit
+    && Number.isInteger(hit.seq) && Number.isFinite(hit.time_s)
+    && Number.isFinite(hit.hit_split) && Number(hit.hit_split) > 0
+  if (!exHits.length || !validContact(firstChain) || exHits.some(hit => !validContact(hit) || !['Yes', 'No'].includes(hit.during_stun ?? ''))) return undefined
+  const activationSeconds = replay.buffSpans
+    .filter(span => span.holder === 'Ju Fufu' && (span.buff ?? '').startsWith('Jufufu_PotEffectModifier'))
+    .map(span => span.start_s)
+    .filter((value): value is number => Number.isFinite(value))
+    .sort((a, b) => a - b)[0]
+  if (activationSeconds === undefined || activationSeconds < 0) return undefined
+  const tigerRoarActivationMs = activationSeconds * 1000
+  const firstChainMs = Number(firstChain!.time_s) * 1000
+  if (tigerRoarActivationMs > firstChainMs) return undefined
+  // 窗外前置段才有“只扣有效失衡、不动窗内”的完整证据；窗内/unknown不降级猜算。
+  const preHits = exHits.filter(hit => Number(hit.time_s) * 1000 < tigerRoarActivationMs)
+  if (!preHits.length || preHits.some(hit => hit.during_stun !== 'No')) return undefined
+  return {
+    precision: 'observedHitContacts',
+    tigerRoarActivationMs,
+    preTigerRoarExSpecial: {
+      moveId: '1391007',
+      startMs: Number(preHits[0]!.time_s) * 1000,
+      endMs: Number(preHits[preHits.length - 1]!.time_s) * 1000,
+      hitSplit: preHits.reduce((sum, hit) => sum + Number(hit.hit_split), 0),
+      hitSeqs: preHits.map(hit => Number(hit.seq)),
+    },
+    firstTigerChainContact: {
+      moveId: '1391013', startMs: firstChainMs, endMs: firstChainMs,
+      hitSplit: Number(firstChain!.hit_split), hitSeq: Number(firstChain!.seq),
+    },
+  }
+}
+
+/**
+ * @fact engine:replay/般岳Basic第二段实战计数 口径: 仅完整hit时钟下owner=1471、moveId=skill_id=1471002、AttackNormal|Normal、主目标正伤害的完整候选行按hit_split汇总总rowCalls与during_stun=Yes；任一候选身份/时钟不完整保持undefined，只补observedMoveCounts/InStun缺键，不覆盖EX/chain/ultimate | 据 B35原始日志与1471002只读根因@2026-12-06 | 验 src/composables/__tests__/runReplayAdapter.test.ts | 锚 src/composables/runReplayAdapter.ts#deriveBanyueBasicSecondObservedCounts | 信 高
+ */
+function deriveBanyueBasicSecondObservedCounts(replay?: CalculatorReplayPackage): { total: number; inStun: number } | undefined {
+  const hits = replay?.hits
+  if (!hits || !Number.isFinite(replay?.meta?.durationSeconds)
+    || !hits.every(hit => Number.isInteger(hit.seq) && Number.isFinite(hit.time_s))) return undefined
+  const rows = hits.filter(hit => String(hit.moveId ?? '') === '1471002' || String(hit.skill_id ?? '') === '1471002')
+  if (rows.length === 0) return undefined
+  const complete = rows.every(hit => String(hit.damage_owner_id ?? '') === '1471'
+    && String(hit.moveId ?? '') === '1471002' && String(hit.skill_id ?? '') === '1471002'
+    && String(hit.attack_tags ?? '').split('|').includes('AttackNormal')
+    && String(hit.attack_tags ?? '').split('|').includes('Normal')
+    && hit.target === 'enemy (main)' && Number.isFinite(hit.damage) && Number(hit.damage) > 0
+    && Number.isFinite(hit.hit_split) && Number(hit.hit_split) > 0
+    && (hit.during_stun === 'Yes' || hit.during_stun === 'No'))
+  if (!complete) return undefined
+  return rows.reduce((total, hit) => {
+    total.total += Number(hit.hit_split)
+    if (hit.during_stun === 'Yes') total.inStun += Number(hit.hit_split)
+    return total
+  }, { total: 0, inStun: 0 })
+}
+
+function observedRowsAtPath<T extends object>(replay: CalculatorReplayPackage | undefined, path: string): { provided: boolean; rows: T[] } {
+  const prefix = 'enemy.observed.'
+  const key = path.startsWith(prefix) ? path.slice(prefix.length) : ''
+  const value = key && !key.includes('.') ? replay?.enemy?.observed?.[key] : undefined
+  return {
+    provided: Array.isArray(value),
+    rows: Array.isArray(value) ? (value as T[]).map(row => ({ ...row })) : [],
+  }
+}
+
+// @fact engine:replay/enemy-diagnostics 口径: kind/initialHp/finalHp/resistancePerRow只作诊断，不作EnemyConfig计算输入；defReduction按声明perRowPath读取且不塌缩 | 据 calculator-replay/1适配器契约复核@2026-12-09 | 验 src/composables/__tests__/runReplayAdapter.test.ts | 锚 src/composables/runReplayAdapter.ts#adaptRunReplay | 信 高
 export function adaptRunReplay(config: CalculatorConfigPackage, replay?: CalculatorReplayPackage, currentCombatTime?: number): RunReplayAdapterResult {
   if (config.format && config.format !== 'calculator-config/1') throw new Error(`不支持的 calculator config 格式：${config.format}`)
   if (config.replayFormat && config.replayFormat !== 'calculator-replay/1') throw new Error(`不支持的 replay 格式：${config.replayFormat}`)
   if (replay?.format && replay.format !== 'calculator-replay/1') throw new Error(`不支持的 replay 格式：${replay.format}`)
 
   const provenance: ReplayProvenanceDiagnostic[] = []
-  const enemy = unwrap(config.EnemyConfig, 'enemy', replay, provenance) as ReplayEnemyConfig
+  const enemy = unwrap(config.EnemyConfig, 'enemy', replay, provenance) as ReplayEnemyConfig & {
+    kind?: string | null
+    initialHp?: number | null
+    finalHp?: number | null
+  }
+  const enemyDiagnostics: ReplayEnemyDiagnostics = {
+    kind: enemy.kind ?? null,
+    initialHp: enemy.initialHp ?? null,
+    finalHp: enemy.finalHp ?? null,
+    resistancePerRow: [],
+  }
   const globalBuffs = config.GlobalBuffRow.map(row => unwrap(row, 'globalBuffs', replay, provenance) as Partial<GlobalBuffRow>)
   const team = config.CharacterConfig.map(row => {
     const adapted = unwrap(row, `team[${row.slot}]`, replay, provenance) as ReplayCharacterConfig
@@ -620,6 +961,10 @@ export function adaptRunReplay(config: CalculatorConfigPackage, replay?: Calcula
     }
   })
   collectMetaProvenance(replay, provenance)
+  const banyueReplay = deriveBanyueReplayLedger(replay)
+  if (banyueReplay) {
+    for (const member of team) if (member.agentId === '1471') member.banyueReplay = banyueReplay
+  }
 
   const fullTriggerHitClock = !!replay && Array.isArray(replay.hits)
     && Number.isFinite(replay.meta?.durationSeconds)
@@ -629,7 +974,13 @@ export function adaptRunReplay(config: CalculatorConfigPackage, replay?: Calcula
     : undefined
   if (observedTriggers) {
     for (const member of team) {
-      if (member.agentId === '1391') {
+      if (member.agentId === '1451') {
+        const counts = Object.fromEntries([...LUCIA_ADDITIONAL_ATTACK_MOVE_IDS].map(moveId => [moveId, 0]))
+        for (const execution of observedTriggers.luciaExecutions) {
+          if (execution.kind === 'additionalAttack' && execution.moveId) counts[execution.moveId] = (counts[execution.moveId] ?? 0) + 1
+        }
+        member.observedMoveCounts = { ...member.observedMoveCounts, ...counts }
+      } else if (member.agentId === '1391') {
         const spinCount = observedTriggers.stream.events.filter(event => event.kind === 'jufufuSpinHit').length
         const tigerChainHits = replay!.hits!.filter(hit => {
           if (String(hit.damage_owner_id ?? '') !== '1391') return false
@@ -666,6 +1017,10 @@ export function adaptRunReplay(config: CalculatorConfigPackage, replay?: Calcula
           && String(hit.moveId ?? hit.calculatorMoveId ?? hit.skill_id ?? '') === '1391008')
         const dashCount = dashHits.reduce((sum, hit) => sum + (hit.hit_split ?? 1), 0)
         const dashInStun = dashHits.reduce((sum, hit) => sum + (hit.during_stun === 'Yes' ? (hit.hit_split ?? 1) : 0), 0)
+        const dodgeHits = replay!.hits!.filter(hit => String(hit.damage_owner_id ?? '') === '1391'
+          && String(hit.moveId ?? hit.calculatorMoveId ?? hit.skill_id ?? '') === '1391011')
+        const dodgeCount = dodgeHits.reduce((sum, hit) => sum + (hit.hit_split ?? 1), 0)
+        const dodgeInStun = dodgeHits.reduce((sum, hit) => sum + (hit.during_stun === 'Yes' ? (hit.hit_split ?? 1) : 0), 0)
         const specialHits = replay!.hits!.filter(hit => String(hit.damage_owner_id ?? '') === '1391'
           && String(hit.moveId ?? hit.calculatorMoveId ?? hit.skill_id ?? '') === '1391006')
         const specialCount = specialHits.reduce((sum, hit) => sum + (hit.hit_split ?? 1), 0)
@@ -678,10 +1033,26 @@ export function adaptRunReplay(config: CalculatorConfigPackage, replay?: Calcula
           && String(hit.moveId ?? hit.calculatorMoveId ?? hit.skill_id ?? '') === '1391022')
         const rushCount = rushHits.reduce((sum, hit) => sum + (hit.hit_split ?? 1), 0)
         const rushInStun = rushHits.reduce((sum, hit) => sum + (hit.during_stun === 'Yes' ? (hit.hit_split ?? 1) : 0), 0)
-        member.observedMoveCounts = { ...member.observedMoveCounts, '1391001': basicFirstCount, '1391002': basicSecondCount, '1391003': basicThirdCount, '1391004': basicFourthCount, '1391005': basicCount, '1391006': specialCount, '1391007': exCount, '1391008': dashCount, '1391010': spinCount, '1391012': manualChainCount, '1391013': tigerChainCount, '1391022': rushCount }
-        member.observedMoveInStunCounts = { ...member.observedMoveInStunCounts, '1391001': basicFirstInStun, '1391002': basicSecondInStun, '1391003': basicThirdInStun, '1391004': basicFourthInStun, '1391005': basicInStun, '1391006': specialInStun, '1391007': exInStun, '1391008': dashInStun, '1391012': manualChainInStun, '1391013': tigerChainInStun, '1391022': rushInStun }
+        member.observedMoveCounts = { ...member.observedMoveCounts, '1391001': basicFirstCount, '1391002': basicSecondCount, '1391003': basicThirdCount, '1391004': basicFourthCount, '1391005': basicCount, '1391006': specialCount, '1391007': exCount, '1391008': dashCount, '1391010': spinCount, '1391011': dodgeCount, '1391012': manualChainCount, '1391013': tigerChainCount, '1391022': rushCount }
+        member.observedMoveInStunCounts = { ...member.observedMoveInStunCounts, '1391001': basicFirstInStun, '1391002': basicSecondInStun, '1391003': basicThirdInStun, '1391004': basicFourthInStun, '1391005': basicInStun, '1391006': specialInStun, '1391007': exInStun, '1391008': dashInStun, '1391011': dodgeInStun, '1391012': manualChainInStun, '1391013': tigerChainInStun, '1391022': rushInStun }
+      } else if (member.agentId === '1471') {
+        const basicSecond = deriveBanyueBasicSecondObservedCounts(replay)
+        if (basicSecond) {
+          if (member.observedMoveCounts?.['1471002'] === undefined) {
+            member.observedMoveCounts = { ...member.observedMoveCounts, '1471002': basicSecond.total }
+          }
+          if (member.observedMoveInStunCounts?.['1471002'] === undefined) {
+            member.observedMoveInStunCounts = { ...member.observedMoveInStunCounts, '1471002': basicSecond.inStun }
+          }
+        }
       }
     }
+  }
+  for (const member of team) {
+    if (member.agentId !== '1391') continue
+    const timing = observedTriggers ? deriveJufufuObservedTigerRoarTiming(replay!) : undefined
+    if (timing) member.jufufuObservedTigerRoarTiming = timing
+    else delete member.jufufuObservedTigerRoarTiming
   }
 
   const rejectPaths = new Set((config.nullPolicy?.rejectOnModeled ?? []).map(canonicalPath))
@@ -708,23 +1079,85 @@ export function adaptRunReplay(config: CalculatorConfigPackage, replay?: Calcula
       inputGaps.push(`skillLevelsByType.core[${row.agentId}#slot${row.slot}] 仅保留快照：本次执行行通道不消费 core 被动等级`)
     }
   }
+  if (!replay) inputGaps.push('未提供 calculator-replay.json：config 中无包装标量只能按 nullPolicy 判定，无法补齐 derived affectedRows')
+  const actionAssociations = summarizeReplayActionAssociations(replay)
+  const observedOwners = summarizeObservedOwners(replay)
   const sourceHitWindowEvidence = deriveRunReplaySourceHitWindows(team, replay, currentCombatTime)
   const sourceCastWindowEvidence = deriveRunReplaySourceCastWindows(team, replay, currentCombatTime)
   const sourcePanelWindows = combineRunReplaySourcePanelWindows(team, sourceHitWindowEvidence, sourceCastWindowEvidence)
-  if (!replay) inputGaps.push('未提供 calculator-replay.json：config 中无包装标量只能按 nullPolicy 判定，无法补齐 derived affectedRows')
-  if (enemy.defReduction?.deliverAs === 'perRow' && !replay?.enemy?.observed?.defReductionPerRow) {
+  if (actionAssociations.total > 0
+    && (actionAssociations.castMoveIdPresent < actionAssociations.total || actionAssociations.fullActionBounds < actionAssociations.total)) {
+    inputGaps.push(`actionInstances 仅作关联诊断：castMoveId=${actionAssociations.castMoveIdPresent}/${actionAssociations.total}，fullActionBounds=${actionAssociations.fullActionBounds}/${actionAssociations.total}；未接入逐实例执行轴`)
+  }
+  const defReductionObservation = observedRowsAtPath<ReplayDefReductionRow>(
+    replay,
+    enemy.defReduction?.perRowPath ?? 'enemy.observed.defReductionPerRow',
+  )
+  enemyDiagnostics.resistancePerRow = observedRowsAtPath<ReplayResistanceRow>(replay, 'enemy.observed.resistancePerRow').rows
+  if (enemy.defReduction?.deliverAs === 'perRow' && !defReductionObservation.provided) {
     inputGaps.push(`${enemy.defReduction.perRowPath ?? 'enemy.observed.defReductionPerRow'}：未提供 perRow 数据，未塌缩成常数`)
   }
 
   // 逐 Chain 状态只消费原始 actionInstances 顺序，不从聚合 actionCounts / 总伤反推。
   applyRunReplayChainEvidence(replay, team)
 
+  const slotByAgent = new Map<string, number>()
+  for (const member of team) {
+    if (slotByAgent.has(member.agentId)) throw new Error(`CharacterConfig agentId=${member.agentId} 重复；交互输入无法定位槽位`)
+    slotByAgent.set(member.agentId, member.slot)
+  }
+  const resolveOperationalSlot = (input: { agentId: string; slot?: number }, kind: string): number => {
+    const slot = slotByAgent.get(input.agentId)
+    if (slot === undefined) throw new Error(`${kind} agentId=${input.agentId} 不在 CharacterConfig`)
+    if (input.slot !== undefined && input.slot !== slot) {
+      throw new Error(`${kind} agentId=${input.agentId} 的 teamOrder slot=${input.slot} 与 CharacterConfig slot=${slot} 冲突`)
+    }
+    return slot
+  }
+  const assertOperationalSource = (source: unknown, kind: string): ReplayOperationalSource => {
+    if (source !== 'observed' && source !== 'derived') throw new Error(`${kind}.source 只允许 observed/derived`)
+    return source
+  }
+  const interactionInputs: AppliedReplayInteractionInput[] = (config.interactionInputs ?? []).map(input => {
+    const kind = `interactionInputs[${input.agentId}]`
+    const slot = resolveOperationalSlot(input, 'interactionInputs')
+    const source = assertOperationalSource(input.source, kind)
+    const result: AppliedReplayInteractionInput = { ...input, slot, source }
+    for (const field of ['parryCount', 'parryNoFollowUpCount', 'dodgeCounterCount'] as const) {
+      const value = input[field]
+      if (value === undefined) continue
+      if (!Number.isInteger(value) || value < 0) throw new Error(`${kind}.${field} 必须是非负整数`)
+      provenance.push(diagnostic(`team[${slot}].${field}`, source, { assumption: 'combat-log casts/switchIns 实测事件' }))
+    }
+    return result
+  })
+  const comboAlignOverrides: AppliedReplayComboAlignOverride[] = (config.comboAlignOverrides ?? []).map(input => {
+    const kind = `comboAlignOverrides[${input.agentId}:${input.moveId}]`
+    const slot = resolveOperationalSlot(input, 'comboAlignOverrides')
+    const source = assertOperationalSource(input.source, kind)
+    if (!input.moveId || !Number.isFinite(input.ratio) || input.ratio < 0 || input.ratio > 1) {
+      throw new Error(`${kind} 要求非空 moveId 且 ratio ∈ [0,1]`)
+    }
+    provenance.push(diagnostic(`team[${slot}].comboAlign.${input.moveId}`, source, { assumption: input.basis ?? '逐招实测覆盖' }))
+    return { ...input, slot, source }
+  })
+  const interactionOverrides: InteractionCountOverride[] = interactionInputs.flatMap(input =>
+    (['parryCount', 'parryNoFollowUpCount', 'dodgeCounterCount'] as const).flatMap(field =>
+      input[field] === undefined ? [] : [{ slot: input.slot, field, value: input[field] }],
+    ),
+  )
   return {
     enemy,
     globalBuffs,
     team,
     discEffectCoverages,
-    defReductionPerRow: replay?.enemy?.observed?.defReductionPerRow?.map(row => ({ ...row })) ?? [],
+    defReductionPerRow: defReductionObservation.rows,
+    interactionInputs,
+    interactionOverrides,
+    comboAlignOverrides,
+    actionAssociations,
+    ...observedOwners,
+    enemyDiagnostics,
     ...sourceHitWindowEvidence,
     ...sourceCastWindowEvidence,
     sourcePanelWindows,
@@ -739,11 +1172,13 @@ export function adaptRunReplay(config: CalculatorConfigPackage, replay?: Calcula
  * 唯一例外：`anomalyResistances` 整表 null = base unavailable，保留为未知并交给 inputGaps；
  * 不在这里把它变成 0（那正是 2026-11-27 口径禁止的静默补齐）。
  */
+const REPLAY_ENEMY_DIAGNOSTIC_KEYS = new Set(['kind', 'initialHp', 'finalHp'])
+
 export function assertRunReplayCalculatorReady(result: RunReplayAdapterResult): void {
   const missing: string[] = []
   for (const [key, value] of Object.entries(result.enemy)) {
     // anomalyResistances 整表 null = base unavailable（未知），不是可补的默认值；由 inputGaps 记录。
-    if (key !== 'defReduction' && key !== 'anomalyResistances' && value === null) missing.push(`enemy.${key}`)
+    if (!REPLAY_ENEMY_DIAGNOSTIC_KEYS.has(key) && key !== 'defReduction' && key !== 'anomalyResistances' && value === null) missing.push(`enemy.${key}`)
   }
   for (const table of ['damageResistances', 'stunResistances', 'anomalyResistances'] as const) {
     const resistance = result.enemy[table]
@@ -772,6 +1207,19 @@ export function applyRunReplayToConfigStore(result: RunReplayAdapterResult, stor
       if (key === 'skillLevels') continue
       target[key] = value
     }
+  }
+  // 交互与逐招覆盖也必须在 setAgent 之后写，避免被槽位重建吞掉。
+  for (const input of result.interactionInputs) {
+    const target = store.team[input.slot]
+    if (!target || target.agentId !== input.agentId) throw new Error(`交互输入 slot=${input.slot} 与 agentId=${input.agentId} 不一致`)
+    for (const field of ['parryCount', 'dodgeCounterCount'] as const) {
+      const value = input[field]
+      if (value !== undefined) target[field] = value
+    }
+  }
+  for (const input of result.comboAlignOverrides) {
+    if (store.team[input.slot]?.agentId !== input.agentId) throw new Error(`合轴输入 slot=${input.slot} 与 agentId=${input.agentId} 不一致`)
+    store.setComboAlignOverride(input.slot, input.moveId, input.ratio)
   }
   // 覆盖率是「已建模机制的滑块」，不是新的抗性输入；必须在 setAgent 之后写（setAgent 会重建槽位）。
   for (const [effectId, coverage] of Object.entries(result.discEffectCoverages)) {
