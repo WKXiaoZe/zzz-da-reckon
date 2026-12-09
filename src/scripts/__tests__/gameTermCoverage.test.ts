@@ -53,13 +53,20 @@ describe('panel/stat 中文术语与乘区机器门', () => {
     expect(audit.damageGameLinkMissing).toEqual([])
     expect(audit.gameTermMissing).toHaveLength(155)
     expect(audit.gameReverseLinkMissing).toHaveLength(81)
-    expect(audit.summary.officialRawVerified).toBe(94)
+    expect(audit.summary.officialRawVerified).toBe(98)
     expect(audit.summary.internalTechnical).toBe(116)
-    expect(audit.pendingReviewKeys).toHaveLength(90)
+    expect(audit.summary.internalSelfResolved).toBe(30)
+    expect(audit.pendingReviewKeys).toHaveLength(56)
     for (const key of audit.pendingReviewKeys) {
       expect(audit.fields.find(field => field.key === key)?.registration[0]?.detail).toContain('待人工确认')
     }
     expect(audit.promotionBlocked).toBe(true)
+    const review = readFileSync(resolve(ROOT, '.claude/reports/stat-terminology-user-review-2026-12-09.md'), 'utf8')
+    const reviewRows = review.split(String.fromCharCode(10)).filter(line => line.startsWith('| `'))
+    expect(reviewRows).toHaveLength(56)
+    expect(reviewRows.filter(line => line.includes('| 数据 '))).toHaveLength(16)
+    expect(reviewRows.filter(line => line.includes('| 内部游戏术语 '))).toHaveLength(40)
+    for (const key of audit.pendingReviewKeys) expect(review).toContain('`'+key+'`')
   })
 
   // debt: GAME_TERM双向乘区链接合并门，待WIP释放后合并155行并启用测试
@@ -68,6 +75,7 @@ describe('panel/stat 中文术语与乘区机器门', () => {
   it.skip('GAME_TERM 每行反向链接 DAMAGE 乘区（待GAME_TERM 155行合并后启用）', () => {
     expect(audit.gameTermMissing).toEqual([])
     expect(audit.gameReverseLinkMissing).toEqual([])
-    expect(audit.promotionBlocked).toBe(false)
+    // GAME 合并只解除双向门；剩余真实游戏语义复核仍必须保持 promotionBlocked。
+    expect(audit.promotionBlocked).toBe(true)
   })
 })
