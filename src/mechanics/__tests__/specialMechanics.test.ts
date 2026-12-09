@@ -526,7 +526,7 @@ describe('Burnice ignition / ember', () => {
 
 describe('Yuzuha sweetness / Liwang Wish', () => {
   it('caps sweetness and team atk bonus', () => {
-    const result = computeYuzuhaMechanic({ initialAtk: 1500, chainEntryCount: 5 })
+    const result = computeYuzuhaMechanic({ initialAtk: 1500, chainEntryCount: 5, cinemaLevel: 2 })
     expect(result.sweetnessTotal).toBe(6)
     expect(result.teamAtkBonus).toBe(600)
     expect(result.teamDmgBonus).toBe(15)
