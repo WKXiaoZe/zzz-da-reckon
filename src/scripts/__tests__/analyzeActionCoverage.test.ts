@@ -1,6 +1,8 @@
+// @zc-candidate action-coverage-unknown-triage-2026-12-09
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { analyzeActionCoverage, extractLocalMoveEvidence, parseArgs, parseProducerReference } from '../../../scripts/analyze-action-coverage.mjs'
+import type { ActionCoverageEntry, ActionCoverageExpression } from '../../../scripts/analyze-action-coverage.mjs'
 
 describe('analyze-action-coverage · 可复现基线', () => {
   it('producer引用保留子目录与符号，不猜角色实现', () => {
@@ -16,7 +18,7 @@ describe('analyze-action-coverage · 可复现基线', () => {
     expect(result.baselineUnknown).toBe(62)
     expect(result.unknown).toBe(62)
     expect(result.resolved).toBe(0)
-    expect(result.entries.some(row => row.producer.startsWith('claret/executions.ts#'))).toBe(true)
+    expect(result.entries.some((row: ActionCoverageEntry) => row.producer.startsWith('claret/executions.ts#'))).toBe(true)
   })
 
   it('level 1展开本地对象常量与数组分支，未解析表达式仍显式保留', () => {
@@ -44,7 +46,7 @@ describe('analyze-action-coverage · 可复现基线', () => {
     `
     const evidence = extractLocalMoveEvidence(source, 'buildX', {
       followLocalHelpers: true,
-      resolveExternal: expression => expression === 'EXTERNAL_ID' ? ['1451007'] : [],
+      resolveExternal: (expression: ActionCoverageExpression) => expression === 'EXTERNAL_ID' ? ['1451007'] : [],
     })
     expect(evidence.moveIds).toEqual(['1451007', '1561004'])
     expect(evidence.unresolvedExpressions).toEqual([])

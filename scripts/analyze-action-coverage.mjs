@@ -1,11 +1,12 @@
 #!/usr/bin/env node
+// @zc-candidate action-coverage-unknown-triage-2026-12-09
 import { readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createHash } from 'node:crypto'
 import ts from 'typescript'
 
-export const PARSER_LEVELS = ['baseline', 'local-literals', 'imports-and-config']
+const PARSER_LEVELS = ['baseline', 'local-literals', 'imports-and-config']
 
 export function parseProducerReference(reference) {
   const first = String(reference).split(' + ')[0]
