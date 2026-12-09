@@ -1,0 +1,2755 @@
+{
+  "format": "replay-pack-readiness/1",
+  "root": "/mnt/f/zzz_upgrade/_reverse_engineering/_scratch/upstream-replay-packs/readiness-all",
+  "packCount": 27,
+  "packs": [
+    {
+      "path": "replay-upstream-351/run_1796550816978_jcrw9oi/pack/calculator-config.json",
+      "teamIds": [
+        "1481",
+        "1191",
+        "1671"
+      ],
+      "team": [
+        {
+          "agentId": "1481",
+          "slot": 0
+        },
+        {
+          "agentId": "1191",
+          "slot": 1
+        },
+        {
+          "agentId": "1671",
+          "slot": 2
+        }
+      ],
+      "readErrors": [],
+      "strictError": "replay 含未知值，禁止用计算器默认值补齐：enemy.hp、enemy.level、enemy.stunVuln、enemy.anomalyCoeff、enemy.bossAnomalyCoeff、enemy.bossStunGift、enemy.shieldCount、enemy.energyShield、enemy.invincibleTime、enemy.stunCountLock、enemy.bodySize、enemy.damageResistances.fire、enemy.damageResistances.electric、enemy.damageResistances.ether、enemy.stunResistances.physical、enemy.stunResistances.fire、enemy.stunResistances.ice、enemy.stunResistances.electric、enemy.stunResistances.ether、enemy.stunResistances.wind",
+      "strictStage": "assert",
+      "strictRejectionPaths": [],
+      "diagnostic": {
+        "attempted": false,
+        "adjustment": null,
+        "error": null,
+        "stage": "not-run"
+      },
+      "inputGaps": [
+        "enemy.anomaly.base unavailable：未知，adapter 保留 null；若引擎以 0 继续计算，那是显式模型假设，不是日志值",
+        "actionInstances 仅作关联诊断：castMoveId=159/168，fullActionBounds=159/168；未接入逐实例执行轴"
+      ],
+      "actionAssociations": {
+        "total": 168,
+        "resolved": 168,
+        "unresolved": 0,
+        "countUnitExplicit": 168,
+        "castMoveIdPresent": 159,
+        "fullActionBounds": 159,
+        "timeBasisExplicit": 168
+      },
+      "replayCounts": {
+        "hits": 1551,
+        "totalDamage": 74029644,
+        "actions": 168,
+        "casts": 159,
+        "openGaps": 11
+      },
+      "packSlotAlignment": {
+        "status": "observed",
+        "checked": 174,
+        "mismatches": [],
+        "proxies": []
+      },
+      "saveEvidence": null,
+      "owner": {
+        "status": "observed",
+        "totalDamage": 74029644,
+        "hits": 1545,
+        "damage": 74029644,
+        "owners": [
+          {
+            "owner": "Ellen",
+            "hits": 823,
+            "damage": 53992356
+          },
+          {
+            "owner": "Secilia",
+            "hits": 417,
+            "damage": 11739839
+          },
+          {
+            "owner": "Dialyn",
+            "hits": 305,
+            "damage": 8297449
+          }
+        ]
+      },
+      "provenance": {
+        "derived": null,
+        "modeled": null,
+        "observed": []
+      },
+      "bodySize": {
+        "value": null,
+        "source": "unavailable",
+        "affectedRows": null,
+        "openGaps": []
+      },
+      "x72": null
+    },
+    {
+      "path": "replay-upstream-351/run_1796565530442_elvhsx8/pack/calculator-config.json",
+      "teamIds": [
+        "1481",
+        "1671",
+        "1431"
+      ],
+      "team": [
+        {
+          "agentId": "1481",
+          "slot": 0
+        },
+        {
+          "agentId": "1671",
+          "slot": 1
+        },
+        {
+          "agentId": "1431",
+          "slot": 2
+        }
+      ],
+      "readErrors": [],
+      "strictError": "replay 含未知值，禁止用计算器默认值补齐：enemy.hp、enemy.level、enemy.stunVuln、enemy.anomalyCoeff、enemy.bossAnomalyCoeff、enemy.bossStunGift、enemy.shieldCount、enemy.energyShield、enemy.invincibleTime、enemy.stunCountLock、enemy.bodySize、enemy.damageResistances.fire、enemy.damageResistances.ice、enemy.damageResistances.electric、enemy.damageResistances.ether、enemy.stunResistances.physical、enemy.stunResistances.fire、enemy.stunResistances.ice、enemy.stunResistances.electric、enemy.stunResistances.ether、enemy.stunResistances.wind",
+      "strictStage": "assert",
+      "strictRejectionPaths": [],
+      "diagnostic": {
+        "attempted": false,
+        "adjustment": null,
+        "error": null,
+        "stage": "not-run"
+      },
+      "inputGaps": [
+        "enemy.anomaly.base unavailable：未知，adapter 保留 null；若引擎以 0 继续计算，那是显式模型假设，不是日志值",
+        "actionInstances 仅作关联诊断：castMoveId=167/179，fullActionBounds=167/179；未接入逐实例执行轴"
+      ],
+      "actionAssociations": {
+        "total": 179,
+        "resolved": 179,
+        "unresolved": 0,
+        "countUnitExplicit": 179,
+        "castMoveIdPresent": 167,
+        "fullActionBounds": 167,
+        "timeBasisExplicit": 179
+      },
+      "replayCounts": {
+        "hits": 1353,
+        "totalDamage": 112146250,
+        "actions": 179,
+        "casts": 167,
+        "openGaps": 11
+      },
+      "packSlotAlignment": {
+        "status": "observed",
+        "checked": 185,
+        "mismatches": [],
+        "proxies": []
+      },
+      "saveEvidence": null,
+      "owner": {
+        "status": "observed",
+        "totalDamage": 112146250,
+        "hits": 1349,
+        "damage": 112146250,
+        "owners": [
+          {
+            "owner": "Ye Shunguang",
+            "hits": 808,
+            "damage": 96715087
+          },
+          {
+            "owner": "Secilia",
+            "hits": 373,
+            "damage": 9067442
+          },
+          {
+            "owner": "Dialyn",
+            "hits": 168,
+            "damage": 6363721
+          }
+        ]
+      },
+      "provenance": {
+        "derived": null,
+        "modeled": null,
+        "observed": []
+      },
+      "bodySize": {
+        "value": null,
+        "source": "unavailable",
+        "affectedRows": null,
+        "openGaps": []
+      },
+      "x72": null
+    },
+    {
+      "path": "replay-upstream-351/run_1796566496949_uz4njbz/pack/calculator-config.json",
+      "teamIds": [
+        "1621",
+        "1671",
+        "1431"
+      ],
+      "team": [
+        {
+          "agentId": "1621",
+          "slot": 0
+        },
+        {
+          "agentId": "1671",
+          "slot": 1
+        },
+        {
+          "agentId": "1431",
+          "slot": 2
+        }
+      ],
+      "readErrors": [],
+      "strictError": "replay 含未知值，禁止用计算器默认值补齐：enemy.hp、enemy.defense、enemy.level、enemy.stunVuln、enemy.anomalyCoeff、enemy.bossAnomalyCoeff、enemy.bossStunGift、enemy.shieldCount、enemy.energyShield、enemy.invincibleTime、enemy.stunCountLock、enemy.bodySize、enemy.damageResistances.ice、enemy.damageResistances.electric、enemy.damageResistances.ether、enemy.stunResistances.physical、enemy.stunResistances.fire、enemy.stunResistances.ice、enemy.stunResistances.electric、enemy.stunResistances.ether、enemy.stunResistances.wind",
+      "strictStage": "assert",
+      "strictRejectionPaths": [],
+      "diagnostic": {
+        "attempted": false,
+        "adjustment": null,
+        "error": null,
+        "stage": "not-run"
+      },
+      "inputGaps": [
+        "enemy.anomaly.base unavailable：未知，adapter 保留 null；若引擎以 0 继续计算，那是显式模型假设，不是日志值",
+        "actionInstances 仅作关联诊断：castMoveId=154/161，fullActionBounds=154/161；未接入逐实例执行轴"
+      ],
+      "actionAssociations": {
+        "total": 161,
+        "resolved": 147,
+        "unresolved": 14,
+        "countUnitExplicit": 161,
+        "castMoveIdPresent": 154,
+        "fullActionBounds": 154,
+        "timeBasisExplicit": 161
+      },
+      "replayCounts": {
+        "hits": 1542,
+        "totalDamage": 106985159,
+        "actions": 161,
+        "casts": 154,
+        "openGaps": 10
+      },
+      "packSlotAlignment": {
+        "status": "observed",
+        "checked": 153,
+        "mismatches": [],
+        "proxies": []
+      },
+      "saveEvidence": null,
+      "owner": {
+        "status": "observed",
+        "totalDamage": 106985159,
+        "hits": 1542,
+        "damage": 106985159,
+        "owners": [
+          {
+            "owner": "Secilia",
+            "hits": 353,
+            "damage": 8662058
+          },
+          {
+            "owner": "Ye Shunguang",
+            "hits": 680,
+            "damage": 79822458
+          },
+          {
+            "owner": "Roxy",
+            "hits": 412,
+            "damage": 17536735
+          },
+          {
+            "owner": "Ultra Jake",
+            "hits": 97,
+            "damage": 963908
+          }
+        ]
+      },
+      "provenance": {
+        "derived": null,
+        "modeled": null,
+        "observed": []
+      },
+      "bodySize": {
+        "value": null,
+        "source": "unavailable",
+        "affectedRows": null,
+        "openGaps": []
+      },
+      "x72": null
+    },
+    {
+      "path": "replay-upstream-351/run_1796568268346_dr7hczf/pack/calculator-config.json",
+      "teamIds": [
+        "1521",
+        "1671",
+        "1461"
+      ],
+      "team": [
+        {
+          "agentId": "1521",
+          "slot": 0
+        },
+        {
+          "agentId": "1671",
+          "slot": 1
+        },
+        {
+          "agentId": "1461",
+          "slot": 2
+        }
+      ],
+      "readErrors": [],
+      "strictError": "replay 含未知值，禁止用计算器默认值补齐：enemy.hp、enemy.level、enemy.stunVuln、enemy.anomalyCoeff、enemy.bossAnomalyCoeff、enemy.bossStunGift、enemy.shieldCount、enemy.energyShield、enemy.invincibleTime、enemy.stunCountLock、enemy.bodySize、enemy.damageResistances.fire、enemy.damageResistances.ice、enemy.damageResistances.ether、enemy.stunResistances.physical、enemy.stunResistances.fire、enemy.stunResistances.ice、enemy.stunResistances.electric、enemy.stunResistances.ether、enemy.stunResistances.wind",
+      "strictStage": "assert",
+      "strictRejectionPaths": [],
+      "diagnostic": {
+        "attempted": false,
+        "adjustment": null,
+        "error": null,
+        "stage": "not-run"
+      },
+      "inputGaps": [
+        "enemy.anomaly.base unavailable：未知，adapter 保留 null；若引擎以 0 继续计算，那是显式模型假设，不是日志值",
+        "actionInstances 仅作关联诊断：castMoveId=220/230，fullActionBounds=220/230；未接入逐实例执行轴"
+      ],
+      "actionAssociations": {
+        "total": 230,
+        "resolved": 221,
+        "unresolved": 9,
+        "countUnitExplicit": 230,
+        "castMoveIdPresent": 220,
+        "fullActionBounds": 220,
+        "timeBasisExplicit": 230
+      },
+      "replayCounts": {
+        "hits": 1915,
+        "totalDamage": 98546545,
+        "actions": 230,
+        "casts": 220,
+        "openGaps": 12
+      },
+      "packSlotAlignment": {
+        "status": "observed",
+        "checked": 227,
+        "mismatches": [],
+        "proxies": []
+      },
+      "saveEvidence": null,
+      "owner": {
+        "status": "observed",
+        "totalDamage": 98546545,
+        "hits": 1913,
+        "damage": 98546545,
+        "owners": [
+          {
+            "owner": "Cissia",
+            "hits": 498,
+            "damage": 40460652
+          },
+          {
+            "owner": "Seed",
+            "hits": 1009,
+            "damage": 49690267
+          },
+          {
+            "owner": "Secilia",
+            "hits": 361,
+            "damage": 7749199
+          },
+          {
+            "owner": "Plugboo",
+            "hits": 45,
+            "damage": 646427
+          }
+        ]
+      },
+      "provenance": {
+        "derived": null,
+        "modeled": null,
+        "observed": []
+      },
+      "bodySize": {
+        "value": null,
+        "source": "unavailable",
+        "affectedRows": null,
+        "openGaps": []
+      },
+      "x72": null
+    },
+    {
+      "path": "replay-upstream-351/run_1796572656993_wzgn0cn/pack/calculator-config.json",
+      "teamIds": [
+        "1551",
+        "1621",
+        "1671"
+      ],
+      "team": [
+        {
+          "agentId": "1551",
+          "slot": 0
+        },
+        {
+          "agentId": "1621",
+          "slot": 1
+        },
+        {
+          "agentId": "1671",
+          "slot": 2
+        }
+      ],
+      "readErrors": [],
+      "strictError": "replay 含未知值，禁止用计算器默认值补齐：enemy.hp、enemy.level、enemy.stunVuln、enemy.anomalyCoeff、enemy.bossAnomalyCoeff、enemy.bossStunGift、enemy.shieldCount、enemy.energyShield、enemy.invincibleTime、enemy.stunCountLock、enemy.bodySize、enemy.damageResistances.physical、enemy.damageResistances.fire、enemy.damageResistances.ice、enemy.damageResistances.electric、enemy.stunResistances.physical、enemy.stunResistances.fire、enemy.stunResistances.ice、enemy.stunResistances.electric、enemy.stunResistances.ether、enemy.stunResistances.wind",
+      "strictStage": "assert",
+      "strictRejectionPaths": [],
+      "diagnostic": {
+        "attempted": false,
+        "adjustment": null,
+        "error": null,
+        "stage": "not-run"
+      },
+      "inputGaps": [
+        "enemy.anomaly.base unavailable：未知，adapter 保留 null；若引擎以 0 继续计算，那是显式模型假设，不是日志值",
+        "actionInstances 仅作关联诊断：castMoveId=154/171，fullActionBounds=154/171；未接入逐实例执行轴"
+      ],
+      "actionAssociations": {
+        "total": 171,
+        "resolved": 171,
+        "unresolved": 0,
+        "countUnitExplicit": 171,
+        "castMoveIdPresent": 154,
+        "fullActionBounds": 154,
+        "timeBasisExplicit": 171
+      },
+      "replayCounts": {
+        "hits": 1662,
+        "totalDamage": 110394144,
+        "actions": 171,
+        "casts": 154,
+        "openGaps": 12
+      },
+      "packSlotAlignment": {
+        "status": "observed",
+        "checked": 177,
+        "mismatches": [],
+        "proxies": []
+      },
+      "saveEvidence": null,
+      "owner": {
+        "status": "observed",
+        "totalDamage": 110394144,
+        "hits": 1655,
+        "damage": 110394144,
+        "owners": [
+          {
+            "owner": "Roxy",
+            "hits": 490,
+            "damage": 20475723
+          },
+          {
+            "owner": "Pyrois",
+            "hits": 785,
+            "damage": 76850235
+          },
+          {
+            "owner": "Secilia",
+            "hits": 380,
+            "damage": 13068186
+          }
+        ]
+      },
+      "provenance": {
+        "derived": null,
+        "modeled": null,
+        "observed": []
+      },
+      "bodySize": {
+        "value": null,
+        "source": "unavailable",
+        "affectedRows": null,
+        "openGaps": []
+      },
+      "x72": null
+    },
+    {
+      "path": "replay-upstream-351/run_1796576607206_qz4ahs2/pack/calculator-config.json",
+      "teamIds": [
+        "1691",
+        "1451",
+        "1571"
+      ],
+      "team": [
+        {
+          "agentId": "1691",
+          "slot": 0
+        },
+        {
+          "agentId": "1451",
+          "slot": 1
+        },
+        {
+          "agentId": "1571",
+          "slot": 2
+        }
+      ],
+      "readErrors": [],
+      "strictError": "replay 含未知值，禁止用计算器默认值补齐：enemy.hp、enemy.defense、enemy.level、enemy.stunVuln、enemy.anomalyCoeff、enemy.bossAnomalyCoeff、enemy.bossStunGift、enemy.shieldCount、enemy.energyShield、enemy.invincibleTime、enemy.stunCountLock、enemy.bodySize、enemy.damageResistances.physical、enemy.damageResistances.electric、enemy.damageResistances.wind、enemy.stunResistances.physical、enemy.stunResistances.fire、enemy.stunResistances.ice、enemy.stunResistances.electric、enemy.stunResistances.ether、enemy.stunResistances.wind",
+      "strictStage": "assert",
+      "strictRejectionPaths": [],
+      "diagnostic": {
+        "attempted": false,
+        "adjustment": null,
+        "error": null,
+        "stage": "not-run"
+      },
+      "inputGaps": [
+        "enemy.anomaly.base unavailable：未知，adapter 保留 null；若引擎以 0 继续计算，那是显式模型假设，不是日志值",
+        "actionInstances 仅作关联诊断：castMoveId=108/144，fullActionBounds=108/144；未接入逐实例执行轴"
+      ],
+      "actionAssociations": {
+        "total": 144,
+        "resolved": 129,
+        "unresolved": 15,
+        "countUnitExplicit": 144,
+        "castMoveIdPresent": 108,
+        "fullActionBounds": 108,
+        "timeBasisExplicit": 144
+      },
+      "replayCounts": {
+        "hits": 2482,
+        "totalDamage": 105060255,
+        "actions": 144,
+        "casts": 108,
+        "openGaps": 12
+      },
+      "packSlotAlignment": {
+        "status": "observed",
+        "checked": 135,
+        "mismatches": [],
+        "proxies": []
+      },
+      "saveEvidence": null,
+      "owner": {
+        "status": "observed",
+        "totalDamage": 105060255,
+        "hits": 2481,
+        "damage": 105060255,
+        "owners": [
+          {
+            "owner": "Hugie",
+            "hits": 807,
+            "damage": 85419714
+          },
+          {
+            "owner": "Norma",
+            "hits": 1435,
+            "damage": 16213936
+          },
+          {
+            "owner": "Lucia",
+            "hits": 145,
+            "damage": 2439738
+          },
+          {
+            "owner": "Ultra Jake",
+            "hits": 94,
+            "damage": 986867
+          }
+        ]
+      },
+      "provenance": {
+        "derived": null,
+        "modeled": null,
+        "observed": []
+      },
+      "bodySize": {
+        "value": null,
+        "source": "unavailable",
+        "affectedRows": null,
+        "openGaps": []
+      },
+      "x72": null
+    },
+    {
+      "path": "replay-upstream-351/run_1796578011300_970rab5/pack/calculator-config.json",
+      "teamIds": [
+        "1481",
+        "1691",
+        "1391"
+      ],
+      "team": [
+        {
+          "agentId": "1481",
+          "slot": 0
+        },
+        {
+          "agentId": "1691",
+          "slot": 1
+        },
+        {
+          "agentId": "1391",
+          "slot": 2
+        }
+      ],
+      "readErrors": [],
+      "strictError": "replay 含未知值，禁止用计算器默认值补齐：enemy.hp、enemy.defense、enemy.level、enemy.stunVuln、enemy.anomalyCoeff、enemy.bossAnomalyCoeff、enemy.bossStunGift、enemy.shieldCount、enemy.energyShield、enemy.invincibleTime、enemy.stunCountLock、enemy.bodySize、enemy.damageResistances.electric、enemy.damageResistances.ether、enemy.damageResistances.wind、enemy.stunResistances.physical、enemy.stunResistances.fire、enemy.stunResistances.ice、enemy.stunResistances.electric、enemy.stunResistances.ether、enemy.stunResistances.wind",
+      "strictStage": "assert",
+      "strictRejectionPaths": [],
+      "diagnostic": {
+        "attempted": false,
+        "adjustment": null,
+        "error": null,
+        "stage": "not-run"
+      },
+      "inputGaps": [
+        "enemy.anomaly.base unavailable：未知，adapter 保留 null；若引擎以 0 继续计算，那是显式模型假设，不是日志值",
+        "actionInstances 仅作关联诊断：castMoveId=130/165，fullActionBounds=130/165；未接入逐实例执行轴"
+      ],
+      "actionAssociations": {
+        "total": 165,
+        "resolved": 158,
+        "unresolved": 7,
+        "countUnitExplicit": 165,
+        "castMoveIdPresent": 130,
+        "fullActionBounds": 130,
+        "timeBasisExplicit": 165
+      },
+      "replayCounts": {
+        "hits": 1508,
+        "totalDamage": 96049371,
+        "actions": 165,
+        "casts": 130,
+        "openGaps": 10
+      },
+      "packSlotAlignment": {
+        "status": "observed",
+        "checked": 164,
+        "mismatches": [],
+        "proxies": []
+      },
+      "saveEvidence": null,
+      "owner": {
+        "status": "observed",
+        "totalDamage": 96049371,
+        "hits": 1500,
+        "damage": 96049371,
+        "owners": [
+          {
+            "owner": "Dialyn",
+            "hits": 194,
+            "damage": 4709201
+          },
+          {
+            "owner": "Ju Fufu",
+            "hits": 510,
+            "damage": 6011840
+          },
+          {
+            "owner": "Hugie",
+            "hits": 782,
+            "damage": 83834795
+          },
+          {
+            "owner": "Belion",
+            "hits": 14,
+            "damage": 1493535
+          }
+        ]
+      },
+      "provenance": {
+        "derived": null,
+        "modeled": null,
+        "observed": []
+      },
+      "bodySize": {
+        "value": null,
+        "source": "unavailable",
+        "affectedRows": null,
+        "openGaps": []
+      },
+      "x72": null
+    },
+    {
+      "path": "replay-upstream-351/run_1796579431932_c9ctkse/pack/calculator-config.json",
+      "teamIds": [
+        "1651",
+        "1511",
+        "1411"
+      ],
+      "team": [
+        {
+          "agentId": "1651",
+          "slot": 0
+        },
+        {
+          "agentId": "1511",
+          "slot": 1
+        },
+        {
+          "agentId": "1411",
+          "slot": 2
+        }
+      ],
+      "readErrors": [],
+      "strictError": "replay 含未知值，禁止用计算器默认值补齐：enemy.hp、enemy.defense、enemy.level、enemy.stunVuln、enemy.anomalyCoeff、enemy.bossAnomalyCoeff、enemy.bossStunGift、enemy.shieldCount、enemy.energyShield、enemy.invincibleTime、enemy.stunCountLock、enemy.bodySize、enemy.damageResistances.fire、enemy.damageResistances.ice、enemy.damageResistances.wind、enemy.stunResistances.physical、enemy.stunResistances.fire、enemy.stunResistances.ice、enemy.stunResistances.electric、enemy.stunResistances.ether、enemy.stunResistances.wind",
+      "strictStage": "assert",
+      "strictRejectionPaths": [],
+      "diagnostic": {
+        "attempted": false,
+        "adjustment": null,
+        "error": null,
+        "stage": "not-run"
+      },
+      "inputGaps": [
+        "enemy.anomaly.base unavailable：未知，adapter 保留 null；若引擎以 0 继续计算，那是显式模型假设，不是日志值",
+        "actionInstances 仅作关联诊断：castMoveId=122/150，fullActionBounds=122/150；未接入逐实例执行轴"
+      ],
+      "actionAssociations": {
+        "total": 150,
+        "resolved": 150,
+        "unresolved": 0,
+        "countUnitExplicit": 150,
+        "castMoveIdPresent": 122,
+        "fullActionBounds": 122,
+        "timeBasisExplicit": 150
+      },
+      "replayCounts": {
+        "hits": 1691,
+        "totalDamage": 122259114,
+        "actions": 150,
+        "casts": 122,
+        "openGaps": 11
+      },
+      "packSlotAlignment": {
+        "status": "observed",
+        "checked": 156,
+        "mismatches": [],
+        "proxies": []
+      },
+      "saveEvidence": null,
+      "owner": {
+        "status": "observed",
+        "totalDamage": 122259114,
+        "hits": 1685,
+        "damage": 122259114,
+        "owners": [
+          {
+            "owner": "Kafka",
+            "hits": 847,
+            "damage": 79198232
+          },
+          {
+            "owner": "Nangong Yu",
+            "hits": 339,
+            "damage": 38458554
+          },
+          {
+            "owner": "Yuzuha",
+            "hits": 487,
+            "damage": 4221025
+          },
+          {
+            "owner": "Bangboo_Rabbit",
+            "hits": 12,
+            "damage": 381303
+          }
+        ]
+      },
+      "provenance": {
+        "derived": null,
+        "modeled": null,
+        "observed": []
+      },
+      "bodySize": {
+        "value": null,
+        "source": "unavailable",
+        "affectedRows": null,
+        "openGaps": []
+      },
+      "x72": null
+    },
+    {
+      "path": "replay-upstream-351/run_1796580044239_nwgbadi/pack/calculator-config.json",
+      "teamIds": [
+        "1691",
+        "1451",
+        "1141"
+      ],
+      "team": [
+        {
+          "agentId": "1691",
+          "slot": 0
+        },
+        {
+          "agentId": "1451",
+          "slot": 1
+        },
+        {
+          "agentId": "1141",
+          "slot": 2
+        }
+      ],
+      "readErrors": [],
+      "strictError": "replay 含未知值，禁止用计算器默认值补齐：enemy.hp、enemy.defense、enemy.level、enemy.stunVuln、enemy.anomalyCoeff、enemy.bossAnomalyCoeff、enemy.bossStunGift、enemy.shieldCount、enemy.energyShield、enemy.invincibleTime、enemy.stunCountLock、enemy.bodySize、enemy.damageResistances.fire、enemy.damageResistances.electric、enemy.damageResistances.wind、enemy.stunResistances.physical、enemy.stunResistances.fire、enemy.stunResistances.ice、enemy.stunResistances.electric、enemy.stunResistances.ether、enemy.stunResistances.wind",
+      "strictStage": "assert",
+      "strictRejectionPaths": [],
+      "diagnostic": {
+        "attempted": false,
+        "adjustment": null,
+        "error": null,
+        "stage": "not-run"
+      },
+      "inputGaps": [
+        "enemy.anomaly.base unavailable：未知，adapter 保留 null；若引擎以 0 继续计算，那是显式模型假设，不是日志值",
+        "actionInstances 仅作关联诊断：castMoveId=146/166，fullActionBounds=146/166；未接入逐实例执行轴"
+      ],
+      "actionAssociations": {
+        "total": 166,
+        "resolved": 154,
+        "unresolved": 12,
+        "countUnitExplicit": 166,
+        "castMoveIdPresent": 146,
+        "fullActionBounds": 146,
+        "timeBasisExplicit": 166
+      },
+      "replayCounts": {
+        "hits": 1363,
+        "totalDamage": 90356366,
+        "actions": 166,
+        "casts": 146,
+        "openGaps": 10
+      },
+      "packSlotAlignment": {
+        "status": "observed",
+        "checked": 160,
+        "mismatches": [],
+        "proxies": []
+      },
+      "saveEvidence": null,
+      "owner": {
+        "status": "observed",
+        "totalDamage": 90356366,
+        "hits": 1359,
+        "damage": 90356366,
+        "owners": [
+          {
+            "owner": "Hugie",
+            "hits": 740,
+            "damage": 85961249
+          },
+          {
+            "owner": "Lycaon",
+            "hits": 270,
+            "damage": 1801650
+          },
+          {
+            "owner": "Lucia",
+            "hits": 144,
+            "damage": 2066011
+          },
+          {
+            "owner": "Penguinboo",
+            "hits": 205,
+            "damage": 527456
+          }
+        ]
+      },
+      "provenance": {
+        "derived": null,
+        "modeled": null,
+        "observed": []
+      },
+      "bodySize": {
+        "value": null,
+        "source": "unavailable",
+        "affectedRows": null,
+        "openGaps": []
+      },
+      "x72": null
+    },
+    {
+      "path": "replay-upstream-351/run_1796595587635_eia7xul/pack/calculator-config.json",
+      "teamIds": [
+        "1651",
+        "1511",
+        "1411"
+      ],
+      "team": [
+        {
+          "agentId": "1651",
+          "slot": 0
+        },
+        {
+          "agentId": "1511",
+          "slot": 1
+        },
+        {
+          "agentId": "1411",
+          "slot": 2
+        }
+      ],
+      "readErrors": [],
+      "strictError": "replay 含未知值，禁止用计算器默认值补齐：enemy.hp、enemy.defense、enemy.level、enemy.stunVuln、enemy.anomalyCoeff、enemy.bossAnomalyCoeff、enemy.bossStunGift、enemy.shieldCount、enemy.energyShield、enemy.invincibleTime、enemy.stunCountLock、enemy.bodySize、enemy.damageResistances.fire、enemy.damageResistances.ice、enemy.damageResistances.wind、enemy.stunResistances.physical、enemy.stunResistances.fire、enemy.stunResistances.ice、enemy.stunResistances.electric、enemy.stunResistances.ether、enemy.stunResistances.wind",
+      "strictStage": "assert",
+      "strictRejectionPaths": [],
+      "diagnostic": {
+        "attempted": false,
+        "adjustment": null,
+        "error": null,
+        "stage": "not-run"
+      },
+      "inputGaps": [
+        "enemy.anomaly.base unavailable：未知，adapter 保留 null；若引擎以 0 继续计算，那是显式模型假设，不是日志值",
+        "actionInstances 仅作关联诊断：castMoveId=121/144，fullActionBounds=121/144；未接入逐实例执行轴"
+      ],
+      "actionAssociations": {
+        "total": 144,
+        "resolved": 144,
+        "unresolved": 0,
+        "countUnitExplicit": 144,
+        "castMoveIdPresent": 121,
+        "fullActionBounds": 121,
+        "timeBasisExplicit": 144
+      },
+      "replayCounts": {
+        "hits": 1705,
+        "totalDamage": 109042495,
+        "actions": 144,
+        "casts": 121,
+        "openGaps": 11
+      },
+      "packSlotAlignment": {
+        "status": "observed",
+        "checked": 150,
+        "mismatches": [],
+        "proxies": []
+      },
+      "saveEvidence": null,
+      "owner": {
+        "status": "observed",
+        "totalDamage": 109042495,
+        "hits": 1700,
+        "damage": 109042495,
+        "owners": [
+          {
+            "owner": "Kafka",
+            "hits": 855,
+            "damage": 67516687
+          },
+          {
+            "owner": "Nangong Yu",
+            "hits": 335,
+            "damage": 36797909
+          },
+          {
+            "owner": "Yuzuha",
+            "hits": 498,
+            "damage": 4368384
+          },
+          {
+            "owner": "Bangboo_Rabbit",
+            "hits": 12,
+            "damage": 359515
+          }
+        ]
+      },
+      "provenance": {
+        "derived": null,
+        "modeled": null,
+        "observed": []
+      },
+      "bodySize": {
+        "value": null,
+        "source": "unavailable",
+        "affectedRows": null,
+        "openGaps": []
+      },
+      "x72": null
+    },
+    {
+      "path": "replay-upstream-351/run_1796599040866_3nxsc38/pack/calculator-config.json",
+      "teamIds": [
+        "1651",
+        "1511",
+        "1411"
+      ],
+      "team": [
+        {
+          "agentId": "1651",
+          "slot": 0
+        },
+        {
+          "agentId": "1511",
+          "slot": 1
+        },
+        {
+          "agentId": "1411",
+          "slot": 2
+        }
+      ],
+      "readErrors": [],
+      "strictError": "replay 含未知值，禁止用计算器默认值补齐：enemy.hp、enemy.level、enemy.stunVuln、enemy.anomalyCoeff、enemy.bossAnomalyCoeff、enemy.bossStunGift、enemy.shieldCount、enemy.energyShield、enemy.invincibleTime、enemy.stunCountLock、enemy.bodySize、enemy.damageResistances.fire、enemy.damageResistances.ice、enemy.damageResistances.wind、enemy.stunResistances.physical、enemy.stunResistances.fire、enemy.stunResistances.ice、enemy.stunResistances.electric、enemy.stunResistances.ether、enemy.stunResistances.wind",
+      "strictStage": "assert",
+      "strictRejectionPaths": [],
+      "diagnostic": {
+        "attempted": false,
+        "adjustment": null,
+        "error": null,
+        "stage": "not-run"
+      },
+      "inputGaps": [
+        "enemy.anomaly.base unavailable：未知，adapter 保留 null；若引擎以 0 继续计算，那是显式模型假设，不是日志值",
+        "actionInstances 仅作关联诊断：castMoveId=117/142，fullActionBounds=117/142；未接入逐实例执行轴"
+      ],
+      "actionAssociations": {
+        "total": 142,
+        "resolved": 142,
+        "unresolved": 0,
+        "countUnitExplicit": 142,
+        "castMoveIdPresent": 117,
+        "fullActionBounds": 117,
+        "timeBasisExplicit": 142
+      },
+      "replayCounts": {
+        "hits": 1679,
+        "totalDamage": 88502488,
+        "actions": 142,
+        "casts": 117,
+        "openGaps": 11
+      },
+      "packSlotAlignment": {
+        "status": "observed",
+        "checked": 148,
+        "mismatches": [],
+        "proxies": []
+      },
+      "saveEvidence": null,
+      "owner": {
+        "status": "observed",
+        "totalDamage": 88502488,
+        "hits": 1673,
+        "damage": 88502488,
+        "owners": [
+          {
+            "owner": "Kafka",
+            "hits": 839,
+            "damage": 52591145
+          },
+          {
+            "owner": "Nangong Yu",
+            "hits": 346,
+            "damage": 31805995
+          },
+          {
+            "owner": "Yuzuha",
+            "hits": 476,
+            "damage": 3805752
+          },
+          {
+            "owner": "Bangboo_Rabbit",
+            "hits": 12,
+            "damage": 299596
+          }
+        ]
+      },
+      "provenance": {
+        "derived": null,
+        "modeled": null,
+        "observed": []
+      },
+      "bodySize": {
+        "value": null,
+        "source": "unavailable",
+        "affectedRows": null,
+        "openGaps": []
+      },
+      "x72": null
+    },
+    {
+      "path": "replay-upstream-351/run_1796599177389_jqmcf2j/pack/calculator-config.json",
+      "teamIds": [
+        "1651",
+        "1511",
+        "1411"
+      ],
+      "team": [
+        {
+          "agentId": "1651",
+          "slot": 0
+        },
+        {
+          "agentId": "1511",
+          "slot": 1
+        },
+        {
+          "agentId": "1411",
+          "slot": 2
+        }
+      ],
+      "readErrors": [],
+      "strictError": "replay 含未知值，禁止用计算器默认值补齐：enemy.hp、enemy.defense、enemy.level、enemy.stunVuln、enemy.anomalyCoeff、enemy.bossAnomalyCoeff、enemy.bossStunGift、enemy.shieldCount、enemy.energyShield、enemy.invincibleTime、enemy.stunCountLock、enemy.bodySize、enemy.damageResistances.fire、enemy.damageResistances.ice、enemy.damageResistances.wind、enemy.stunResistances.physical、enemy.stunResistances.fire、enemy.stunResistances.ice、enemy.stunResistances.electric、enemy.stunResistances.ether、enemy.stunResistances.wind",
+      "strictStage": "assert",
+      "strictRejectionPaths": [],
+      "diagnostic": {
+        "attempted": false,
+        "adjustment": null,
+        "error": null,
+        "stage": "not-run"
+      },
+      "inputGaps": [
+        "enemy.anomaly.base unavailable：未知，adapter 保留 null；若引擎以 0 继续计算，那是显式模型假设，不是日志值",
+        "actionInstances 仅作关联诊断：castMoveId=117/144，fullActionBounds=117/144；未接入逐实例执行轴"
+      ],
+      "actionAssociations": {
+        "total": 144,
+        "resolved": 144,
+        "unresolved": 0,
+        "countUnitExplicit": 144,
+        "castMoveIdPresent": 117,
+        "fullActionBounds": 117,
+        "timeBasisExplicit": 144
+      },
+      "replayCounts": {
+        "hits": 1722,
+        "totalDamage": 86372814,
+        "actions": 144,
+        "casts": 117,
+        "openGaps": 11
+      },
+      "packSlotAlignment": {
+        "status": "observed",
+        "checked": 150,
+        "mismatches": [],
+        "proxies": []
+      },
+      "saveEvidence": null,
+      "owner": {
+        "status": "observed",
+        "totalDamage": 86372814,
+        "hits": 1721,
+        "damage": 86372814,
+        "owners": [
+          {
+            "owner": "Kafka",
+            "hits": 892,
+            "damage": 44565454
+          },
+          {
+            "owner": "Nangong Yu",
+            "hits": 353,
+            "damage": 37760192
+          },
+          {
+            "owner": "Yuzuha",
+            "hits": 465,
+            "damage": 3747572
+          },
+          {
+            "owner": "Bangboo_Rabbit",
+            "hits": 11,
+            "damage": 299596
+          }
+        ]
+      },
+      "provenance": {
+        "derived": null,
+        "modeled": null,
+        "observed": []
+      },
+      "bodySize": {
+        "value": null,
+        "source": "unavailable",
+        "affectedRows": null,
+        "openGaps": []
+      },
+      "x72": null
+    },
+    {
+      "path": "replay-upstream-351/run_1796608281373_j9fa3oe/pack/calculator-config.json",
+      "teamIds": [
+        "1281",
+        "1331",
+        "1411"
+      ],
+      "team": [
+        {
+          "agentId": "1281",
+          "slot": 0
+        },
+        {
+          "agentId": "1331",
+          "slot": 1
+        },
+        {
+          "agentId": "1411",
+          "slot": 2
+        }
+      ],
+      "readErrors": [],
+      "strictError": "replay 含未知值，禁止用计算器默认值补齐：enemy.hp、enemy.defense、enemy.level、enemy.stunVuln、enemy.anomalyCoeff、enemy.bossAnomalyCoeff、enemy.bossStunGift、enemy.shieldCount、enemy.energyShield、enemy.invincibleTime、enemy.stunCountLock、enemy.bodySize、enemy.damageResistances.fire、enemy.damageResistances.ice、enemy.damageResistances.electric、enemy.damageResistances.wind、enemy.stunResistances.physical、enemy.stunResistances.fire、enemy.stunResistances.ice、enemy.stunResistances.electric、enemy.stunResistances.ether、enemy.stunResistances.wind",
+      "strictStage": "assert",
+      "strictRejectionPaths": [],
+      "diagnostic": {
+        "attempted": false,
+        "adjustment": null,
+        "error": null,
+        "stage": "not-run"
+      },
+      "inputGaps": [
+        "enemy.anomaly.base unavailable：未知，adapter 保留 null；若引擎以 0 继续计算，那是显式模型假设，不是日志值",
+        "actionInstances 仅作关联诊断：castMoveId=261/269，fullActionBounds=261/269；未接入逐实例执行轴"
+      ],
+      "actionAssociations": {
+        "total": 269,
+        "resolved": 257,
+        "unresolved": 12,
+        "countUnitExplicit": 269,
+        "castMoveIdPresent": 261,
+        "fullActionBounds": 261,
+        "timeBasisExplicit": 269
+      },
+      "replayCounts": {
+        "hits": 2288,
+        "totalDamage": 70981353,
+        "actions": 269,
+        "casts": 261,
+        "openGaps": 12
+      },
+      "packSlotAlignment": {
+        "status": "observed",
+        "checked": 263,
+        "mismatches": [],
+        "proxies": [
+          {
+            "instanceId": "ex-Vivian-1",
+            "agentId": "1331",
+            "slot": 1
+          },
+          {
+            "instanceId": "ex-Vivian-2",
+            "agentId": "1331",
+            "slot": 1
+          },
+          {
+            "instanceId": "ex-Vivian-3",
+            "agentId": "1331",
+            "slot": 1
+          },
+          {
+            "instanceId": "ex-Vivian-5",
+            "agentId": "1331",
+            "slot": 1
+          },
+          {
+            "instanceId": "ex-Vivian-6",
+            "agentId": "1331",
+            "slot": 1
+          }
+        ]
+      },
+      "saveEvidence": null,
+      "owner": {
+        "status": "observed",
+        "totalDamage": 70981353,
+        "hits": 2282,
+        "damage": 70981353,
+        "owners": [
+          {
+            "owner": "Yuzuha",
+            "hits": 486,
+            "damage": 1643422
+          },
+          {
+            "owner": "Piper",
+            "hits": 537,
+            "damage": 33850169
+          },
+          {
+            "owner": "Vivian",
+            "hits": 1155,
+            "damage": 34992195
+          },
+          {
+            "owner": "Robin",
+            "hits": 104,
+            "damage": 495567
+          }
+        ]
+      },
+      "provenance": {
+        "derived": null,
+        "modeled": null,
+        "observed": []
+      },
+      "bodySize": {
+        "value": null,
+        "source": "unavailable",
+        "affectedRows": null,
+        "openGaps": []
+      },
+      "x72": null
+    },
+    {
+      "path": "replay-upstream-351/run_1796608542289_y6ns5o8/pack/calculator-config.json",
+      "teamIds": [
+        "1171",
+        "1331",
+        "1411"
+      ],
+      "team": [
+        {
+          "agentId": "1171",
+          "slot": 0
+        },
+        {
+          "agentId": "1331",
+          "slot": 1
+        },
+        {
+          "agentId": "1411",
+          "slot": 2
+        }
+      ],
+      "readErrors": [],
+      "strictError": "replay 含未知值，禁止用计算器默认值补齐：enemy.hp、enemy.level、enemy.stunVuln、enemy.anomalyCoeff、enemy.bossAnomalyCoeff、enemy.bossStunGift、enemy.shieldCount、enemy.energyShield、enemy.invincibleTime、enemy.stunCountLock、enemy.bodySize、enemy.damageResistances.ice、enemy.damageResistances.electric、enemy.damageResistances.wind、enemy.stunResistances.physical、enemy.stunResistances.fire、enemy.stunResistances.ice、enemy.stunResistances.electric、enemy.stunResistances.ether、enemy.stunResistances.wind",
+      "strictStage": "assert",
+      "strictRejectionPaths": [],
+      "diagnostic": {
+        "attempted": false,
+        "adjustment": null,
+        "error": null,
+        "stage": "not-run"
+      },
+      "inputGaps": [
+        "enemy.anomaly.base unavailable：未知，adapter 保留 null；若引擎以 0 继续计算，那是显式模型假设，不是日志值",
+        "actionInstances 仅作关联诊断：castMoveId=265/274，fullActionBounds=265/274；未接入逐实例执行轴"
+      ],
+      "actionAssociations": {
+        "total": 274,
+        "resolved": 263,
+        "unresolved": 11,
+        "countUnitExplicit": 274,
+        "castMoveIdPresent": 265,
+        "fullActionBounds": 265,
+        "timeBasisExplicit": 274
+      },
+      "replayCounts": {
+        "hits": 3023,
+        "totalDamage": 72403153,
+        "actions": 274,
+        "casts": 265,
+        "openGaps": 12
+      },
+      "packSlotAlignment": {
+        "status": "observed",
+        "checked": 269,
+        "mismatches": [],
+        "proxies": [
+          {
+            "instanceId": "ex-Vivian-0",
+            "agentId": "1331",
+            "slot": 1
+          },
+          {
+            "instanceId": "ex-Vivian-1",
+            "agentId": "1331",
+            "slot": 1
+          },
+          {
+            "instanceId": "ex-Vivian-2",
+            "agentId": "1331",
+            "slot": 1
+          },
+          {
+            "instanceId": "ex-Vivian-3",
+            "agentId": "1331",
+            "slot": 1
+          },
+          {
+            "instanceId": "ex-Vivian-4",
+            "agentId": "1331",
+            "slot": 1
+          },
+          {
+            "instanceId": "ex-Vivian-6",
+            "agentId": "1331",
+            "slot": 1
+          }
+        ]
+      },
+      "saveEvidence": null,
+      "owner": {
+        "status": "observed",
+        "totalDamage": 72403153,
+        "hits": 3018,
+        "damage": 72403153,
+        "owners": [
+          {
+            "owner": "Yuzuha",
+            "hits": 497,
+            "damage": 3965923
+          },
+          {
+            "owner": "Burnice",
+            "hits": 1251,
+            "damage": 28897372
+          },
+          {
+            "owner": "Vivian",
+            "hits": 1181,
+            "damage": 39112939
+          },
+          {
+            "owner": "Robin",
+            "hits": 89,
+            "damage": 426919
+          }
+        ]
+      },
+      "provenance": {
+        "derived": null,
+        "modeled": null,
+        "observed": []
+      },
+      "bodySize": {
+        "value": null,
+        "source": "unavailable",
+        "affectedRows": null,
+        "openGaps": []
+      },
+      "x72": null
+    },
+    {
+      "path": "replay-upstream-351/run_1796608778835_nxnbln9/pack/calculator-config.json",
+      "teamIds": [
+        "1331",
+        "1221",
+        "1411"
+      ],
+      "team": [
+        {
+          "agentId": "1331",
+          "slot": 0
+        },
+        {
+          "agentId": "1221",
+          "slot": 1
+        },
+        {
+          "agentId": "1411",
+          "slot": 2
+        }
+      ],
+      "readErrors": [],
+      "strictError": "replay 含未知值，禁止用计算器默认值补齐：enemy.hp、enemy.defense、enemy.level、enemy.stunVuln、enemy.anomalyCoeff、enemy.bossAnomalyCoeff、enemy.bossStunGift、enemy.shieldCount、enemy.energyShield、enemy.invincibleTime、enemy.stunCountLock、enemy.bodySize、enemy.damageResistances.fire、enemy.damageResistances.ice、enemy.damageResistances.wind、enemy.stunResistances.physical、enemy.stunResistances.fire、enemy.stunResistances.ice、enemy.stunResistances.electric、enemy.stunResistances.ether、enemy.stunResistances.wind",
+      "strictStage": "assert",
+      "strictRejectionPaths": [],
+      "diagnostic": {
+        "attempted": false,
+        "adjustment": null,
+        "error": null,
+        "stage": "not-run"
+      },
+      "inputGaps": [
+        "enemy.anomaly.base unavailable：未知，adapter 保留 null；若引擎以 0 继续计算，那是显式模型假设，不是日志值",
+        "actionInstances 仅作关联诊断：castMoveId=270/277，fullActionBounds=270/277；未接入逐实例执行轴"
+      ],
+      "actionAssociations": {
+        "total": 277,
+        "resolved": 265,
+        "unresolved": 12,
+        "countUnitExplicit": 277,
+        "castMoveIdPresent": 270,
+        "fullActionBounds": 270,
+        "timeBasisExplicit": 277
+      },
+      "replayCounts": {
+        "hits": 2362,
+        "totalDamage": 72464876,
+        "actions": 277,
+        "casts": 270,
+        "openGaps": 14
+      },
+      "packSlotAlignment": {
+        "status": "observed",
+        "checked": 271,
+        "mismatches": [],
+        "proxies": [
+          {
+            "instanceId": "ex-Vivian-0",
+            "agentId": "1331",
+            "slot": 0
+          },
+          {
+            "instanceId": "ex-Vivian-2",
+            "agentId": "1331",
+            "slot": 0
+          },
+          {
+            "instanceId": "ex-Vivian-3",
+            "agentId": "1331",
+            "slot": 0
+          },
+          {
+            "instanceId": "ex-Vivian-4",
+            "agentId": "1331",
+            "slot": 0
+          },
+          {
+            "instanceId": "ex-Vivian-5",
+            "agentId": "1331",
+            "slot": 0
+          },
+          {
+            "instanceId": "ex-Vivian-6",
+            "agentId": "1331",
+            "slot": 0
+          }
+        ]
+      },
+      "saveEvidence": null,
+      "owner": {
+        "status": "observed",
+        "totalDamage": 72464876,
+        "hits": 2350,
+        "damage": 72464876,
+        "owners": [
+          {
+            "owner": "Yuzuha",
+            "hits": 488,
+            "damage": 2678104
+          },
+          {
+            "owner": "Yanagi",
+            "hits": 697,
+            "damage": 38267681
+          },
+          {
+            "owner": "Vivian",
+            "hits": 1061,
+            "damage": 30989063
+          },
+          {
+            "owner": "Robin",
+            "hits": 104,
+            "damage": 530028
+          }
+        ]
+      },
+      "provenance": {
+        "derived": null,
+        "modeled": null,
+        "observed": []
+      },
+      "bodySize": {
+        "value": null,
+        "source": "unavailable",
+        "affectedRows": null,
+        "openGaps": []
+      },
+      "x72": null
+    },
+    {
+      "path": "replay-upstream-351/run_1796627524323_xegykwg/pack/calculator-config.json",
+      "teamIds": [
+        "1061",
+        "1481",
+        "1671"
+      ],
+      "team": [
+        {
+          "agentId": "1061",
+          "slot": 0
+        },
+        {
+          "agentId": "1481",
+          "slot": 1
+        },
+        {
+          "agentId": "1671",
+          "slot": 2
+        }
+      ],
+      "readErrors": [],
+      "strictError": "replay 含未知值，禁止用计算器默认值补齐：enemy.hp、enemy.defense、enemy.level、enemy.stunVuln、enemy.anomalyCoeff、enemy.bossAnomalyCoeff、enemy.bossStunGift、enemy.shieldCount、enemy.energyShield、enemy.invincibleTime、enemy.stunCountLock、enemy.bodySize、enemy.damageResistances.fire、enemy.damageResistances.ice、enemy.damageResistances.electric、enemy.damageResistances.ether、enemy.stunResistances.physical、enemy.stunResistances.fire、enemy.stunResistances.ice、enemy.stunResistances.electric、enemy.stunResistances.ether、enemy.stunResistances.wind",
+      "strictStage": "assert",
+      "strictRejectionPaths": [],
+      "diagnostic": {
+        "attempted": false,
+        "adjustment": null,
+        "error": null,
+        "stage": "not-run"
+      },
+      "inputGaps": [
+        "enemy.anomaly.base unavailable：未知，adapter 保留 null；若引擎以 0 继续计算，那是显式模型假设，不是日志值",
+        "actionInstances 仅作关联诊断：castMoveId=146/160，fullActionBounds=146/160；未接入逐实例执行轴"
+      ],
+      "actionAssociations": {
+        "total": 160,
+        "resolved": 160,
+        "unresolved": 0,
+        "countUnitExplicit": 160,
+        "castMoveIdPresent": 146,
+        "fullActionBounds": 146,
+        "timeBasisExplicit": 160
+      },
+      "replayCounts": {
+        "hits": 1577,
+        "totalDamage": 63878639,
+        "actions": 160,
+        "casts": 146,
+        "openGaps": 11
+      },
+      "packSlotAlignment": {
+        "status": "observed",
+        "checked": 166,
+        "mismatches": [],
+        "proxies": []
+      },
+      "saveEvidence": null,
+      "owner": {
+        "status": "observed",
+        "totalDamage": 63878639,
+        "hits": 1574,
+        "damage": 63878639,
+        "owners": [
+          {
+            "owner": "Secilia",
+            "hits": 471,
+            "damage": 12223659
+          },
+          {
+            "owner": "Corin",
+            "hits": 786,
+            "damage": 42646567
+          },
+          {
+            "owner": "Dialyn",
+            "hits": 317,
+            "damage": 9008413
+          }
+        ]
+      },
+      "provenance": {
+        "derived": null,
+        "modeled": null,
+        "observed": []
+      },
+      "bodySize": {
+        "value": null,
+        "source": "unavailable",
+        "affectedRows": null,
+        "openGaps": []
+      },
+      "x72": null
+    },
+    {
+      "path": "replay-upstream-351/run_1796645462407_h0p943x/pack/calculator-config.json",
+      "teamIds": [
+        "1481",
+        "1191",
+        "1671"
+      ],
+      "team": [
+        {
+          "agentId": "1481",
+          "slot": 0
+        },
+        {
+          "agentId": "1191",
+          "slot": 1
+        },
+        {
+          "agentId": "1671",
+          "slot": 2
+        }
+      ],
+      "readErrors": [],
+      "strictError": "replay 含未知值，禁止用计算器默认值补齐：enemy.hp、enemy.level、enemy.stunVuln、enemy.anomalyCoeff、enemy.bossAnomalyCoeff、enemy.bossStunGift、enemy.shieldCount、enemy.energyShield、enemy.invincibleTime、enemy.stunCountLock、enemy.bodySize、enemy.damageResistances.fire、enemy.damageResistances.electric、enemy.damageResistances.ether、enemy.stunResistances.physical、enemy.stunResistances.fire、enemy.stunResistances.ice、enemy.stunResistances.electric、enemy.stunResistances.ether、enemy.stunResistances.wind",
+      "strictStage": "assert",
+      "strictRejectionPaths": [],
+      "diagnostic": {
+        "attempted": false,
+        "adjustment": null,
+        "error": null,
+        "stage": "not-run"
+      },
+      "inputGaps": [
+        "enemy.anomaly.base unavailable：未知，adapter 保留 null；若引擎以 0 继续计算，那是显式模型假设，不是日志值",
+        "actionInstances 仅作关联诊断：castMoveId=163/171，fullActionBounds=163/171；未接入逐实例执行轴"
+      ],
+      "actionAssociations": {
+        "total": 171,
+        "resolved": 171,
+        "unresolved": 0,
+        "countUnitExplicit": 171,
+        "castMoveIdPresent": 163,
+        "fullActionBounds": 163,
+        "timeBasisExplicit": 171
+      },
+      "replayCounts": {
+        "hits": 1682,
+        "totalDamage": 76915525,
+        "actions": 171,
+        "casts": 163,
+        "openGaps": 11
+      },
+      "packSlotAlignment": {
+        "status": "observed",
+        "checked": 177,
+        "mismatches": [],
+        "proxies": []
+      },
+      "saveEvidence": null,
+      "owner": {
+        "status": "observed",
+        "totalDamage": 76915525,
+        "hits": 1676,
+        "damage": 76915525,
+        "owners": [
+          {
+            "owner": "Ellen",
+            "hits": 900,
+            "damage": 56771982
+          },
+          {
+            "owner": "Secilia",
+            "hits": 497,
+            "damage": 12115121
+          },
+          {
+            "owner": "Dialyn",
+            "hits": 279,
+            "damage": 8028422
+          }
+        ]
+      },
+      "provenance": {
+        "derived": null,
+        "modeled": null,
+        "observed": []
+      },
+      "bodySize": {
+        "value": null,
+        "source": "unavailable",
+        "affectedRows": null,
+        "openGaps": []
+      },
+      "x72": null
+    },
+    {
+      "path": "replay-upstream-351/run_1796652828841_cgm8yo7/pack/calculator-config.json",
+      "teamIds": [
+        "1571",
+        "1671",
+        "1631"
+      ],
+      "team": [
+        {
+          "agentId": "1571",
+          "slot": 0
+        },
+        {
+          "agentId": "1671",
+          "slot": 1
+        },
+        {
+          "agentId": "1631",
+          "slot": 2
+        }
+      ],
+      "readErrors": [],
+      "strictError": "replay 含未知值，禁止用计算器默认值补齐：enemy.hp、enemy.defense、enemy.level、enemy.stunVuln、enemy.anomalyCoeff、enemy.bossAnomalyCoeff、enemy.bossStunGift、enemy.shieldCount、enemy.energyShield、enemy.invincibleTime、enemy.stunCountLock、enemy.bodySize、enemy.damageResistances.physical、enemy.damageResistances.ice、enemy.damageResistances.electric、enemy.damageResistances.ether、enemy.stunResistances.physical、enemy.stunResistances.fire、enemy.stunResistances.ice、enemy.stunResistances.electric、enemy.stunResistances.ether、enemy.stunResistances.wind",
+      "strictStage": "assert",
+      "strictRejectionPaths": [],
+      "diagnostic": {
+        "attempted": false,
+        "adjustment": null,
+        "error": null,
+        "stage": "not-run"
+      },
+      "inputGaps": [
+        "enemy.anomaly.base unavailable：未知，adapter 保留 null；若引擎以 0 继续计算，那是显式模型假设，不是日志值",
+        "actionInstances 仅作关联诊断：castMoveId=178/207，fullActionBounds=178/207；未接入逐实例执行轴"
+      ],
+      "actionAssociations": {
+        "total": 207,
+        "resolved": 192,
+        "unresolved": 15,
+        "countUnitExplicit": 207,
+        "castMoveIdPresent": 178,
+        "fullActionBounds": 178,
+        "timeBasisExplicit": 207
+      },
+      "replayCounts": {
+        "hits": 2752,
+        "totalDamage": 124409038,
+        "actions": 207,
+        "casts": 178,
+        "openGaps": 14
+      },
+      "packSlotAlignment": {
+        "status": "observed",
+        "checked": 198,
+        "mismatches": [],
+        "proxies": []
+      },
+      "saveEvidence": null,
+      "owner": {
+        "status": "observed",
+        "totalDamage": 124409038,
+        "hits": 2751,
+        "damage": 124409038,
+        "owners": [
+          {
+            "owner": "Severian",
+            "hits": 791,
+            "damage": 92622541
+          },
+          {
+            "owner": "Norma",
+            "hits": 1396,
+            "damage": 18121479
+          },
+          {
+            "owner": "Secilia",
+            "hits": 460,
+            "damage": 12403746
+          },
+          {
+            "owner": "Ultra Jake",
+            "hits": 104,
+            "damage": 1261272
+          }
+        ]
+      },
+      "provenance": {
+        "derived": null,
+        "modeled": null,
+        "observed": []
+      },
+      "bodySize": {
+        "value": null,
+        "source": "unavailable",
+        "affectedRows": null,
+        "openGaps": []
+      },
+      "x72": null
+    },
+    {
+      "path": "replay-upstream-351/run_1796659067738_4rckdec/pack/calculator-config.json",
+      "teamIds": [
+        "1671",
+        "1491",
+        "1431"
+      ],
+      "team": [
+        {
+          "agentId": "1671",
+          "slot": 0
+        },
+        {
+          "agentId": "1491",
+          "slot": 1
+        },
+        {
+          "agentId": "1431",
+          "slot": 2
+        }
+      ],
+      "readErrors": [],
+      "strictError": "replay 含未知值，禁止用计算器默认值补齐：enemy.hp、enemy.defense、enemy.level、enemy.stunVuln、enemy.anomalyCoeff、enemy.bossAnomalyCoeff、enemy.bossStunGift、enemy.shieldCount、enemy.energyShield、enemy.invincibleTime、enemy.stunCountLock、enemy.bodySize、enemy.damageResistances.fire、enemy.damageResistances.ice、enemy.damageResistances.electric、enemy.damageResistances.ether、enemy.stunResistances.physical、enemy.stunResistances.fire、enemy.stunResistances.ice、enemy.stunResistances.electric、enemy.stunResistances.ether、enemy.stunResistances.wind",
+      "strictStage": "assert",
+      "strictRejectionPaths": [],
+      "diagnostic": {
+        "attempted": false,
+        "adjustment": null,
+        "error": null,
+        "stage": "not-run"
+      },
+      "inputGaps": [
+        "enemy.anomaly.base unavailable：未知，adapter 保留 null；若引擎以 0 继续计算，那是显式模型假设，不是日志值",
+        "actionInstances 仅作关联诊断：castMoveId=186/194，fullActionBounds=186/194；未接入逐实例执行轴"
+      ],
+      "actionAssociations": {
+        "total": 194,
+        "resolved": 194,
+        "unresolved": 0,
+        "countUnitExplicit": 194,
+        "castMoveIdPresent": 186,
+        "fullActionBounds": 186,
+        "timeBasisExplicit": 194
+      },
+      "replayCounts": {
+        "hits": 1621,
+        "totalDamage": 115957220,
+        "actions": 194,
+        "casts": 186,
+        "openGaps": 11
+      },
+      "packSlotAlignment": {
+        "status": "observed",
+        "checked": 200,
+        "mismatches": [],
+        "proxies": []
+      },
+      "saveEvidence": null,
+      "owner": {
+        "status": "observed",
+        "totalDamage": 115957220,
+        "hits": 1615,
+        "damage": 115957220,
+        "owners": [
+          {
+            "owner": "Secilia",
+            "hits": 387,
+            "damage": 8225633
+          },
+          {
+            "owner": "Sunna",
+            "hits": 278,
+            "damage": 2572603
+          },
+          {
+            "owner": "Ye Shunguang",
+            "hits": 950,
+            "damage": 105158984
+          }
+        ]
+      },
+      "provenance": {
+        "derived": null,
+        "modeled": null,
+        "observed": []
+      },
+      "bodySize": {
+        "value": null,
+        "source": "unavailable",
+        "affectedRows": null,
+        "openGaps": []
+      },
+      "x72": null
+    },
+    {
+      "path": "replay-upstream-351/run_1796660710186_blkjhec/pack/calculator-config.json",
+      "teamIds": [
+        "1621",
+        "1671",
+        "1631"
+      ],
+      "team": [
+        {
+          "agentId": "1621",
+          "slot": 0
+        },
+        {
+          "agentId": "1671",
+          "slot": 1
+        },
+        {
+          "agentId": "1631",
+          "slot": 2
+        }
+      ],
+      "readErrors": [],
+      "strictError": "replay 含未知值，禁止用计算器默认值补齐：enemy.hp、enemy.defense、enemy.level、enemy.stunVuln、enemy.anomalyCoeff、enemy.bossAnomalyCoeff、enemy.bossStunGift、enemy.shieldCount、enemy.energyShield、enemy.invincibleTime、enemy.stunCountLock、enemy.bodySize、enemy.damageResistances.physical、enemy.damageResistances.ice、enemy.damageResistances.electric、enemy.damageResistances.ether、enemy.stunResistances.physical、enemy.stunResistances.fire、enemy.stunResistances.ice、enemy.stunResistances.electric、enemy.stunResistances.ether、enemy.stunResistances.wind",
+      "strictStage": "assert",
+      "strictRejectionPaths": [],
+      "diagnostic": {
+        "attempted": false,
+        "adjustment": null,
+        "error": null,
+        "stage": "not-run"
+      },
+      "inputGaps": [
+        "enemy.anomaly.base unavailable：未知，adapter 保留 null；若引擎以 0 继续计算，那是显式模型假设，不是日志值",
+        "actionInstances 仅作关联诊断：castMoveId=153/171，fullActionBounds=153/171；未接入逐实例执行轴"
+      ],
+      "actionAssociations": {
+        "total": 171,
+        "resolved": 156,
+        "unresolved": 15,
+        "countUnitExplicit": 171,
+        "castMoveIdPresent": 153,
+        "fullActionBounds": 153,
+        "timeBasisExplicit": 171
+      },
+      "replayCounts": {
+        "hits": 1723,
+        "totalDamage": 127215126,
+        "actions": 171,
+        "casts": 153,
+        "openGaps": 11
+      },
+      "packSlotAlignment": {
+        "status": "observed",
+        "checked": 162,
+        "mismatches": [],
+        "proxies": []
+      },
+      "saveEvidence": null,
+      "owner": {
+        "status": "observed",
+        "totalDamage": 127215126,
+        "hits": 1723,
+        "damage": 127215126,
+        "owners": [
+          {
+            "owner": "Severian",
+            "hits": 696,
+            "damage": 94393193
+          },
+          {
+            "owner": "Secilia",
+            "hits": 448,
+            "damage": 12572393
+          },
+          {
+            "owner": "Roxy",
+            "hits": 483,
+            "damage": 19182140
+          },
+          {
+            "owner": "Ultra Jake",
+            "hits": 96,
+            "damage": 1067400
+          }
+        ]
+      },
+      "provenance": {
+        "derived": null,
+        "modeled": null,
+        "observed": []
+      },
+      "bodySize": {
+        "value": null,
+        "source": "unavailable",
+        "affectedRows": null,
+        "openGaps": []
+      },
+      "x72": null
+    },
+    {
+      "path": "replay-upstream-351/run_1796675091180_ota2deo/pack/calculator-config.json",
+      "teamIds": [
+        "1481",
+        "1691",
+        "1451"
+      ],
+      "team": [
+        {
+          "agentId": "1481",
+          "slot": 0
+        },
+        {
+          "agentId": "1691",
+          "slot": 1
+        },
+        {
+          "agentId": "1451",
+          "slot": 2
+        }
+      ],
+      "readErrors": [],
+      "strictError": "replay 含未知值，禁止用计算器默认值补齐：enemy.hp、enemy.level、enemy.stunVuln、enemy.anomalyCoeff、enemy.bossAnomalyCoeff、enemy.bossStunGift、enemy.shieldCount、enemy.energyShield、enemy.invincibleTime、enemy.stunCountLock、enemy.bodySize、enemy.damageResistances.fire、enemy.damageResistances.electric、enemy.damageResistances.wind、enemy.stunResistances.physical、enemy.stunResistances.fire、enemy.stunResistances.ice、enemy.stunResistances.electric、enemy.stunResistances.ether、enemy.stunResistances.wind",
+      "strictStage": "assert",
+      "strictRejectionPaths": [],
+      "diagnostic": {
+        "attempted": false,
+        "adjustment": null,
+        "error": null,
+        "stage": "not-run"
+      },
+      "inputGaps": [
+        "enemy.anomaly.base unavailable：未知，adapter 保留 null；若引擎以 0 继续计算，那是显式模型假设，不是日志值",
+        "actionInstances 仅作关联诊断：castMoveId=102/123，fullActionBounds=102/123；未接入逐实例执行轴"
+      ],
+      "actionAssociations": {
+        "total": 123,
+        "resolved": 107,
+        "unresolved": 16,
+        "countUnitExplicit": 123,
+        "castMoveIdPresent": 102,
+        "fullActionBounds": 102,
+        "timeBasisExplicit": 123
+      },
+      "replayCounts": {
+        "hits": 1266,
+        "totalDamage": 103554527,
+        "actions": 123,
+        "casts": 102,
+        "openGaps": 10
+      },
+      "packSlotAlignment": {
+        "status": "observed",
+        "checked": 113,
+        "mismatches": [],
+        "proxies": []
+      },
+      "saveEvidence": null,
+      "owner": {
+        "status": "observed",
+        "totalDamage": 103554527,
+        "hits": 1263,
+        "damage": 103554527,
+        "owners": [
+          {
+            "owner": "Hugie",
+            "hits": 785,
+            "damage": 96386804
+          },
+          {
+            "owner": "Dialyn",
+            "hits": 256,
+            "damage": 4832732
+          },
+          {
+            "owner": "Lucia",
+            "hits": 174,
+            "damage": 1980913
+          },
+          {
+            "owner": "Devilboo",
+            "hits": 48,
+            "damage": 354078
+          }
+        ]
+      },
+      "provenance": {
+        "derived": null,
+        "modeled": null,
+        "observed": []
+      },
+      "bodySize": {
+        "value": null,
+        "source": "unavailable",
+        "affectedRows": null,
+        "openGaps": []
+      },
+      "x72": null
+    },
+    {
+      "path": "replay-upstream-351/run_1796684477475_seolyh6/pack/calculator-config.json",
+      "teamIds": [
+        "1651",
+        "1331",
+        "1411"
+      ],
+      "team": [
+        {
+          "agentId": "1651",
+          "slot": 0
+        },
+        {
+          "agentId": "1331",
+          "slot": 1
+        },
+        {
+          "agentId": "1411",
+          "slot": 2
+        }
+      ],
+      "readErrors": [],
+      "strictError": "replay 含未知值，禁止用计算器默认值补齐：enemy.hp、enemy.defense、enemy.level、enemy.stunVuln、enemy.anomalyCoeff、enemy.bossAnomalyCoeff、enemy.bossStunGift、enemy.shieldCount、enemy.energyShield、enemy.invincibleTime、enemy.stunCountLock、enemy.bodySize、enemy.damageResistances.fire、enemy.damageResistances.ice、enemy.damageResistances.wind、enemy.stunResistances.physical、enemy.stunResistances.fire、enemy.stunResistances.ice、enemy.stunResistances.electric、enemy.stunResistances.ether、enemy.stunResistances.wind",
+      "strictStage": "assert",
+      "strictRejectionPaths": [],
+      "diagnostic": {
+        "attempted": false,
+        "adjustment": null,
+        "error": null,
+        "stage": "not-run"
+      },
+      "inputGaps": [
+        "enemy.anomaly.base unavailable：未知，adapter 保留 null；若引擎以 0 继续计算，那是显式模型假设，不是日志值",
+        "actionInstances 仅作关联诊断：castMoveId=103/143，fullActionBounds=103/143；未接入逐实例执行轴"
+      ],
+      "actionAssociations": {
+        "total": 143,
+        "resolved": 143,
+        "unresolved": 0,
+        "countUnitExplicit": 143,
+        "castMoveIdPresent": 103,
+        "fullActionBounds": 103,
+        "timeBasisExplicit": 143
+      },
+      "replayCounts": {
+        "hits": 2633,
+        "totalDamage": 107098324,
+        "actions": 143,
+        "casts": 103,
+        "openGaps": 13
+      },
+      "packSlotAlignment": {
+        "status": "observed",
+        "checked": 149,
+        "mismatches": [],
+        "proxies": [
+          {
+            "instanceId": "ex-Vivian-0",
+            "agentId": "1331",
+            "slot": 1
+          },
+          {
+            "instanceId": "ex-Vivian-1",
+            "agentId": "1331",
+            "slot": 1
+          },
+          {
+            "instanceId": "ex-Vivian-2",
+            "agentId": "1331",
+            "slot": 1
+          },
+          {
+            "instanceId": "ex-Vivian-3",
+            "agentId": "1331",
+            "slot": 1
+          },
+          {
+            "instanceId": "ex-Vivian-4",
+            "agentId": "1331",
+            "slot": 1
+          },
+          {
+            "instanceId": "ex-Vivian-5",
+            "agentId": "1331",
+            "slot": 1
+          }
+        ]
+      },
+      "saveEvidence": null,
+      "owner": {
+        "status": "observed",
+        "totalDamage": 107098324,
+        "hits": 2627,
+        "damage": 107098324,
+        "owners": [
+          {
+            "owner": "Vivian",
+            "hits": 1043,
+            "damage": 36519381
+          },
+          {
+            "owner": "Yuzuha",
+            "hits": 486,
+            "damage": 4242207
+          },
+          {
+            "owner": "Kafka",
+            "hits": 1086,
+            "damage": 66118848
+          },
+          {
+            "owner": "Bangboo_Rabbit",
+            "hits": 12,
+            "damage": 217888
+          }
+        ]
+      },
+      "provenance": {
+        "derived": null,
+        "modeled": null,
+        "observed": []
+      },
+      "bodySize": {
+        "value": null,
+        "source": "unavailable",
+        "affectedRows": null,
+        "openGaps": []
+      },
+      "x72": null
+    },
+    {
+      "path": "replay-upstream-351/run_1796686307028_tg5eop8/pack/calculator-config.json",
+      "teamIds": [
+        "1481",
+        "1671",
+        "1431"
+      ],
+      "team": [
+        {
+          "agentId": "1481",
+          "slot": 0
+        },
+        {
+          "agentId": "1671",
+          "slot": 1
+        },
+        {
+          "agentId": "1431",
+          "slot": 2
+        }
+      ],
+      "readErrors": [],
+      "strictError": "replay 含未知值，禁止用计算器默认值补齐：enemy.hp、enemy.level、enemy.stunVuln、enemy.anomalyCoeff、enemy.bossAnomalyCoeff、enemy.bossStunGift、enemy.shieldCount、enemy.energyShield、enemy.invincibleTime、enemy.stunCountLock、enemy.bodySize、enemy.damageResistances.fire、enemy.damageResistances.ice、enemy.damageResistances.electric、enemy.damageResistances.ether、enemy.stunResistances.physical、enemy.stunResistances.fire、enemy.stunResistances.ice、enemy.stunResistances.electric、enemy.stunResistances.ether、enemy.stunResistances.wind",
+      "strictStage": "assert",
+      "strictRejectionPaths": [],
+      "diagnostic": {
+        "attempted": false,
+        "adjustment": null,
+        "error": null,
+        "stage": "not-run"
+      },
+      "inputGaps": [
+        "enemy.anomaly.base unavailable：未知，adapter 保留 null；若引擎以 0 继续计算，那是显式模型假设，不是日志值",
+        "actionInstances 仅作关联诊断：castMoveId=168/181，fullActionBounds=168/181；未接入逐实例执行轴"
+      ],
+      "actionAssociations": {
+        "total": 181,
+        "resolved": 181,
+        "unresolved": 0,
+        "countUnitExplicit": 181,
+        "castMoveIdPresent": 168,
+        "fullActionBounds": 168,
+        "timeBasisExplicit": 181
+      },
+      "replayCounts": {
+        "hits": 1376,
+        "totalDamage": 116709991,
+        "actions": 181,
+        "casts": 168,
+        "openGaps": 11
+      },
+      "packSlotAlignment": {
+        "status": "observed",
+        "checked": 187,
+        "mismatches": [],
+        "proxies": []
+      },
+      "saveEvidence": null,
+      "owner": {
+        "status": "observed",
+        "totalDamage": 116709991,
+        "hits": 1369,
+        "damage": 116709991,
+        "owners": [
+          {
+            "owner": "Ye Shunguang",
+            "hits": 823,
+            "damage": 100671762
+          },
+          {
+            "owner": "Secilia",
+            "hits": 400,
+            "damage": 10088379
+          },
+          {
+            "owner": "Dialyn",
+            "hits": 146,
+            "damage": 5949850
+          }
+        ]
+      },
+      "provenance": {
+        "derived": null,
+        "modeled": null,
+        "observed": []
+      },
+      "bodySize": {
+        "value": null,
+        "source": "unavailable",
+        "affectedRows": null,
+        "openGaps": []
+      },
+      "x72": null
+    },
+    {
+      "path": "replay-upstream-351/run_1796689000402_xd2na3t/pack/calculator-config.json",
+      "teamIds": [
+        "1551",
+        "1621",
+        "1671"
+      ],
+      "team": [
+        {
+          "agentId": "1551",
+          "slot": 0
+        },
+        {
+          "agentId": "1621",
+          "slot": 1
+        },
+        {
+          "agentId": "1671",
+          "slot": 2
+        }
+      ],
+      "readErrors": [],
+      "strictError": "replay 含未知值，禁止用计算器默认值补齐：enemy.hp、enemy.level、enemy.stunVuln、enemy.anomalyCoeff、enemy.bossAnomalyCoeff、enemy.bossStunGift、enemy.shieldCount、enemy.energyShield、enemy.invincibleTime、enemy.stunCountLock、enemy.bodySize、enemy.damageResistances.physical、enemy.damageResistances.ice、enemy.damageResistances.electric、enemy.stunResistances.physical、enemy.stunResistances.fire、enemy.stunResistances.ice、enemy.stunResistances.electric、enemy.stunResistances.ether、enemy.stunResistances.wind",
+      "strictStage": "assert",
+      "strictRejectionPaths": [],
+      "diagnostic": {
+        "attempted": false,
+        "adjustment": null,
+        "error": null,
+        "stage": "not-run"
+      },
+      "inputGaps": [
+        "enemy.anomaly.base unavailable：未知，adapter 保留 null；若引擎以 0 继续计算，那是显式模型假设，不是日志值",
+        "actionInstances 仅作关联诊断：castMoveId=163/185，fullActionBounds=163/185；未接入逐实例执行轴"
+      ],
+      "actionAssociations": {
+        "total": 185,
+        "resolved": 171,
+        "unresolved": 14,
+        "countUnitExplicit": 185,
+        "castMoveIdPresent": 163,
+        "fullActionBounds": 163,
+        "timeBasisExplicit": 185
+      },
+      "replayCounts": {
+        "hits": 1753,
+        "totalDamage": 117436824,
+        "actions": 185,
+        "casts": 163,
+        "openGaps": 12
+      },
+      "packSlotAlignment": {
+        "status": "observed",
+        "checked": 177,
+        "mismatches": [],
+        "proxies": []
+      },
+      "saveEvidence": null,
+      "owner": {
+        "status": "observed",
+        "totalDamage": 117436824,
+        "hits": 1747,
+        "damage": 117436824,
+        "owners": [
+          {
+            "owner": "Secilia",
+            "hits": 301,
+            "damage": 11937461
+          },
+          {
+            "owner": "Pyrois",
+            "hits": 886,
+            "damage": 82977569
+          },
+          {
+            "owner": "Roxy",
+            "hits": 468,
+            "damage": 21564619
+          },
+          {
+            "owner": "Ultra Jake",
+            "hits": 92,
+            "damage": 957175
+          }
+        ]
+      },
+      "provenance": {
+        "derived": null,
+        "modeled": null,
+        "observed": []
+      },
+      "bodySize": {
+        "value": null,
+        "source": "unavailable",
+        "affectedRows": null,
+        "openGaps": []
+      },
+      "x72": null
+    },
+    {
+      "path": "replay-upstream-351/run_1796689045533_dv97kat/pack/calculator-config.json",
+      "teamIds": [
+        "1621",
+        "1671",
+        "1431"
+      ],
+      "team": [
+        {
+          "agentId": "1621",
+          "slot": 0
+        },
+        {
+          "agentId": "1671",
+          "slot": 1
+        },
+        {
+          "agentId": "1431",
+          "slot": 2
+        }
+      ],
+      "readErrors": [],
+      "strictError": "replay 含未知值，禁止用计算器默认值补齐：enemy.hp、enemy.defense、enemy.level、enemy.stunVuln、enemy.anomalyCoeff、enemy.bossAnomalyCoeff、enemy.bossStunGift、enemy.shieldCount、enemy.energyShield、enemy.invincibleTime、enemy.stunCountLock、enemy.bodySize、enemy.damageResistances.ice、enemy.damageResistances.electric、enemy.damageResistances.ether、enemy.stunResistances.physical、enemy.stunResistances.fire、enemy.stunResistances.ice、enemy.stunResistances.electric、enemy.stunResistances.ether、enemy.stunResistances.wind",
+      "strictStage": "assert",
+      "strictRejectionPaths": [],
+      "diagnostic": {
+        "attempted": false,
+        "adjustment": null,
+        "error": null,
+        "stage": "not-run"
+      },
+      "inputGaps": [
+        "enemy.anomaly.base unavailable：未知，adapter 保留 null；若引擎以 0 继续计算，那是显式模型假设，不是日志值",
+        "actionInstances 仅作关联诊断：castMoveId=165/171，fullActionBounds=165/171；未接入逐实例执行轴"
+      ],
+      "actionAssociations": {
+        "total": 171,
+        "resolved": 156,
+        "unresolved": 15,
+        "countUnitExplicit": 171,
+        "castMoveIdPresent": 165,
+        "fullActionBounds": 165,
+        "timeBasisExplicit": 171
+      },
+      "replayCounts": {
+        "hits": 1605,
+        "totalDamage": 108875113,
+        "actions": 171,
+        "casts": 165,
+        "openGaps": 11
+      },
+      "packSlotAlignment": {
+        "status": "observed",
+        "checked": 162,
+        "mismatches": [],
+        "proxies": []
+      },
+      "saveEvidence": null,
+      "owner": {
+        "status": "observed",
+        "totalDamage": 108875113,
+        "hits": 1601,
+        "damage": 108875113,
+        "owners": [
+          {
+            "owner": "Ye Shunguang",
+            "hits": 705,
+            "damage": 80754379
+          },
+          {
+            "owner": "Secilia",
+            "hits": 396,
+            "damage": 9072538
+          },
+          {
+            "owner": "Roxy",
+            "hits": 406,
+            "damage": 18209213
+          },
+          {
+            "owner": "Ultra Jake",
+            "hits": 94,
+            "damage": 838983
+          }
+        ]
+      },
+      "provenance": {
+        "derived": null,
+        "modeled": null,
+        "observed": []
+      },
+      "bodySize": {
+        "value": null,
+        "source": "unavailable",
+        "affectedRows": null,
+        "openGaps": []
+      },
+      "x72": null
+    },
+    {
+      "path": "replay-upstream-351/run_1796718601862_1bdkrgc/pack/calculator-config.json",
+      "teamIds": [
+        "1321",
+        "1621",
+        "1671"
+      ],
+      "team": [
+        {
+          "agentId": "1321",
+          "slot": 0
+        },
+        {
+          "agentId": "1621",
+          "slot": 1
+        },
+        {
+          "agentId": "1671",
+          "slot": 2
+        }
+      ],
+      "readErrors": [],
+      "strictError": "replay 含未知值，禁止用计算器默认值补齐：enemy.hp、enemy.level、enemy.stunVuln、enemy.anomalyCoeff、enemy.bossAnomalyCoeff、enemy.bossStunGift、enemy.shieldCount、enemy.energyShield、enemy.invincibleTime、enemy.stunCountLock、enemy.bodySize、enemy.damageResistances.ice、enemy.damageResistances.electric、enemy.damageResistances.ether、enemy.stunResistances.physical、enemy.stunResistances.fire、enemy.stunResistances.ice、enemy.stunResistances.electric、enemy.stunResistances.ether、enemy.stunResistances.wind",
+      "strictStage": "assert",
+      "strictRejectionPaths": [],
+      "diagnostic": {
+        "attempted": false,
+        "adjustment": null,
+        "error": null,
+        "stage": "not-run"
+      },
+      "inputGaps": [
+        "enemy.anomaly.base unavailable：未知，adapter 保留 null；若引擎以 0 继续计算，那是显式模型假设，不是日志值",
+        "actionInstances 仅作关联诊断：castMoveId=171/182，fullActionBounds=171/182；未接入逐实例执行轴"
+      ],
+      "actionAssociations": {
+        "total": 182,
+        "resolved": 182,
+        "unresolved": 0,
+        "countUnitExplicit": 182,
+        "castMoveIdPresent": 171,
+        "fullActionBounds": 171,
+        "timeBasisExplicit": 182
+      },
+      "replayCounts": {
+        "hits": 1640,
+        "totalDamage": 77260338,
+        "actions": 182,
+        "casts": 171,
+        "openGaps": 13
+      },
+      "packSlotAlignment": {
+        "status": "observed",
+        "checked": 188,
+        "mismatches": [],
+        "proxies": []
+      },
+      "saveEvidence": null,
+      "owner": {
+        "status": "observed",
+        "totalDamage": 77260338,
+        "hits": 1633,
+        "damage": 77260338,
+        "owners": [
+          {
+            "owner": "Secilia",
+            "hits": 400,
+            "damage": 11965662
+          },
+          {
+            "owner": "Evelyn",
+            "hits": 732,
+            "damage": 45595599
+          },
+          {
+            "owner": "Roxy",
+            "hits": 501,
+            "damage": 19699077
+          }
+        ]
+      },
+      "provenance": {
+        "derived": null,
+        "modeled": null,
+        "observed": []
+      },
+      "bodySize": {
+        "value": null,
+        "source": "unavailable",
+        "affectedRows": null,
+        "openGaps": []
+      },
+      "x72": null
+    },
+    {
+      "path": "replay-upstream-351/run_1796723561205_2wv7dfv/pack/calculator-config.json",
+      "teamIds": [
+        "1621",
+        "1671",
+        "1381"
+      ],
+      "team": [
+        {
+          "agentId": "1621",
+          "slot": 0
+        },
+        {
+          "agentId": "1671",
+          "slot": 1
+        },
+        {
+          "agentId": "1381",
+          "slot": 2
+        }
+      ],
+      "readErrors": [],
+      "strictError": "replay 含未知值，禁止用计算器默认值补齐：enemy.hp、enemy.level、enemy.stunVuln、enemy.anomalyCoeff、enemy.bossAnomalyCoeff、enemy.bossStunGift、enemy.shieldCount、enemy.energyShield、enemy.invincibleTime、enemy.stunCountLock、enemy.bodySize、enemy.damageResistances.physical、enemy.damageResistances.fire、enemy.damageResistances.ice、enemy.damageResistances.ether、enemy.stunResistances.physical、enemy.stunResistances.fire、enemy.stunResistances.ice、enemy.stunResistances.electric、enemy.stunResistances.ether、enemy.stunResistances.wind",
+      "strictStage": "assert",
+      "strictRejectionPaths": [],
+      "diagnostic": {
+        "attempted": false,
+        "adjustment": null,
+        "error": null,
+        "stage": "not-run"
+      },
+      "inputGaps": [
+        "enemy.anomaly.base unavailable：未知，adapter 保留 null；若引擎以 0 继续计算，那是显式模型假设，不是日志值",
+        "actionInstances 仅作关联诊断：castMoveId=184/194，fullActionBounds=184/194；未接入逐实例执行轴"
+      ],
+      "actionAssociations": {
+        "total": 194,
+        "resolved": 194,
+        "unresolved": 0,
+        "countUnitExplicit": 194,
+        "castMoveIdPresent": 184,
+        "fullActionBounds": 184,
+        "timeBasisExplicit": 194
+      },
+      "replayCounts": {
+        "hits": 1641,
+        "totalDamage": 83423141,
+        "actions": 194,
+        "casts": 184,
+        "openGaps": 12
+      },
+      "packSlotAlignment": {
+        "status": "observed",
+        "checked": 200,
+        "mismatches": [],
+        "proxies": []
+      },
+      "saveEvidence": null,
+      "owner": {
+        "status": "observed",
+        "totalDamage": 83423141,
+        "hits": 1632,
+        "damage": 83423141,
+        "owners": [
+          {
+            "owner": "Soldier 0 - Anby",
+            "hits": 763,
+            "damage": 48417570
+          },
+          {
+            "owner": "Secilia",
+            "hits": 382,
+            "damage": 15047106
+          },
+          {
+            "owner": "Roxy",
+            "hits": 487,
+            "damage": 19958465
+          }
+        ]
+      },
+      "provenance": {
+        "derived": null,
+        "modeled": null,
+        "observed": []
+      },
+      "bodySize": {
+        "value": null,
+        "source": "unavailable",
+        "affectedRows": null,
+        "openGaps": []
+      },
+      "x72": null
+    }
+  ],
+  "check": null
+}
