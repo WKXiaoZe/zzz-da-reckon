@@ -16,6 +16,7 @@ import {
   corinOverlay,
 } from '@/mechanics/agents/corin'
 import { setupHarness } from '@/test/harness'
+import { calcAnomalyDamage, calcDirectDamage } from '@/core/damage'
 
 async function setup(mateId = '1021', cinemaLevel = 0, slotOverrides: Record<string, unknown> = {}) {
   const result = await setupHarness([
@@ -375,5 +376,45 @@ describe('可琳滑块生效差分（防守卫冻结，SOP §3.5）', () => {
     const off = computeCorinCycle({ ...base, c1Coverage: 0 })
     expect(on.c1Dmg - off.c1Dmg).toBe(CORIN_C1_DMG)
     expect(off.c1Dmg).toBe(0)
+  })
+})
+
+describe('可琳C2敌方物理减抗接收者', () => {
+  const C2_RES = CORIN_C2_RES_PER_STACK * CORIN_C2_MAX_STACKS
+  const directOf = (panel: any, element: string) => calcDirectDamage({
+    panel, skillMultiplier: 1000, damageElement: element as never,
+    enemyDefense: 953, enemyDefReduction: 0, enemyDefFlatReduction: 0,
+    enemyResistance: 0, enemyResReduction: 0,
+    stunMultiplier: 1, stunned: false, critMode: 'nonCrit', count: 1,
+  }).damage
+  const anomalyOf = (panel: any, element: string) => calcAnomalyDamage({
+    panel, baseMultiplier: 1000, element: element as never,
+    enemyDefense: 953, enemyDefReduction: 0, enemyDefFlatReduction: 0,
+    enemyResistance: 0, enemyResReduction: 0,
+  }).damage
+  async function matePanels(cinemaLevel: number) {
+    await setup('1021', cinemaLevel)
+    const calc = useResourceCalc()
+    return { self: calc.panels.value[0] as any, mate: calc.panels.value[1] as any }
+  }
+
+  it('队友面板可见10%且可琳本人不双计', async () => {
+    const { self, mate } = await matePanels(2)
+    expect(self.enemyPhysicalResReduction).toBe(C2_RES)
+    expect(mate.enemyPhysicalResReduction).toBe(C2_RES)
+  })
+
+  it('队友物理直伤与异常consumer都比C1提升', async () => {
+    const c1 = await matePanels(1)
+    const c2 = await matePanels(2)
+    expect(directOf(c2.mate, 'physical')).toBeGreaterThan(directOf(c1.mate, 'physical'))
+    expect(anomalyOf(c2.mate, 'physical')).toBeGreaterThan(anomalyOf(c1.mate, 'physical'))
+  })
+
+  it('非物理直伤与异常consumer不因可琳C2改变', async () => {
+    const c1 = await matePanels(1)
+    const c2 = await matePanels(2)
+    expect(directOf(c2.mate, 'fire')).toBe(directOf(c1.mate, 'fire'))
+    expect(anomalyOf(c2.mate, 'fire')).toBe(anomalyOf(c1.mate, 'fire'))
   })
 })

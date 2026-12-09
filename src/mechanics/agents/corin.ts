@@ -30,6 +30,7 @@ import type {
   AgentResourceResultInput,
   AgentResourceSectionsInput,
   AgentTeamConfigInput,
+  AgentTeamPanelEffectInput,
 } from '../types'
 import { axisOverlayChannel, type AxisLike } from '../types'
 import { mechanicSettingPanelReader, mechanicSettingReader } from '@/utils/mechanicSettingCfg'
@@ -65,6 +66,12 @@ export interface CorinCycle {
   note: string
 }
 
+function corinC2ResReductionOf(cinemaLevel: number, coverage: number): number {
+  return cinemaLevelOf(cinemaLevel) >= 2
+    ? CORIN_C2_RES_PER_STACK * CORIN_C2_MAX_STACKS * clampRatio(coverage)
+    : 0
+}
+
 export function computeCorinCycle(input: {
   cinemaLevel: number
   additionalActive: boolean
@@ -84,9 +91,7 @@ export function computeCorinCycle(input: {
     coreSawDmg: CORIN_CORE_SAW_DMG * clampRatio(input.coreSawCoverage),
     additionalDmg: input.additionalActive ? CORIN_ADDITIONAL_DMG * clampRatio(input.additionalStunCoverage) : 0,
     c1Dmg: cinemaLevel >= 1 ? CORIN_C1_DMG * clampRatio(input.c1Coverage) : 0,
-    c2ResReduction: cinemaLevel >= 2
-      ? CORIN_C2_RES_PER_STACK * CORIN_C2_MAX_STACKS * clampRatio(input.c2ResCoverage)
-      : 0,
+    c2ResReduction: corinC2ResReductionOf(cinemaLevel, input.c2ResCoverage),
     c4EnergyTotal: cinemaLevel >= 4 ? Math.max(0, input.c4EnergyTotal) : 0,
     c6DetonationCount: cinemaLevel >= 6 ? whole(input.c6DetonationCount) : 0,
     c6DamagePerDetonation: cinemaLevel >= 6 ? CORIN_C6_DMG_PER_CHARGE * c6ChargeStacks : 0,
@@ -228,6 +233,15 @@ function applyCorinPanel({ cinemaLevel, panel, settings }: AgentPanelInput): voi
   }
 }
 
+// @fact agent:1061/影画2裂解效应 口径: 目标物理抗性下降是敌方通用debuff；本人applyPanel保留既有值，teamPanelEffects只写其他槽，双方物理直伤与异常共用且本人不双计 | 据 data/raw/nanoka_missing/full/1061.json:2002 + 用户任务裁决@2026-12-09 | 验 src/mechanics/__tests__/corin.test.ts#可琳C2敌方物理减抗接收者 | 锚 src/mechanics/agents/corin.ts#applyCorinTeamPanelEffects | 信 确认
+function applyCorinTeamPanelEffects({ slot, targetSlot, cinemaLevel, panel, settings, report }: AgentTeamPanelEffectInput): void {
+  if (targetSlot === slot) return
+  const value = corinC2ResReductionOf(cinemaLevel, settingOf(settings, 'corin.c2ResCoverage'))
+  if (value <= 0) return
+  panel.enemyPhysicalResReduction = panel.enemyPhysicalResReduction + value
+  report?.({ stat: 'enemyPhysicalResReduction', value, mode: 'flat' })
+}
+
 function buildCorinResourceResult({ cfg, state }: AgentResourceResultInput): Partial<CharacterResourceResult> {
   return { corinCycle: cycleFromInput({ cfg, state }) }
 }
@@ -310,6 +324,7 @@ export const corinMechanic: AgentMechanicModule = {
   },
   buildExecutions: buildCorinExecutions,
   applyPanel: applyCorinPanel,
+  teamPanelEffects: applyCorinTeamPanelEffects,
   buildResourceResult: buildCorinResourceResult,
   resourceSections: buildCorinResourceSections,
   /**
