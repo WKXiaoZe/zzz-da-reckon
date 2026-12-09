@@ -136,7 +136,7 @@ export function classifyMove(move: SkillMove, categoryId: string, specialty: str
       }
       if (name.startsWith('招架支援')) {
         const part = name.match(/#(\d+)/)?.[1]
-        if (part === '3') return 'parryChain'
+        if (part === '3' || name.includes('连续招架')) return 'parryChain'
         if (part === '1') return 'parryLight'
         return 'parryHeavy'
       }
