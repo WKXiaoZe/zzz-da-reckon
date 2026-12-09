@@ -312,7 +312,7 @@ function sigridPozhenSets(
  * - 破阵：每次失衡送一套三段（免费不耗机会，用户口径），段数 = 失衡次数
  * 两部分合并进同一段行（count 相加）；真实 moveId → enrich 从倍率表回填倍率/失衡/积蓄。
  */
-// @fact agent:1591/影画1溢出 口径: 影画1「机会**溢出时**下一次敛枪式最后一击+100%攻击力」默认**不计算**（`sigrid.c1OverflowCoverage` 缺省 0，只在模块 settings 声明一处——CC-508 起声明即读侧 fallback）——机会上限 1 次而引擎按「立刻打光」建模（实测 spend 42 / 收入 42.7，储存位常年为空）⇒ 溢出条件不成立；模块无逐事件溢出判定（敛枪式段数状态机未建模），要模拟「攒着不打导致溢出」才调高该滑块 | 据 用户@2026-09-07「不溢出那就不计算呗」·复核@2026-09-08·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30·复核@2026-10-07（r715 订正：代码侧 fallback 已由 CC-508（cfff5020）并入模块 settings 声明）·复核@2026-10-08 | 验 src/mechanics/__tests__/sigrid.test.ts#影画1溢出 | 锚 src/mechanics/agents/sigrid.ts#buildSigridExecutions | 信 确认
+// @fact agent:1591/影画1溢出 口径: 影画1「机会**溢出时**下一次敛枪式最后一击+100%攻击力」默认**不计算**（`sigrid.c1OverflowCoverage` 缺省 0，只在模块 settings 声明一处——CC-508 起声明即读侧 fallback）——机会上限 1 次而引擎按「立刻打光」建模（实测 spend 42 / 收入 42.7，储存位常年为空）⇒ 溢出条件不成立；模块无逐事件溢出判定（敛枪式段数状态机未建模），要模拟「攒着不打导致溢出」才调高该滑块 | 据 用户@2026-09-07「不溢出那就不计算呗」·复核@2026-09-08·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30·复核@2026-10-07（r715 订正：代码侧 fallback 已由 CC-508（cfff5020）并入模块 settings 声明）·复核@2026-10-08·复核@2026-12-09 | 验 src/mechanics/__tests__/sigrid.test.ts#影画1溢出 | 锚 src/mechanics/agents/sigrid.ts#buildSigridExecutions | 信 确认 | ⟳复核: 机会上限或c1OverflowCoverage变化时，重跑影画1溢出，确认默认不挂附伤、显式提高覆盖只挂第三段 | 到期 2027-03-31
 function buildSigridExecutions({ cfg, state, executions }: AgentResourceInput): void {
   const segments = cfg.sigridLanceSegments ?? []
   if (segments.length !== 3) return
@@ -451,7 +451,7 @@ export const SIGRID_C6_POZHEN_TIME_FACTOR = 0.75
  * 用定点迭代解（增益比 = 1/3，每轮只多打 1/3 轮的第三段 ⇒ 收敛到 O ≈ 1.5×(基础命中 + 破阵套数)，
  * **不是** 2026-02 那次「1次/秒×前台时间」的发散路径）。
  */
-// @fact agent:1591/影画1第三段送机会 口径: 影画1 第三段「虚空贯穿」释放后只返 1 层定点：虚桩效果在「承受下一段」与「承受二次破阵」间二选一，P2→P1；破阵消耗层数、不返还，不迭代回 P0；P=0 起完整两段需 2×P=1，1.5s→1.3333s、省 0.1667s；实现为一次性返回…… | 据 用户@2026-09-07「1命第三段敛枪式的机会获取需要实现」·复核@2026-09-08·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30·复核@2026-10-07·复核@2026-12-02 | 验 src/mechanics/__tests__/sigrid.test.ts#影画1「发动第三段时获得巡空枪势和一次机会」| 锚 src/mechanics/agents/sigrid.ts#sigridLanceCounts | 信 确认
+// @fact agent:1591/影画1第三段送机会 口径: 影画1 第三段「虚空贯穿」释放后只返 1 层定点：虚桩效果在「承受下一段」与「承受二次破阵」间二选一，P2→P1；破阵消耗层数、不返还，不迭代回 P0；P=0 起完整两段需 2×P=1，1.5s→1.3333s、省 0.1667s；实现为一次性返回…… | 据 用户@2026-09-07「1命第三段敛枪式的机会获取需要实现」·复核@2026-09-08·复核@2026-09-25·锚未变@2026-09-27·复核@2026-09-30·复核@2026-10-07·复核@2026-12-02·复核@2026-12-09 | 验 src/mechanics/__tests__/sigrid.test.ts#影画1「发动第三段时获得巡空枪势和一次机会」| 锚 src/mechanics/agents/sigrid.ts#sigridLanceCounts | 信 确认 | ⟳复核: 影画1第三段返层或破阵消耗变化时，重跑第三段送机会，确认仅返1层、P2→P1且不迭代回P0 | 到期 2027-03-31
 function sigridLanceCounts(
   cfg: AgentCharConfigInput['cfg'],
   state: AgentResourceInput['state'] | undefined,
