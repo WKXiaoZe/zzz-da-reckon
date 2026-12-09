@@ -13,7 +13,7 @@
  * 本脚本把「自身造成伤害无视」类 stat 迁到 `enemy{El?}ResIgnoreDirect`（直伤族）：
  * - teammate-buffs.json：按 description 文本判定
  * - spec teamBuffs（src/specs/agents/*.json）：按 description 文本判定
- * - catalog.json：wEngine.selfBuff.effects / driveDiscSets（按 wEngine 描述文本判定）
+ * - catalog.json / beta-agents.json：wEngine selfBuff/teamBuff / driveDiscSets（按原文判定）
  *
  * **保留不迁**（原文是「使敌人的抗性降低」= 怪物身上结算区 debuff，直伤与异常都吃）：
  *   南宫羽18 / 柚叶10 / 耀嘉音18 / 苍角10 / 莱特15+10 / 莱卡恩25 / 青衣20 / 凯撒15 / 诺姆15
@@ -48,6 +48,7 @@ const DRY = process.argv.includes('--dry')
  * 现判据要求「主语词 + ≤6 字符（不含标点）+ 无视」紧邻，于是
  * `攻击命中敌人时，猫又无视…` 这类**逗号断开**的角色主语句不会被误判。
  */
+const DAMAGE_DEALT_IGNORE_RE = /造成(?:的)?[^。；\n]{0,12}伤害(?:时)?[，,]?无视/
 const SELF_IGNORE_RE = /(?:造成的伤害|造成伤害|攻击|招式)[^。；，\n]{0,6}无视/
 /** 「使敌人抗性降低」文本判据：命中即**留在**通用族（先判这条，避免误迁） */
 const ENEMY_REDUCE_RE = /(使敌人的?[^。；\n]{0,24}抗性降低|目标的?[^。；\n]{0,24}抗性降低|[^。；\n]{0,16}抗性降低\s*\d)/
@@ -64,11 +65,11 @@ function classify(text, stat) {
   const f = fam(stat)
   if (!f) return 'keep'
   if (f.kind) return 'keep' // 失衡抗性 / 积蓄抗性另一套机制
-  const t = String(text ?? '')
+  const t = String(text ?? '').replace(/<[^>]+>/g, '')
   // 异常专属：「造成属性异常伤害时无视」「紊乱伤害…无视」「异放…无视」
   if (/造成[^。；\n]{0,12}异常[^。；\n]{0,12}无视|紊乱[^。；\n]{0,16}无视|异放[^。；\n]{0,16}无视|异常伤害[^。；\n]{0,16}无视/.test(t)) return 'anomaly'
   if (ENEMY_REDUCE_RE.test(t)) return 'keep'
-  if (SELF_IGNORE_RE.test(t)) return 'direct'
+  if (DAMAGE_DEALT_IGNORE_RE.test(t) || SELF_IGNORE_RE.test(t)) return 'direct'
   return 'keep'
 }
 
@@ -131,9 +132,43 @@ for (const w of catalog.wEngines ?? []) {
   }
 }
 
+// beta-agents 使用同一原文判据；主 catalog 的 driveDiscSets 也走同一入口。
+const betaPath = join(root, 'public', 'static', 'beta-agents.json')
+const beta = JSON.parse(readFileSync(betaPath, 'utf8'))
+for (const w of beta.wEngines ?? []) {
+  const buffs = [w.effect?.selfBuff, w.effect?.teamBuff].filter(Boolean)
+  for (const buff of buffs) {
+    const text = [buff.description?.zhCN, w.effect?.description?.zhCN].filter(Boolean).join(' ')
+    for (const eff of buff.effects ?? []) {
+      const verdict = classify(text, eff.stat)
+      if (verdict === 'keep') continue
+      const next = verdict === 'direct' ? toDirect(eff.stat) : toAnomaly(eff.stat)
+      if (next === eff.stat) continue
+      changes.push({ file: 'beta-agents:wEngine', id: `${w.id}/${eff.id}`, from: eff.stat, to: next, verdict })
+      eff.stat = next
+    }
+  }
+}
+for (const [file, data] of [['catalog', catalog], ['beta-agents', beta]]) {
+  for (const d of data.driveDiscSets ?? []) {
+    for (const buff of [d.twoPiece?.selfBuff, d.fourPiece?.selfBuff].filter(Boolean)) {
+      const text = [d.twoPiece?.effectText?.zhCN, d.fourPiece?.effectText?.zhCN, buff?.description?.zhCN, buff?.name?.zhCN, d.name?.zhCN].filter(Boolean).join(' ')
+      for (const eff of buff.effects ?? []) {
+        const verdict = classify(text, eff.stat)
+        if (verdict === 'keep') continue
+        const next = verdict === 'direct' ? toDirect(eff.stat) : toAnomaly(eff.stat)
+        if (next === eff.stat) continue
+        changes.push({ file: `${file}:driveDisc`, id: `${d.id}/${eff.id}`, from: eff.stat, to: next, verdict })
+        eff.stat = next
+      }
+    }
+  }
+}
+
 if (!DRY) {
   writeFileSync(tbPath, JSON.stringify(tb) + '\n')
   writeFileSync(catPath, JSON.stringify(catalog))
+  writeFileSync(betaPath, JSON.stringify(beta))
 }
 
 console.log(`${DRY ? '[dry-run] ' : ''}共 ${changes.length} 条迁移`)

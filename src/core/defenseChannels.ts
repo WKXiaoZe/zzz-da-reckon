@@ -33,6 +33,7 @@ import {
  * 含定向（`enemyDefReduction__basic`）与元素（`enemyFireDefReduction`）两类加成；
  * 元素键走 `elementStatKey('enemyDef')` 同口径（变种读基础元素、烈霜读冰）。
  */
+// @fact engine:防御区·装备者造成伤害无视 口径: 原文「造成火属性锐化伤害时无视防御」是我方直伤无视，34300/34300v1必须写enemyFireDefIgnoreDirect，不得进双方通用的enemyDefReductionOf；角色主语裸无视仍按既有用户裁决处理 | 据 raw星之碑+lead授权@2026-12-09 | 验 src/core/__tests__/elementalDefResChannels.test.ts | 锚 src/core/defenseChannels.ts#enemyDefReductionOf | 信 确认
 export function enemyDefReductionOf(
   panel: PanelValues,
   element?: string | null,

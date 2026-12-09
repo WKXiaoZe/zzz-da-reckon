@@ -160,11 +160,11 @@ describe('34300v1（火锐化 4pc）', () => {
     expect(two.outOfCombat.def).toBeCloseTo(agent.level60.defBase * 1.16 + flatOutside, 4)
   })
 
-  it('4pc 暴击率 +12 且火属性防御区无视 16%', () => {
+  it('4pc 暴击率 +12 且火属性直伤无视防御 16%', () => {
     const base = panelFor('1601')
     const p = panelFor('1601', { discConfig: disc({ fourPieceSetId: '34300v1' }) })
     expect(p.inCombat.critRate - base.inCombat.critRate).toBeCloseTo(12, 6)
-    expect(p.inCombat.enemyFireDefReduction - base.inCombat.enemyFireDefReduction).toBeCloseTo(16, 6)
+    expect(p.inCombat.enemyFireDefIgnoreDirect - base.inCombat.enemyFireDefIgnoreDirect).toBeCloseTo(16, 6)
   })
 })
 

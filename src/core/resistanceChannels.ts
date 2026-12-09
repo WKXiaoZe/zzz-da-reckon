@@ -53,6 +53,7 @@ export function selfResIgnoreStatName(family: ResistanceDamageFamily): string {
  * 含定向（`enemyResReduction__chain`）与元素（`enemyFireResReduction`）两类加成；
  * 元素键走 `elementStatKey('enemyRes')` 同口径（变种读基础元素、烈霜读冰）。
  */
+// @fact engine:抗性区·装备者造成伤害无视 口径: 原文「装备者造成的风属性伤害无视抗性」是我方直伤无视，14167/14167v1/v2必须写enemyWindResIgnoreDirect，不得进双方通用的enemyResReductionOf；目标抗性降低仍走本通用入口 | 据 raw沧心遗珠+lead授权@2026-12-09 | 验 src/core/__tests__/elementalDefResChannels.test.ts | 锚 src/core/resistanceChannels.ts#enemyResReductionOf | 信 确认
 export function enemyResReductionOf(
   panel: PanelValues,
   element?: string | null,

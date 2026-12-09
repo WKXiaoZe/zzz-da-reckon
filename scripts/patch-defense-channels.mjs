@@ -11,7 +11,7 @@
  * 合并写法**静默通过全部既有测试**。
  *
  * 本脚本把「自身造成伤害无视防御」类 stat 迁到 `enemy{El?}DefIgnoreDirect`（直伤族）：
- * - teammate-buffs.json；catalog.json 的 wEngine selfBuff / teamBuff
+ * - teammate-buffs.json；catalog.json 的 wEngine selfBuff / teamBuff / driveDiscSets.fourPiece.selfBuff
  *
  * **保留不迁**（原文是「**使目标**的防御力降低」= 怪物身上结算区 debuff，直伤与异常都吃）：
  *   妮可 40 / 青衣 15 / 千夏 7 / 音擎 14136 索魂影眸 25
@@ -46,6 +46,7 @@ const PCT_LADDER = '\\d+(?:\\.\\d+)?%(?:/\\d+(?:\\.\\d+)?%)*'
  * 无视 25% 防御力」（14129 千面日陨）误迁进直伤族（已改回）。
  * 现判据要求「主语词 + ≤8 字符（不含标点）+ 无视」紧邻。
  */
+const DAMAGE_DEALT_IGNORE_RE = /造成(?:的)?[^。；\n]{0,12}伤害(?:时)?[，,]?无视/
 const SELF_IGNORE_RE = new RegExp(
   '(造成的伤害[^。；，\\n]{0,8}无视'
   + '|造成伤害[^。；，\\n]{0,8}无视'
@@ -69,9 +70,9 @@ const toDirect = stat => String(stat).replace(/DefReduction(?=$|__)/, 'DefIgnore
 function classify(text, stat) {
   if (OTHER_FAMILY_RE.test(String(stat).split('__')[0])) return 'keep'
   if (!fam(stat)) return 'keep'
-  const t = String(text ?? '')
+  const t = String(text ?? '').replace(/<[^>]+>/g, '')
   if (ENEMY_REDUCE_RE.test(t)) return 'keep'
-  if (SELF_IGNORE_RE.test(t)) return 'direct'
+  if (DAMAGE_DEALT_IGNORE_RE.test(t) || SELF_IGNORE_RE.test(t)) return 'direct'
   return 'keep'
 }
 
@@ -110,7 +111,25 @@ for (const w of catalog.wEngines ?? []) {
   }
 }
 
-// ---- 3. spec teamBuffs（src/specs/agents/*.json，2 空格缩进 + 尾换行）----
+// ---- 3. catalog.json：driveDiscSets fourPiece.selfBuff（星之碑 34300/v1） ----
+for (const d of catalog.driveDiscSets ?? []) {
+  const buff = d.fourPiece?.selfBuff
+  if (!buff) continue
+  const text = [d.fourPiece?.effectText?.zhCN, buff?.description?.zhCN, buff?.name?.zhCN, d.name?.zhCN].filter(Boolean).join(' ')
+  for (const eff of buff.effects ?? []) {
+    if (classify(text, eff.stat) !== 'direct') continue
+    const next = toDirect(eff.stat)
+    if (next === eff.stat) continue
+    const from = eff.stat
+    changes.push({ file: 'catalog/driveDisc', id: `${d.id}/${eff.id}`, from, to: next })
+    eff.stat = next
+    // 生成同步修正实现说明，避免迁移后仍宣称写旧通用字段。
+    if (buff.modelingNotes?.zhCN) buff.modelingNotes.zhCN = buff.modelingNotes.zhCN.replaceAll(from, next).replaceAll('火属性防御区', '火属性直伤无视防御区')
+    if (buff.condition) buff.condition = buff.condition.replaceAll('火属性防御区', '火属性直伤无视防御区')
+  }
+}
+
+// ---- 4. spec teamBuffs（src/specs/agents/*.json，2 空格缩进 + 尾换行）----
 const specDir = join(root, 'src', 'specs', 'agents')
 for (const file of readdirSync(specDir).filter(f => f.endsWith('.json')).sort()) {
   const p = join(specDir, file)
