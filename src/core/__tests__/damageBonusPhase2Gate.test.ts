@@ -97,7 +97,7 @@ describe('Phase2 可回退切换适配器', () => {
     expect(comparisonFake.requests[0].snapshotId).toBe('snapshot-A')
   })
 
-  it('comparison 失败后保留 legacy 回退结果，下一次默认调用仍走 legacy', () => {
+  it('comparison 失败后保留 legacy 回退并记录结构化诊断，下一次默认调用仍走 legacy', () => {
     const fake = fakeCalculate({ mutateConditional: result => { result.damage += 1 } })
     let error: unknown
     try {
@@ -106,7 +106,21 @@ describe('Phase2 可回退切换适配器', () => {
       error = caught
     }
     expect(error).toBeInstanceOf(DamageBonusPhase2ComparisonError)
-    expect((error as DamageBonusPhase2ComparisonError).fallbackResult.damage).toBe(120)
+    const comparisonError = error as DamageBonusPhase2ComparisonError
+    expect(comparisonError.fallbackResult.damage).toBe(120)
+    expect(comparisonError.callId).toBe('call-test-1')
+    expect(comparisonError.snapshotId).toBe('snapshot-A')
+    expect(comparisonError.sourceBuffId).toBe('buff-evernight-talent')
+    expect(comparisonError.differences).toContainEqual(expect.objectContaining({
+      path: 'damage', legacy: 120, conditional: 121,
+    }))
+    expect(JSON.parse(JSON.stringify(comparisonError))).toMatchObject({
+      callId: 'call-test-1',
+      snapshotId: 'snapshot-A',
+      sourceBuffId: 'buff-evernight-talent',
+      differences: [expect.objectContaining({ path: 'damage', legacy: 120, conditional: 121 })],
+      fallbackResult: expect.objectContaining({ damage: 120 }),
+    })
     expect(fake.requests).toHaveLength(1)
 
     const fallback = runWith(fake.calculate)

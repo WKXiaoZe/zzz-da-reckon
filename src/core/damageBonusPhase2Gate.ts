@@ -53,8 +53,24 @@ export class DamageBonusPhase2ComparisonError extends Error {
   constructor(
     readonly differences: readonly DamageBonusPhase2Difference[],
     readonly fallbackResult: DamageBonusCalculation,
+    readonly callId: string,
+    readonly snapshotId: string,
+    readonly sourceBuffId: string,
   ) {
     super(`Damage bonus Phase2 gate failed: ${differences.map(difference => difference.path).join(', ')}`)
+  }
+
+  /** 可直接 JSON 落账；差异项自身带 path 与 legacy/conditional 旧新值。 */
+  toJSON() {
+    return {
+      name: this.name,
+      message: this.message,
+      callId: this.callId,
+      snapshotId: this.snapshotId,
+      sourceBuffId: this.sourceBuffId,
+      differences: this.differences,
+      fallbackResult: this.fallbackResult,
+    }
   }
 }
 
@@ -219,10 +235,10 @@ export function runDamageBonusPhase2<TInput, T extends DamageBonusCalculation>(
       ...provenanceDifferences(calculation.legacy, 'legacy', callId, options.snapshotId, 'legacy'),
       ...provenanceDifferences(calculation.conditional, 'conditional', callId, options.snapshotId, 'conditional'),
     ]
-    if (differences.length > 0) throw new DamageBonusPhase2ComparisonError(differences, calculation.legacy.result)
+    if (differences.length > 0) throw new DamageBonusPhase2ComparisonError(differences, calculation.legacy.result, callId, options.snapshotId, options.sourceBuffId)
     const resultDifferences = compareResults(calculation.legacy.result, calculation.conditional.result)
     if (resultDifferences.length > 0) {
-      throw new DamageBonusPhase2ComparisonError(resultDifferences, calculation.legacy.result)
+      throw new DamageBonusPhase2ComparisonError(resultDifferences, calculation.legacy.result, callId, options.snapshotId, options.sourceBuffId)
     }
     return {
       mode, callId, snapshotId: options.snapshotId, sourceBuffId: options.sourceBuffId,
@@ -234,7 +250,7 @@ export function runDamageBonusPhase2<TInput, T extends DamageBonusCalculation>(
     throw new TypeError(`DamageBonusPhase2 ${mode} requires a single calculation frame, got comparison`)
   }
   const differences = provenanceDifferences(calculation.selected, mode, callId, options.snapshotId, 'selected')
-  if (differences.length > 0) throw new DamageBonusPhase2ComparisonError(differences, calculation.selected.result)
+  if (differences.length > 0) throw new DamageBonusPhase2ComparisonError(differences, calculation.selected.result, callId, options.snapshotId, options.sourceBuffId)
   return {
     mode, callId, snapshotId: options.snapshotId, sourceBuffId: options.sourceBuffId,
     result: calculation.selected.result, differences: [],
