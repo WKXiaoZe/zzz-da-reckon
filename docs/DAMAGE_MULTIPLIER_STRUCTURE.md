@@ -101,6 +101,11 @@ Phase 1 只迁普通直伤 8 键：`dmgBonus`、6 个元素直伤键（`physical
 
 `anomalyProficiencyPct`、`corruptionDamageBonus`、`corruptionCoefficient`、`iceBreakDamage`、`chaosDamageBonus` 均没有数据来源、真实别名或独立结构依据，已从轴时段白名单删除。尤其 `chaosDamageBonus` 的英文命名及中文“混沌”都是此前二次瞎译；原始中文“混沌伤害”扫描为零，不得当作“紊乱”。此前用英文代码键询问游戏语义的做法作废。
 
+### 二维来源账停止门（WIP owner 待接）
+
+- **现状证据**：provider 已在 `BuffEffectOrigin` 中可得，但 `panelPhases.ts:659/822/865` 三次对象展开使 WeakMap 来源账丢失；实测 `sourceEntries=1 / copyEntries=0`。
+- **停止门**：该 WIP owner 必须显式传递来源账并补回 copyEntries 证据后，才可继续二维来源账第 2–5 步。不得放宽 `PanelValues` 形状；本线不进入第 2–5 步，registry debt 由另一工人登记。
+
 ## 7. 全字段补充登记（与 §2 合计 236 键）
 
 > 写/读文件计数与分类实测见 `.claude/reports/stat-terminology-coverage-2026-12-09.md`。本表数据字段只引用正式原文；其余字段不冒充官方中文。
@@ -149,17 +154,17 @@ Phase 1 只迁普通直伤 8 键：`dmgBonus`、6 个元素直伤键（`physical
 | `enemyDefIgnoreDirect` | 数据 | 官方中文/正式原文：**直伤无视**（自身无视防御）；乘区=防御/穿透；来源=正式原文（GAME_TERM_TO_CODE_FIELD.md:127） |
 | `enemyElectricAnomalyResReduction` | 结构 | 内部技术字段（非官方术语）：敌人电属性异常积蓄抗性降低；乘区=异常积蓄抗性；来源=src/types/catalog.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
 | `enemyElectricDefIgnoreDirect` | 数据 | 官方中文/正式原文：拥有[毒素]时，使全队角色对敌人造成的电属性伤害无视敌人6%防御力（技能Lv.12）；希希芙初始能量自动回复大于1.4时，超过部分每超过0.12，额外无视敌人1%防御力，至多无视25%防御力，持续至[毒素]耗尽后30秒（静态面板按[毒素]常持有近似）。；乘区=防御/穿透；来源=raw/catalog正式原文 |
-| `enemyElectricDefReduction` | 数据 | 候选中文（非官方确认）：待核归属——防御降低/直伤无视防御（不预先定族）；乘区=防御/穿透；来源=statDisplay与现有消费线索，独立引擎线核查中；候选，待用户确认（模板机器推断+待核归属，非verified）；待人工确认 |
+| `enemyElectricDefReduction` | 数据 | 内部技术字段（非官方术语）：历史电元素减防键，现役producer=0；希希芙电伤无视防御已迁ElectricDefIgnoreDirect，非现役bug；乘区=防御/穿透；来源=raw/statDisplay与引擎归属审计 .claude/reports/elemental-def-res-channel-audit-2026-12-09.md#L49-L55；已核（归属verified，非官方中文认证） |
 | `enemyElectricResIgnoreAnomaly` | 结构 | 内部技术字段（非官方术语）：电属性异常伤害无视抗性；乘区=抗性；来源=src/core/resistanceChannels.ts:75-88；src/core/damage.ts:523-525（仅异常）；已核（引擎消费verified，非官方中文认证） |
 | `enemyElectricResIgnoreDirect` | 数据 | 官方中文/正式原文：[核心被动]中无视敌人防御力效果提升至原本的140%（buffModifiers ×1.4）；并使全队角色造成的伤害无视目标5%电属性伤害抗性。；乘区=抗性；来源=raw/catalog正式原文 |
-| `enemyElectricResReduction` | 数据 | 候选中文（非官方确认）：待核归属——抗性降低/无视抗性（不预先定族）；乘区=抗性；来源=statDisplay与现有消费线索，独立引擎线核查中；候选，待用户确认（模板机器推断+待核归属，非verified）；待人工确认 |
+| `enemyElectricResReduction` | 数据 | 内部技术字段（非官方术语）：通用抗性降低；格莉丝C2目标降抗正确，零号安比C4角色主语无视借放我方通用（归属缺口，非作用域bug）；直伤producer已迁；乘区=抗性；来源=raw/statDisplay与引擎归属审计 .claude/reports/elemental-def-res-channel-audit-2026-12-09.md#L57-L76；已核（归属verified，非官方中文认证） |
 | `enemyElectricStunResReduction` | 结构 | 内部技术字段（非官方术语）：敌人电属性失衡抗性降低；乘区=失衡抗性；来源=src/types/catalog.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
 | `enemyEtherAnomalyResReduction` | 结构 | 内部技术字段（非官方术语）：敌人以太属性异常积蓄抗性降低；乘区=异常积蓄抗性；来源=src/types/catalog.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
 | `enemyEtherDefIgnoreDirect` | 结构 | 内部技术字段（非官方术语）：以太属性直伤无视防御；乘区=防御/穿透；来源=src/core/defenseChannels.ts:36-60；src/core/damage.ts:327-350（仅直伤）；已核（引擎消费verified，非官方中文认证） |
-| `enemyEtherDefReduction` | 数据 | 候选中文（非官方确认）：待核归属——防御降低/直伤无视防御（不预先定族）；乘区=防御/穿透；来源=statDisplay与现有消费线索，独立引擎线核查中；候选，待用户确认（模板机器推断+待核归属，非verified）；待人工确认 |
+| `enemyEtherDefReduction` | 数据 | 内部技术字段（非官方术语）：历史以太元素减防键，现役producer=0；乘区=防御/穿透；来源=raw/statDisplay与引擎归属审计 .claude/reports/elemental-def-res-channel-audit-2026-12-09.md#L49-L55；已核（归属verified，非官方中文认证） |
 | `enemyEtherResIgnoreAnomaly` | 结构 | 内部技术字段（非官方术语）：以太属性异常伤害无视抗性；乘区=抗性；来源=src/core/resistanceChannels.ts:75-88；src/core/damage.ts:523-525（仅异常）；已核（引擎消费verified，非官方中文认证） |
 | `enemyEtherResIgnoreDirect` | 数据 | 官方中文/正式原文：暴击率提升20%；装备者为佩洛伊斯时，发动[终结技]获得[日蚀]效果，[日蚀]效果下，装备者造成的伤害无视16%/17.5%/19%/20.5%/22%以太伤害抗性，持续45秒，重复触发时刷新持续时间，进入接战状态时，获得[日蚀]效果。；乘区=抗性；来源=raw/catalog正式原文 |
-| `enemyEtherResReduction` | 数据 | 候选中文（非官方确认）：待核归属——抗性降低/无视抗性（不预先定族）；乘区=抗性；来源=statDisplay与现有消费线索，独立引擎线核查中；候选，待用户确认（模板机器推断+待核归属，非verified）；待人工确认 |
+| `enemyEtherResReduction` | 数据 | 内部技术字段（非官方术语）：历史以太元素减抗键，现役producer=0；朱鸢已迁EtherResIgnoreDirect；乘区=抗性；来源=raw/statDisplay与引擎归属审计 .claude/reports/elemental-def-res-channel-audit-2026-12-09.md#L57-L76；已核（归属verified，非官方中文认证） |
 | `enemyEtherStunResReduction` | 结构 | 内部技术字段（非官方术语）：敌人以太属性失衡抗性降低；乘区=失衡抗性；来源=src/types/catalog.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
 | `enemyFireAnomalyResReduction` | 结构 | 内部技术字段（非官方术语）：敌人火属性异常积蓄抗性降低；乘区=异常积蓄抗性；来源=src/types/catalog.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
 | `enemyFireDefIgnoreDirect` | 结构 | 内部技术字段（非官方术语）：火属性直伤无视防御；乘区=防御/穿透；来源=src/core/defenseChannels.ts:36-60；src/core/damage.ts:327-350（仅直伤）；已核（引擎消费verified，非官方中文认证） |
@@ -170,17 +175,17 @@ Phase 1 只迁普通直伤 8 键：`dmgBonus`、6 个元素直伤键（`physical
 | `enemyFireStunResReduction` | 结构 | 内部技术字段（非官方术语）：敌人火属性失衡抗性降低；乘区=失衡抗性；来源=src/types/catalog.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
 | `enemyIceAnomalyResReduction` | 结构 | 内部技术字段（非官方术语）：敌人冰属性异常积蓄抗性降低；乘区=异常积蓄抗性；来源=src/types/catalog.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
 | `enemyIceDefIgnoreDirect` | 结构 | 内部技术字段（非官方术语）：冰属性直伤无视防御；乘区=防御/穿透；来源=src/core/defenseChannels.ts:36-60；src/core/damage.ts:327-350（仅直伤）；已核（引擎消费verified，非官方中文认证） |
-| `enemyIceDefReduction` | 数据 | 候选中文（非官方确认）：待核归属——防御降低/直伤无视防御（不预先定族）；乘区=防御/穿透；来源=statDisplay与现有消费线索，独立引擎线核查中；候选，待用户确认（模板机器推断+待核归属，非verified）；待人工确认 |
+| `enemyIceDefReduction` | 数据 | 内部技术字段（非官方术语）：历史冰元素减防键，现役producer=0；14129为通用Def而非Ice；乘区=防御/穿透；来源=raw/statDisplay与引擎归属审计 .claude/reports/elemental-def-res-channel-audit-2026-12-09.md#L49-L55；已核（归属verified，非官方中文认证） |
 | `enemyIceResIgnoreAnomaly` | 结构 | 内部技术字段（非官方术语）：冰属性异常伤害无视抗性；乘区=抗性；来源=src/core/resistanceChannels.ts:75-88；src/core/damage.ts:523-525（仅异常）；已核（引擎消费verified，非官方中文认证） |
 | `enemyIceResIgnoreDirect` | 数据 | 官方中文/正式原文：装备者的普通攻击和强化特殊技的重击命中敌人时获得1层兵锋，暴击伤害提升32%/36.8%/41.6%/46.4%/51.2%，持续25秒，最多叠加2层（默认满2层）；拥有2层兵锋时获得彻骨：造成的伤害无视目标20%/23%/26%/29%/32%冰属性伤害抗性。；乘区=抗性；来源=raw/catalog正式原文 |
 | `enemyIceResReduction` | 数据 | 官方中文/正式原文：「展旗」攻击命中敌人时，目标的冰属性伤害抗性降低10%，持续8秒。；乘区=抗性；来源=raw/catalog正式原文 |
 | `enemyIceStunResReduction` | 结构 | 内部技术字段（非官方术语）：敌人冰属性失衡抗性降低；乘区=失衡抗性；来源=src/types/catalog.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
 | `enemyPhysicalAnomalyResReduction` | 结构 | 内部技术字段（非官方术语）：敌人物理属性异常积蓄抗性降低；乘区=异常积蓄抗性；来源=src/types/catalog.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
 | `enemyPhysicalDefIgnoreDirect` | 结构 | 内部技术字段（非官方术语）：物理属性直伤无视防御；乘区=防御/穿透；来源=src/core/defenseChannels.ts:36-60；src/core/damage.ts:327-350（仅直伤）；已核（引擎消费verified，非官方中文认证） |
-| `enemyPhysicalDefReduction` | 数据 | 候选中文（非官方确认）：待核归属——防御降低/直伤无视防御（不预先定族）；乘区=防御/穿透；来源=statDisplay与现有消费线索，独立引擎线核查中；候选，待用户确认（模板机器推断+待核归属，非verified）；待人工确认 |
+| `enemyPhysicalDefReduction` | 数据 | 内部技术字段（非官方术语）：历史物理元素减防键，现役producer=0；Assault为物理异常子格而非PhysicalDef；乘区=防御/穿透；来源=raw/statDisplay与引擎归属审计 .claude/reports/elemental-def-res-channel-audit-2026-12-09.md#L49-L55；已核（归属verified，非官方中文认证） |
 | `enemyPhysicalResIgnoreAnomaly` | 结构 | 内部技术字段（非官方术语）：物理属性异常伤害无视抗性；乘区=抗性；来源=src/core/resistanceChannels.ts:75-88；src/core/damage.ts:523-525（仅异常）；已核（引擎消费verified，非官方中文认证） |
 | `enemyPhysicalResIgnoreDirect` | 数据 | 官方中文/正式原文：装备者造成的伤害无视目标20%/22%/24%/26%/28%物理属性伤害抗性；装备者开启[以太帷幕]时，自身造成的伤害提升25%/28.7%/32.5%/36.2%/40%，暴击伤害提升25%/28.7%/32.5%/36.2%/40%，持续40秒，重复触发时刷新持续时间。；乘区=抗性；来源=raw/catalog正式原文 |
-| `enemyPhysicalResReduction` | 数据 | 候选中文（非官方确认）：待核归属——抗性降低/无视抗性（不预先定族）；乘区=抗性；来源=statDisplay与现有消费线索，独立引擎线核查中；候选，待用户确认（模板机器推断+待核归属，非verified）；待人工确认 |
+| `enemyPhysicalResReduction` | 数据 | 内部技术字段（非官方术语）：通用抗性降低；可琳C2目标降抗正确，猫又/爱丽丝角色主语无视借放我方通用；星徽比利已迁直伤；乘区=抗性；来源=raw/statDisplay与引擎归属审计 .claude/reports/elemental-def-res-channel-audit-2026-12-09.md#L57-L76；已核（归属verified，非官方中文认证） |
 | `enemyPhysicalStunResReduction` | 结构 | 内部技术字段（非官方术语）：敌人物理属性失衡抗性降低；乘区=失衡抗性；来源=src/types/catalog.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
 | `enemyResIgnoreAnomaly` | 结构 | 内部技术字段（非官方术语）：自身「造成异常伤害时无视抗性」：**只进异常结算抗性区**，直伤读不到；乘区=resistance.anomaly；来源=src/core/damageFormulaFields.ts；中文行=GAME_TERM_TO_CODE_FIELD.md:208 |
 | `enemyResIgnoreDirect` | 数据 | 官方中文/正式原文：**自身面板**；乘区=resistance.directIgnore；来源=正式原文（GAME_TERM_TO_CODE_FIELD.md:159） |
@@ -189,7 +194,7 @@ Phase 1 只迁普通直伤 8 键：`dmgBonus`、6 个元素直伤键（`physical
 | `enemyStunTakenBonus` | 结构 | 内部技术字段（非官方术语）：受到的失衡值提升 X%；乘区=失衡易伤；来源=src/types/catalog.ts；中文行=GAME_TERM_TO_CODE_FIELD.md:249 |
 | `enemyWindAnomalyResReduction` | 结构 | 内部技术字段（非官方术语）：敌人风属性异常积蓄抗性降低；乘区=异常积蓄抗性；来源=src/types/catalog.ts；候选，待用户确认（模板机器推断，游戏可见术语，非verified）；待人工确认 |
 | `enemyWindDefIgnoreDirect` | 结构 | 内部技术字段（非官方术语）：风属性直伤无视防御；乘区=防御/穿透；来源=src/core/defenseChannels.ts:36-60；src/core/damage.ts:327-350（仅直伤）；已核（引擎消费verified，非官方中文认证） |
-| `enemyWindDefReduction` | 数据 | 候选中文（非官方确认）：待核归属——防御降低/直伤无视防御（不预先定族）；乘区=防御/穿透；来源=statDisplay与现有消费线索，独立引擎线核查中；候选，待用户确认（模板机器推断+待核归属，非verified）；待人工确认 |
+| `enemyWindDefReduction` | 数据 | 内部技术字段（非官方术语）：历史风元素减防键，现役producer=0；乘区=防御/穿透；来源=raw/statDisplay与引擎归属审计 .claude/reports/elemental-def-res-channel-audit-2026-12-09.md#L49-L55；已核（归属verified，非官方中文认证） |
 | `enemyWindResIgnoreAnomaly` | 结构 | 内部技术字段（非官方术语）：风属性异常伤害无视抗性；乘区=抗性；来源=src/core/resistanceChannels.ts:75-88；src/core/damage.ts:523-525（仅异常）；已核（引擎消费verified，非官方中文认证） |
 | `enemyWindResIgnoreDirect` | 数据 | 官方中文/正式原文：装备者暴击率提升20%/23%/26%/29%/32%；装备者的[普通攻击]命中敌人时，使自身攻击力提升10%/11.5%/13%/14.5%/16%，造成的伤害无视目标15%/17.3%/19.5%/21.8%/24%风属性伤害抗性，持续16秒（普攻命中刷新→默认满覆盖）。；乘区=抗性；来源=raw/catalog正式原文 |
 | `enemyWindResReduction` | 数据 | 官方中文/正式原文：装备者发动[强化特殊技]造成风属性伤害时获得 1 层：每层全队伤害 +12%/13.8%/15.6%/17.4%/19.2%、装备者额外 +8%/9.2%/10.4%/11.6%/12.8%，持续 40 秒、最多叠 2 层、重复触发刷新；拥有 2 层时全队攻击力 +10%/11.5%/13%/14.5%/16%，装备者造成的风属性伤害无视目标 10%/11.5%/13%/14.5%/16% 风属性抗性（全队唯一）。（2 层条件按默认满层建模：塞西莉亚唯一的付费强特每次 60 能量、循环内持续刷新）；乘区=抗性；来源=raw/catalog正式原文 |

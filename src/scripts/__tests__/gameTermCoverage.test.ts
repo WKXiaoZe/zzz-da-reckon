@@ -56,21 +56,31 @@ describe('panel/stat 中文术语与乘区机器门', () => {
     expect(audit.summary.officialRawVerified).toBe(98)
     expect(audit.summary.internalTechnical).toBe(116)
     expect(audit.summary.internalSelfResolved).toBe(30)
-    expect(audit.pendingReviewKeys).toHaveLength(45)
-    expect(audit.summary.templateCandidates).toBe(33)
+    expect(audit.pendingReviewKeys).toHaveLength(37)
+    expect(audit.summary.templateCandidates).toBe(25)
     expect(audit.summary.templateInferredTotal).toBe(44)
     expect(audit.summary.nonTemplatePending).toBe(12)
     expect(audit.summary.directConsumptionVerified).toBe(11)
-    expect(audit.summary.awaitingChannelAttribution).toBe(8)
+    expect(audit.summary.awaitingChannelAttribution).toBe(0)
+    expect(audit.summary.channelAttributionVerified).toBe(8)
     for (const key of audit.pendingReviewKeys) {
       expect(audit.fields.find(field => field.key === key)?.registration[0]?.detail).toContain('待人工确认')
     }
     expect(audit.promotionBlocked).toBe(true)
     const review = readFileSync(resolve(ROOT, '.claude/reports/stat-terminology-user-review-2026-12-09.md'), 'utf8')
     const reviewRows = review.split(String.fromCharCode(10)).filter(line => line.startsWith('| `'))
-    expect(reviewRows).toHaveLength(45)
-    expect(reviewRows.filter(line => line.includes('| 数据 '))).toHaveLength(16)
-    expect(reviewRows.filter(line => line.includes('| 内部游戏术语 '))).toHaveLength(29)
+    expect(reviewRows).toHaveLength(37)
+    const groupHeaders = [...review.matchAll(/^### 模板 [0-9]+｜.*（([0-9]+) 项＝数据 ([0-9]+)＋内部 ([0-9]+)）$/gm)]
+    expect(groupHeaders.map(match => Number(match[1]))).toEqual([10, 9, 6])
+    const singleRows = (review.split('## 二、非模板单键（12 项）')[1] ?? '')
+      .split(String.fromCharCode(10)).filter(line => line.startsWith('| `'))
+    expect(singleRows).toHaveLength(12)
+    const dataCount = groupHeaders.reduce((sum, match) => sum + Number(match[2]), 0)
+      + singleRows.filter(line => line.includes('| 数据 |')).length
+    const internalCount = groupHeaders.reduce((sum, match) => sum + Number(match[3]), 0)
+      + singleRows.filter(line => line.includes('| 内部游戏术语 |')).length
+    expect(dataCount).toBe(8)
+    expect(internalCount).toBe(29)
     for (const key of audit.pendingReviewKeys) expect(review).toContain('`'+key+'`')
   })
 
