@@ -4,10 +4,13 @@ import { createLegacyDirectDmgBonusReader } from '@/core/damageBonusConditions'
 import {
   DamageBonusPhase2ComparisonError,
   DamageBonusPhase2HitAttributeError,
+  createDamageBonusPhase2MemoryRecorder,
   runDamageBonusPhase2,
   type DamageBonusCalculation,
   type DamageBonusPhase2Calculate,
   type DamageBonusPhase2CalculateRequest,
+  type DamageBonusPhase2DiagnosticEvent,
+  type DamageBonusPhase2RunOptions,
 } from '@/core/damageBonusPhase2Gate'
 
 type FakeInput = Readonly<{ panel: Readonly<{ id: string }>; damage: number }>
@@ -58,6 +61,7 @@ const input: FakeInput = { panel: { id: 'panel-object-A' }, damage: 120 }
 function runWith(
   calculate: DamageBonusPhase2Calculate<FakeInput, DamageBonusCalculation>,
   mode?: 'legacy' | 'conditional' | 'comparison',
+  diagnostics?: DamageBonusPhase2RunOptions<FakeInput, DamageBonusCalculation>['diagnostics'],
 ) {
   return runDamageBonusPhase2({
     mode,
@@ -66,6 +70,7 @@ function runWith(
     input,
     calculate,
     callId: 'call-test-1',
+    diagnostics,
   })
 }
 
@@ -224,5 +229,87 @@ describe('Phase2 缺 hit 属性来源错误', () => {
       calculate: fake.calculate,
     })).toThrowError(/sourceBuffId/)
     expect(fake.requests).toHaveLength(0)
+  })
+})
+
+function runEvent(callId: string): DamageBonusPhase2DiagnosticEvent {
+  return {
+    kind: 'run', mode: 'legacy', callId, snapshotId: 'snapshot-A', sourceBuffId: 'buff-1',
+    teamId: 'team-1', configId: 'config-1', outcome: 'selected', differenceCount: 0,
+  }
+}
+
+describe('Phase2 可注入诊断事件', () => {
+  it('legacy/conditional/comparison 每次一条 run；长期无差异仍见 conditional=0/legacy=N', () => {
+    const recorder = createDamageBonusPhase2MemoryRecorder()
+    const diagnostics = { sink: recorder.sink, teamId: 'team-1401', configId: 'config-c6' } as const
+    const fake = fakeCalculate()
+    runWith(fake.calculate, 'legacy', diagnostics)
+    runWith(fake.calculate, 'legacy', diagnostics)
+    expect(recorder.summary()).toMatchObject({
+      runs: 2, byMode: { legacy: 2, conditional: 0, comparison: 0 }, differences: 0,
+    })
+
+    runWith(fake.calculate, 'conditional', diagnostics)
+    runWith(fake.calculate, 'comparison', diagnostics)
+    expect(recorder.events()).toHaveLength(4)
+    for (const [index, mode] of ['legacy', 'legacy', 'conditional', 'comparison'].entries()) {
+      expect(recorder.events()[index]).toMatchObject({
+        kind: 'run', mode, callId: 'call-test-1', snapshotId: 'snapshot-A',
+        sourceBuffId: 'buff-evernight-talent', teamId: 'team-1401', configId: 'config-c6',
+      })
+    }
+    expect(recorder.summary()).toMatchObject({
+      runs: 4,
+      byMode: { legacy: 2, conditional: 1, comparison: 1 },
+      outcomes: { selected: 3, matched: 1, differences: 0, error: 0 },
+      differences: 0,
+    })
+  })
+
+  it('comparison 失败发一条汇总 run 和带 path/旧新值的 difference 事件', () => {
+    const recorder = createDamageBonusPhase2MemoryRecorder()
+    const fake = fakeCalculate({ mutateConditional: result => { result.damage += 1 } })
+    expect(() => runWith(fake.calculate, 'comparison', {
+      sink: recorder.sink, teamId: 'team-1', configId: 'config-1',
+    })).toThrowError(DamageBonusPhase2ComparisonError)
+    expect(recorder.events()).toHaveLength(2)
+    expect(recorder.events()[0]).toMatchObject({ kind: 'run', outcome: 'differences', differenceCount: 1 })
+    expect(recorder.events()[1]).toMatchObject({
+      kind: 'difference', mode: 'comparison', path: 'damage', legacy: 120, conditional: 121,
+      callId: 'call-test-1', snapshotId: 'snapshot-A', sourceBuffId: 'buff-evernight-talent',
+      teamId: 'team-1', configId: 'config-1',
+    })
+    expect(recorder.summary()).toMatchObject({ runs: 1, differences: 1 })
+  })
+
+  it('内存记录器默认100、可调且>0，超限保留最新并可查询', () => {
+    const defaultRecorder = createDamageBonusPhase2MemoryRecorder()
+    expect(defaultRecorder.limit).toBe(100)
+    defaultRecorder.sink(runEvent('call-default'))
+    expect(defaultRecorder.events()).toHaveLength(1)
+
+    const recorder = createDamageBonusPhase2MemoryRecorder({ limit: 2 })
+    recorder.sink(runEvent('call-1'))
+    recorder.sink(runEvent('call-2'))
+    recorder.sink(runEvent('call-3'))
+    expect(recorder.limit).toBe(2)
+    expect(recorder.events().map(event => event.callId)).toEqual(['call-2', 'call-3'])
+    expect(recorder.query({ mode: 'legacy', teamId: 'team-1' })).toHaveLength(2)
+    expect(recorder.query({ kind: 'difference' })).toEqual([])
+    expect(() => createDamageBonusPhase2MemoryRecorder({ limit: 0 })).toThrowError(/limit/)
+  })
+
+  it('诊断 sink 序列化/写入异常不破坏 legacy 返回', () => {
+    const fake = fakeCalculate()
+    let sinkCalls = 0
+    const result = runWith(fake.calculate, 'legacy', {
+      sink: () => { sinkCalls += 1; throw new TypeError('simulated JSON serialization failure') },
+      teamId: 'team-1', configId: 'config-1',
+    })
+    expect(result.mode).toBe('legacy')
+    expect(result.result.damage).toBe(120)
+    expect(fake.requests).toHaveLength(1)
+    expect(sinkCalls).toBe(1)
   })
 })
