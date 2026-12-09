@@ -1,0 +1,73 @@
+import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { auditGameTermCoverage } from '../../../scripts/audit-game-term-coverage.mjs'
+
+const ROOT = resolve(__dirname, '../../..')
+const audit = auditGameTermCoverage(ROOT)
+
+describe('panel/stat 中文术语与乘区机器门', () => {
+  it('扫描真实字段全集，写入与消费分别非空计数', () => {
+    expect(audit.summary.total).toBeGreaterThanOrEqual(200)
+    expect(audit.summary.panelTypeKeys).toBeGreaterThanOrEqual(150)
+    expect(audit.summary.axisWhitelistKeys).toBe(29)
+    expect(audit.fields.find(field => field.key === 'dmgBonus')).toMatchObject({
+      writeCount: expect.any(Number),
+      consumeCount: expect.any(Number),
+    })
+    expect(audit.fields.find(field => field.key === 'dmgBonus')!.writeCount).toBeGreaterThan(0)
+    expect(audit.fields.find(field => field.key === 'dmgBonus')!.consumeCount).toBeGreaterThan(0)
+    expect(audit.fields.find(field => field.key === 'flatDamageBonus')!.writeCount).toBeGreaterThan(0)
+    expect(audit.fields.find(field => field.key === 'flatDamageBonus')!.consumeCount).toBeGreaterThan(0)
+  })
+
+  it('五个结构锚与轴白名单边界齐全，29 个白名单键逐键登记', () => {
+    expect(audit.missingAnchors).toEqual([])
+    expect(audit.whitelistRowMismatch).toEqual([])
+  })
+
+  it('每个 panel/stat/数据/别名字段都有中文语义、来源和乘区或内部属性', () => {
+    expect(audit.missingRegistrations).toEqual([])
+    expect(audit.invalidRegistrations).toEqual([])
+  })
+
+  it('异常暴击、冰碎冰与固定附伤只写已核实结构，不写错角色或通用元素字段', () => {
+    const doc = readFileSync(resolve(ROOT, 'docs/DAMAGE_MULTIPLIER_STRUCTURE.md'), 'utf8')
+    expect(doc).toContain('通用 `anomalyCritRate` / `anomalyCritDmg` + 机制专属增量')
+    expect(doc).toContain('iceBreakCritRate')
+    expect(doc).toContain('冰/碎冰机制')
+    expect(doc).toContain('固定附加伤害')
+    expect(doc).toContain('fixedDamageMultiplier')
+    expect(doc).toContain('额外附加自身335%攻击力的电属性伤害')
+    expect(doc).toContain('不被技能倍率区放大')
+    expect(doc).toContain('仍随后续增伤/防御/抗性/易伤/暴击等区')
+    expect(doc).toContain('Phase 1 只迁普通直伤 8 键')
+    expect(doc).toContain('23 键只登记边界')
+    expect(doc).not.toMatch(/1301[^\n]*希格莉德|1341[^\n]*卢西娅|希希弗/)
+    expect(audit.forbiddenRegisteredKeys).toEqual([])
+  })
+
+  it('DAMAGE 已全覆盖，但 GAME_TERM WIP 使双向晋升保持阻塞', () => {
+    expect(audit.summary.structureRegistered).toBe(audit.summary.total)
+    expect(audit.summary.unionMissing).toBe(0)
+    expect(audit.damageGameLinkMissing).toEqual([])
+    expect(audit.gameTermMissing).toHaveLength(155)
+    expect(audit.gameReverseLinkMissing).toHaveLength(81)
+    expect(audit.summary.officialRawVerified).toBe(94)
+    expect(audit.summary.internalTechnical).toBe(116)
+    expect(audit.pendingReviewKeys).toHaveLength(90)
+    for (const key of audit.pendingReviewKeys) {
+      expect(audit.fields.find(field => field.key === key)?.registration[0]?.detail).toContain('待人工确认')
+    }
+    expect(audit.promotionBlocked).toBe(true)
+  })
+
+  // debt: GAME_TERM双向乘区链接合并门，待WIP释放后合并155行并启用测试
+  // 登记键：src/scripts/__tests__/gameTermCoverage.test.ts:GAME_TERM双向乘区链接合并门
+  // 待GAME_TERM 155行合并后启用；不得把显式 WIP skip 当成双向门已通过。
+  it.skip('GAME_TERM 每行反向链接 DAMAGE 乘区（待GAME_TERM 155行合并后启用）', () => {
+    expect(audit.gameTermMissing).toEqual([])
+    expect(audit.gameReverseLinkMissing).toEqual([])
+    expect(audit.promotionBlocked).toBe(false)
+  })
+})
