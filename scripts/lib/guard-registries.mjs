@@ -264,7 +264,6 @@ export const CALIBER_TRIGGER_ALLOWLIST = [
   "src/core/resource/helpers.ts engine:单角色前线上限",
   "src/core/resource.ts engine:欠打回填",
   "src/core/resource.ts engine:折叠环上限",
-  "src/core/resource.ts engine:收敛环停点规范化",
   "src/mechanics/__tests__/remielle.test.ts agent:1581/异化C2加算单写者",
   "src/mechanics/agents/banyue.ts engine:banyue/补齐时间上限",
   "src/mechanics/agents/remielle.ts agent:1581/耀变倍率提升",
