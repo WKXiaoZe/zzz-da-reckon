@@ -1554,12 +1554,15 @@ export function createConfigModel(
    * 快支不动：快支是角色侧与 Boss 无关。
    * 弹刀反推：defaults.parryTotal > 0（如 叶释渊 13）时自动勾选「失衡次数四舍五入」
    * （guarantee.stun）——计算器据此按当前队伍反推击破位弹刀、主C 拿剩余（core/parrySplit.ts）。
+   *
+   * 防御直接消费 defenseExact 原始浮点；defense 只是展示取整，旧手工测试桩缺 exact 时才回退。
    */
   function applyBossPreset(preset: { id: string }, phase: {
     phaseId: string
     hp: number
     stunValue: number
     defense: number
+    defenseExact?: number
     level: number
     bossAnomalyCoeff: number
     damageResistances: ResistanceTable
@@ -1573,7 +1576,7 @@ export function createConfigModel(
     setEnemy({
       hp: Math.round(phase.hp),
       stunValue: Math.round(phase.stunValue * 100) / 100,
-      defense: Math.round(phase.defense),
+      defense: phase.defenseExact ?? phase.defense,
       level: phase.level,
       bossAnomalyCoeff: phase.bossAnomalyCoeff,
       stunVuln: monster.stunVuln,
@@ -1618,9 +1621,9 @@ export function createConfigModel(
   /**
    * 回到「自由训练模式木桩」= 产品默认敌人（分析页把木桩当可选怪物，见 `data/trainingDummy`）。
    *
-   * 为什么不走 `applyBossPreset`：那条路会把 hp/defense 取整（真实 Boss 数据本来就是整数），
-   * 木桩的防御 952.8 会变成 953 ⇒「选了木桩」与「没选 Boss」差 0.2，同一份口径两个数。
-   * 这里直接落 `defaultEnemy()`，两条入口逐字段相同（判据 `data/__tests__/trainingDummyBoss.test.ts`）。
+   * 为什么不走 `applyBossPreset`：木桩不是实际 Boss 预设，这里要直接落完整产品默认敌人并清 appliedBoss；
+   * 木桩 phase 的 defense=953 仅展示，defaultEnemy 与 defenseExact 都是 952.8。
+   * 两条入口逐字段相同（判据 `data/__tests__/trainingDummyBoss.test.ts`）。
    */
   function applyDefaultEnemy() {
     enemy.value = defaultEnemy()

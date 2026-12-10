@@ -19,7 +19,7 @@
  *       modeType  'critical_assault'(1002) | 'defense'(1001)
  *       stageName 关卡中文名 / stageNum
  *       level     怪物等级
- *       hp / stunValue / defense
+ *       hp / stunValue / defenseExact（引擎） / defense（展示取整）
  *       bossAnomalyCoeff  异常条系数 = 1 + attribute_infliction/100（危局=1.1）
  *       damageResistances / stunResistances / anomalyResistances
  *                   元素抗性（%）：弱点 0 / 中性 20 / 抗性 40
@@ -318,6 +318,19 @@ function hpVersionCoeffOf(monsterId, zoneHp) {
   return Math.round((zoneHp / (baseHp * HP_CURVE4_LV70)) * 1000) / 10
 }
 
+// @fact data:bossPreset/defenseExact 口径: 生成phase与brief的defenseExact保留raw浮点供引擎，defense=Math.round(defenseExact)仅供展示；旧手工测试桩缺exact时才回退defense | 据 26源raw变体与叶释渊逐击effective_def复核@2026-12-10 | 验 src/composables/__tests__/bossPresetExactness.test.ts | 锚 scripts/import-nanoka-bosses.mjs#monsterBrief | 信 高
+// @fact data:bossPreset/30042-stun 口径: 仅monsterId=30042的房间stun按raw×1.25并保留两位，11相位=17585.05；其它Boss不补系数 | 据 2026-12-09八场原始combat-log的max_daze@2026-12-10 | 验 src/composables/__tests__/bossPresetExactness.test.ts | 锚 scripts/import-nanoka-bosses.mjs#phaseStunValue | 信 高
+/**
+ * 房间失衡值。30042 专用修正只认 raw monster_list.id，不按中文名联想：
+ * raw 绑定 = 30042 ↔ 魇缚者·叶释渊，monster/30042.json 的基础 stun=7483；
+ * 2026-12-09 的 8 场原始 combat-log max_daze 全为 17585.05，而 11 个 raw 相位 stun 均为 14068.04。
+ * 因此仅 30042 按 raw stun × 1.25 后保留两位（14068.04 × 1.25 = 17585.05）；其它 Boss 不乘系数。
+ */
+function phaseStunValue(monsterId, rawStun) {
+  const corrected = String(monsterId) === '30042' ? (rawStun ?? 0) * 1.25 : (rawStun ?? 0)
+  return Math.round(corrected * 100) / 100
+}
+
 /** 汇总所有期数详情里的怪物出现记录 */
 const monsterPhases = new Map() // monsterId -> { en, zh, phases[] }
 for (const zoneId of Object.keys(summary)) {
@@ -359,7 +372,8 @@ for (const zoneId of Object.keys(summary)) {
           hp: Math.round((mo.stats?.hp ?? 0) * HP_BARS_BY_MODE[modeType]),
           /** 血量版本系数（%）：mo.stats.hp / (1级基础血量 × 4号曲线 70级 247.95)；如 叶释渊 69025 = 180 */
           hpVersionCoeff: hpVersionCoeffOf(entry.id, mo.stats?.hp),
-          stunValue: Math.round((mo.stats?.stun ?? 0) * 100) / 100,
+          stunValue: phaseStunValue(entry.id, mo.stats?.stun),
+          defenseExact: mo.stats?.defence ?? 953,
           defense: Math.round(mo.stats?.defence ?? 953),
           bossAnomalyCoeff: 1 + (mo.stats?.attribute_infliction ?? 0) / 100,
           goals: { s: zone.s_rank_goal, a: zone.a_rank_goal, b: zone.b_rank_goal },
@@ -504,6 +518,7 @@ function monsterBrief(monsterId, zone, room, modeType, layerBuffs) {
       resistance: phase.resistance,
       hp: phase.hp,
       stunValue: phase.stunValue,
+      defenseExact: phase.defenseExact,
       defense: phase.defense,
       level: phase.level,
       bossAnomalyCoeff: phase.bossAnomalyCoeff,
@@ -519,7 +534,8 @@ function monsterBrief(monsterId, zone, room, modeType, layerBuffs) {
     weakness: res.weakness,
     resistance: res.resistance,
     hp: Math.round((mo.stats?.hp ?? 0) * HP_BARS_BY_MODE[modeType]),
-    stunValue: Math.round((mo.stats?.stun ?? 0) * 100) / 100,
+    stunValue: phaseStunValue(String(mo.id), mo.stats?.stun),
+    defenseExact: mo.stats?.defence ?? 953,
     defense: Math.round(mo.stats?.defence ?? 953),
     level: zone.monster_level ?? 70,
     bossBuffs,

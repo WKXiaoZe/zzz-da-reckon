@@ -11,15 +11,14 @@
  * `stores/config.ts#defaultEnemy`（不选 Boss 时的产品默认）与 `TRAINING_DUMMY_BOSS`（分析页的怪物选项）
  * 都读它。判据 `src/data/__tests__/trainingDummyBoss.test.ts` 断言两边逐字段一致 + 与用户附图数字一致。
  *
- * ## 进房间时**不复用** `applyBossPreset` 的取整
- * `applyBossPreset` 会把 hp/defense 取整（真实 Boss 数据本来就是整数），木桩的防御是 952.8
- * ⇒ 走那条路会变成 953，与「不选 Boss」的默认值差 0.2。所以 `applyBossRoom` 对木桩走
- * `configStore.applyDefaultEnemy()`（= 直接落 `defaultEnemy()` 的同一份对象），两条入口逐字段相等。
+ * ## 进房间时**不复用**通用 Boss 预设入口
+ * 木桩 phase 的 defense=953 只供展示，defenseExact=952.8 才是引擎值；`applyBossRoom` 对木桩走
+ * `configStore.applyDefaultEnemy()`（= 直接落 `defaultEnemy()` 的同一份对象并清 appliedBoss），两条入口逐字段相等。
  */
 import type { BossPreset } from '@/types/bossPreset'
 import type { ResistanceTable } from '@/utils/enemyDebuffStats'
 
-// @fact ui:分析页默认怪物 口径: 队伍对比 / 自由对比 / 交互扫描的「怪物」下拉 = 训练木桩 + 真实 Boss，默认选训练木桩（中性测试场：不带任何一期的血量/抗性/弱点/关卡 buff）；进房间走 bossRoom#applyBossRoom 的木桩分支直接落产品默认敌人，不复用 applyBossPreset 的取整 | 据 用户@2026-11-10「队伍对比之类的地方，怪物选择默认木桩」 | 验 src/data/__tests__/trainingDummyBoss.test.ts | 锚 src/data/trainingDummy.ts#TRAINING_DUMMY_BOSS | 信 确认
+// @fact ui:分析页默认怪物 口径: 队伍对比 / 自由对比 / 交互扫描的「怪物」下拉 = 训练木桩 + 真实 Boss，默认选训练木桩（中性测试场：不带任何一期的血量/抗性/弱点/关卡 buff）；phase.defense=953仅展示，defenseExact=952.8与默认敌人一致，进房间走bossRoom#applyBossRoom木桩分支直接落完整产品默认敌人 | 据 用户@2026-11-10「队伍对比之类的地方，怪物选择默认木桩」·精确防御管线@2026-12-10 | 验 src/data/__tests__/trainingDummyBoss.test.ts | 锚 src/data/trainingDummy.ts#TRAINING_DUMMY_BOSS | 信 确认
 // ⟳复核: 游戏换训练场数值 / 新增带怪物下拉的分析页时，重核木桩九项与「新页面是否也默认木桩」 | 到期 2027-05-31
 /** 木桩核心数值（单一事实源；改动会同时影响「默认敌人」与「怪物下拉里的木桩」） */
 export const TRAINING_DUMMY_VALUES = {
@@ -27,7 +26,7 @@ export const TRAINING_DUMMY_VALUES = {
   hp: 3347325000,
   /** Daze */
   stunValue: 17582.7,
-  /** DEF（比真实 Boss 少一位小数取整，所以下面进房间不走取整路径） */
+  /** DEF 引擎精确值；BossPresetPhase.defense 另存 Math.round(952.8)=953 供展示 */
   defense: 952.8,
   level: 70,
   /** Base Buildup 3750 / 本仓起始管 3000 */
@@ -94,7 +93,8 @@ export const TRAINING_DUMMY_BOSS: BossPreset = {
       level: TRAINING_DUMMY_VALUES.level,
       hp: TRAINING_DUMMY_VALUES.hp,
       stunValue: TRAINING_DUMMY_VALUES.stunValue,
-      defense: TRAINING_DUMMY_VALUES.defense,
+      defenseExact: TRAINING_DUMMY_VALUES.defense,
+      defense: Math.round(TRAINING_DUMMY_VALUES.defense),
       bossAnomalyCoeff: TRAINING_DUMMY_VALUES.bossAnomalyCoeff,
       damageResistances: zeroResistances(),
       stunResistances: zeroResistances(),

@@ -43,6 +43,7 @@ function fixture() {
     ...structuredClone(TRAINING_DUMMY_BOSS.phases[0]!),
     phaseId: 'impact-phase',
     label: '测试期',
+    defenseExact: 1100,
     defense: 1100,
     stunValue: 20000,
     bossAnomalyCoeff: 1.1,
@@ -75,13 +76,16 @@ describe('buildBossImpactTarget · 木桩中性场只替换一个输入', () => 
     const target = buildBossImpactTarget(boss, phase, [ENV_CARD])
     const byId = new Map(target.factors.map(item => [item.id, item]))
     const neutral = byId.get('environment:0')!
+    expect(neutral.phase.defenseExact).toBe(952.8)
     expect(neutral.phase.defense).toBe(TRAINING_DUMMY_BOSS.phases[0]!.defense)
     expect(neutral.phase.layerBuffs).toEqual([])
     expect(neutral.boss.defaults).toEqual(TRAINING_DUMMY_BOSS.defaults)
     expect(neutral.environmentCard).toBe(ENV_CARD)
 
     const defense = byId.get('enemy:defense')!
+    expect(defense.phase.defenseExact).toBe(1100)
     expect(defense.phase.defense).toBe(1100)
+    expect(defense.before).toContain('952.8')
     expect(defense.phase.stunValue).toBe(neutral.phase.stunValue)
     expect(defense.boss.monster.stunTime).toBe(neutral.boss.monster.stunTime)
     expect(byId.get('enemy:damageResistances')!.after).toContain('火+20%')

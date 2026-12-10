@@ -76,17 +76,15 @@ function enemyMaxDaze(rawLog) {
   return numericScalar(table?.max_daze)
 }
 
-// @fact replay:训练木桩敌方base 口径: hp/defense/max_daze指纹命中时，EnemyConfig.stunVuln/stunValue取trainingDummy.ts外部表；上游modal有效易伤与首窗start只进observed，不作base | 据 实战B27/B31/B33/B34@2026-12-02 + 木桩表·复核@2026-12-04 | 验 src/scripts/__tests__/exportReplayPack.test.ts | 锚 scripts/export-replay-pack.mjs#normalizeTrainingDummyEnemyBase | 信 高
+// @fact replay:训练木桩敌方base 口径: hp/max_daze两组指纹命中时，EnemyConfig.stunVuln/stunValue取trainingDummy.ts外部表；defense不参与身份，上游modal有效易伤与首窗start只进observed，不作base | 据 实战B27/B31/B33/B34@2026-12-02 + 27组上游木桩包与21个真Boss同DEF复核@2026-12-10 | 验 src/scripts/__tests__/trainingDummyFingerprint.test.ts | 锚 scripts/export-replay-pack.mjs#normalizeTrainingDummyEnemyBase | 信 高
 export function normalizeTrainingDummyEnemyBase(config, replay, rawLog) {
   const enemy = config?.EnemyConfig
   const replayEnemy = replay?.enemy
   const maxDaze = enemyMaxDaze(rawLog)
   const hp = numericScalar(enemy?.hp)
-  const defense = numericScalar(enemy?.defense)
   if (!enemy || !replayEnemy
-    || !Number.isFinite(hp) || !Number.isFinite(defense) || !Number.isFinite(maxDaze)
+    || !Number.isFinite(hp) || !Number.isFinite(maxDaze)
     || Math.abs(hp - TRAINING_DUMMY_VALUES.hp) > 128 // 日志整数与表面值有72的显示取整差
-    || Math.abs(defense - TRAINING_DUMMY_VALUES.defense) > 1e-6
     || Math.abs(maxDaze - TRAINING_DUMMY_VALUES.stunValue) > 0.01) return false
 
   const observed = replayEnemy.observed ?? (replayEnemy.observed = {})
@@ -110,7 +108,7 @@ export function normalizeTrainingDummyEnemyBase(config, replay, rawLog) {
   enemy.stunVuln = {
     value: TRAINING_DUMMY_VALUES.stunVuln,
     source: 'external',
-    note: 'src/data/trainingDummy.ts#TRAINING_DUMMY_VALUES；hp/defense/max_daze 指纹命中',
+    note: 'src/data/trainingDummy.ts#TRAINING_DUMMY_VALUES；hp/max_daze 指纹命中',
   }
   enemy.stunValue = {
     value: TRAINING_DUMMY_VALUES.stunValue,

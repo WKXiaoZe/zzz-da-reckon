@@ -29,6 +29,9 @@ export interface BossPresetPhase {
   /** 血量版本系数（%）：mo.stats.hp / (1级基础血量 × 4号曲线 70级 247.95)；如 叶释渊 69025 = 180。无基础血量时为 null。 */
   hpVersionCoeff?: number | null
   stunValue: number
+  /** 原始浮点防御（引擎消费）；可选仅为兼容旧手工测试桩，生成预设与 brief 均带精确值 */
+  defenseExact?: number
+  /** Math.round(defenseExact)，仅展示；旧手工测试桩缺 defenseExact 时也作应用回退 */
   defense: number
   /** 异常条系数 = 1 + attribute_infliction/100（危局 = 1.1） */
   bossAnomalyCoeff: number
@@ -200,6 +203,9 @@ export interface PhaseBossBrief {
   resistance: string[]
   hp: number
   stunValue: number
+  /** 原始浮点防御（引擎消费）；可选仅为兼容旧手工测试桩，生成预设与 brief 均带精确值 */
+  defenseExact?: number
+  /** Math.round(defenseExact)，仅展示；旧手工测试桩缺 defenseExact 时也作应用回退 */
   defense: number
   level: number
   bossAnomalyCoeff?: number

@@ -3,8 +3,8 @@
  *
  * 判据只钉两件事（其余靠既有测试兜）：
  * ① 木桩 BossPreset 的数值 = `TRAINING_DUMMY_VALUES` = 产品默认敌人 `stores/config.ts#defaultEnemy`；
- * ② **进房间（applyBossRoom）后与「不选 Boss」逐字段相等**——特别是 defense 952.8 不能被
- *    `applyBossPreset` 的取整变成 953（那会让「选木桩」和「不选」出现两个数）。
+ * ② **进房间（applyBossRoom）后与「不选 Boss」逐字段相等**——phase.defense=953 仅展示，
+ *    defenseExact 与默认敌人的 defense 都是 952.8。
  */
 import { describe, expect, it } from 'vitest'
 import { setupHarness } from '@/test/harness'
@@ -23,7 +23,8 @@ describe('训练木桩 BossPreset', () => {
     const phase = TRAINING_DUMMY_BOSS.phases[0]!
     expect(phase.hp).toBe(TRAINING_DUMMY_VALUES.hp)
     expect(phase.stunValue).toBe(TRAINING_DUMMY_VALUES.stunValue)
-    expect(phase.defense).toBe(TRAINING_DUMMY_VALUES.defense)
+    expect(phase.defenseExact).toBe(TRAINING_DUMMY_VALUES.defense)
+    expect(phase.defense).toBe(953)
     expect(phase.level).toBe(TRAINING_DUMMY_VALUES.level)
     expect(phase.bossAnomalyCoeff).toBe(TRAINING_DUMMY_VALUES.bossAnomalyCoeff)
     expect(TRAINING_DUMMY_BOSS.monster.stunVuln).toBe(TRAINING_DUMMY_VALUES.stunVuln)

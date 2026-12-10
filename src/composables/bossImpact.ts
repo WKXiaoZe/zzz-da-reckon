@@ -109,6 +109,7 @@ function neutralRoom(target: Pick<BossImpactTarget, 'boss' | 'phase'>): { boss: 
       level: DUMMY_PHASE.level,
       hp: DUMMY_PHASE.hp,
       stunValue: DUMMY_PHASE.stunValue,
+      defenseExact: DUMMY_PHASE.defenseExact ?? DUMMY_PHASE.defense,
       defense: DUMMY_PHASE.defense,
       bossAnomalyCoeff: DUMMY_PHASE.bossAnomalyCoeff,
       damageResistances: { ...DUMMY_PHASE.damageResistances },
@@ -200,8 +201,14 @@ export function buildBossImpactTarget(
   ) => factors.push(factor(target, id, 'enemy', label, numberText(before) + suffix, numberText(after) + suffix,
     change, before !== after, mutate))
 
-  enemyNumber('enemy:defense', '防御 / 等级', DUMMY_PHASE.defense, phase.defense, '',
-    room => { room.phase.defense = phase.defense; room.phase.level = phase.level }, signedPct(DUMMY_PHASE.defense, phase.defense))
+  const dummyDefense = DUMMY_PHASE.defenseExact ?? DUMMY_PHASE.defense
+  const targetDefense = phase.defenseExact ?? phase.defense
+  enemyNumber('enemy:defense', '防御 / 等级', dummyDefense, targetDefense, '',
+    room => {
+      room.phase.defenseExact = phase.defenseExact
+      room.phase.defense = phase.defense
+      room.phase.level = phase.level
+    }, signedPct(dummyDefense, targetDefense))
   factors[factors.length - 1]!.before += ` / Lv${DUMMY_PHASE.level}`
   factors[factors.length - 1]!.after += ` / Lv${phase.level}`
   enemyNumber('enemy:stunValue', '失衡值上限', DUMMY_PHASE.stunValue, phase.stunValue, '',
@@ -303,7 +310,7 @@ function applyFixedTeam(scenario: AnalysisContext, preset: TeamPreset, overrides
   applyAxisBinding(scenario.config, axis, configured)
 }
 
-/** 应用分解房间； neutral 分支要保住木桩 952.8 防御，不能被真实 Boss 的整数取整规则污染。 */
+/** 应用分解房间；exact 与展示值配对后交给统一房间入口，木桩精确防御保持 952.8。 */
 export function applyBossImpactRoom(
   config: ConfigModel,
   boss: BossPreset,
@@ -314,7 +321,10 @@ export function applyBossImpactRoom(
   // BossPreset 没有基础 anomalyCoeff 字段，applyBossRoom 会继承上一房间值。
   // 本分解把它钉在木桩口径，否则「先算木桩」会把 1.25 泄漏进真实 Boss，结果随求值顺序漂移。
   config.setEnemy({ anomalyCoeff: TRAINING_DUMMY_VALUES.anomalyCoeff })
-  if (phase.defense === DUMMY_PHASE.defense) config.setEnemy({ defense: DUMMY_PHASE.defense })
+  // 仅精确值真的是木桩 952.8 才回写；真实 Boss 的 952.8000000000001 不得被显示取整或木桩值覆盖。
+  if ((phase.defenseExact ?? phase.defense) === (DUMMY_PHASE.defenseExact ?? DUMMY_PHASE.defense)) {
+    config.setEnemy({ defense: DUMMY_PHASE.defenseExact ?? DUMMY_PHASE.defense })
+  }
   applyBuffToStore(config, environmentCard)
 }
 

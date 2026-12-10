@@ -131,9 +131,9 @@ export function applyBossRoom(
   phase: BossPresetPhase,
 ): void {
   /**
-   * 「训练木桩」不是任何一期关卡：落产品默认敌人（`data/trainingDummy` 的九项），并只清关卡 buff。
-   * 走 `applyDefaultEnemy` 而不是 `applyBossPreset` 是为了绕开取整（def 952.8→953），
-   * 让「怪物选木桩」与「不选 Boss」逐字段相同。
+   * 「训练木桩」不是任何一期关卡：落完整产品默认敌人（`data/trainingDummy` 的九项），并只清关卡 buff。
+   * 木桩 phase.defense=953 仅展示，默认敌人与 defenseExact 都是 952.8；走 `applyDefaultEnemy`
+   * 让「怪物选木桩」与「不选 Boss」逐字段相同，并保持 appliedBoss=null。
    */
   if (isTrainingDummyBoss(boss.id)) {
     configStore.applyDefaultEnemy()
