@@ -35,7 +35,7 @@ describe('Boss 预设精确防御与叶释渊专用失衡修正', () => {
     })
   })
 
-  it('raw 30042 ↔ 魇缚者·叶释渊、baseStun=7483；11 相位精确为 17585.05 且 catalog 未命中仍为空', () => {
+  it('raw 30042 ↔ 魇缚者·叶释渊、baseStun=7483；14 相位精确为 17585.05 且 catalog 未命中仍为空', () => {
     const boss = presets.bosses.find(item => item.id === '30042')!
     const raw = JSON.parse(readFileSync(new URL('../../../data/raw/bosses/monster/30042.json', import.meta.url), 'utf8')) as {
       name: string
@@ -45,7 +45,7 @@ describe('Boss 预设精确防御与叶释渊专用失衡修正', () => {
     expect(new Set(Object.values(raw.monster_info).map(info => info.stats?.stun))).toEqual(new Set([7483]))
     expect(boss.name).toBe(raw.name)
     expect(boss.catalogId).toBeNull()
-    expect(boss.phases).toHaveLength(11)
+    expect(boss.phases).toHaveLength(14)
     expect(new Set(boss.phases.map(phase => phase.monsterName))).toEqual(new Set([raw.name]))
     expect(new Set(boss.phases.map(phase => phase.stunValue))).toEqual(new Set([17585.05]))
   })

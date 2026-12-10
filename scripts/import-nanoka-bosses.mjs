@@ -319,15 +319,20 @@ function hpVersionCoeffOf(monsterId, zoneHp) {
 }
 
 // @fact data:bossPreset/defenseExact 口径: 生成phase与brief的defenseExact保留raw浮点供引擎，defense=Math.round(defenseExact)仅供展示；旧手工测试桩缺exact时才回退defense | 据 26源raw变体与叶释渊逐击effective_def复核@2026-12-10 | 验 src/composables/__tests__/bossPresetExactness.test.ts | 锚 scripts/import-nanoka-bosses.mjs#monsterBrief | 信 高
-// @fact data:bossPreset/30042-stun 口径: 仅monsterId=30042的房间stun按raw×1.25并保留两位，11相位=17585.05；其它Boss不补系数 | 据 2026-12-09八场原始combat-log的max_daze@2026-12-10 | 验 src/composables/__tests__/bossPresetExactness.test.ts | 锚 scripts/import-nanoka-bosses.mjs#phaseStunValue | 信 高
+// @fact data:bossPreset/30042-stun 口径: 仅monsterId=30042且raw仍为旧档14068.04时补×1.25，14相位均=17585.05；新档raw与其它Boss不补系数 | 据 2026-12-09八场原始combat-log的max_daze@2026-12-10 | 验 src/composables/__tests__/bossPresetExactness.test.ts | 锚 scripts/import-nanoka-bosses.mjs#phaseStunValue | 信 高
 /**
  * 房间失衡值。30042 专用修正只认 raw monster_list.id，不按中文名联想：
  * raw 绑定 = 30042 ↔ 魇缚者·叶释渊，monster/30042.json 的基础 stun=7483；
- * 2026-12-09 的 8 场原始 combat-log max_daze 全为 17585.05，而 11 个 raw 相位 stun 均为 14068.04。
- * 因此仅 30042 按 raw stun × 1.25 后保留两位（14068.04 × 1.25 = 17585.05）；其它 Boss 不乘系数。
+ * 2026-12-09 的 8 场原始 combat-log max_daze 全为 17585.05，而 11 个旧 raw 相位 stun 均为 14068.04。
+ * 仅旧档 raw 按 ×1.25 后保留两位；新档 raw 已是 17585.05，必须直接保留，避免二次乘算。
  */
+const LEGACY_30042_RAW_STUN = 14068.04
+const LEGACY_30042_RAW_EPSILON = 0.01
 function phaseStunValue(monsterId, rawStun) {
-  const corrected = String(monsterId) === '30042' ? (rawStun ?? 0) * 1.25 : (rawStun ?? 0)
+  const raw = rawStun ?? 0
+  const needsLegacyCorrection = String(monsterId) === '30042'
+    && Math.abs(raw - LEGACY_30042_RAW_STUN) <= LEGACY_30042_RAW_EPSILON
+  const corrected = needsLegacyCorrection ? raw * 1.25 : raw
   return Math.round(corrected * 100) / 100
 }
 
