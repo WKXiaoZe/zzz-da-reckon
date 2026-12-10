@@ -18,7 +18,18 @@ export interface ReplayAdapterResult {
   observedOwnerRows: Array<{ owner: string; hits: number | null; damage: number | null }>
   observedOwnerSummary: { status: string; totalDamage: number | null; hits: number | null; damage: number | null }
 }
+export interface ReplayEnemyPresetBinding {
+  status: 'bound' | 'unmatched'
+  presetId: string | null
+  valueSource: 'internal-preset' | null
+  presetAnchor: string | null
+  fingerprint: { initialHp: number | null; stunValue: number | null }
+  filledPaths: string[]
+  resolvedBlocks: string[]
+  reason: string | null
+}
 export interface ReplayAdapterApi {
+  bindRunReplayEnemyPreset(config: any, replay?: any): { config: any; binding: ReplayEnemyPresetBinding }
   adaptRunReplay(config: any, replay?: any): ReplayAdapterResult
   assertRunReplayCalculatorReady(result: ReplayAdapterResult): void
   summarizeReplayActionAssociations(replay?: any): ReplayActionAssociations
@@ -109,6 +120,7 @@ export interface ReplayPackReadinessRow {
   strictError: string | null
   strictStage: 'adapt' | 'assert' | 'complete' | 'not-run'
   strictRejectionPaths: string[]
+  enemyPresetBinding: ReplayEnemyPresetBinding | null
   diagnostic: {
     attempted: boolean
     adjustment: string | null

@@ -401,13 +401,16 @@ function withoutBodySizeRejection(config) {
 function runStrict(config, replay, adapterApi) {
   let result = null
   let stage = 'adapt'
+  let enemyPresetBinding = null
   try {
-    result = adapterApi.adaptRunReplay(config, replay)
+    const bound = adapterApi.bindRunReplayEnemyPreset(config, replay)
+    enemyPresetBinding = bound.binding
+    result = adapterApi.adaptRunReplay(bound.config, replay)
     stage = 'assert'
     adapterApi.assertRunReplayCalculatorReady(result)
-    return { result, error: null, stage: 'complete', rejectionPaths: [] }
+    return { result, error: null, stage: 'complete', rejectionPaths: [], enemyPresetBinding }
   } catch (error) {
-    return { result, error: errorMessage(error), stage, rejectionPaths: modeledRejectionPaths(error) }
+    return { result, error: errorMessage(error), stage, rejectionPaths: modeledRejectionPaths(error), enemyPresetBinding }
   }
 }
 
@@ -421,8 +424,8 @@ export function inspectReplayPack(configPath, options) {
   const config = configRead.value
   const replay = replayRead.value
   const team = Array.isArray(config?.CharacterConfig) ? config.CharacterConfig : null
-  let strict = { result: null, error: null, stage: 'not-run', rejectionPaths: [] }
-  let diagnostic = { attempted: false, result: null, error: null, stage: 'not-run' }
+  let strict = { result: null, error: null, stage: 'not-run', rejectionPaths: [], enemyPresetBinding: null }
+  let diagnostic = { attempted: false, result: null, error: null, stage: 'not-run', enemyPresetBinding: null }
   if (isRecord(config)) {
     strict = runStrict(config, replay, options.adapterApi)
     if (strict.rejectionPaths.some(isBodySizePath)) {
@@ -444,6 +447,7 @@ export function inspectReplayPack(configPath, options) {
     strictError: strict.error,
     strictStage: strict.stage,
     strictRejectionPaths: strict.rejectionPaths,
+    enemyPresetBinding: strict.enemyPresetBinding ?? diagnostic.enemyPresetBinding,
     diagnostic: {
       attempted: diagnostic.attempted,
       adjustment: diagnostic.attempted ? 'diagnostic-only: remove nullPolicy.rejectOnModeled=bodySize; no slot edits' : null,

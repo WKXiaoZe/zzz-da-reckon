@@ -79,6 +79,8 @@ export const TRAINING_DUMMY_BOSS: BossPreset = {
     shieldCount: 0,
     energyShield: 0,
     invincibleTime: 0,
+    /** 无关卡/Boss buff ⇒ 木桩没有失衡赠礼；replay 绑定也读这条显式真值。 */
+    stunGiftRatio: 0,
   },
   phases: [
     {

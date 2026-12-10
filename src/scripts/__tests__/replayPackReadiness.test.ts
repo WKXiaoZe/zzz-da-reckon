@@ -5,6 +5,7 @@ import { dirname, join } from 'node:path'
 import {
   adaptRunReplay,
   assertRunReplayCalculatorReady,
+  bindRunReplayEnemyPreset,
   summarizeReplayActionAssociations,
 } from '@/composables/runReplayAdapter'
 import {
@@ -16,7 +17,7 @@ import {
 } from '../../../scripts/lib/replay-pack-readiness.mjs'
 import type { ReplayAdapterApi, ReplayPackReadinessRow } from '../../../scripts/lib/replay-pack-readiness.mjs'
 
-const adapterApi = { adaptRunReplay, assertRunReplayCalculatorReady, summarizeReplayActionAssociations } as unknown as ReplayAdapterApi
+const adapterApi = { adaptRunReplay, assertRunReplayCalculatorReady, bindRunReplayEnemyPreset, summarizeReplayActionAssociations } as unknown as ReplayAdapterApi
 const temporary: string[] = []
 afterEach(() => {
   while (temporary.length) rmSync(temporary.pop()!, { recursive: true, force: true })
@@ -376,6 +377,34 @@ describe('replayPackReadiness X72 字段不可互替', () => {
     expect(exactGates.find(row => row.key === 'X72.B41.EX1.moveIdCandidate')?.state).toBe('passed')
   })
 })
+
+describe('replayPackReadiness preset 身份绑定', () => {
+  it('木桩双指纹由本仓 preset 填真值后 complete；non-dummy 仍在原 assert 拒绝', () => {
+    const root = workspace()
+    const dummy = syntheticConfig('unknown')
+    Object.assign(dummy.EnemyConfig, {
+      initialHp: Math.fround(3347325000),
+      stunValue: 17582.7,
+      anomalyBase: { state: 'unavailable', value: null },
+    })
+    const row = inspect(root, 'replay-synthetic/dummy/pack', dummy, syntheticReplay('unknown'))
+    expect(row.enemyPresetBinding).toMatchObject({
+      status: 'bound', presetId: 'training-dummy', valueSource: 'internal-preset',
+      resolvedBlocks: ['enemy.anomalyBase'],
+    })
+    expect(row.enemyPresetBinding?.filledPaths).toContain('enemy.hp')
+    expect(row.strictStage).toBe('complete')
+    expect(row.strictError).toBeNull()
+
+    const nonDummy = syntheticConfig('unknown')
+    nonDummy.EnemyConfig.hp = null
+    const rejected = inspect(root, 'replay-synthetic/non-dummy/pack', nonDummy, syntheticReplay('unknown'))
+    expect(rejected.enemyPresetBinding?.status).toBe('unmatched')
+    expect(rejected.strictStage).toBe('assert')
+    expect(rejected.strictError).toContain('enemy.hp')
+  })
+})
+
 
 describe('replayPackReadiness 只读发现与 unknown 保留', () => {
   it('递归只发现 replay-* 下的 pack config，并输出三列 provenance 与完整检查', () => {

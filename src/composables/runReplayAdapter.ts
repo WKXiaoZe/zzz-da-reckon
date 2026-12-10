@@ -10,6 +10,9 @@ import { buildObservedReplayTriggers, type ObservedReplayTriggers, type ReplayTr
 import { LUCIA_ADDITIONAL_ATTACK_MOVE_IDS } from '@/mechanics/timelines/luciaTriggerSemantics'
 import { getAgentMechanic } from '@/mechanics/registry'
 
+export { bindRunReplayEnemyPreset } from '@/composables/replayEnemyPreset'
+export type { ReplayEnemyPresetBinding, ReplayEnemyPresetBindingResult } from '@/composables/replayEnemyPreset'
+
 /** calculator-replay/1 的证据来源；null 是未知，不是 calculator 默认值。 */
 export type ReplayProvenanceSource = 'observed' | 'derived' | 'modeled' | 'external' | 'unknown'
 
