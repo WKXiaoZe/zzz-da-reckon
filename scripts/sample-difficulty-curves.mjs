@@ -54,6 +54,7 @@ try {
   const shards = Array.from({ length: jobs }, (_, i) => ids.filter((_, j) => j % jobs === i))
   const results = await Promise.allSettled(shards.map(shard => runShard(dir, shard)))
   const missingRows = [], missingEndpoints = [], nonFinite = [], negativeGain = [], negativeMaxProgress = []
+  const downhillSegments = []
   let valid = 0, improved = 0
   for (const id of ids) {
     let row
@@ -64,6 +65,13 @@ try {
     }
     console.log(JSON.stringify(row))
     const { base, final, gain, points } = row
+    // 沿实际落点顺序比较；横轴 x 也可能回退，保留其符号以区别两种下降。
+    for (let i = 1; i < points.length; i++) {
+      const from = points[i - 1], to = points[i]
+      if (Number.isFinite(from.dmg) && Number.isFinite(to.dmg) && to.dmg < from.dmg) {
+        downhillSegments.push({ id, from: from.point, to: to.point, deltaDamage: to.dmg - from.dmg, deltaX: to.x - from.x })
+      }
+    }
     const finite = [base, final, gain, ...points.map(p => p.dmg)].every(Number.isFinite)
     const endpoints = points[0]?.point === 'baseline' && points.at(-1)?.point === 'max'
     if (!finite) nonFinite.push(id)
@@ -81,7 +89,7 @@ try {
     && valid === ids.length && (positionals.length > 0 || improved > ids.length * 0.3)
   console.log(JSON.stringify({
     passed, requested: ids.length, valid, improved, missingRows, missingEndpoints, nonFinite,
-    negativeGain, negativeMaxProgress, jobs, seconds: (performance.now() - started) / 1000,
+    negativeGain, negativeMaxProgress, downhillSegments, jobs, seconds: (performance.now() - started) / 1000,
   }))
   if (!passed) process.exitCode = 1
 } finally {

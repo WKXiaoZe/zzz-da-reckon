@@ -89,7 +89,7 @@ describe.runIf(ENABLED || sampleDir)('T140c §6.5 逐队判据：④ ≥ ①（�
             boss: boss.name, phase: phase.begin, librarySize: teamPresets.length,
             seconds: (performance.now() - start) / 1000,
             base: L.base, final: L.final, gain: L.gain,
-            points: L.points.map(p => ({ point: p.point, dmg: p.dmg, axis: p.axis.kind })),
+            points: L.points.map(p => ({ point: p.point, dmg: p.dmg, x: p.x, knobs: p.knobs, axis: p.axis.kind })),
             truncated: L.axisTruncated.map(p => ({ point: p.point, dmg: p.dmg, reason: p.reason })),
             axisMissing: L.axisPointMissing, maxEntry: L.maxEntry, maxArms: L.maxArms,
             progressMergedIntoMax: !!L.progressMergedIntoMax,
