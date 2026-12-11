@@ -56,21 +56,27 @@ export function hasStrongOverlap(query, text) {
   return false
 }
 
-/**
- * 决策树置信门：拉丁标识符精确命中仍直接放行；中文则要求命中二元组实际覆盖
- * ≥40% 的查询字符，而非「任意一个二元组」。按字符覆盖而非二元组个数计数，
- * 「租约」这类嵌入长句的关键短语不会被句边界稀释成低置信。
- */
-function hasConfidentOverlap(query, text) {
+// 泛用动作/流程片段可参与排序，但不能充当派工对象的覆盖证据。
+const genericTaskGrams = new Set(['优化', '开发', '流程', '工作', '作流'])
+const fileStem = word => word.replace(/\.(?:ts|vue|json|mjs)$/, '')
+
+/** 决策树：具体代码名精确匹配，或用有效二元组覆盖 ≥40% 的查询汉字。 */
+function scoreTaskMatch(query, text) {
   const q = cjkTokens(query)
   const t = cjkTokens(text)
-  // `PositionCompare` 与 `positionCompare.ts` 是同一标识符；扩展名不该抹掉精确命中。
-  const withFileStems = words => words.flatMap(w => [w, w.replace(/\.(?:ts|vue|json|mjs)$/, '')])
-  const tLatin = new Set(withFileStems(t.latin))
-  if (withFileStems(q.latin).some(w => tLatin.has(w))) return true
+  const latin = new Set(t.latin)
+  const stems = new Set(t.latin.filter(word => fileStem(word) !== word).map(fileStem))
+  for (const word of q.latin) {
+    if (word === 'agent') continue // 单独的工作身份不是任务对象。
+    // 显式扩展名必须精确匹配；只有无后缀查询才允许命中文件 stem。
+    const hasKnownExtension = /\.(?:ts|vue|json|mjs)$/.test(word)
+    if (latin.has(word) || (!hasKnownExtension && stems.has(word))) {
+      return Math.max(scoreText(query, text), 4 / Math.sqrt(Math.max(20, text.length)))
+    }
+  }
 
-  const tGrams = new Set(t.grams.filter(g => g.length >= 2))
-  const runs = String(query ?? '').toLowerCase().match(/[\u4e00-\u9fff]+/g) ?? []
+  const tGrams = new Set(t.grams)
+  const runs = String(query ?? '').match(/[\u4e00-\u9fff]+/g) ?? []
   let total = 0
   let covered = 0
   for (const run of runs) {
@@ -78,13 +84,14 @@ function hasConfidentOverlap(query, text) {
     total += run.length
     const hit = new Set()
     for (let i = 0; i + 1 < run.length; i++) {
-      if (!tGrams.has(run.slice(i, i + 2))) continue
+      const gram = run.slice(i, i + 2)
+      if (genericTaskGrams.has(gram) || !tGrams.has(gram)) continue
       hit.add(i)
       hit.add(i + 1)
     }
     covered += hit.size
   }
-  return total > 0 && covered / total >= 0.4
+  return total > 0 && covered / total >= 0.4 ? scoreText(query, text) : 0
 }
 
 /** markdown 表格 → 行（带原始行号）；表头判定交给调用方 */
@@ -307,8 +314,8 @@ export function buildBrief(query, opts = {}) {
   const pipeline = readDoc(root, 'docs/ENGINE_PIPELINE_GUIDE.md')
   const sop = readDoc(root, 'docs/AGENT_RECORDING_SOP.md')
 
-  const pick = (rows, textOf, n = topN, overlapOf = hasStrongOverlap, search = query) => rows
-    .map(r => ({ ...r, score: scoreText(search, textOf(r)), strong: overlapOf(search, textOf(r)) }))
+  const pick = (rows, textOf, n = topN) => rows
+    .map(r => ({ ...r, score: scoreText(query, textOf(r)), strong: hasStrongOverlap(query, textOf(r)) }))
     .filter(r => r.strong && r.score > 0.08)
     .sort((a, b) => b.score - a.score)
     .slice(0, n)
@@ -329,7 +336,9 @@ export function buildBrief(query, opts = {}) {
   // 决策树宁可空也不误指：先过查询覆盖门，再让任务列主导排序；
   // 长「先读/再改」只保留 1/4 权重，避免细节长行把直接对应的任务行顶下去。
   const taskQuery = followUp ?? query.replace(/^(?:先)?(?:核对|查证|核查)(?:后|再)(?:修复|修改)?\s*/, '')
- const hitTasks = readOnly ? [] : pick(taskRows, r => r.cells.join(' '), taskRows.length, hasConfidentOverlap, taskQuery)
+  const hitTasks = readOnly ? [] : taskRows
+    .map(r => ({ ...r, score: scoreTaskMatch(taskQuery, r.cells.join(' ')) }))
+    .filter(r => r.score > 0.08)
     .map(r => ({ ...r, score: scoreText(taskQuery, r.cells[0]) + r.score * 0.25 }))
     .sort((a, b) => b.score - a.score)
     .slice(0, topN)

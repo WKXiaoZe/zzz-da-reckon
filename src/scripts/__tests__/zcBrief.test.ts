@@ -316,7 +316,11 @@ describe('首条精度金标（真实任务：相关首条或明确未命中）'
 
   const cases: Array<[string, RegExp | null]> = [
     ['拆分 2144 行设计令牌检查器', null],
+    ['优化开发流程', null],
+    ['继续当agent工程师 优化开发流程', null],
     ['修 zc 的租约锁', /共享工作区状态.*租约/],
+    ['优化角色自动理解', /优化角色自动理解.*原文录入流程.*证据契约/],
+    ['保存测试服旧版角色', /保存测试服旧版角色/],
     ['给新角色录机制', /录新角色.*补机制/],
     ['改难度曲线', /改难度曲线.*伤害-难度图型/],
     ['PositionCompare 太慢', null],
@@ -325,12 +329,45 @@ describe('首条精度金标（真实任务：相关首条或明确未命中）'
     ['改面板计算与转模', /改面板计算.*转模/],
     ['改失衡轴时间轴', /改失衡轴时间轴.*捏轴操作栏/],
     ['改 Boss 预设默认值', /改 Boss 预设默认值/],
+    ['CSV', /跨页分析长表.*CSV/],
+    ['改 spec', /改 spec.*JSON 数据/],
+    ['Boss', /改音擎.*敌人.*Boss/],
+    ['buff', /buff.*命座没生效/],
+    ['catalog', /招式回能读哪条 catalog 行/],
   ]
 
   it.each(cases)('%s', (query, expected) => {
     const b = buildBrief(query)
     if (expected === null) expect(b.where).toHaveLength(0)
     else expect(b.where[0]?.task).toMatch(expected)
+  })
+
+  it.each([
+    '优化开发流程',
+    '继续当agent工程师 优化开发流程',
+    '优化 agent 工作流',
+    '优化 Agent 工作流',
+    '优化 AGENT 工作流',
+  ])('%s：泛用动作和身份不派发具体文件', query => {
+    const { data, next } = JSON.parse(execFileSync(process.execPath, ['scripts/zc.mjs', 'brief', query, '--json'], { encoding: 'utf8' }))
+    expect(data.where).toEqual([])
+    expect(next).toContain('claim <目标文件>')
+  })
+
+  it.each([
+    ['优化原文录入流程', 'record-agent.mjs'],
+    ['保存测试服旧版角色', 'snapshot-agent.mjs'],
+    ['snapshot-agent.mjs', 'snapshot-agent.mjs'],
+    ['record-agent.mjs', 'record-agent.mjs'],
+    ['snapshot-agent', 'snapshot-agent.mjs'],
+    ['record-agent', 'record-agent.mjs'],
+  ])('%s：具体对象保留 CLI 派工', (query, script) => {
+    const { next } = JSON.parse(execFileSync(process.execPath, ['scripts/zc.mjs', 'brief', query, '--json'], { encoding: 'utf8' }))
+    expect(next).toBe(`node scripts/zc.mjs claim scripts/${script}`)
+  })
+
+  it.each(['snapshot-agent.ts', 'record-agent.vue', 'filmEconomy.json'])('%s：显式错误扩展名不得猜文件', query => {
+    expect(buildBrief(query).where).toEqual([])
   })
 
   it('低置信 CLI 大声未命中，claim 只给占位；JSON 字段保持原结构', () => {
