@@ -2,6 +2,7 @@
 /**
  * node scripts/sample-difficulty-curves.mjs [--jobs=4] [preset-id ...]
  * stdout 每行一个 JSON（各队原始落点，最后一行为汇总）；Vitest 日志走 stderr。
+ * 唯一显式绑定失衡轴且另设 altAxes 的长例可单测：node scripts/sample-difficulty-curves.mjs banyue-liuyin-lucia
  */
 import { spawn } from 'node:child_process'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
@@ -15,7 +16,8 @@ import { workerCap } from './lib/worker-cap.mjs'
 const sample = [
   'auto-1521-1251-1311', 'auto-1401-1411-1031', // 历史 G4 反例
   'auto-1461-1031-1521', // T182：仅从①出发可能错过③的更佳局部解
-  'banyue-norma-lucia', 'banyue-liuyin-lucia', // ② 可缺失、预设显式绑定轴
+  'banyue-norma-lucia', // ② 可缺失，④的 progress 臂能赢过 baseline 臂
+  'auto-1591-1571-1211', // 本期 G4 round 对照中降幅最大的预设
   'sunbringer-v3-roxy-robin', // beta 快照
   'auto-1611-1141-1211', 'yidhari-jufufu-lucia', 'billy-trigger-lucia', 'yixuan-roxy-lucia',
   'auto-1591-1141-1211', 'auto-1041-1571-1311', 'auto-1431-1341-1481', 'auto-1091-1561-1581',
