@@ -87,16 +87,11 @@ describe('v1 占位条目：目录契约', () => {
       expect(d.name.zhCN.endsWith(' v1')).toBe(true)
       expect(d.sources.join(' ')).toContain('3.4.1+19836465')
     }
-    // 专武归属：**默认不声明**（正式服同 id 落地时才建 ownerAgentId，否则两把武器会抢同一角色）。
-    // 例外 = 角色正式服还没上线、而音擎只有 v1 占位 ⇒ 归属落到这唯一一把上（用户 2026-11-10：
-    // 「挽昼柯雷妲知更鸟的预设为什么点进来带的乱七八糟的专武」——不登记的话预设会给她们穿同职业别人的 A 级）。
-    // 首例：挽昼 1601 → 14160v1、知更鸟 1661 → 14166v1（scripts/tag-wengine-owner.mjs）。
-    // 3.4 正式音擎（14160/14166）上线后：先 --clear 这两条，再按常规导入正式 id。
-    expect(getWEngine('14160v1').ownerAgentId).toBe('1601')
-    expect(getWEngine('14166v1').ownerAgentId).toBe('1661')
-    // 正式 id 与 v1 历史占位共存：v1 只占自己的槽
-    expect(getWEngine('14160')).toBeDefined()
-    expect(getWEngine('14166')).toBeDefined()
+    // 正式专武负责默认归属；v1仍可显式装备，不能抢占归属。
+    for (const[id, owner] of [['14160', '1601'], ['14166', '1661']]){
+      expect(getWEngine(id).ownerAgentId).toBe(owner)
+      expect(getWEngine(id + 'v1').ownerAgentId).toBeUndefined()
+    }
     expect(setsMap.has('34300')).toBe(true)
     expect(setsMap.has('34400')).toBe(true)
   })

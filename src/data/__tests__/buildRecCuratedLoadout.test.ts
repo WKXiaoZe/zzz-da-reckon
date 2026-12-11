@@ -37,10 +37,10 @@ const flush = async () => { await new Promise<void>(r => setTimeout(r, 0)) }
 const TEAM = [{ agentId: '1601' }, { agentId: '1571' }, { agentId: '1661' }] as never
 
 describe('1601 挽昼 · 人工配装生效（输出 / 贴 200% / 词条合规）', () => {
-  it('一键应用：4pc 锋御套 34300v1 + 2pc 防御 + 专武 14160v1 + 主词条 暴击/火伤/防御', async () => {
+  it('一键应用：4pc 锋御套 34300v1 + 2pc 防御 + 专武 14160 + 主词条 暴击/火伤/防御', async () => {
     const h = await setupHarness(TEAM, { recommendedBuild: true } as never)
     const c = h.config.team[0]
-    expect(c.wEngineId, '专武没装上（1601 在 catalog 无 ownerAgentId，全靠推荐块）').toBe('14160v1')
+    expect(c.wEngineId, '未装上推荐的正式专武').toBe('14160')
     expect(c.driveDisc.fourPieceSetId).toBe('34300v1')
     expect(c.driveDisc.twoPieceSetId).toBe('34200')
     expect(c.driveDisc.mainStats).toMatchObject({ 4: 'critRate', 5: 'fireDmg', 6: 'defPct' })
@@ -76,10 +76,10 @@ describe('1601 挽昼 · 人工配装生效（输出 / 贴 200% / 词条合规�
 })
 
 describe('1661 知更鸟 · 人工配装生效（转模到位 / 不打伤害 / 词条合规）', () => {
-  it('一键应用：4pc 雪兔 + 2pc 云岿（生命）+ 专武 14166v1，主词条全生命', async () => {
+  it('一键应用：4pc 雪兔 + 2pc 云岿（生命）+ 专武 14166，主词条全生命', async () => {
     const h = await setupHarness(TEAM, { recommendedBuild: true } as never)
     const c = h.config.team[2]
-    expect(c.wEngineId).toBe('14166v1')
+    expect(c.wEngineId).toBe('14166')
     expect(c.driveDisc.fourPieceSetId).toBe('33700')
     expect(c.driveDisc.twoPieceSetId).toBe('33100')
     expect(c.driveDisc.mainStats).toMatchObject({ 4: 'hpPct', 5: 'hpPct', 6: 'hpPct' })

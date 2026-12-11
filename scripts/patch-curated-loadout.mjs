@@ -132,13 +132,16 @@ function discSetOf(id) {
 function wengineOf(id) {
   const w = catalog.wEngines.find(x => x.id === id)
   if (!w) throw new Error(`catalog 缺音擎 ${id}`)
+  const raw = JSON.parse(readFileSync(resolve(root, 'data/raw/nanoka_wengine_' + id + '_zh.json'), 'utf8'))
+  const icon = typeof raw.icon === 'string' ? raw.icon.split('/').pop()?.replace(/[.]png$/i, '') : undefined
+ if (String(raw.id) !== id || !icon) throw new Error('音擎 raw 身份或图标缺失：' + id)
   const SUB = { defPct: 'DEF', hpPct: 'HP', critRate: 'CRIT Rate', critDmg: 'CRIT DMG', atkPct: 'ATK', energyRegen: 'Energy Regen', impact: 'Impact', penRatio: 'PEN Ratio', anomalyProficiency: 'Anomaly Proficiency', anomalyMastery: 'Anomaly Mastery' }
   return {
     nanoka_wengine_id: id,
     rank: w.rarity ?? 'S',
     name_en: w.name?.en ?? w.name?.zhCN ?? id,
     name_zh: w.name?.zhCN ?? id,
-    icon: (w.images?.icon ?? '').split('/').pop()?.replace(/\.[a-z]+$/, '') || `Weapon_${w.rarity ?? 'S'}_${id}`,
+    icon,
     atk: w.level60?.atkBase ?? 0,
     sub_stat: SUB[w.level60?.advancedStat?.stat] ?? w.level60?.advancedStat?.stat ?? '-',
     desc: w.effect?.description?.zhCN ?? '',
@@ -161,7 +164,7 @@ const PATCH = {
       { ...STATS[13102], priority: 2 },
       { ...STATS[21103], priority: 3 },
     ],
-    wengine: wengineOf('14160v1'),
+    wengine: wengineOf('14160'),
   },
   1661: {
     name: { zhCN: '知更鸟', en: 'Robin' },
@@ -176,7 +179,7 @@ const PATCH = {
       { ...STATS[11102], priority: 1 },
       { ...STATS[13102], priority: 2 },
     ],
-    wengine: wengineOf('14166v1'),
+    wengine: wengineOf('14166'),
   },
   // 2026-10-28：两个[击破]换 3.4 新盘 34400v1（击破位带 = 全队锐化伤害 +8%）。
   // 函数式 patch = 只覆盖要改的字段，主词条/副词条/音擎/2 件套全部沿用站点条目（不手抄）。

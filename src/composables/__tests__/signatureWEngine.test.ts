@@ -27,11 +27,10 @@ describe('signatureWEngineOf（CC-498）', () => {
     const { useCatalogStore } = await import('@/stores/catalog')
     const { setupHarness } = await import('@/test/harness')
     const h = await setupHarness([{ agentId: '1551' }, { agentId: '1601' }, { agentId: '1661' }])
-    // 数据现状：14155 走 effect 级 wearerAgentIds=['1551']；14160v1/14166v1 走 ownerAgentId（2026-11-10 起，
-    // scripts/tag-wengine-owner.mjs 登记——两人正式服还没上线，音擎只有 v1 占位，归属只能落在这一把上）。
+    // 14155走 wearerAgentIds；其余两把正式音擎走 ownerAgentId。
     expect(signatureWEngineOf(h.catalog, '1551')?.id, '1551 走 wearerAgentIds').toBe('14155')
-    expect(signatureWEngineOf(h.catalog, '1601')?.id, '1601 → 14160v1（ownerAgentId）').toBe('14160v1')
-    expect(signatureWEngineOf(h.catalog, '1661')?.id, '1661 → 14166v1（ownerAgentId）').toBe('14166v1')
+    expect(signatureWEngineOf(h.catalog, '1601')?.id, '1601 → 14160（ownerAgentId）').toBe('14160')
+    expect(signatureWEngineOf(h.catalog, '1661')?.id, '1661 → 14166（ownerAgentId）').toBe('14166')
     // 反证：别人的专武不能被认领（朱鸢装 14155 是能穿，但不是她的专武）
     expect(signatureWEngineOf(h.catalog, '1241')?.id).not.toBe('14155')
     void useCatalogStore

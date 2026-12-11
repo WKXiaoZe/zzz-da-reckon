@@ -25,8 +25,7 @@ for (const w of catalog.wEngines ?? []) {
 const NO_OWNER_ENGINES = ['1551', '1651']
 // 1551 佩洛伊斯：专武尚未录入 catalog
 // 1631/1641 赛维里安/菲欧妮：专武 14163 禁罪囚笼 / 14164 涅槃初翎 已按 nanoka 3.3.12+19629936（v12）录入（2026-10-17）
-// 1601/1661 挽昼/知更鸟：2026-11-10 起归属落到 v1 占位音擎（14160v1 / 14166v1，scripts/tag-wengine-owner.mjs）。
-//   两人正式服还没上线（nanoka manifest live=3.3 无 14160/14166），正式包落地后先把 v1 的归属 --clear、再录正式 id。
+// 1601/1661 默认归属为正式 ID；历史 v1仍可显式装备。
 
 describe('专武推荐全覆盖（catalog ownerAgentId → build-recommendations）', () => {
   it('catalog 每个角色都有配装推荐条目', () => {
