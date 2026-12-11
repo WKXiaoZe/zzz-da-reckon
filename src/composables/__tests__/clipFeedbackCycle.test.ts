@@ -56,6 +56,14 @@ describe.runIf(process.env.PROBE_CLIP_FEEDBACK === '1')('same-K clip feedback on
     const midpoint = (low.clip + high.clip) / 2
     expect(project(midpoint).clip).toBe(high.clip)
 
+    // Half-step damping has its own two-cycle on the same two action branches.
+    const dampedLow = (2 * low.clip + high.clip) / 3
+    const dampedHigh = (low.clip + 2 * high.clip) / 3
+    expect(project(dampedLow).clip).toBe(high.clip)
+    expect(project(dampedHigh).clip).toBe(low.clip)
+    expect((dampedLow + high.clip) / 2).toBeCloseTo(dampedHigh, 12)
+    expect((dampedHigh + low.clip) / 2).toBeCloseTo(dampedLow, 12)
+
     for (const step of [low, high]) {
       expect(step.outerExit).toBe('stable')
       expect(step.out.resourceResult.plannedStunCount).toBe(4)
