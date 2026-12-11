@@ -53,6 +53,11 @@ describe('轴内 [表] 直读：存在性门（覆盖口径）', () => {
     expect(axisTableDirectMove('1371', skills, '1371026', backed), '1371026 没被 backed 命中 ⇒ 仍可直读').not.toBeNull()
   })
 
+  it('未领到旗令的永昼之炬不是未建模招式，不能直读技能表', () => {
+    const torch = { categories: [{ id: 'special', moves: [move('1601007', 100)] }] } as unknown as AgentSkills
+    expect(axisTableDirectMove('1601', torch, '1601007', new Set())).toBeNull()
+  })
+
   it('反空洞：非数字 moveId / 负倍率 不会被直读（判定没有退化成恒真）', () => {
     expect(axisTableDirectMove('1371', skills, 'basic_attack', new Set())).toBeNull()
     const zeroSkills = {

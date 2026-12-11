@@ -22,6 +22,7 @@ import {
   AXIS_FALLBACK_TOLERANCE_SEC,
   candidateFitsBudget,
   continuityTruncEnabled,
+  minimumOutsideStunSeconds,
   pendingTopUpSecondsOf,
   stableBandEnabled,
 } from './stunWindowDelivery'
@@ -301,6 +302,9 @@ export function createOuterLoopSolver(ctx: OuterLoopContext) {
       probePush('PROBE_TRACE_OUTER', '__outerRounds', () => ({
         key: probeKey(), round: outerStunHistory.length + 1, stunIn: stunCount, stunNext: next, sig: curSig,
         poolStun: out.stunPool.stunCount, forceNoAxis, interactionScale: interactionScale ?? null,
+        lock: effLock, totalStunBuildUp: out.stunPool.totalStunBuildUp, chainCountTotal: out.stunPool.chainCountTotal,
+        moveCounts: out.resourceResult.characters.map(c => ({ slot: c.slot, counts: c.executions.map(e => [e.moveId, e.count]) })),
+        axis: out.axisStack?.executed,
         // CC-542：K 线程（= 下一轮喂给轴栈窗数与 countStun 的量）——环载体判据
         prevPoolIn: threads.prevPoolStunCount ?? null,
         topUpParry: out.threadsApplied.interactionTopUp.parry,
@@ -576,9 +580,10 @@ export function createOuterLoopSolver(ctx: OuterLoopContext) {
        * 重建只发生在**交付时**（`chosenRun` 之后）⇒ 读 `m.out.stunPool` 即未重建帧。
        */
       const continuityOn = continuityTruncEnabled()
-      const truncationOf = (pool: CalcRoundResult['stunPool'], k: number): number | null =>
+      const truncationOf = (round: CalcRoundResult, k: number): number | null =>
         continuousStunClip({
-          cont: continuousStunCount(pool),
+          cont: continuousStunCount(round.stunPool),
+          minimumOutsideSeconds: round.axisActive ? minimumOutsideStunSeconds(round.resourceResult, round.stunPool) : 0,
           k,
           windowDuration: stunWindowDur,
           effectiveTime: stunEffTime,
@@ -588,7 +593,7 @@ export function createOuterLoopSolver(ctx: OuterLoopContext) {
         if (k <= 0 || k > searchMax) return false
         const cont = continuousStunCount(x.stunPool)
         const integral = Math.floor(cont) >= k
-        const trunc = continuityOn && !integral ? truncationOf(x.stunPool, k) : null
+        const trunc = continuityOn && !integral ? truncationOf(x, k) : null
         const selfConsistent = integral || (trunc !== null && trunc > 0)
         if (!selfConsistent) return false
         /**
@@ -707,7 +712,7 @@ export function createOuterLoopSolver(ctx: OuterLoopContext) {
            * 只按 `floor(cont) ≥ mid` 二分，会让「恰好靠截短才可行的 K」在二分里被判不可行
            * ⇒ 成员扫描放行的 K 被回落路径否掉（两套账）。
            */
-          const trunc = continuityOn ? truncationOf(trial.out.stunPool, mid) : null
+          const trunc = continuityOn ? truncationOf(trial.out, mid) : null
           const ok = (Math.floor(continuousStunCount(trial.out.stunPool)) >= mid || (trunc !== null && trunc > 0))
             && fitsBudget(trial.out, trial.outPrev)
           if (ok) { kStar = mid; lo = mid + 1 } else hi = mid - 1
@@ -856,7 +861,7 @@ export function createOuterLoopSolver(ctx: OuterLoopContext) {
          * 覆盖率最终口）——两处都扣就是同一笔秒数扣两遍。本函数只负责**如实报出** δ，
          * 让「末窗缩短」这一条通道的引擎侧与展示侧同源（`useResourceCalc#a10LastWindowClipOf`）。
          */
-        const continuityClip = continuityOn ? (truncationOf(chosenRun.out.stunPool, chosenK) ?? 0) : 0
+        const continuityClip = continuityOn ? (truncationOf(chosenRun.out, chosenK) ?? 0) : 0
         const aligned = {
           ...chosenRun.out,
           stunPool: rebuiltPool,
@@ -920,6 +925,7 @@ export function createOuterLoopSolver(ctx: OuterLoopContext) {
       const lockedDelta = continuousStunClip({
         cont: continuousStunCount(out.stunPool),
         k: effLock,
+        minimumOutsideSeconds: out.axisActive ? minimumOutsideStunSeconds(out.resourceResult, out.stunPool) : 0,
         windowDuration: stunWindowDur,
         effectiveTime: stunEffTime,
       })

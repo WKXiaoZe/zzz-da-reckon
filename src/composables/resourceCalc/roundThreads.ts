@@ -31,6 +31,8 @@ export interface CalcRoundThreads {
   goodReview: number
   /** 各槽位能量总额（条件轴解析输入） */
   energyBySlot: Record<number, number>
+  /** 上轮能提供的施放次数；无此模块能力的队伍不建表。 */
+  axisMoveSupply?: Readonly<Record<string, number>>
   /** 异常/紊乱/乱流喧响奖励（按槽位，上一轮异常池回填） */
   anomalyDecibelBonus: number[]
   /** 般岳轴模式自动补齐（弹刀/双反） */

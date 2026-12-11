@@ -4,11 +4,19 @@
  * ① 网格：按 stunPool.ts 的整数公式逐点对照（含 t<b、t=b、返还 0/0.25、白送）；② 真管线：前 12 个预设队的实际池。
  */
 import { describe, expect, it } from 'vitest'
-import { continuousStunCount, stunBuildUpForCount } from '@/core/stunPool'
+import { continuousStunClip, continuousStunCount, stunBuildUpForCount } from '@/core/stunPool'
 import { mockStaticFetch, newPinia, setupHarness } from '@/test/harness'
 import { useResourceCalc } from '@/composables/useResourceCalc'
 import { applyTeamToStore } from '@/composables/teamCompare'
 import { teamPresets } from '@/data/teamPresets'
+
+it('末窗截短后仍必须装得下已打在窗外的产失衡动作', () => {
+  // 四个20s 窗原留20s；截短末窗5s 后，窗外恰好有25s。
+  const frame = { effectiveTime: 100, k: 4, windowDuration: 20, cont: 3.2 }
+  expect(continuousStunClip({ ...frame, minimumOutsideSeconds: 26 })).toBeNull()
+  expect(continuousStunClip({ ...frame, minimumOutsideSeconds: 25 })).toBe(5)
+  expect(continuousStunClip(frame)).toBe(5)
+})
 
 describe('continuousStunCount 与池整数次数同源', () => {
   it('① 网格：floor(连续) === 1 + floor((t−b)/(b(1−r)))（t≥b），t<b ⇒ 0', () => {

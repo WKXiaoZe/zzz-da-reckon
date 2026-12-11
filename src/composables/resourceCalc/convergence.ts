@@ -106,6 +106,21 @@ import { SHIELD_BREAK_GIFT } from '@/core/resource/resourceIncome'
 let pendingFillSeed: number | null = null
 export function setPendingFillSeed(seed: number | null): void { pendingFillSeed = seed }
 
+/** 已声明的招式从执行行领取全场配额；缺行是零，未声明的招式不受此限。 */
+function axisMoveSupplyOf(slots: readonly { slot: number; agentId?: string }[], rr?: TeamResourceResult) {
+  let supply: Record<string, number> | undefined
+  for (const { slot, agentId } of slots) {
+    const ids = agentId ? getAgentMechanic(agentId)?.axisResourceMoves : undefined
+    if (!ids?.length) continue
+    supply ??= {}
+    const rows = rr?.characters.find(c => c.slot === slot)?.executions ?? []
+    for (const id of ids) {
+      supply[slot + ':' + id] = rows.reduce((n, row) => row.moveId === id ? n + row.count : n, 0)
+    }
+  }
+  return supply
+}
+
 /**
  * **虚实对账交互覆写**（用户裁决 2026-11-27：只开测试/探针通道，不给用户 UI）。
  *
@@ -573,6 +588,7 @@ export function createRunCalcRound(deps: {
     if (axisActive) {
       axisExecutedStack = calcStunAxisStack({
         axes: buildStackAxes(resolvedAxes),
+        moveSupply: threads.axisMoveSupply ?? axisMoveSupplyOf(base.characters),
         // CC-298/CC-301：执行集合 = axisActionCounts / axisUltimateTotal 的来源，属计数通道。
         // 窗口数一律用**单一事实源** `axisWindowCount`（= 池整数）——2026-11-04 起它与派发给模块的
         // `axis.windows` 同源（此前那里用计划小数 ⇒ 模块沉默 ⇒ `[表]` 免费接管 ⇒ 命座负提升）。
@@ -1193,6 +1209,7 @@ export function createRunCalcRound(deps: {
     // 放大成「整轮无结果」——生产里单人支援/防护默认 weight 0 ⇒ 无平A行 ⇒ 只剩终结技 ⇒ 伤害池/能量账全部消失。
     // 空失衡池是合法状态：下游 promoteFixpoint / 失衡池按空数组算出 stunCount 0，伤害池照常给行（实测无 NaN / 抛错）。
     const goodReview = ultimateGiftSourceOf(configStore, rr)?.goodReviewTotal ?? -1  // CC-35d-B3
+    const axisMoveSupply = axisActive ? axisMoveSupplyOf(base.characters, rr) : undefined
     const energyBySlot: Record<number, number> = {}
     for (const c of rr.characters) energyBySlot[c.slot] = c.energySource.total
 
@@ -1234,6 +1251,7 @@ export function createRunCalcRound(deps: {
       inAxisFractionProvider = (stunCountN, execs) => {
         const stack = calcStunAxisStack({
           axes: stackAxes,
+          moveSupply: axisMoveSupply,
           stunCount: stunCountN,
           windowDuration: windowDur,
           energyBySlot: stackEnergyBySlot,
@@ -1704,6 +1722,7 @@ export function createRunCalcRound(deps: {
       axisWindows: opts?.forceNoAxis ? [] : allocateAxisWindows(resolvedAxes, countStun, axisWindowResources),
       parrySplitGate: { active: parrySplitActive, breakerSlot: effectiveBreakerSlot }, // CC-303
       threadsNext: {
+        ...(axisMoveSupply ? { axisMoveSupply } : {}),
         goodReview,
         energyBySlot,
         anomalyDecibelBonus: [],

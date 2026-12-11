@@ -41,7 +41,7 @@
  */
 import type { AnalysisContext } from '@/composables/analysisScenario'
 import { isBatchAborted, yieldToMacrotask, type BatchControl } from '@/composables/batchTask'
-import { netFitsBudget } from '@/composables/resourceCalc/stunWindowDelivery'
+import { minimumOutsideStunSeconds, netFitsBudget } from '@/composables/resourceCalc/stunWindowDelivery'
 import { continuousStunClip, continuousStunCount } from '@/core/stunPool'
 import { netFrontlineOccupation } from '@/core/resource/timeOccupation'
 import { nextTick } from 'vue'
@@ -233,6 +233,7 @@ export async function scanKFrontier(
       slots,
       pool: (pool as unknown as { stunCount?: number } | null)?.stunCount ?? 0,
       contiguous: pool ? continuousStunCount(pool) : 0,
+      minimumOutsideSeconds: rr && pool && calc.stackTraversalResult.value ? minimumOutsideStunSeconds(rr, pool) : 0,
       net: rr ? netFrontlineOccupation(rr) : Number.NaN,
       // 待装补齐按 **0** 计：钉 K 重算是「按 K 排窗重跑一整轮」，它自己就是稳定停点
       // （与 `evalLocked` 的重跑同口径；传上一轮会把它自己声明的补齐再扣一遍，方向反了）。
@@ -289,7 +290,10 @@ export async function scanKFrontier(
       let clip = 0
       if (!selfConsistent && f.fits && contAtK > 0) {
         const W = f.windowDuration
-        const d1 = continuousStunClip({ cont: contAtK, k, windowDuration: W, effectiveTime: f.effectiveTime })
+        const d1 = continuousStunClip({
+          cont: contAtK, k, windowDuration: W, effectiveTime: f.effectiveTime,
+          minimumOutsideSeconds: f.minimumOutsideSeconds,
+        })
         if (d1 !== null && d1 > 0) {
           const plan1 = k - d1 / W
           const f1 = await readFrame(plan1)

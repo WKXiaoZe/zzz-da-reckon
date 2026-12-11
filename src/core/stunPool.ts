@@ -268,6 +268,8 @@ export function continuousStunClip(input: {
   windowDuration: number
   /** 有效战斗时间（秒） */
   effectiveTime: number
+  /**只约束靠截短才成立的档位：窗外必须装得下本帧已计入池的动作。 */
+  minimumOutsideSeconds?: number
 }): number | null {
   const cont = Number.isFinite(input.cont) ? Math.max(0, input.cont) : 0
   const k = Math.max(0, input.k)
@@ -281,7 +283,7 @@ export function continuousStunClip(input: {
   /** cont ≥ K ⇒ 已自洽，不需要截短（**不是** null：调用方据此走原口径） */
   if (!(delta > 0)) return 0
   /** δ ≥ W ⇒ 第 K 窗一秒都分不到 ⇒ 等价 K−1 窗，不采纳 */
-  if (delta >= w) return null
+  if (delta >= w || outside + delta + 1e-9 < (input.minimumOutsideSeconds ?? 0)) return null
   return delta
 }
 /**

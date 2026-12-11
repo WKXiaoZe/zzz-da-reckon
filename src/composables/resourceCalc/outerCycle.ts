@@ -37,6 +37,8 @@ export function outerFeedbackSignature(out: CalcRoundResult): string {
     // 按整数点比较；第 330 轮插桩：479 个 stable 停点里 101 / 9 个仍在变，入签名后多跑约 5.6% 轮、结果逐位不变）。
     slotRecordSignature(out.threadsNext.energyBySlot),
     slotRecordSignature(out.threadsNext.decibelRegenBySlot),
+    // 配额会改变下一轮的轴块；施放次数仍在变时不能提前判稳。
+    ...(out.threadsNext.axisMoveSupply ? [JSON.stringify(out.threadsNext.axisMoveSupply)] : []),
     // 其余下一轮输入（第 330 轮插桩停点 0 分叉 ⇒ 零成本）：琉音好评（条件轴解析）、失衡内每窗异常触发（南宫羽）、
     // 全队帷幕开启总次数（叶瞬光 / 爱芮 / 千夏）、上一轮池整数次数（轴块落地，坑36）。
     `${out.threadsNext.goodReview},${out.threadsNext.inStunWindowTriggers},${out.threadsNext.teamVeilCountTotal},${out.threadsNext.prevPoolStunCount ?? ''}`,

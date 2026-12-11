@@ -151,6 +151,8 @@ export interface StackAxisInput {
 export interface StackTraversalInput {
   /** 轴列表：按顺序分配窗口；count 缺省 = 兜底（吃掉所有剩余窗口） */
   axes: StackAxisInput[]
+  /** 本场逐槽逐招的施放额度（slot:moveId）。零是零供给，缺键不设此限。 */
+  moveSupply?: Readonly<Record<string, number>>
   /** 失衡窗口数（失衡池收敛结果） */
   stunCount: number
   /** 单次失衡窗口时长（秒）= stunTime + 连携窗口 + 队伍延长 */
@@ -851,6 +853,15 @@ export function calcStunAxisStack(input: StackTraversalInput): StackTraversalRes
         // （用户裁决「这个保底是余孽，不要再用了」）⇒ 现在没有任何开关能让总量超支，
         // 「不够就跳过」是唯一口径。
         // 本文件头注释一直写的也是「不够就跳过」，此前实现与之不符。
+        if (input.moveSupply) {
+          const key = act.slot + ':' + act.moveId
+          const supply = input.moveSupply[key]
+          if (supply !== undefined && (executed[key]?.count ?? 0) + 1 > supply) {
+            skipped.push({ slot: act.slot, moveId: act.moveId, reason: 'sway', window: windowNo })
+            missingBlocks.push({ slot: act.slot, startSeconds: t0, seconds: Math.max(0, act.actionTime), window: windowNo })
+            continue
+          }
+        }
         if (act.decibelCost > 0 && (decibelLeft[act.slot] ?? 0) + 1e-9 < act.decibelCost) {
           skipped.push({ slot: act.slot, moveId: act.moveId, reason: 'decibel', window: windowNo })
           missingBlocks.push({ slot: act.slot, startSeconds: t0, seconds: Math.max(0, act.actionTime), window: windowNo })

@@ -1391,6 +1391,7 @@ export const sunbringerMechanic: AgentMechanicModule = {
   patchExecutions: patchSunbringerExecutions,
   extraNecessaryAction: sunbringerCounterAutoFollowUpReserve,
   axisSequenceEmber: analyzeSunbringerAxisEmber,
+  axisResourceMoves: [SUNBRINGER_EX_MOVE_ID, '1601015', '1601107', '1601007', SUNBRINGER_ULT_A_MOVE_ID, SUNBRINGER_ULT_B_MOVE_ID],
   // 双锋御共用池：本轮申报（读全队资源结果）+ 下一轮按核定份额写回 cfg（见 gashMaim 头注释）
   buildResourceResult: buildSunbringerResourceResult,
   // 资源卡：残痕·毁伤 / 愿火循环 / 锐能 三张（用户 2026-11-10 报「资源池没展示」）

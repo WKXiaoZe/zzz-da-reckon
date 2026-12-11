@@ -21,7 +21,7 @@ import type { AgentSkills, SkillMove } from '@/types/catalog'
 import { MOVE_FUSION_GROUPS } from '@/data/moveFusions'
 import { TEAMMATE_MOVE_VARIANTS } from '@/data/moveVariants'
 import { fusedRowValue, getRowValue } from '@/data/moveTableQueries'
-import { axisHiddenMovesOf } from '@/mechanics'
+import { axisHiddenMovesOf, getAgentMechanic } from '@/mechanics'
 
 export const AXIS_TABLE_DIRECT_CATEGORIES: readonly string[] = ['special', 'assist', 'ultimate', 'chain']
 
@@ -50,6 +50,8 @@ export function axisTableDirectMove(
   backed: ReadonlySet<string>,
 ): AxisTableDirectMove | null {
   if (!/^\d+$/.test(moveId) || backed.has(moveId) || FUSED_MEMBERS.has(moveId) || VARIANT_TARGETS.has(moveId)) return null
+  // 模块零供给也是已建模，不能按每个失衡窗补一份表内伤害。
+  if (getAgentMechanic(agentId)?.axisResourceMoves?.includes(moveId)) return null
   if (axisHiddenMovesOf(agentId, backed).includes(moveId)) return null
   for (const cat of skills?.categories ?? []) {
     const move = cat.moves.find(m => m.id === moveId)

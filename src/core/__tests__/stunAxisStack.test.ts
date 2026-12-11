@@ -575,6 +575,18 @@ describe('逐窗归属：skipped.window / windowTrace.fillSegments / axisIndex�
     expect(declared.windowTrace[0]!.fillerDefaulted).toBe(false)
   })
 
+  it('全场专属施放配额跨窗累计；跳过不扣闪能，也不限制另一槽', () => {
+    const action = { slot: 0, moveId: 'limited', count: 1, actionTime: 1, energyCost: 10, decibelCost: 0 }
+    const r = calcStunAxisStack({
+      axes: [{ actions: [action, { ...action, slot: 1 }] }], stunCount: 3, windowDuration: 10,
+      energyBySlot: { 0: 100, 1: 100 }, decibelBySlot: {}, moveSupply: { '0:limited': 1 },
+    })
+    expect(r.executed['0:limited']?.count).toBe(1)
+    expect(r.executed['1:limited']?.count).toBe(3)
+    expect(r.energyUsed).toBe(40)
+    expect(r.skipped.map(s => [s.slot, s.reason, s.window])).toEqual([[0, 'sway', 2], [0, 'sway', 3]])
+  })
+
   it('★ A10：lastWindowClipSeconds 缩短末窗 ⇒ 超出部分落到轴外（照常攒条）', () => {
     const actions = [{ slot: 0, moveId: 'a', count: 1, actionTime: 16, energyCost: 0, decibelCost: 0 }]
     const base2 = { axes: [{ actions }], stunCount: 2, windowDuration: 18, energyBySlot: { 0: 999 }, decibelBySlot: { 0: 9999 } }

@@ -4,10 +4,35 @@
  * 这里是纯函数叶子：既被外层不动点使用，也被命座前沿与最终覆盖率使用，
  * 避免 outerLoop ↔ solveTeam 为共享口径形成运行时循环依赖。
  */
-import { netFrontlineOccupation } from '@/core/resource/timeOccupation'
+import { axisOverlapBySlot, netFrontlineOccupation, slotNetFrontline } from '@/core/resource/timeOccupation'
 import { probeFlag } from '@/core/probeTrace'
-import type { TeamResourceResult } from '@/types/resource'
+import type { StunPoolResult, TeamResourceResult } from '@/types/resource'
 import type { CalcRoundResult } from './roundResult'
+
+/**
+ *只计整行都在窗外产失衡的前台动作，不把伤害份额当作时长份额。把本槽的合轴抵扣
+ * 全部让给这些行，再取各槽最大值：即使队友完全并行，也至少需要这么久。
+ */
+export function minimumOutsideStunSeconds(rr: TeamResourceResult, pool: StunPoolResult): number {
+  const outside = new Set<string>()
+  const alsoInside = new Set<string>()
+  for (const row of pool.contributions) {
+    const key = row.slot + ':' + row.moveId
+    if (row.inAxisFraction > 0) alsoInside.add(key)
+    else if (row.effectiveStun > 0) outside.add(key)
+  }
+  const overlap = axisOverlapBySlot(rr.axisOverlapByAction)
+  let minimum = 0
+  for (const c of rr.characters) {
+    const rows = c.executions.filter(row => {
+      const key = c.slot + ':' + row.moveId
+      return outside.has(key) && !alsoInside.has(key)
+    })
+    const net = slotNetFrontline(rows, overlap[c.slot] ?? 0, c.timeAllocation.comboAlignCredit).net
+    minimum = Math.max(minimum, net)
+  }
+  return minimum
+}
 
 /**
  * 轴退化判据容差（秒）：收敛后仍留 ~2s 合轴可覆盖的量化残差（与 timeLedger 测试口径一致）。
