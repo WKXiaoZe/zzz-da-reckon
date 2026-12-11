@@ -1,0 +1,112 @@
+--- a/src/composables/resourceCalc/solveTeam.ts
++++ b/src/composables/resourceCalc/solveTeam.ts
+@@ -523,25 +523,41 @@
+       try {
+         // 先用 K 本身量截短；不把错窗帧的末窗作为按 K 排窗的输入。
+         const triedClips: number[] = []
++        const directPasses = 12
++        // 有界控制成本；48 是整轮试算总上限，耗尽仍不允许放宽物理门。
++        const maxPasses = directPasses + 36
+         let clip = 0
+-        // 只追同 K 的末窗秒；遇到循环或耗尽预算，不采纳任何试算帧。
+-        const MAX_CLOCK_PASSES = 12
+-        for (let pass = 0; pass < MAX_CLOCK_PASSES; pass++) {
++        let lower: number | undefined
++        let upper: number | undefined
++        let bisecting = false
++        // @fact engine:time/自由轴同窗截短 口径: 自由轴交付失配时按同一 K 重跑，clip 只用实排残差异号的帧夹逼且轮次有界；区间变窄不算收敛，必须同一轮实际消费自己的 clip（残差 ≤ STUN_CLOCK_EPSILON_SEC）才采纳 | 据 实测@2026-12-11 | 验 src/composables/__tests__/sunbringerCinemaContinuity.test.ts | 锚 src/composables/resourceCalc/solveTeam.ts#solveTeam | 信 确认
++        // ⟳复核: 若轮次上限、STUN_CLOCK_EPSILON_SEC 或采纳判据再动，重跑自由轴 7 例与相邻七文件，确认没有靠轮次或容差冒充收敛 | 到期 2027-06-30
++        for (let pass = 0; pass < maxPasses; pass++) {
+           triedClips.push(clip)
+           const trial = runOuterLoop(false, interactionScale, interrupted, axisAutoTrimmed || undefined, k, clip)
+           const actual = axisDeliveryClock(trial.out, stunWindowDur, stunEffTime)
+           if (!actual || trial.outerExit !== 'stable' || trial.out.stunPool.stunCount !== k) break
+-          if (Math.abs(actual.clip - clip) <= STUN_CLOCK_EPSILON_SEC) {
+-            if (actual.matches && candidateFitsBudget(trial.out, trial.outPrev, stunEffTime)
++          const residual = actual.clip - clip
++          if (Math.abs(residual) <= STUN_CLOCK_EPSILON_SEC) {
++            if (actual.matches && (k === 0 || actual.clip < stunWindowDur)
++              && candidateFitsBudget(trial.out, trial.outPrev, stunEffTime)
+               && lockedAxisDazeSupportsCount(trial.out, k, actual.minimumOutsideSeconds, clip, stunWindowDur, stunEffTime)) {
+-              // 原始池通过验收后，沿用自由结算语义：多攒的那一截不兑现为下一窗。
+-              // 动作、轴栈及末窗都交付同一帧；只规范化池的对外合计，不改资源分配。
+-              r = { ...trial, out: { ...trial.out, stunPool: withStunCountRebuilt(trial.out.stunPool, k) } }
++              // 原始池通过验收后才规范化兑现账。若已有容量结算，真重排不抹掉本次求解走过的路径。
++              r = { ...trial, capacityResolved: r.capacityResolved || trial.capacityResolved,
++                out: { ...trial.out, stunPool: withStunCountRebuilt(trial.out.stunPool, k) } }
+             }
+             break
+           }
+-          if (triedClips.some(previous => Math.abs(previous - actual.clip) <= STUN_CLOCK_EPSILON_SEC)) break
+-          clip = actual.clip
++          if (residual > 0 && (lower === undefined || clip > lower)) lower = clip
++          if (residual < 0 && (upper === undefined || clip < upper)) upper = clip
++          bisecting ||= pass + 1 >= directPasses
++            || triedClips.some(previous => Math.abs(previous - actual.clip) <= STUN_CLOCK_EPSILON_SEC)
++          if (bisecting) {
++            if (lower === undefined || upper === undefined || upper - lower <= STUN_CLOCK_EPSILON_SEC) break
++            clip = lower + (upper - lower) / 2
++          } else {
++            clip = actual.clip
++          }
+         }
+       } finally {
+         resourceConfig.stunCountLockOverride = prevOverride
+--- a/src/composables/__tests__/sunbringerCinemaContinuity.test.ts
++++ b/src/composables/__tests__/sunbringerCinemaContinuity.test.ts
+@@ -1,10 +1,16 @@
+ /** 新生之结只在防卫期简览，不在 bosses[]。同队升命座时只改挽昼。 */
+ import { expect, it } from 'vitest'
++import { nextTick } from 'vue'
++import { withAnalysisScenario } from '@/composables/analysisScenario'
+ import { setupHarness } from '@/test/harness'
++import { applyTeamToStore } from '@/composables/teamCompare'
++import { clearDifficultyLevers } from '@/composables/difficultyLadder'
++import { teamPresets } from '@/data/teamPresets'
++import { netFrontlineOccupation } from '@/core/resource/timeOccupation'
+ import { scanKFrontier } from '@/composables/cinemaUpliftFrontier'
+ import { applyBossRoom } from '@/composables/bossRoom'
+ import { useResourceCalc } from '@/composables/useResourceCalc'
+-import { deliveredStunWindowClip, measureAxisDeliveryClock, minimumOutsideStunSeconds } from '@/composables/resourceCalc/stunWindowDelivery'
++import { deliveredStunWindowClip, measureAxisDeliveryClock, minimumOutsideStunSeconds, netFitsBudget } from '@/composables/resourceCalc/stunWindowDelivery'
+ import type { BossPreset, BossPresetFile, BossPresetPhase } from '@/types/bossPreset'
+ 
+ function defenseRoom(file: BossPresetFile) {
+@@ -87,6 +93,37 @@
+   expect.soft(c1!.torch).toBeGreaterThanOrEqual(c0!.torch)
+ }, 120_000)
+ 
++it.each([
++  { id: 'yixuan-jufufu-lucia', parry: 0, k: 4, clips: [2.953842206, 2.501873714] },
++  { id: 'yixuan-jufufu-lucia', parry: 16, k: 5, clips: [10.357113853, 10.251597519] },
++  { id: 'yixuan-jufufu-lucia', parry: 20, k: 5, clips: [8.146714103, 6.815104524] },
++  { id: 'yixuan-trigger-lucia', parry: 8, k: 4, clips: [1.628297357, 1.127040195] },
++  { id: 'yixuan-roxy-lucia', parry: 8, k: 3, clips: [6.323233924, 5.665411413] },
++  { id: 'auto-1371-1481-1451', parry: 0, k: 3, clips: [6.932278354, 6.397055317] },
++  { id: 'auto-1591-1481-1211', parry: 0, k: 3, clips: [6.544619570, 6.655933825] },
++])('自由轴 $id p$parry：C0/C1 按同 K 真重排末窗', async ({ id, parry, k, clips }) => {
++  await setupHarness(['', '', ''], { productionBasicWeights: true })
++  await withAnalysisScenario(async ({ config, calc }) => {
++    clearDifficultyLevers({ config, calc })
++    applyTeamToStore(config, teamPresets.find(team => team.id === id)!)
++    for (let slot = 0; slot < 3; slot++) config.setActionCount(slot, 'parryCount', slot === 0 ? parry : 0)
++    for (const [cinema, expectedClip] of clips.entries()) {
++      config.setCinemaLevel(0, cinema)
++      config.syncTeammateBuffsFromTeam()
++      await nextTick()
++      const row = readDeliveredClock(calc)
++      expect(row.poolWindows).toBe(k)
++      expect(row.windowEnds).toHaveLength(k)
++      // 反空洞：不是删掉截短，也不是通过降 K 找到另一帧。
++      expect(row.resultClipSeconds).toBeCloseTo(expectedClip, 5)
++      expect(row.axisWindowSeconds).toBeCloseTo(row.resultWindowSeconds, 8)
++      expect(row.axisWindowSeconds).toBeCloseTo(row.timelineWindowSeconds, 8)
++      expect(row.physicalLowerBound).toBeLessThanOrEqual(row.effectiveSeconds)
++      expect(netFitsBudget(netFrontlineOccupation(calc.resourceResult.value!), 0, row.effectiveSeconds)).toBe(true)
++    }
++  })
++}, 120_000)
++
+ function readDeliveredClock(calc: ReturnType<typeof useResourceCalc>) {
+   const pool = calc.stunPoolResult.value!
+   const resource = calc.resourceResult.value!
