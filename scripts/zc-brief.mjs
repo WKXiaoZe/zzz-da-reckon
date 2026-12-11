@@ -245,12 +245,19 @@ function lookupEvidence(root, query, topN) {
       const candidates = new Map()
       scan('docs/DAMAGE_MULTIPLIER_STRUCTURE.md', '代码键', cells => {
         const definition = cells[1] === '结构' && cells[2]?.match(/^内部技术字段（非官方术语）：([^；（]+)/)?.[1]
-        if (!terms.includes(definition) || candidates.has(definition)) return
-        candidates.set(definition, result.length)
+        if (!terms.includes(definition)) return
+        const field = cells[0].replaceAll('`', '')
+        const previous = candidates.get(definition)
+        if (previous !== undefined) {
+          // 同键重复来源可合并；不同键共用定义则不能据表唯一定位。
+          if (previous && previous.field !== field) candidates.set(definition, null)
+          return
+        }
+        candidates.set(definition, { field, index: result.length })
         const hint = terms.length > 1 ? '歧义：请区分暴击率与暴击伤害。候选：' : ''
         return [hint + cells[0], ...cells.slice(1)]
       })
-      return { required: terms.map(term => result[candidates.get(term)]), extra: [] }
+      return { required: terms.map(term => result[candidates.get(term)?.index]), extra: [] }
     }
     scan('docs/GAME_TERM_TO_CODE_FIELD.md', '游戏文本', (cells, header) => {
       if (header[1] !== '字段') return

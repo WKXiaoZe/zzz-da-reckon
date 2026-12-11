@@ -7,7 +7,9 @@
  * ③ 没命中时必须大声承认（返回空 + 提示自己读决策树），绝不能凑一个看似合理的答案。
  */
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
 import {
   buildBrief,
@@ -236,6 +238,70 @@ describe('CLI 原文证据（导航与证据独立）', () => {
   ])('%s：不匹配部分词或通用问法', q => {
     expect(buildBrief(q).evidence).toEqual([])
     expect(cli(q)).not.toContain('【原文证据】')
+  })
+})
+
+describe('结构来源表漂移：同定义不猜字段', () => {
+  const rate = '冰/碎冰机制的异常暴击率专属增量'
+  const dmg = '冰/碎冰机制的异常暴击伤害专属增量'
+  const doc = 'docs/DAMAGE_MULTIPLIER_STRUCTURE.md'
+
+  function withTable(rows: [string, string][], check: (root: string) => void) {
+    const root = mkdtempSync(join(tmpdir(), 'zc-brief-'))
+    try {
+      mkdirSync(join(root, 'docs'))
+      writeFileSync(join(root, doc), [
+        '| 代码键 | 来源类别 | 真实中文/来源 |',
+        '|---|---|---|',
+        ...rows.map(([field, definition], i) => `| \`${field}\` | 结构 | 内部技术字段（非官方术语）：${definition}；来源=fixture-${i + 1} |`),
+      ].join('\n'))
+      check(root)
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  }
+
+  it('同一定义指向不同字段时保持只读并拒绝映射，不返回首行或半份证据', () => {
+    withTable([['iceBreakCritRate', rate], ['iceBreakCritDmg', dmg], ['otherCritDmg', dmg], ['iceBreakCritDmg', dmg]], root => {
+      for (const query of ['碎冰暴击伤害', '碎冰暴击', '碎冰暴击率与碎冰暴击伤害']) {
+        const brief = buildBrief(query, { root, topN: 3 })
+        expect(brief.readOnly).toBe(true)
+        expect(brief.evidence).toEqual([])
+      }
+      expect(buildBrief('碎冰暴击率', { root, topN: 1 }).evidence).toEqual([
+        expect.objectContaining({ at: `${doc}:3`, text: expect.stringContaining('`iceBreakCritRate`') }),
+      ])
+    })
+  })
+
+  it('同一字段的两行来源可合并，不占两份证据预算', () => {
+    withTable([['iceBreakCritDmg', dmg], ['iceBreakCritDmg', dmg]], root => {
+      const brief = buildBrief('碎冰暴击伤害', { root, topN: 1 })
+      expect(brief.readOnly).toBe(true)
+      expect(brief.evidence).toEqual([expect.objectContaining({
+        at: `${doc}:3`, text: expect.stringContaining('`iceBreakCritDmg`'),
+      })])
+    })
+  })
+
+  it('四个有据字段能各自命中，组合查询只在预算能展示全部时返回', () => {
+    withTable([
+      ['iceBreakCritRate', rate], ['iceBreakCritDmg', dmg],
+      ['flatDamageBonus', '固定伤害值'], ['sheerForcePct', '贯穿力百分比输入'],
+    ], root => {
+      const query = '碎冰暴击与固定伤害值与贯穿力百分比'
+      const brief = buildBrief(query, { root, topN: 4 })
+      expect(brief.readOnly).toBe(true)
+      expect(brief.evidence).toEqual([
+        expect.objectContaining({ at: `${doc}:3`, text: expect.stringMatching(/^歧义：.*`iceBreakCritRate`/) }),
+        expect.objectContaining({ at: `${doc}:4`, text: expect.stringMatching(/^歧义：.*`iceBreakCritDmg`/) }),
+        expect.objectContaining({ at: `${doc}:5`, text: expect.stringContaining('`flatDamageBonus`') }),
+        expect.objectContaining({ at: `${doc}:6`, text: expect.stringContaining('`sheerForcePct`') }),
+      ])
+      const limited = buildBrief(query, { root, topN: 3 })
+      expect(limited.readOnly).toBe(true)
+      expect(limited.evidence).toEqual([])
+    })
   })
 })
 
