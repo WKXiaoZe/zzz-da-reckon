@@ -718,10 +718,15 @@ Vitest JSON 清单 **61 条 → 拆后 61 条**：纯图表 32 条 + 七个真�
 
 ### 15.2 advise 精确到 agentId / pipeline / 文件档级
 
-`node scripts/test-ring.mjs advise` 除原来的 full/fast/curve 粗档外，还输出逐文件 heavy/light/scope 与可复制的
-`test:scope` 命令。agent 模块先解析 AGENT_ID，再按 manifest 的显式 preset 覆盖、全库覆盖与 teamPresets 的
+`node scripts/test-ring.mjs advise` 输出覆盖环及逐文件 heavy/light/scope。**覆盖分类不是运行授权**：
+日常触达命令只列 manifest 中独立的普通 scope；light 仍属 curve，是成本分档而非授权，
+与 heavy 一起只列在「明确授权后」。命令各取本组的环境变量。清单未匹配普通 scope 不表示已通过，
+可通过 `npm run test:scope -- <相关普通测试文件…>` 另行明确指定。并行工作时用 `advise --paths <自有路径…>`，
+只把传入路径作为本次变更输入，仍使用仓内清单、预设和 Git 测试文件清单。
+
+agent 模块先解析 AGENT_ID，再按 manifest 的显式 preset 覆盖、全库覆盖与 teamPresets 的
 **同排序、同 3 人过滤、同 index % 4 分片**选择燃烧文件；core / 不可识别 agent 则 fail-closed 到全 curve。
-三组可重复 diff fixture：
+三组可重复 diff fixture（只输出建议，不执行测试）：
 
 ~~~bash
 node scripts/test-ring.mjs advise --fixture src/scripts/__tests__/fixtures/curveAdvise.agent.json

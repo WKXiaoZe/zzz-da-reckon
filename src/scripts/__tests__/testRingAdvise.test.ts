@@ -3,10 +3,11 @@
  * fixture 同时是 CLI 输入：node scripts/test-ring.mjs advise --fixture <path>。
  */
 import { describe, expect, it } from 'vitest'
+import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import {
-  adviseFor, CURVE_PATHS, CURVE_HEAVY_PATHS, CURVE_LIGHT_PATHS, TEST_FILE_PATHS, exclusionPathsFor, selectCurveTests,
+  adviseFor, CURVE_PATHS, CURVE_HEAVY_PATHS, CURVE_LIGHT_PATHS, OPT_IN_PATHS, TEST_FILE_PATHS, exclusionPathsFor, selectCurveTests,
 } from '../../../scripts/test-ring.mjs'
 
 const fixture = (name: string) => JSON.parse(readFileSync(
@@ -17,6 +18,60 @@ const fixture = (name: string) => JSON.parse(readFileSync(
   expectedCurveRing: string
   expectedFiles: [string, string][]
 }
+
+const adviseCli = (...args: string[]) => execFileSync(process.execPath, ['scripts/test-ring.mjs', 'advise', ...args], { encoding: 'utf8' })
+const adviseFixture = (name: string) => adviseCli('--fixture', 'src/scripts/__tests__/fixtures/curveAdvise.' + name + '.json')
+const commandLines = (output: string) => output.split('\n').filter(line => line.includes('npm run test:scope'))
+
+const chartSource = 'src/composables/difficultyCurveChart.ts'
+const chartTest = 'src/composables/__tests__/difficultyCurveChart.test.ts'
+const noDailyScope = '日常范围：清单未匹配普通 scope；不代表已通过，可另行明确指定相关普通测试。'
+
+describe('advise CLI：日常命令与授权后命令分离', () => {
+  it('仅重档时仍展示全库 PROBE 和精确覆盖，但没有日常命令', () => {
+    const output = adviseFixture('agent')
+    expect(output).toContain('heavy 4 / light 0 / scope 0')
+    expect(output).toContain(noDailyScope)
+    expect(commandLines(output)).toEqual([
+      '明确授权后：PROBE_DIFF_FULL=1 npm run test:scope -- ' + fixture('agent').expectedFiles.map(([path]) => path).join(' '),
+    ])
+  })
+
+  it('纯 scope 源路径只打印日常文件命令，--paths 只把传入路径作为变更输入', () => {
+    const output = adviseCli('--paths', chartSource)
+    expect(output).toContain('建议环：fast（改了 1 个文件）')
+    expect(commandLines(output)).toEqual(['日常触达：npm run test:scope -- ' + chartTest])
+  })
+
+  it('展示 fixture 的 light 与 heavy 均等待授权；加入普通源路径才有日常命令', () => {
+    const f = fixture('presentation')
+    const restricted = '明确授权后：npm run test:scope -- ' + f.expectedFiles.map(([path]) => path).join(' ')
+    const presentation = adviseFixture('presentation')
+    expect(presentation).toContain('heavy 2 / light 1 / scope 0')
+    expect(presentation).toContain(noDailyScope)
+    expect(commandLines(presentation)).toEqual([restricted])
+    expect(commandLines(adviseCli('--paths', ...f.changedPaths, chartSource))).toEqual([
+      '日常触达：npm run test:scope -- ' + chartTest,
+      restricted,
+    ])
+  })
+
+  it('核心 fixture 保留全 curve，混入普通 scope 时 PROBE 不进入日常命令', () => {
+    const f = fixture('core')
+    const restricted = '明确授权后：PROBE_DIFF_FULL=1 npm run test:scope -- ' + f.expectedFiles.map(([path]) => path).join(' ')
+    expect(commandLines(adviseFixture('core'))).toEqual([restricted])
+    expect(commandLines(adviseCli('--paths', ...f.changedPaths, chartSource))).toEqual([
+      '日常触达：npm run test:scope -- ' + chartTest,
+      restricted,
+    ])
+  })
+
+  it('无 manifest 匹配时不冒充已通过，也不提示运行直接指定的 optIn 文件', () => {
+    const output = adviseCli('--paths', 'scripts/test-ring.mjs', ...OPT_IN_PATHS)
+    expect(output).toContain(noDailyScope)
+    expect(commandLines(output)).toEqual([])
+  })
+})
 
 describe('curve advise：diff fixture → 精确文件与档级', () => {
   for (const name of ['agent', 'presentation', 'core']) {

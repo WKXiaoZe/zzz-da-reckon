@@ -20,35 +20,36 @@
  * |---|---|---|
  * | **core** | 用户明确要求时 | 跨切面不变量网 + 一切 <20s 的文件 |
  * | **fast** | 用户明确要求时 | core + 20~60s 那批（多队 × 多档的中等矩阵） |
- * | **full** | **每隔 2~3 天 / 合并前 / CI** | curve 之外的全库扫描与数值快照 |
- * | **curve** | 改难度曲线相关代码时 | `curve-test-manifest.json` 登记的曲线族专属环；静态覆盖全部登记件 |
- * | **curve-light** | `check:curve` 日常入口 | curve 中实测 ≤1000s 且未被 manifest 显式标 heavy 的文件；heavy 不被隐式跳过 |
+ * | **full** | 本地用户明确要求时 / CI | curve 之外的全库扫描与数值快照 |
+ * | **curve** | 曲线相关改动且用户明确要求时 | `curve-test-manifest.json` 登记的曲线族专属环；静态覆盖全部登记件 |
+ * | **curve-light** | 用户明确要求轻档曲线回归时 | curve 中实测 ≤1000s 且未被 manifest 显式标 heavy 的文件；heavy 不被隐式跳过 |
  * | **curve-heavy** | 明确要求重曲线回归时 | curve 中实测 >1000s / unknown / manifest 显式 heavy；unknown fail-closed |
  * | **optIn** | 用户明确要求快照对拍时 | timeGolden / timeFillRatchet，唯一运行入口 |
  *
  * ⚠ core ⊂ fast ⊂ full，且 full ∪ curve ∪ optIn = 全部测试（`check-guards` 判据 32 断言）。
  * `check:curve` 在 package.json 显式调用 `curve-light`；`verify` 与直接 `node … curve` 保持 manifest 全量出口。
- * `curve-light` 是日常快速入口，`curve-heavy` / `curve --heavy` 只跑重档，`curve --all` 显式全量；没有 npm 生命周期隐式分叉。
+ * `curve-light` 是显式轻档入口，`curve-heavy` / `curve --heavy` 只跑重档，`curve --all` 显式全量；没有 npm 生命周期隐式分叉。
  * `excludes curve` 与 `vitestArgsFor('curve')` 始终表示全量覆盖，供判据 32 与显式全量使用。全库 PROBE 文件由 manifest 显式归 heavy；curve / curve-heavy 执行时自动带 `PROBE_DIFF_FULL=1`。
  *
  * ## 日常按需口径
  *
  * 日常默认用 `npm run test:scope -- <触达测试文件…>` 跑明确的触达文件。
- * 四个默认环仍是显式分层入口；快照另有 optIn 显式入口。`advise` 除改动性质外，还按 `curve-test-manifest.json` 的 agentId 覆盖 / pipeline 规则列出精确测试、light/heavy/scope 与可复制的 `test:scope` 命令；core 与不可识别角色 fail-closed 到全 curve。
+ * `advise` 显示完整覆盖，但仅为独立 scope 输出日常命令；curve（含 light）及其他受限测试仅在明确授权后执行。core 与不可识别角色的覆盖仍 fail-closed 到全 curve。
  *
  * ## 用法
  *
  * ```bash
  * node scripts/test-ring.mjs core       # 核心环（用户明确要求时）
- * node scripts/test-ring.mjs fast       # 快环（合并前）
- * node scripts/test-ring.mjs full       # 全量（curve 族除外）
+ * node scripts/test-ring.mjs fast # 快环（用户明确要求时）
+ * node scripts/test-ring.mjs full # 全量（curve 族除外；本地用户明确要求时）
  * node scripts/test-ring.mjs curve      # manifest 全量（verify / 明确要求时，别随手跑）
- * node scripts/test-ring.mjs curve-light # 日常 light 档；件数以 manifest + 实测分档为准
+ * node scripts/test-ring.mjs curve-light # 显式 light 档（用户明确要求时）
  * node scripts/test-ring.mjs curve --all # 显式 manifest 全量
  * node scripts/test-ring.mjs curve-heavy # 仅重档（仅明确要求时）
  * node scripts/test-ring.mjs optIn      # timeGolden / timeFillRatchet（显式对拍）
  * node scripts/test-ring.mjs advise     # 按 git diff 提示环 + 精确曲线文件/档级
  * node scripts/test-ring.mjs advise --fixture <json> # 重放 changedPaths fixture（agent/presentation/core）
+ * node scripts/test-ring.mjs advise --paths <path...> # 只分析明确传入的文件
  * node scripts/test-ring.mjs excludes core   # 打印该环排除集（给 package.json / 棘轮读）
  * node scripts/test-ring.mjs measured   # 打印各环的实测 CPU / 文件数 / 最长文件（换尺后自检用）
  * ```
@@ -456,11 +457,15 @@ export function selectCurveTests(changedPaths) {
     : files.some(file => file.tier === 'light') ? 'curve-light'
     : files.length > 0 ? 'scope' : 'none'
   const curveCount = files.filter(file => file.tier !== 'scope').length
+  // 保留程序化调用方的完整覆盖命令；CLI 展示层另按授权边界分组。
+  return { ring, files, allCurve: curveCount === CURVE_PATHS.length && curveCount > 0, command: scopeCommand(files) }
+}
+
+function scopeCommand(files) {
+  if (files.length === 0) return ''
   const env = Object.assign({}, ...files.map(file => file.env))
   const envPrefix = Object.entries(env).map(([key, value]) => key + '=' + value).join(' ')
-  const command = files.length === 0 ? '' : (envPrefix ? envPrefix + ' ' : '')
-    + 'npm run test:scope -- ' + files.map(file => file.path).join(' ')
-  return { ring, files, allCurve: curveCount === CURVE_PATHS.length && curveCount > 0, command }
+  return (envPrefix ? envPrefix + ' ' : '') + 'npm run test:scope -- ' + files.map(file => file.path).join(' ')
 }
 
 /** 按改动路径给出「这次该跑到哪一环」（只提示，不阻断） */
@@ -558,9 +563,18 @@ function main(argv) {
         const env = Object.entries(file.env).map(([key, value]) => key + '=' + value).join(' ')
         console.log('  [' + file.tier + '] ' + file.path + (env ? '（' + env + '）' : ''))
       }
-      console.log('精确执行：' + curve.command)
     }
-    if (ring === 'core') console.log('  （没有命中升环规则，日常继续按触达文件运行）')
+    console.log('建议环和文件档级仅表示覆盖；core / fast / full / curve（含 light）、heavy、optIn 均须用户明确授权。')
+    const daily = []
+    const restricted = []
+    for (const file of curve.files) {
+      // light 只是 curve 的成本分档，不是日常 scope 或运行授权。
+      const group = file.tier === 'scope' && !OPT_IN_PATHS.includes(file.path) ? daily : restricted
+      group.push(file)
+    }
+    if (daily.length > 0) console.log('日常触达：' + scopeCommand(daily))
+    else console.log('日常范围：清单未匹配普通 scope；不代表已通过，可另行明确指定相关普通测试。')
+    if (restricted.length > 0) console.log('明确授权后：' + scopeCommand(restricted))
     return 0
   }
   if (cmd === 'core' || cmd === 'fast' || cmd === 'full' || cmd === 'curve' || cmd === 'curve-light' || cmd === 'curve-heavy' || cmd === 'optIn') {
