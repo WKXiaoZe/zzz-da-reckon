@@ -35,8 +35,6 @@ import {
   STANDARD_ROW_IDS,
   STANDARD_S_AGENT_IDS,
   getRarityMultiplier,
-  sharpenVersionCoefficientModelOf,
-  type SharpenVersionCoefficientModel,
   type CoefficientRowId,
   type MoveType,
   type StandardRowId,
@@ -478,11 +476,6 @@ export interface VerticalCoefficient {
   samples: number
 }
 
-export interface DirectDamageCoefficient extends VerticalCoefficient {
-  /** 用户理论分解；value 始终是支援突击 canonical，不被此字段覆盖。 */
-  versionModel?: SharpenVersionCoefficientModel
-}
-
 export interface AgentVerticalRow {
   agentId: string
   agentName: string
@@ -490,8 +483,8 @@ export interface AgentVerticalRow {
   specialty: string
   /** 各资源列纵向系数（默认干净类型比值中位数；击破双峰异向的 daze 取强化群）；damage 不进纵向，直伤看 directDamage */
   coefficients: Partial<Record<StandardRowId, VerticalCoefficient>>
-  /** 版本直伤系数 = 支援突击伤害列比值（锚点列，通常为 1） */
-  directDamage: DirectDamageCoefficient | null
+  /** 版本直伤系数 = 支援突击伤害列比值（锚点列，通常为 1；锋御的 0.96 职业基础已在期望值分母里） */
+  directDamage: VerticalCoefficient | null
 }
 
 function median(xs: number[]): number {
@@ -562,7 +555,6 @@ function buildVertical(moves: MoveEval[]): AgentVerticalRow[] {
       directDamage: ddRatios.length ? {
         value: snapToUnity(median(ddRatios)),
         samples: ddRatios.length,
-        versionModel: sharpenVersionCoefficientModelOf(agentId),
       } : null,
     })
   }
@@ -678,10 +670,8 @@ export interface DirectDamagePoint {
   nodeIndex: number
   /** 版本节点备注（如 3.2 测试服标注） */
   nodeNote?: string
-  /** 支援突击 canonical；理论档位不得覆盖此值。无样本为 null */
+  /** 版本直伤系数 = 支援突击伤害列比值（锋御的 0.96 职业基础已在分母，见 standardMultiplierTable#SHARPEN_DAMAGE_COEF）。无样本为 null */
   value: number | null
-  /** 图表主显示可选用此理论档位；canonical 仍保留在 value 供审计。 */
-  versionModel?: SharpenVersionCoefficientModel
 }
 
 /**
@@ -706,7 +696,6 @@ export function buildDirectDamageTimeline(agents: Agent[], agentSkillsList: Agen
           nodeIndex: nodeIndexOf(nodeId),
           nodeNote: node?.note,
           value: v.directDamage?.value ?? null,
-          versionModel: v.directDamage?.versionModel,
         },
       ]
     })

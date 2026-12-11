@@ -12,29 +12,14 @@
  * - 纵轴范围**至少**覆盖 0.7~1.3，再按数据外扩 ±0.03（即 clamp 后的自适应）；
  * - 三档语义由阈值定义：>1.05 加强 / <0.95 削弱 / 其余持平（颜色与图例筛选同一把尺）；
  * - 标签只在 |v-1| > 0.05 时出现；同节点多个标签按**加入顺序**纵向错开 13px。
+ *
+ * 数值口径：所有点都取「直伤系数 = 支援突击伤害列 ÷ 标准期望」的实测比值。锋御的 0.96 职业基础
+ * 与命破 ×0.8 同槽进期望值分母（standardMultiplierTable#SHARPEN_DAMAGE_COEF），故这里不再另设
+ * 「理论档位」列/悬浮分解（2026-12-11 用户口径：不用强调 96%，直接显示伤害系数）。
  */
 import type { VersionNode } from '@/data/versionTimeline'
 import type { DirectDamagePoint } from '@/composables/multiplierCoefficients'
 
-/** 图表主显示值：锋御展示用户理论版本档位，其他角色及 canonical 审计仍读 value。 */
-export function ddDisplayValue(point: Pick<DirectDamagePoint, 'value' | 'versionModel'>): number | null {
-  return point.versionModel?.versionTier ?? point.value
-}
-
-/** 悬浮审计：理论结构、派生乘积和原始 canonical 并列，明确不进入 DPS。 */
-export function ddTooltip(point: DirectDamagePoint): string {
-  const node = point.nodeLabel + (point.nodeNote ? '，' + point.nodeNote : '')
-  const prefix = point.agentName + '（' + node + '）'
-  const canonical = point.value == null ? '—' : (point.value * 100).toFixed(1) + '%'
-  const model = point.versionModel
-  if (!model) return prefix + '：' + canonical
-  return prefix
-    + '：版本档位 ' + (model.versionTier * 100).toFixed(1) + '%'
-    + '；职业基础 ' + (model.professionBase * 100).toFixed(1) + '%'
-    + '；理论乘积 ' + (model.product * 100).toFixed(1) + '%'
-    + '；canonical ' + canonical
-    + '（用户理论分解，仅记录/展示，不进入 DPS）'
-}
 
 /** 画布留白与高度（常量：改动会改变该图观感，故集中在此并配单测） */
 export const DD_CHART_LAYOUT = {
@@ -112,7 +97,7 @@ export function ddXTicksOf(versionNodes: ReadonlyArray<VersionNode>): Array<{ in
 export function ddLabelSlotsOf(points: ReadonlyArray<DirectDamagePoint>): Map<string, number> {
   const groups = new Map<number, string[]>()
   for (const p of points) {
-    const value = ddDisplayValue(p)
+    const value = p.value
     if (value == null || !ddNeedLabel(value)) continue
     const arr = groups.get(p.nodeIndex) ?? []
     arr.push(p.agentId)
@@ -194,7 +179,7 @@ export function buildDirectDamageChart(input: {
   }
 
   // 纵轴：至少覆盖 0.7~1.3，再按数据外扩 ±0.03
-  const vs = points.map(ddDisplayValue).filter((v): v is number => v != null)
+  const vs = points.map(p => p.value).filter((v): v is number => v != null)
   const vMin = Math.min(0.7, ...(vs.length ? vs : [0.7])) - 0.03
   const vMax = Math.max(1.3, ...(vs.length ? vs : [1.3])) + 0.03
   const y = (v: number) => {
@@ -211,7 +196,7 @@ export function buildDirectDamageChart(input: {
 
   const labelSlots = ddLabelSlotsOf(points)
   const labelY = (p: DirectDamagePoint) => {
-    const v = ddDisplayValue(p) ?? 1
+    const v = p.value ?? 1
     const slot = labelSlots.get(p.agentId) ?? 0
     return v >= 1 ? y(v) - (9 + slot * 13) : y(v) + 16 + slot * 13
   }

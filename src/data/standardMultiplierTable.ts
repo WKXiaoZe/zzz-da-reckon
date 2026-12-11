@@ -6,7 +6,7 @@
  *   - t = move.actionTime（秒）；e = 强化特殊技耗能（EX_PER_SECOND_ENERGY 定点优先，否则取 energyCost 首个非持续项）
  *   - 强特解析不到耗能时，整行换用 basic 普攻式兜底（不是强特式 e=0）；实现锚点 multiplierCoefficients#evaluateUnit
  *   - 等级系数：伤害×2、失衡×1.5（1级表→12级表，同源引用 core/skillLevel.ts 的 LEVEL1_TO_LEVEL12）
- *   - 稀有度系数：限定S 1.1 / 常驻S 1.05 / A 1.0，只乘伤害与失衡两列；命破职业伤害另×0.8
+ *   - 稀有度系数：限定S 1.1 / 常驻S 1.05 / A 1.0，只乘伤害与失衡两列；命破职业伤害另×0.8、锋御职业伤害另×0.96
  *   - 角色系数 = 实际 / 期望，即本体系要推导的目标（如爱丽丝失衡 0.9、伊德海莉喧响 ~0.5）
  *
  * 验证记录（2026-08，catalog.json 全量 60 角色只读验算）：13 类招式 × 失衡/喧响/积蓄/回能/秽盾
@@ -177,10 +177,11 @@ export const EX_ENERGY_CONVERSION = {
  * 用更少等效能量或者平a基础值」）。时间线：2026-10-31 按 @20 复核时四列确实等于支援突击基线
  * （1.000 / 1.000 / 1.000 / 直伤 1.091）；**3.4.4 重录把它整列砍到平A水准**（伤害 899.7→338.4、
  * 失衡 566.9→187、喧响 126.8→32.64、积蓄 367.2→113、t 2.0→1.13）⇒ 反解 e ≈ **−35**（低于支援突击
- * 基线 e=0，负能量没有语义），而普攻式 130t/100t/27.5t/100t 四列逐项命中 1.047 / 1.003 / 1.050 / 1.000。
+ * 基线 e=0，负能量没有语义），而普攻式 130t/100t/27.5t/100t 四列逐项命中 1.047 / 1.003 / 1.050 / 1.000
+ * （2026-12-11 锋御职业基础 0.96 进分母后，伤害列显示 1.091；其余三列不吃职业系数，数值不变）。
  * 融合只体现在动作/时间层，倍率按行各算各的（见 data/moveFusions.ts）。
  *
- * @fact data:倍率系数/反制支援等效能量 口径: 反制支援本体 = 支援突击基线 + 20（整行 = 强特公式@40，克拉蕾/挽昼/知更鸟三家反解一致）；专属追击**逐招式定价**（克拉蕾 1611030 = @80；挽昼 1601205 灯塔自 3.4.4 起重录到平A水准、反解 e 为负 ⇒ 改按**普攻基础式**评估，不再登记等效能量）；支援突击本身 = 强特公式@20 | 据 用户@2026-10-24（「其奖励倍率是相当于等效多少能量×能量转化率算出来的数值」）+ 用户@2026-11-17（「灯塔的反制支援·专属支援突击的倍率系数都很低…用更少等效能量或者平a基础值」）·反解自 1611028/1611030（40.0/80.0）·1601204（40.0）·1601205（3.4.4 实测对普攻式 1.047/1.003/1.050/1.000） | 验 src/composables/__tests__/multiplierCoefficients.test.ts | 锚 src/data/standardMultiplierTable.ts#BASIC_PRICED_MOVES | 信 确认
+ * @fact data:倍率系数/反制支援等效能量 口径: 反制支援本体 = 支援突击基线 + 20（整行 = 强特公式@40，克拉蕾/挽昼/知更鸟三家反解一致）；专属追击**逐招式定价**（克拉蕾 1611030 = @80；挽昼 1601205 灯塔自 3.4.4 起重录到平A水准、反解 e 为负 ⇒ 改按**普攻基础式**评估，不再登记等效能量）；支援突击本身 = 强特公式@20 | 据 用户@2026-10-24（「其奖励倍率是相当于等效多少能量×能量转化率算出来的数值」）+ 用户@2026-11-17（「灯塔的反制支援·专属支援突击的倍率系数都很低…用更少等效能量或者平a基础值」）·反解自 1611028/1611030（40.0/80.0）·1601204（40.0）·1601205（3.4.4 实测对普攻式 1.047/1.003/1.050/1.000；2026-12-11 起伤害列 ÷0.96 = 1.091） | 验 src/composables/__tests__/multiplierCoefficients.test.ts | 锚 src/data/standardMultiplierTable.ts#BASIC_PRICED_MOVES | 信 确认
  * ⟳复核: 新增反制支援角色时，先反解「本体 + 专属追击」两行——本体不在 40、追击解出负值或落在普攻式上，说明它不按反制系定价；登记前先问「它是支突基线还是平A基线」，别把族价硬套 | 到期 2027-06-30
  */
 export const EQUIVALENT_ENERGY: Partial<Record<MoveType, number>> = {
@@ -222,44 +223,15 @@ export const COUNTER_ASSIST_REWARD_ENERGY = 20
  * 锋御的锐能有两种用法，在倍率表上长得完全不一样，只能逐角色判：
  * - **挽昼(1601)：锐能 = 能量**。四个强化特殊技行各耗 30 点（raw「锐能消耗 30点」），把 30 代入强特标准式的
  *   `e` 后，失衡/喧响/积蓄三列全部落在 1.000~1.001 带内（四行 12 个格子反解出的 e 都是 30.0~30.1），
- *   理论版本档位 = 1.09（canonical 以支援突击实测为准，二者不混用）⇒ 与普通能量同价，登记 30。
+ *   她的直伤系数 = 1.09（= 版本档位；0.96 职业基础已按与命破 ×0.8 同槽位进分母）⇒ 与普通能量同价，登记 30。
  *   ⚠「（改）」两行**伤害与失衡整列另 ×1.1**（喧响/积蓄/秽盾不变），登记值仍是 30。
  * - **克拉蕾(1611)：锐能 = 入场门禁**，不进公式。她的 60 锐能买的是 16s [猩红铭刻]；三列速率量实测是
  *   **特殊技基线**（失衡 1.0014 / 喧响 1.1000 = 她自己的喧响系数 / 积蓄 0.9998），
  *   按强特式 e=60 评估会得 0.34~0.42 的假象、e=0 得 0.73~0.77，都是把她的设计读错 ⇒ 不登记。
  *
- * @fact data:倍率系数/锋御锐能 口径: 挽昼(1601) 四个强特行的锐能 30 点按能量等价计入强特标准式（e 通道）；克拉蕾(1611) 不登记——60 锐能是 [猩红铭刻] 的入场门禁、不产生 perE 奖励，2026-12-04 起按无耗能普攻式兜底 | 据 用户@2026-10-26（「挽昼加进去，克拉蕾不进公式，太特殊了」）+ 用户@2026-12-04 无耗能强特普攻兜底·四行 12 格反解 e=30.0~30.1·1.09仅为用户理论版本档位·canonical以实测为准@2026-12-09 | 验 src/composables/__tests__/multiplierCoefficients.test.ts | 锚 src/data/standardMultiplierTable.ts#EX_SHARPNESS_ENERGY | 信 确认
+ * @fact data:倍率系数/锋御锐能 口径: 挽昼(1601) 四个强特行的锐能 30 点按能量等价计入强特标准式（e 通道）；克拉蕾(1611) 不登记——60 锐能是 [猩红铭刻] 的入场门禁、不产生 perE 奖励，2026-12-04 起按无耗能普攻式兜底 | 据 用户@2026-10-26（「挽昼加进去，克拉蕾不进公式，太特殊了」）+ 用户@2026-12-04 无耗能强特普攻兜底·四行 12 格反解 e=30.0~30.1·1.09=她的直伤系数（0.96 职业基础已进分母）@2026-12-09·复核@2026-12-11 | 验 src/composables/__tests__/multiplierCoefficients.test.ts | 锚 src/data/standardMultiplierTable.ts#EX_SHARPNESS_ENERGY | 信 确认
  * ⟳复核: 新增锋御角色/锐能强特时先拿它的四列反解 e——若速率列落到特殊技基线或解出非整数，说明它走「门禁」而不是「能量」，不要登记 | 到期 2027-06-30
  */
-export interface SharpenVersionCoefficientModel {
-  /** 用户提供的职业基础理论系数（描述性候选，非全职业已证实常数） */
-  professionBase: number
-  /** 用户提供的角色版本档位 */
-  versionTier: number
-  /** professionBase × versionTier，仅用于审计展示 */
-  product: number
-  provenance: 'user-theory'
-}
-
-// @fact data:倍率系数/锋御理论版本分解 口径: 职业基础0.96与挽昼1.09/克拉蕾1.27是用户提供的理论结构/描述性候选；乘积只作记录展示，canonical仍由支援突击实测，原始R5背景存在22.09%反例，不得把0.96额外乘入DPS | 据 用户@2026-12-09 | 验 src/composables/__tests__/multiplierCoefficients.test.ts + src/composables/__tests__/directDamageChart.test.ts | 锚 src/data/standardMultiplierTable.ts#sharpenVersionCoefficientModelOf | 信 中
-export const SHARPEN_PROFESSION_BASE_COEFFICIENT = 0.96
-const SHARPEN_VERSION_TIER_COEFFICIENT: Readonly<Partial<Record<string, number>>> = {
-  '1601': 1.09,
-  '1611': 1.27,
-}
-
-/** 锋御理论分解的唯一读取口；不覆盖、不修改支援突击 canonical。 */
-export function sharpenVersionCoefficientModelOf(agentId: string): SharpenVersionCoefficientModel | undefined {
-  const versionTier = SHARPEN_VERSION_TIER_COEFFICIENT[agentId]
-  if (versionTier == null) return undefined
-  return {
-    professionBase: SHARPEN_PROFESSION_BASE_COEFFICIENT,
-    versionTier,
-    product: SHARPEN_PROFESSION_BASE_COEFFICIENT * versionTier,
-    provenance: 'user-theory',
-  }
-}
-
 export const EX_SHARPNESS_ENERGY: Partial<Record<string, number>> = {
   // 挽昼（1601）强化特殊技：焚夜·曦生 / 燃灯·晦尽 及其（改）
   '1601106': 30,
@@ -296,7 +268,7 @@ const ASSIST_FOLLOW_UP_FORMULA: Partial<Record<StandardRowId, StdFormula>> = {
  *
  * ⚠ 不写成 `e×系数`：支援突击实录常数（111.35/83.5/38.1/97.2）÷ 系数 = 20.03/20.00/19.96/20.00，
  * 与整数 20 有 ≤0.16% 的残差（社区表原始值，来历不明但不能改——改了会让全库直伤系数集体漂移，
- * 例如克拉蕾 122.7%→122.8%）。故**实录值原样保留作基线**，反制系在其上叠加折算量。
+ * 例如克拉蕾 122.7%→122.8%；0.96 职业基础进分母后显示值再 ×1/0.96 = 127.8%）。故**实录值原样保留作基线**，反制系在其上叠加折算量。
  * 斜率沿用强特 perT；回能/秽盾恒 0（这两列不吃能量奖励，实录也是 0）。
  */
 function counterAssistFormula(
@@ -474,6 +446,14 @@ const RARITY_DAMAGE_DAZE_COEF = {
 
 /** 命破职业伤害倍率另乘系数 */
 const RUPTURE_DAMAGE_COEF = 0.8
+
+/**
+ * 锋御职业基础伤害系数 —— 与命破 ×0.8 同一个槽位（职业级默认，不按角色写），**默认即 0.96**。
+ *
+ * @fact data:倍率系数/锋御职业基础 口径: 锋御职业伤害标准式另乘 0.96（与命破伤害×0.8 同槽、同稀有度系数一起进分母），不单列展示；剩下的差异就是该角色的直伤系数（版本档位：挽昼 1.09 / 克拉蕾 1.27，均已含此 0.96）。⚠ 只影响倍率演算页与系数记录，不动引擎数值/DPS | 据 用户@2026-12-11（「锋御不用强调96%，像命破那样默认其96%，然后直接显示伤害系数就行了，多开了两列的观感不好」）·原始结构来源 用户@2026-12-09 | 验 src/composables/__tests__/multiplierCoefficients.test.ts | 锚 src/data/standardMultiplierTable.ts#SHARPEN_DAMAGE_COEF | 信 确认
+ * ⟳复核: 新锋御角色进库时看它的直伤系数是否落在 1.09/1.27 这类版本档位上（0.96 已在分母，别再乘第二次）；若某锋御角色的支援突击比值系统性偏离 1.09/1.27 一档，先查 0.96 是否仍是职业默认 | 到期 2027-06-30
+ */
+const SHARPEN_DAMAGE_COEF = 0.96
 
 /**
  * 闪能质量 = 普通能量的 1.2 倍：强特公式里四个耗能利用率系数
@@ -688,13 +668,14 @@ export const FIXED_RECORD_UNITS: FixedRecordUnit[] = [
   },
 ]
 
-/** 稀有度 + 命破修正后的列系数（等级系数除外） */
+/** 稀有度 + 职业修正（命破 ×0.8 / 锋御 ×0.96）后的列系数（等级系数除外） */
 export function getRarityMultiplier(rarity: string, agentId: string, specialty: string, rowId: StandardRowId): number {
   let m = RARITY_DAMAGE_DAZE_COEF.normal
   if (rowId === 'damage' || rowId === 'daze') {
     if (rarity === 'S') m *= STANDARD_S_AGENT_IDS.has(agentId) ? RARITY_DAMAGE_DAZE_COEF.standardS : RARITY_DAMAGE_DAZE_COEF.limitedS
   }
   if (rowId === 'damage' && specialty === 'rupture') m *= RUPTURE_DAMAGE_COEF
+  if (rowId === 'damage' && specialty === 'sharpen') m *= SHARPEN_DAMAGE_COEF
   return m
 }
 

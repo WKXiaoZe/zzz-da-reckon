@@ -2,7 +2,7 @@
  * 倍率表系数演算记录 —— 引擎口径测试。
  *
  * 数据基线：@/data/standardMultiplierTable 的标准职业稀有度倍率表（1级A级社区标准表 +
- * 等级×2/×1.5 + 限定S×1.1 / 常驻S×1.05 / 命破伤害×0.8）。
+ * 等级×2/×1.5 + 限定S×1.1 / 常驻S×1.05 / 命破伤害×0.8 / 锋御伤害×0.96）。
  * 本文件用 catalog.json 全量数据跑 deriveCoefficientReport，钉住已人工验证的角色纵向系数，
  * 防止标准表常数或聚合口径被无意改动：
  *   - 爱丽丝(1401) 失衡 90%（用户给出口径，实测中位 90.2%）
@@ -175,12 +175,13 @@ describe('倍率表系数演算：角色纵向系数', () => {
    * ② 有人「顺手」把过滤扩到所有 n≥2 的角色（1141/1411/1431 的两条支援突击都是**真·两条**，
    * 它们不该被排除 —— 见下方 n=2 的三条断言）。
    */
-  it('★克拉蕾(1611) 直伤锚点只算无垢熔锋 122.7%（反制系分类上就不是支援突击）', () => {
+  it('★克拉蕾(1611) 直伤锚点只算无垢熔锋 127.8%（反制系分类上就不是支援突击）', () => {
     const dd = verticalOf('1611').directDamage
     expect(dd, '克拉蕾应有直伤系数').toBeDefined()
     // 反制本体/专属追击各自独立类型 ⇒ 锚点只剩无垢熔锋一条样本
     expect(dd!.samples, '样本数应为 1（只剩无垢熔锋）').toBe(1)
-    expectNear(dd!.value, 1.227, 0.005, '克拉蕾 直伤锚点 = 1611027 比值')
+    // 1.278 = 1611027 比值 ÷ 锋御职业基础 0.96（与命破 ×0.8 同槽位，2026-12-11）
+    expectNear(dd!.value, 1.278, 0.005, '克拉蕾 直伤锚点 = 1611027 比值')
     // 反锁：反制系两条都还在演算表里，只是不再是 assistFollowUp
     for (const [moveId, type] of [['1611028', 'counterAssist'], ['1611030', 'counterAssistFollowUp']] as const) {
       const m = report.moves.find((x) => x.moveId === moveId)
@@ -195,21 +196,41 @@ describe('倍率表系数演算：角色纵向系数', () => {
     }
   })
 
-  it('锋御理论版本分解与 canonical 并列记录，不改原直伤锚点', () => {
+  /**
+   * 锋御职业基础 0.96 —— **与命破伤害 ×0.8 同一个槽位**（2026-12-11 用户口径「像命破那样默认其96%，
+   * 然后直接显示伤害系数就行了，多开了两列的观感不好」）。
+   *
+   * 所以页面上只有一列「直伤系数」= 标定后的版本档位（挽昼 1.09 / 克拉蕾 1.27），不再单列
+   * 职业基础/版本档位两列。反锁两件事：① 0.96 真的进了期望值分母（不是只在页面抹掉一列）；
+   * ② 只乘伤害列（失衡/喧响/积蓄/秽盾/回能不受影响）。
+   */
+  it('★锋御职业基础 0.96 进期望值分母：直伤系数 = 版本档位，别的列不受影响', () => {
     const w = verticalOf('1601').directDamage
     const c = verticalOf('1611').directDamage
-    expect(w?.value).toBeCloseTo(1.0456532707737463, 12)
-    expect(c?.value).toBeCloseTo(1.2270377099694063, 12)
-    expect(w?.versionModel).toMatchObject({ professionBase: 0.96, versionTier: 1.09, provenance: 'user-theory' })
-    expect(c?.versionModel).toMatchObject({ professionBase: 0.96, versionTier: 1.27, provenance: 'user-theory' })
-    expect(w?.versionModel?.product).toBeCloseTo(1.0464, 12)
-    expect(c?.versionModel?.product).toBeCloseTo(1.2192, 12)
+    // 0.96 进分母后：挽昼 1.045653→1.089222、克拉蕾 1.227038→1.278164。
+    // 与「版本档位 1.09 / 1.27」只差 0.07% / 0.64%——差异是实测残差（0.96 是职业默认值，不是拟合出来的），
+    // 所以展示的是**实测直伤系数**本身，不把 1.09/1.27 当精确值反推。
+    expect(w?.value).toBeCloseTo(1.0892221570559857, 12)
+    expect(c?.value).toBeCloseTo(1.2781642812181315, 12)
+    expectNear(w!.value / 1.09, 1, 0.01, '挽昼 直伤系数贴近版本档位 1.09')
+    expectNear(c!.value / 1.27, 1, 0.01, '克拉蕾 直伤系数贴近版本档位 1.27')
 
+    // ② 只乘伤害：两人的失衡/喧响/积蓄/秽盾与改前逐位相同
+    for (const [agentId, expected] of [
+      ['1601', { daze: 1.0, decibel_recovery: 1.05, anomaly_buildup: 1.0, ether_purify: 1.0 }],
+      ['1611', { daze: 1.0, decibel_recovery: 1.1, anomaly_buildup: 1.0, ether_purify: 1.0 }],
+    ] as const) {
+      for (const [rowId, value] of Object.entries(expected)) {
+        expectNear(coefOf(agentId, rowId), value, 0.02, `${agentId} ${rowId} 不吃锋御伤害系数`)
+      }
+    }
+
+    // ③ 不再有理论分解旁路字段：时间线点只带一个 value
     const points = buildDirectDamageTimeline(catalogData.agents, catalogData.agentSkills)
-    for (const [agentId, canonical] of [['1601', w?.value], ['1611', c?.value]] as const) {
+    for (const [agentId, dd] of [['1601', w?.value], ['1611', c?.value]] as const) {
       const point = points.find(p => p.agentId === agentId)
-      expect(point?.value, agentId + ' timeline canonical 不得被理论档位覆盖').toBe(canonical)
-      expect(point?.versionModel).toEqual(verticalOf(agentId).directDamage?.versionModel)
+      expect(point?.value, agentId + ' timeline 直伤系数与纵向表同源').toBe(dd)
+      expect(Object.keys(point ?? {})).not.toContain('versionModel')
     }
   })
 
@@ -294,10 +315,10 @@ describe('反制支援 / 支援突击的「等效能量」口径（2026-10-24 �
     expect(m.equivalentEnergy, '不再登记等效能量（负奖励没有语义）').toBeNull()
     expect(m.rewardEnergy).toBeNull()
     // 3.4.4+20539349 实测（普攻式 130t / 100t / 27.5t / 100t，t=1.13，含等级/稀有度系数）：
-    //   damage 338.4 / 323.18 = 1.047、daze 187 / 186.45 = 1.003、
-    //   decibel 32.6425 / 31.075 = 1.050、anomaly 113 / 113 = 1.000
+    //   damage 338.4 / (323.18×0.96 锋御职业基础) = 1.091、daze 187 / 186.45 = 1.003、
+    //   decibel 32.6425 / 31.075 = 1.050、anomaly 113 / 113 = 1.000（职业基础只乘伤害列）
     const expectedRatio: Record<string, number> = {
-      damage: 1.047, daze: 1.003, decibel_recovery: 1.050, anomaly_buildup: 1.000,
+      damage: 1.091, daze: 1.003, decibel_recovery: 1.050, anomaly_buildup: 1.000,
     }
     for (const [rowId, expected] of Object.entries(expectedRatio)) {
       expectNear(m.cells.find((c) => c.rowId === rowId)!.ratio!, expected, 0.06, `灯塔 ${rowId} 对普攻式的比值`)
@@ -966,9 +987,9 @@ describe('倍率表系数演算：强化特殊技（逐段评估，不参与纵�
 
   it('锋御锐能：挽昼(1601) 四个强特行按 30 点锐能=能量计价（四列贴合、伤害=直伤系数）', () => {
     // 口径：raw「锐能消耗 30点」+ 用户 2026-10-26 裁决「挽昼加进去」；登记在 standardMultiplierTable#EX_SHARPNESS_ENERGY。
-    // 手算（限定 S：伤害×2×1.1、失衡×1.5×1.1；伤害再乘她的直伤系数 1.09）：
+    // 手算（限定 S：伤害×2×1.1×0.96(锋御职业基础)、失衡×1.5×1.1；伤害再乘她的版本档位 1.09）：
     //   1601106 失衡 (130×2.5 + 4.175×30)×1.65 = 742.91 → 743.7/742.91 ≈ 1.0011
-    //   1601106 伤害 (140×2.5 + 5.55835×30)×2.2×1.09 = 1239.17 → 1240.5/1239.17 ≈ 1.0011
+    //   1601106 伤害 (140×2.5 + 5.55835×30)×2.2×0.96×1.09 = 1189.6 → 1207.6/1189.6 ≈ 1.0151
     // 不接锐能（e=0）时这四行会显示成 伤害 1.39~1.61 / 失衡 1.39 / 喧响 1.56 / 积蓄 1.43 的假偏差。
     for (const id of ['1601106', '1601006', '1601016', '1601115']) {
       const move = report.moves.find((m) => m.moveId === id)
@@ -1016,7 +1037,9 @@ describe('倍率表系数演算：强化特殊技（逐段评估，不参与纵�
       // 3.4.5 四行直伤系数不再同值：÷1.1 后 1601106 1.3255 / 1601006 1.3308 / 1601016 1.2765 / 1601115 1.2531
       // 3.5.0 伤害列本身未变，但 1601016 动作时间 +5% ⇒ 标准式分母跟著变，直伤系数 1.2765→**1.2370**
       //（其余三行 1.3255 / 1.3308 / 1.2531 逐位沿用）
-      const dmgExpected = { '1601106': 1.3255, '1601006': 1.3308, '1601016': 1.2370, '1601115': 1.2531 } as Record<string, number>
+      // 2026-12-11 起锋御职业基础 0.96 进分母（与命破 ×0.8 同槽）⇒ 逐行 ÷0.96：
+      // 1.3807 / 1.3862 / 1.2885 / 1.3053（与「直伤系数 = 版本档位 1.09」同源，四行同除同一常数）
+      const dmgExpected = { '1601106': 1.3807, '1601006': 1.3862, '1601016': 1.2885, '1601115': 1.3053 } as Record<string, number>
       expectNear(ratioOf('damage') / variant, dmgExpected[id], 0.005, `${id} 伤害系数`) 
     }
   })

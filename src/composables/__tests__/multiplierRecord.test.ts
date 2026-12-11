@@ -28,7 +28,6 @@ const ROW_LABELS: Record<StandardRowId, string> = {
   decibel_recovery: '喧响',
   anomaly_buildup: '积蓄',
   ether_purify: '秽盾',
-  attack_data_0: '专属资源',
 }
 
 const SPECIALTY_LABELS: Record<string, string> = {
@@ -52,7 +51,7 @@ function renderRecord(r: CoefficientReport): string {
   lines.push('')
   lines.push('# 倍率表系数演算记录（角色性质固化描述）')
   lines.push('')
-  lines.push('口径：实际录入值(Lv12) = 标准式(const + b×t [+ c×e]) × 等级系数(伤害×2/失衡×1.5) × 稀有度系数(限定S×1.1 / 常驻S×1.05，只乘伤害与失衡；命破伤害×0.8；闪能耗能利用率另×1.2) × 角色系数。纵向系数 = 干净类型比值中位数（排除强化特殊技、轻/重招架、未分类）；**唯一例外：击破的失衡列在「站场普攻削弱 / 强特增强」双峰异向时纳入强特并取强化群中位数**（游戏设计使然：强化招式加强失衡、削弱战场平A）；直伤系数 = 支援突击伤害列比值。标准表常数见 `src/data/standardMultiplierTable.ts`。')
+  lines.push('口径：实际录入值(Lv12) = 标准式(const + b×t [+ c×e]) × 等级系数(伤害×2/失衡×1.5) × 稀有度系数(限定S×1.1 / 常驻S×1.05，只乘伤害与失衡；命破伤害×0.8 / 锋御伤害×0.96；闪能耗能利用率另×1.2) × 角色系数。纵向系数 = 干净类型比值中位数（排除强化特殊技、轻/重招架、未分类）；**唯一例外：击破的失衡列在「站场普攻削弱 / 强特增强」双峰异向时纳入强特并取强化群中位数**（游戏设计使然：强化招式加强失衡、削弱战场平A）；直伤系数 = 支援突击伤害列比值。标准表常数见 `src/data/standardMultiplierTable.ts`。')
   lines.push('')
   lines.push(`覆盖角色数：${r.vertical.length}。`)
   lines.push('')

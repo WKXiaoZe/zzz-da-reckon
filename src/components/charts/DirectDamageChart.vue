@@ -2,7 +2,7 @@
   <n-card
     size="small"
     :bordered="true"
-    title="限定S首次UP · 版本直伤系数（锋御展示用户理论版本档位；其余及审计 canonical = 支援突击伤害 / 标准值）"
+    title="限定S首次UP · 版本直伤系数（中心系数 = 支援突击伤害 / 标准值；支援突击通常不随角色改版，偏离即历代直伤膨胀档位）"
   >
     <!-- 档位筛选（点图例显隐；三档就是散点颜色的语义，与图例同一把尺） -->
     <ChartLegend
@@ -44,16 +44,16 @@
       <!-- 散点（按档位筛选：隐藏档不画；标签槽位仍按全量算 ⇒ 不因筛选而重排） -->
       <g v-for="p in ddVisiblePoints" :key="`ddp${p.agentId}`">
         <circle
-          v-if="ddDisplayValue(p) != null"
+          v-if="p.value != null"
           :cx="ddCX(p.nodeIndex) + ddJitter(p.agentId)"
-          :cy="ddY(ddDisplayValue(p) ?? 1)"
+          :cy="ddY(p.value)"
           r="4"
-          :style="{ fill: ddColor(ddDisplayValue(p) ?? 1) }"
+          :style="{ fill: ddColor(p.value) }"
         >
-          <title>{{ ddTooltip(p) }}</title>
+          <title>{{ p.agentName }}（{{ p.nodeLabel }}{{ p.nodeNote ? '，' + p.nodeNote : '' }}）：{{ (p.value * 100).toFixed(1) }}%</title>
         </circle>
         <text
-          data-chart-label data-chart-label-kind="value" v-if="ddDisplayValue(p) != null && ddNeedLabel(ddDisplayValue(p) ?? 1)"
+          data-chart-label data-chart-label-kind="value" v-if="p.value != null && ddNeedLabel(p.value)"
           :x="ddCX(p.nodeIndex) + ddJitter(p.agentId)"
           :y="ddLabelY(p)"
           text-anchor="middle"
@@ -62,7 +62,7 @@
       </g>
     </svg>
     <div class="dd-caption">
-      每点 = 一位限定S在其首次 UP 节点的直伤档位；锋御主显示用户理论的0.96×版本档位，悬停并列理论乘积与原始canonical，不额外进入DPS。其他点仍为支援突击实测。灰 ≈100%、蓝 &gt;105%、橙 &lt;95%；3.2阴影为测试服数据。
+      每点 = 一位限定S在其首次 UP 节点的支援突击伤害比值。灰 ≈100%（无直伤特调）、蓝 &gt;105%（当期加强档）、橙 &lt;95%；悬停看数值。3.2 阴影为测试服数据；常驻 S 与 A 级不参与。演算口径见「倍率系数记录」页。
     </div>
   </n-card>
 </template>
@@ -93,11 +93,9 @@ import {
   buildDirectDamageChart,
   ddBandOf,
   ddColor,
-  ddDisplayValue,
   ddJitter,
   ddNeedLabel,
   ddShortName,
-  ddTooltip,
 } from '@/composables/directDamageChart'
 import type { DirectDamagePoint } from '@/composables/multiplierCoefficients'
 
@@ -135,7 +133,7 @@ const ddLegendItems = computed(() => ddBandDefs.map(b => ({
 })))
 /** 可见点（图上画什么）；注意 ddLabelSlots 仍按全量算，筛选不改变标签槽位分配 */
 const ddVisiblePoints = computed(() =>
-  props.points.filter(p => ddDisplayValue(p) == null || ddLegend.isVisible(ddBandOf(ddDisplayValue(p) ?? 1))))
+  props.points.filter(p => p.value == null || ddLegend.isVisible(ddBandOf(p.value))))
 
 // ddJitter / ddColor / ddNeedLabel / ddShortName / ddBandOf 直接来自模块（名字与模板绑定一致，无需包装）
 
