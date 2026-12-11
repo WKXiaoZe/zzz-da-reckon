@@ -58,7 +58,12 @@ fast 用 claim →触达验证 → done；loop 或跨轮且有完成判据时用
 
 **决策树单源在 [ARCHITECTURE.md §4](docs/ARCHITECTURE.md#4-任务--文件决策树)**（任务 → 先读 → 再改；`zc brief` 查任务，`zc ctx` 按文件反查）。按下列关键词定位：
 
-抽卡价值/成本查架构 §4「改抽卡价值」：期望抽数、档位差分和队伍级 ROI。队伍有空槽查同表「压缩数组取值」：槽位号 ≠ 下标，用派发 cfg、find(slot)、panelAt，手组队验证。
+|任务 |先读 |计算口径 |
+|---|---|---|
+| **改抽卡价值 / 抽卡成本** | `src/data/filmEconomy.ts`：只用期望值，CINEMA_GOLD_FILM / WEAPON_GOLD_FILM =期望抽数 ×160，页面不抄常量 | `src/composables/pullPlanner.ts`：PURCHASE_LADDER / tierCost 按档差分；computeCardValuesVcg / cardValuePer10kFilm 的分子是完整 applyTeamConfig 后的队伍 calc.teamTotalDamage 经 scoreForDamageRatio，分母是最优轨迹实际增量投入。桥接 `src/composables/pullPlannerEngine.ts`；不引入随机模拟、常量价或归档统计价值图。 |
+| 时间账本物化行 / 超时判定 / 留白 | [引擎指南 §4](docs/ENGINE_PIPELINE_GUIDE.md)「时间系统三本账」与坑19 否决记录 | 分清预算、账本、物化行，再查架构 §4「改合轴率/时间预算抵扣/超时判定」定位实现。 |
+
+队伍有空槽查架构 §4「压缩数组取值」：槽位号 ≠ 下标，用派发 cfg、find(slot)、panelAt，手组队验证。
 
 ## 3. 验收命令
 
