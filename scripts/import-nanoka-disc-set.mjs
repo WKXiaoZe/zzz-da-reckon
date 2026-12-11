@@ -133,8 +133,7 @@ function withTag(name, tag) {
 }
 
 /**
- * @fact data:测试服新条目/v1占位 口径: 测试服构建（带 hash，如 3.4.1+19836465）新增的音擎与驱动盘先录成 **id/名字带 v1 后缀**的占位条目（14160→14160v1、34300→34300v1），与 beta 快照 \`<agentId>v<n>\` 同一命名纪律：正式服同 id 之后照常录入，两者并存、各自可选用、互不覆盖；名字允许是占位标签（v1 只要求「能算」不要求定稿名） | 据 用户裁决@2026-10-25 | 验 src/core/__tests__/v1TestItems.test.ts | 锚 scripts/import-nanoka-disc-set.mjs#buildEntry | 信 确认
- * ⟳复核: 正式服 3.4 上线后按同 id 重抓 14160/14166/34300/34400 并与 v1 逐项对比（名字/数值/门槛），录正式 id 后 v1 保留作历史对比 | 到期 2026-12-31
+ * @fact data:测试服驱动盘/v1占位 口径: 带 --tag v1 导入的驱动盘 id 和名字带 v1 后缀，可与正式 id 并存；尚无定稿名时可用占位标签 | 据 用户裁决@2026-10-25 | 验 src/core/__tests__/v1TestItems.test.ts | 锚 scripts/import-nanoka-disc-set.mjs#buildEntry | 信 确认
  */
 function buildEntry(id, src) {
   const zh = src?.zh ?? {}

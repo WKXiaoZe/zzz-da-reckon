@@ -4,7 +4,7 @@
  * catalog 由总工统一写回；这里执行同一导入脚本的 --dry-run，把候选条目注入
  * setupHarness 已加载的真实角色/规则，再跑 calcPanel 与团队 buff 管线。
  * 原文证据：data/raw/nanoka_wengine_<id>_{zh,en}.json（均锁定 3.5.1+21067791）。
- * 14160/14166 的 v1 条目继续从原 catalog 读取，正式导入不得覆盖历史占位。
+ * 正式推荐、已退役 ID 和独立 beta 快照通过生产 catalog/config store 验证。
  */
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -95,14 +95,27 @@ describe('3.5.1 音擎原文、元数据与 v1 隔离', () => {
     expect(byId.get('14169').name.zhCN).toBe('...')
   })
 
-  it('正式 id 候选不覆盖 14160v1/14166v1 历史条目', () => {
+  it('正式导入只生成指定的六件音擎', () => {
     expect([...byId.keys()].sort()).toEqual([...IDS].sort())
-    expect(catalog.getWEngine('14160v1')).toBeDefined()
-    expect(catalog.getWEngine('14166v1')).toBeDefined()
-    expect((catalog.getWEngine('14160v1')?.effect?.selfBuff?.effects ?? [])
-      .find((e: any) => e.stat === 'fireDmg')?.modificationValues?.value).toEqual([22, 25.3, 28.6, 31.9, 35.2])
-    expect((catalog.getWEngine('14166v1')?.effect?.teamBuff?.effects ?? [])
-      .find((e: any) => e.stat === 'inCombatDefPct')?.value).toBe(10)
+  })
+
+  it('推荐装入正式专武；旧 ID 不映射，独立 beta 快照仍可装备', async () => {
+    const betaAgents = JSON.parse(readFileSync(new URL('../../../public/static/beta-agents.json', import.meta.url), 'utf8'))
+    const { catalog, config } = await setupHarness([{ agentId: '1601' }, { agentId: '1661' }, ''], { recommendedBuild: true, betaAgents })
+    await catalog.loadBetaAgents()
+    for (const [slot, owner, id] of [[0, '1601', '14160'], [1, '1661', '14166']] as const) {
+      expect(config.getWEngine(slot)).toMatchObject({ id, ownerAgentId: owner })
+      config.setWEngine(slot, id + 'v1')
+      expect(config.team[slot]!.wEngineId).toBe(id + 'v1')
+      expect(catalog.getWEngine(id + 'v1')).toBeUndefined()
+      expect(config.getWEngine(slot)).toBeNull()
+      for (const version of slot === 0 ? [3, 4, 5, 6] : [3, 4, 5]) {
+        const snapshotId = id + 'v1v' + version
+        config.setAgent(slot, owner + 'v' + version)
+        config.setWEngine(slot, snapshotId)
+        expect(config.getWEngine(slot)).toMatchObject({ id: snapshotId, ownerAgentId: owner + 'v' + version })
+      }
+    }
   })
 })
 

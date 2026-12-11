@@ -1,22 +1,9 @@
-/**
- * 3.4 测试服首版（v1 占位）新驱动盘 / 新音擎的生效判据（2026-10-25）。
- *
- * 口径（用户裁决 2026-10-25）：测试服数据录成 **v1 占位条目**——id 与名字带 `v1` 后缀
- * （`14160` → `14160v1`、`34300` → `34300v1`），与 beta 快照的 `<agentId>v<n>` 同一命名纪律：
- * 正式服同 id 的条目之后照常录入、两者同时存在、各自可选用，互不覆盖。盘/音擎的名字在
- * 测试服构建里是占位符，v1 只要求「能算」，不要求定稿名。
- *
- * 数据：`scripts/import-nanoka-wengine.mjs --tag v1` / `scripts/import-nanoka-disc-set.mjs --tag v1`
- * （来源 nanoka 3.4.1+19836465，raw 存档 `data/raw/nanoka_wengine_141{60,66}_{zh,en}.json`、
- * `data/raw/nanoka_equipment_3.4.1+19836465.json`）。
- * 消费端：`core/buff.ts#collectAllBuffs`（音擎自身/团队）、`core/inCombatBuffs.ts`（团队效果）、
- * `core/panel.ts#calcPanel`（驱动盘 2pc/4pc）。
- */
+/** 3.4 首版驱动盘的目录契约及面板、团队效果。 */
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { calcPanel } from '@/core/panel'
 import { buildTeammateBuffSourceContext } from '@/core/teammateBuffSource'
-import { getStunBuildUpBonus, getTargetedElementStat } from '@/core/buff'
+import { getStunBuildUpBonus } from '@/core/buff'
 import { getPanelStat } from '@/utils/panelStat'
 
 function loadCatalog() {
@@ -73,79 +60,20 @@ function runTeam(ownerId: string, opts: { wEngineId?: string, discConfig?: any }
   return { target, owner }
 }
 
-describe('v1 占位条目：目录契约', () => {
-  it('四件都进了 catalog，id/名字带 v1，正式 id 槽位没有被占', () => {
-    for (const id of ['14160v1', '14166v1']) {
-      const w = getWEngine(id)
-      expect(w, `缺音擎 ${id}`).toBeTruthy()
-      expect(w.name.zhCN.endsWith(' v1')).toBe(true)
-      expect(w.verification).toMatchObject({ dataVersion: 'v1', sourceVersion: '3.4.1+19836465' })
-    }
+describe('v1 驱动盘：目录契约', () => {
+  it('两套驱动盘保留 v1 标签、来源与正式版本', () => {
     for (const id of ['34300v1', '34400v1']) {
       const d = setsMap.get(id)
       expect(d, `缺驱动盘 ${id}`).toBeTruthy()
       expect(d.name.zhCN.endsWith(' v1')).toBe(true)
       expect(d.sources.join(' ')).toContain('3.4.1+19836465')
     }
-    // 正式专武负责默认归属；v1仍可显式装备，不能抢占归属。
-    for (const[id, owner] of [['14160', '1601'], ['14166', '1661']]){
-      expect(getWEngine(id).ownerAgentId).toBe(owner)
-      expect(getWEngine(id + 'v1').ownerAgentId).toBeUndefined()
-    }
     expect(setsMap.has('34300')).toBe(true)
     expect(setsMap.has('34400')).toBe(true)
   })
 })
 
-describe('14160v1（挽昼专武·锋御）', () => {
-  it('基础防御力主词条落到「防御」而不是攻击，副属性防御力 48%', () => {
-    const agent = getAgent('1601')
-    const base = panelFor('1601')
-    const w = panelFor('1601', { wEngineId: '14160v1' })
-    expect(w.outOfCombat.atk).toBeCloseTo(base.outOfCombat.atk, 6)
-    // 角色自身模块在累加器之外补的固定防御（625.1145 − 441.1145 = 184）：不吃音擎百分比
-    const flatOutside = base.outOfCombat.def - agent.level60.defBase
-    expect(w.outOfCombat.def).toBeCloseTo((agent.level60.defBase + 446) * 1.48 + flatOutside, 4)
-  })
-
-  it('暴击率 / 火属性伤害 / 火属性锐化伤害按精炼阶梯生效（1 档 / 5 档）', () => {
-    const base = panelFor('1601')
-    const w1 = panelFor('1601', { wEngineId: '14160v1', modLevel: 1 })
-    expect(w1.inCombat.critRate - base.inCombat.critRate).toBeCloseTo(20, 6)
-    expect(w1.inCombat.fireDmg - base.inCombat.fireDmg).toBeCloseTo(22, 6)
-    // 火属性锐化增伤走元素键族（fireSharpDmg 是动态键，按伤害池同一个读取口取）
-    expect(getTargetedElementStat(w1.inCombat, 'sharpDmg', 'fire', 'all')
-      - getTargetedElementStat(base.inCombat, 'sharpDmg', 'fire', 'all')).toBeCloseTo(10, 6)
-
-    const w5 = panelFor('1601', { wEngineId: '14160v1', modLevel: 5 })
-    expect(w5.inCombat.critRate - base.inCombat.critRate).toBeCloseTo(28, 6)
-    expect(w5.inCombat.fireDmg - base.inCombat.fireDmg).toBeCloseTo(35.2, 6)
-    expect(getTargetedElementStat(w5.inCombat, 'sharpDmg', 'fire', 'all')
-      - getTargetedElementStat(base.inCombat, 'sharpDmg', 'fire', 'all')).toBeCloseTo(16, 6)
-  })
-})
-
-describe('14166v1（知更鸟专属·防护）', () => {
-  it('护盾→全队防御 +10%，追加攻击→全队增伤 10%×2 层（队友与装备者都吃到）', () => {
-    const noW = runTeam('1661')
-    const withW = runTeam('1661', { wEngineId: '14166v1' })
-    expect(withW.target.inCombat.dmgBonus - noW.target.inCombat.dmgBonus).toBeCloseTo(20, 6) // 2 层 × 10%
-    expect(withW.target.inCombat.def).toBeCloseTo(noW.target.inCombat.def * 1.1, 3)
-    // 装备者自己同样生效
-    expect(withW.owner.inCombat.dmgBonus - noW.owner.inCombat.dmgBonus).toBeCloseTo(20, 6)
-  })
-
-  it('精炼阶梯：全队增伤 10→16（每层）、防御 10→16 按 1..5 档', () => {
-    const team = getWEngine('14166v1').effect.teamBuff.effects
-    const dmg = team.find((e: any) => e.stat === 'dmgBonus')
-    const def = team.find((e: any) => e.stat === 'inCombatDefPct')
-    expect(dmg.modificationValues.valuePerStack).toEqual([10, 11.5, 13, 14.5, 16])
-    expect(def.modificationValues.value).toEqual([10, 11.5, 13, 14.5, 16])
-    expect(dmg.defaultStacks).toBe(2)
-  })
-})
-
-describe('34300v1（火锐化 4pc）', () => {
+describe('34300v1（火锐化4pc）', () => {
   it('2pc 防御 +16%（局外百分比，按基础防御力乘）', () => {
     const agent = getAgent('1601')
     const base = panelFor('1601')
