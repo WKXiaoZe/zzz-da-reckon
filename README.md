@@ -18,16 +18,17 @@ npm run preview    # 预览产物
 ## 2. 检查与验收命令
 
 ```bash
-npm run verify          # 一条链验收：check-guards + check-tokens + validate:data + validate:specs + verify:recording + vitest + build（build 内含 vue-tsc 类型检查）
-npm run check           # check-guards + check-tokens + validate:data + validate:specs + vitest（快速环，改完必跑）
-npm run typecheck       # vue-tsc -p tsconfig.app.json --noEmit（单独跑更快；verify 链内已由 build 覆盖）
+npm run test:scope -- <触达测试文件…> # 本地默认
+npm run typecheck:inc # 增量类型检查
 npm run build
 npm run validate:specs # spec 语义校验（文件名 = agentId、id 唯一、招式引用、enemy 字段的 target、自定义模块死数据 / 死口径）；字段形状归 validate:data 的 JSON 契约
 npm run specs:coverage # 全角色覆盖矩阵（转模/资源/融合/事件/验证数）
 npm run docs:status    # 重新生成 docs/implementation-status.md（CI 会检查漂移，漏跑即红）
 ```
 
-数据/爬取类命令见 `package.json` 的 scripts（specs:new / specs:import / specs:bootstrap 等）。
+本地默认跑触达测试；升环、角色录入正式交付及缺授权时的处理见 [AGENTS.md §3.1](AGENTS.md#31-日常按需测试与四环)。CI 按 [ci.yml](.github/workflows/ci.yml) 既定执行：`verify` 与生成文档漂移分属两个 job，不由本地 scope 取代。
+
+数据/爬取类命令见 [package.json 的 scripts](package.json)（`specs:new` / `specs:import` / `specs:bootstrap` 等）。
 
 > 测试约定：新测试一律用 `src/test/harness.ts`（`setupHarness` / `mockStaticFetch` / `setTeam`）装配
 > pinia + 三文件 fetch stub + 队伍，禁止复制样板；全局回归网 = `src/composables/__tests__/allAgentsSweep.test.ts`
@@ -35,16 +36,12 @@ npm run docs:status    # 重新生成 docs/implementation-status.md（CI 会检�
 
 ## 3. 角色录入（唯一高频工作流）
 
-新增角色或补机制：
+**新增角色 / 补机制：开工前先读 [录入 SOP §0.5](docs/AGENT_RECORDING_SOP.md#05-录入流程证据--机制契约--实现--验证入口动作)。** 它是从原文到交付自检的唯一步骤源。先固定证据、过 plan 闸，再实现；静态 complete 不代替生效测试和 [§6.10 页面自检](docs/AGENT_RECORDING_SOP.md#610-录入完成清单交付前自检用户按此核对)。找改动位置查 [架构决策树 §4](docs/ARCHITECTURE.md#4-任务--文件决策树)，正式放行查 [AGENTS.md §3.1](AGENTS.md#31-日常按需测试与四环)。
 
-1. 生成骨架：`npm run specs:new -- <agentId> --write`（或复制 `src/specs/template.json`，其 `_comment` 字段带字段说明）。
-2. **先看完整角色模板**：`src/specs/agents/1451.json`（卢西娅·艾洛温）——梦境值计划/追加攻击/[合唱]行修正/4命帷幕喧响/6命转模/回血接入伊德海莉的全口径示例。
-3. 填写 `attributeConversions` / `resources` / `events` / `verifications` / `notes`。**标注约定**（`[猜测·高/中/低]` / `[已确认]`）见 `src/specs/template.json` 的 `_comment` 与 `scripts/validate-specs.mjs` 头注释。
-4. 用户确认的数值 → 写入 `verifications`（panel → expected），vitest 自动执行，成为回归测试。
-5. 需要 TS 机制模块的角色：新建 `src/mechanics/agents/<id>.ts`（钩子清单与职责见 `src/mechanics/types.ts` 的 `AgentMechanicModule` JSDoc），并在 `src/mechanics/index.ts` 注册；模块头注释按 JSDoc 要求写完整口径。
-6. **每个录入的机制必须补一条生效测试**（防死数据铁律）——防死数据清单、字段→消费者映射、常见坑见 `docs/AGENT_RECORDING_SOP.md`（AI 录入必读）。
-7. 同步 `public/static/character-mechanics.json` / `character-constellations.json` 的实现状态与 codePaths。
-8. 跑验收：`npm run validate:specs && npm run check && npm run typecheck && npm run build && npm run docs:status`。
+实现时按需查：
+
+- **spec 骨架与口径**：[模板](src/specs/template.json) 的 `_comment`、[校验器](scripts/validate-specs.mjs) 头注释；完整案例 [卢西娅·艾洛温](src/specs/agents/1451.json)（梦境值计划/追加攻击/[合唱]行修正/4命帷幕喧响/6命转模/回血接入伊德海莉）。用户确认的面板数值写入 `verifications`（panel → expected），由 Vitest 固化。
+- **TS 机制模块**：钩子与头注释要求见 [AgentMechanicModule](src/mechanics/types.ts)，注册入口见 [mechanics/index.ts](src/mechanics/index.ts)。
 
 **进度数字一律看 `docs/implementation-status.md`（自动生成），不要手写"已实现 N 个角色"。**
 

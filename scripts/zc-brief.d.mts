@@ -27,6 +27,7 @@ export interface Brief {
   query: string
   tier: string
   entities: BriefEntities
+  evidence: { text: string; at: string }[]
   rules: { n: number; title: string; at: string; score: number }[]
   where: { task: string; to: string; at: string; score: number }[]
   pits: { n: number; title: string; at: string; score: number }[]

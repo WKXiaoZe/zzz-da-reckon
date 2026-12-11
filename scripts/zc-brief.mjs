@@ -7,7 +7,7 @@
 // agent 最大的固定成本。决策树、坑表、根因表**都已经是结构化表格**，只是没人解析它们。
 //
 // 本模块只做检索与引用，不产生新知识：每一条输出都带「文件:行」，要深挖照着跳。
-// 命不中就大声说命不中（"没命中决策树 → 自己读 ARCHITECTURE §3"），绝不编一个看似合理的答案。
+// 命不中就大声说命不中（"没命中决策树 → 自己读 ARCHITECTURE §4"），绝不编一个看似合理的答案。
 //
 // 用法：node scripts/zc.mjs brief "<任务一句话>" [--tier fast|full|loop] [--json]
 import { existsSync, readFileSync } from 'node:fs'
@@ -191,6 +191,56 @@ export function extractEntities(query) {
 
 function round(x) { return Math.round(x * 1000) / 1000 }
 
+function lookupEvidence(root, query, topN) {
+  // 后续问句不是主体名。只剥掉问法与引号；主体必须完整匹配，不能把「天气覆盖率」缩成「覆盖率」。
+  const subjects = String(query ?? '').split(/[？?。]/, 1)[0].trim()
+    .replace(/^(?:怎么|如何)录(?:入)?/, '')
+    .replace(/(?:各?对应(?:哪个|什么)?字段|的?字段|(?:怎么|如何)录(?:入)?)$/, '')
+  const keys = [...new Set(subjects.split(/和|与|、|[/／]/).map(s => s.trim().replace(/^[“「`]|[”」`]$/g, '').toLowerCase()).filter(Boolean))]
+  if (!keys.length || keys.length > topN) return []
+
+  const tables = new Map()
+  const hits = keys.map(key => {
+    const fieldKeys = new Set([key])
+    const result = []
+    function scan(file, header, visit) {
+      if (!tables.has(file)) tables.set(file, parseMarkdownTables(readDoc(root, file)))
+      for (const t of tables.get(file)) {
+        if (t.header[0] !== header) continue
+        for (const { cells, line } of t.rows) {
+          const excerpt = visit(cells, t.header)
+          if (!excerpt) continue
+          const text = excerpt.join(' · ')
+          result.push({ text: text.length > 150 ? text.slice(0, 149) + '…' : text, at: file + ':' + line })
+        }
+      }
+    }
+    scan('docs/GAME_TERM_TO_CODE_FIELD.md', '游戏文本', (cells, header) => {
+      if (header[1] !== '字段') return
+      const term = cells[0].replace(/(?:提升|降低)?\s*X\s*(?:点|%)$/, '').trim()
+      const ids = [...cells[1].matchAll(/`([a-zA-Z_]\w*)`/g)].map(m => m[1].toLowerCase())
+      const termHit = key === term || key === cells[0].toLowerCase()
+      if (!termHit && !ids.includes(key)) return
+      // 中文句式可指向多个字段；反查单一标识符时不把同一行的其他键带入结构表。
+      if (termHit) for (const id of ids) fieldKeys.add(id)
+      return cells
+    })
+    scan('docs/DAMAGE_MULTIPLIER_STRUCTURE.md', '代码键', cells => {
+      if (fieldKeys.has(cells[0].replaceAll('`', '').toLowerCase())) return [cells[0], cells[1], cells[2].split('；来源补充=')[0]]
+    })
+    scan('docs/MECHANIC_PATTERNS.md', '级', cells => {
+      // 确定性分级表用引号和斜线列同组入口（如「覆盖率/占比/默认次数」）。
+      const terms = cells[1]?.match(/"([^"]+)"/)?.[1].split('/') ?? []
+      if (terms.includes(key)) return cells.slice(0, 4)
+    })
+    return result
+  })
+  // 多主体先各取一条；一项缺证就不给半份映射，其余预算再放补充证据。
+  if (hits.some(rows => !rows.length)) return []
+  const ranked = [...hits.map(rows => rows[0]), ...hits.flatMap(rows => rows.slice(1))]
+  return [...new Map(ranked.map(row => [row.at, row])).values()].slice(0, topN)
+}
+
 /** 打包：只检索既有结构化表格，逐条带出处 */
 export function buildBrief(query, opts = {}) {
   const root = opts.root ?? process.cwd()
@@ -243,6 +293,7 @@ export function buildBrief(query, opts = {}) {
   return {
     query, tier,
     entities: extractEntities(query),
+    evidence: lookupEvidence(root, query, topN),
     rules: hitRules.map(r => ({ n: r.n, title: r.title, at: 'AGENTS.md:' + r.line, score: round(r.score) })),
     where: hitTasks.map(r => ({ task: r.cells[0], to: r.cells.slice(1).join(' → '), at: r.file + ':' + r.line, score: round(r.score) })),
     pits: hitPits.map(p => ({ n: p.n, title: p.title, at: 'docs/ENGINE_PIPELINE_GUIDE.md:' + p.line, score: round(p.score) })),

@@ -1274,9 +1274,21 @@ async function verbBrief(args, root = ROOT) {
     tests: testsForSubject('agent:' + id, root).slice(0, 6),
   }))
   const verify = ['npm run test:scope -- <触达测试文件…>']
-  const next = brief.where.length === 0
-    ? '决策树未命中，去读 docs/ARCHITECTURE.md §3（别猜）；这类任务还没进决策树，做完补一行。确认目标后再跑 node scripts/zc.mjs claim <目标文件>'
-    : 'node scripts/zc.mjs claim ' + (brief.where[0]?.to.match(/[\w/.-]+\.(?:ts|vue|json|mjs)/)?.[0] ?? '<目标文件>')
+  const first = brief.where[0]
+  // 只采用架构首条明确写出的录入契约；档位和模糊词不能识别录入。
+  const recording = first?.at.startsWith('docs/ARCHITECTURE.md:')
+    && first.to.includes('`data/recordings/<id>.json`')
+    && first.to.match(/^`(AGENT_RECORDING_SOP\.md)` §(0\.5)\b/)
+  let next
+  if (recording) {
+    next = '先读 docs/' + recording[1] + ' §' + recording[2] + '，按原文契约过 plan 后再实现；交付自检与升环授权见 AGENTS.md §3.1。'
+  } else if (brief.evidence?.length) {
+    next = '先读【原文证据】所列出处，核对字段或机制口径；仅查证无需认领文件。'
+  } else if (!first) {
+    next = '决策树未命中，去读 docs/ARCHITECTURE.md §4（任务 → 文件决策树）；只有确认缺项才在做完后补行。确认目标后再跑 node scripts/zc.mjs claim <目标文件>'
+  } else {
+    next = 'node scripts/zc.mjs claim ' + (first.to.match(/[\w/.-]+\.(?:ts|vue|json|mjs)/)?.[0] ?? '<目标文件>')
+  }
   return envelope('brief', true, { ...brief, entityFacts, verify }, next)
 }
 
@@ -1504,6 +1516,11 @@ function humanize(res) {
       lines.push('')
       lines.push('【改哪】（决策树命中 ' + d.where.length + '/' + d.counts.tasks + ' 行）')
       for (const w of d.where) lines.push('  · ' + w.task + '\n      → ' + w.to + '\n      « ' + w.at)
+    }
+    if (d.evidence?.length) {
+      lines.push('')
+      lines.push('【原文证据】')
+      for (const e of d.evidence) lines.push('  · ' + e.text + '\n      « ' + e.at)
     }
     if (d.rules?.length) {
       lines.push('')

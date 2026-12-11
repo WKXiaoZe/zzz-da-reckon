@@ -1,22 +1,21 @@
 # AGENTS.md
 
 > 本仓库：ZZZ 伤害计算器（Vue 3 + TypeScript + Vite + Naive UI + Pinia + Vitest）。
-> **任何改动前必读本文件**；"这代码怎么跑 / 该改哪"先跑 `node scripts/zc.mjs brief "<任务一句话>"` 或查 `docs/ARCHITECTURE.md` §3 决策树，定位到文件再进去读代码。
+> **任何改动前必读本文件**。**录角色 / 补机制**先走下方录入入口；其他任务定位改动处，先跑 `node scripts/zc.mjs brief "<任务一句话>"` 或查 [架构决策树 §4](docs/ARCHITECTURE.md#4-任务--文件决策树)。
 
 ## 0. 任务分级：先认档，再按档读文档
 
 | 档 | 适用 | 必读 | 可跳过 |
 |---|---|---|---|
 | `fast` | 改 UI / 文案 / 单条测试 / 单文件小修 | 本文件 §1 + 目标文件头注释；**改 UI/样式 → `docs/UI_THEME_GUIDE.md` 必读**（令牌与双主题口径不在代码里） | 其余 docs |
-| `full` | 录角色 / 补机制 / 改引擎 / 排查 buff 没生效 | 本文件 §1 + `docs/ARCHITECTURE.md` §3 + 对应管线文档 | `docs/mechanism-reference.md` 纯参考 |
+| `full` | 录角色 / 补机制 / 改引擎 / 排查 buff 没生效 | 本文件 §1 + [架构决策树 §4](docs/ARCHITECTURE.md#4-任务--文件决策树) + 对应管线文档 | `docs/mechanism-reference.md` 纯参考 |
 | `loop` | 跨多文件重构 / 批量迁移 / 数据管道改动 | `full` 全部 + §4 长任务账本 | — |
 
 `full` / `loop` 的读法：**步骤必读、参考按症状查**（某角色某坑换到新角色往往无法类比）。
 
 | 何时 | 读哪个 |
 |---|---|
-| 开工前（必读） | 本文件 §1 + 下方录入步骤 + `AGENT_RECORDING_SOP.md` §6.10 完成清单 |
-| 拿到任务先查「改哪」 | `ARCHITECTURE.md` §3 决策树，只读命中那一行 |
+| 拿到任务先查「改哪」 | [架构决策树 §4](docs/ARCHITECTURE.md#4-任务--文件决策树)，只读命中那一行 |
 | 实现中卡住 / 数值不对 / 报错 | `ENGINE_PIPELINE_GUIDE.md` §4 坑表，按症状查对应条 |
 | 命座提升率异常 / 写测试 / 录拐力 | `AGENT_RECORDING_SOP.md` §3.5 根因表 / §5 模板 / §6 |
 | 录新角色前做模式匹配 | `MECHANIC_PATTERNS.md` §2，只读命中的 1 个维度（D1–D9） |
@@ -25,15 +24,14 @@
 | **碰时间/账本/物化行/超时判定/留白** | `ENGINE_PIPELINE_GUIDE.md` §4 开头**「时间系统三本账」表** + 坑 19 **「否决记录」** |
 | **要断言「X 的专武/归属/属性是 Y」** | `ENTITY_CARDS.md` + 先跑 `node scripts/resolve.mjs` 查证（规则 15） |
 
-### 录入角色 / 补机制：五步（仅此类任务）
+### 录入角色 / 补机制：先过证据闸
 
-1. **先建原文证据契约再实现**：`node scripts/record-agent.mjs init <id>`，按 `AGENT_RECORDING_SOP.md` §0.5 填契约；`check <id> plan` 通过才写机制函数。已有契约先检查来源漂移；只把「原文没数值 / 口径歧义 / 引擎缺通道」一次问用户。
-2. **检索角色档案段**：`grep -n "角色名\|agentId" docs/MECHANICS_IMPLEMENTATION.md`，读该段已确认口径 + 未建模项。无状态行 = 段未核对，先核现状再补状态行。
-3. **模式匹配**：`MECHANIC_PATTERNS.md` §2 定位 1 个维度（D1–D9），按该维度既有做法实现，不造新乘区。
-4. **实现**：卡住/数值不对/报错才按症状查 `ENGINE_PIPELINE_GUIDE.md` §4、`AGENT_RECORDING_SOP.md` §3.5。
-5. **交付**：`check <id> complete` → `AGENT_RECORDING_SOP.md` §6.10 → `npm run verify` + `docs:status`；同步档案段与状态表，补录完成后移除 `data/recordings/legacy.json` 对应豁免。
+**开工先读 [录入 SOP §0.5](docs/AGENT_RECORDING_SOP.md#05-录入流程证据--机制契约--实现--验证入口动作) 与 [§6.10 完成清单](docs/AGENT_RECORDING_SOP.md#610-录入完成清单交付前自检用户按此核对)**。§0.5 是唯一顺序：固定中文原文与来源，契约 `plan` 通过才实现；过 `complete` 仍要运行生效测试和完成页面自检。已有契约先查来源漂移。
 
-其他任务（改引擎/排查/UI）不需读原文/档案。未收录的新角色以 spec notes + raw 数据为准。
+- **档案**：在 [MECHANICS_IMPLEMENTATION.md](docs/MECHANICS_IMPLEMENTATION.md) 按角色名或 agentId 找段落，读已确认口径与未建模项；无状态行表示未核对。新角色没有档案段时，以 raw 原文、契约与 spec notes 为准。
+- **交付同步**：更新档案段状态行、`public/static/character-{mechanics,constellations}.json` 的实现状态与 `codePaths`；历史补录完成后按 SOP 处理豁免。正式放行见本文件 §3.1。
+
+仅改引擎、排查或改 UI，不走角色录入契约。
 
 ### 要不要开外部闭环：按表判，不许凭感觉
 
@@ -46,7 +44,7 @@
 | **排查数值/机制错误** | **预测先行**：动手前把「预测值 + 判据」写进账本 `Next`，再实测对账 | 实测与预测吻合才闭合；**discrepancy 即回炉，不许就地改预测** |
 | 跨会话、需留痕的大项目 | 多工人派发（§5）+ 每步 `zc done` 落账 | **真人确认**后终验；agent 不得自行宣布验收 |
 
-配套：harness 的 autoStart / writeGate 保持关闭；开了闭环不豁免验收链（`npm run verify` + `zc done` 仍是交付口径）。
+配套：harness 的 autoStart / writeGate 保持关闭；开闭环不豁免正式验收链（`npm run verify` + `zc done`），本地执行边界见 §3.1。
 
 ## 1. 硬性规则
 
@@ -98,7 +96,7 @@
 
 ## 2. 常见任务入口
 
-**决策树单源在 `docs/ARCHITECTURE.md` §3**（任务 → 先读 → 再改；`zc brief` 与 `zc ctx` 都检索它，跑一次比翻表快）。本节只收 §3 没有的口径：
+**决策树单源在 [ARCHITECTURE.md §4](docs/ARCHITECTURE.md#4-任务--文件决策树)**（任务 → 先读 → 再改；`zc brief` 查任务，`zc ctx` 按文件反查）。本节只收决策树没有的口径：
 
 | 任务 | 改哪 |
 |---|---|
@@ -114,7 +112,7 @@
 | **scope** | `npm run test:scope -- <触达测试文件…>` | **默认日常口径**（规则 1） | 随触达文件数变化 |
 | **core** | `npm run check` | **用户明确要求时** | **769 文件 / 1276s CPU** / 最长 25s |
 | **fast** | `npm run check:fast` | 用户明确要求时 | **795 文件 / 2165s CPU** / 最长 57.4s |
-| **full** | `npm run check:full` | 用户明确要求或既定 CI | **802 文件 / 2826s CPU** / 最长 131.4s（未含 guards/typecheck） |
+| **full** | `npm run check:full` | 用户明确要求（既定 CI直接走 `verify`） | **802 文件 / 2826s CPU** / 最长 131.4s（未含 guards/typecheck） |
 | **curve** | `npm run check:curve` | 用户明确要求时 | **19 文件 / 31199s CPU** / 最长 FullLibrary **13581.3s** |
 | **curve-light** | `check:curve` 的默认档 | 日常改曲线 | **10 文件 / 4302s CPU** / 最长 983.2s |
 | **curve-heavy** | `curve --heavy` / `curve-heavy` | 明确要求时 | **9 文件 / 26898s CPU** / 最长 13581.3s |
@@ -140,17 +138,19 @@ node scripts/test-ring.mjs advise   # 粗档 + 精确 curve 文件、light/heavy
 node scripts/test-ring.mjs advise --fixture src/scripts/__tests__/fixtures/curveAdvise.agent.json
 ```
 
-粗档判据（不是按时长拍的）：动到 **计算路径 / 时间账 / 数值数据 / 角色模块 / 护栏脚本** ⇒ `advise` 建议 **full**；动**展示层** ⇒ fast；只改 **docs / 文案 / 单条测试** ⇒ scope 足够。curve 附加清单按 agentId 的 preset 覆盖、燃烧分片与 pipeline 精确到文件；core / 不可识别 agent fail-closed 到全 curve。粗档与精确清单是两层信息，不能用 curve 子集替代本应执行的 full。实际执行 core / fast / full / curve 前必须有用户明确要求。
+粗档判据（不是按时长拍的）：动到 **计算路径 / 时间账 / 数值数据 / 角色模块 / 护栏脚本** ⇒ `advise` 建议 **full**；动**展示层** ⇒ fast；只改 **docs / 文案 / 单条测试** ⇒ scope 足够。curve 附加清单按 agentId 的 preset 覆盖、燃烧分片与 pipeline 精确到文件；core / 不可识别 agent fail-closed 到全 curve。粗档与精确清单是两层信息，不能用 curve 子集替代本应执行的 full。实际执行 core / fast / full / curve 前必须有用户明确要求。 `advise` 只给建议，不是授权。
+
+**录入正式放行**：按 [SOP §0.5](docs/AGENT_RECORDING_SOP.md#05-录入流程证据--机制契约--实现--验证入口动作) 与 [§6.10](docs/AGENT_RECORDING_SOP.md#610-录入完成清单交付前自检用户按此核对) 完成证据、行为测试和页面自检，同步状态并跑 `npm run docs:status`。正式交付仍须 `npm run verify` 与真人复核；本地跑 `verify`（含 full / curve）前须用户明确授权。缺授权时，报告已通过的触达验证和未过的放行门，停在待验状态；`zc done` 只记实际 verifier 与 coverage，不代表放行。既定 CI 按 [ci.yml](.github/workflows/ci.yml) 运行 `verify` 和独立的生成文档漂移检查，不受本地授权约束。
 
 ```bash
-npm run verify        # check-guards + checks + verify:recording + full + curve + build（不含 opt-in 快照）
+npm run verify # 正式验收（本地须明确授权）；实际链见 package.json
 npm run test:scope -- src/path/to/target.test.ts  # 默认：只跑本次触达测试
 npm run test:agent-history               # 仅本次变更角色的历史无关检查
 npm run test:agent-history:full          # 全角色历史无关诊断（显式）
 npm run test:agent-diagnostics            # 全角色重算幂等 / 快路径对拍（显式）
 npm run check         # 核心环（仅用户明确要求）
 npm run check:fast    # 快环（仅用户明确要求）
-npm run check:full    # 全量（曲线族除外，仅用户明确要求或既定 CI）
+npm run check:full    # 全量（曲线族除外，仅用户明确要求；CI另走 verify）
 npm run check:curve   # 难度曲线族（仅用户明确要求）
 npm run check-guards  # 机器护栏（条数会随加固变化，逐项口径见 scripts/check-guards.mjs 头注释）
 npm run verify:recording  # 录入完成判据
@@ -170,12 +170,12 @@ node scripts/ui-check.mjs --tab 队伍对比 --radio 难度曲线 --main-c --cli
 
 **新测试一律用 `src/test/harness.ts`**（`setupHarness` / `mockStaticFetch` / `setTeam`），禁止复制三文件 fetch stub（存量已冻结在 `check-guards` 清单里，新增即红；迁移一个就删一行）；全局回归网 = `src/composables/__tests__/allAgentsSweep.test.ts`。
 
-**实战归档只做「单条部署对照」（RunArchivePage），不作误差判据**（用户裁决 2026-09，口径全文见 `ARCHITECTURE.md` §3「实战归档对拍」行）：归档是 approved 顶尖投稿（幸存者偏差、配装/操作/词条未知），预测值与其差分不度量「真实性」——不设低估/高估、不设基线、不据此拦任何录入改动。
+**实战归档只做「单条部署对照」（RunArchivePage），不作误差判据**（用户裁决 2026-09，口径全文见 `docs/ARCHITECTURE.md` §4「实战归档对拍」行）：归档是 approved 顶尖投稿（幸存者偏差、配装/操作/词条未知），预测值与其差分不度量「真实性」——不设低估/高估、不设基线、不据此拦任何录入改动。
 
 **开局/收工走 `zc`**（带 `--` 的参数用 node 直调，`npm run` 会吞 flag）：
 - `status` 开局考古（分支/工作区改动/**疑似并行会话在改的文件**/债务/待办/最近验证）
 - `claim <文件…>` 动手前占道（规则 13 的机器面，冲突大声失败；单文件上下文用 `ctx`）
-- `brief "<任务一句话>"` 一页检索完 §1 规则 / 决策树 / 坑表 / 根因表 + 该 agentId 的口径与覆盖测试，每条带「文件:行」；**命不中且你做完了，就往决策树补一行**
+- `brief "<任务一句话>"` 按「文件:行」索引 §1 规则、决策树、坑表、根因表和 agentId 的口径与覆盖测试；先读 next 指向的证据或文档，再定要占的文件。决策树真有缺项，做完再补。
 - `done --verifier <命令> --coverage <范围>` 把规则 9 的声明落进 `.zc/journal.jsonl`
 - `facts`（查口径）/ `drift`（复核队列）/ `lang`（事实语法）
 

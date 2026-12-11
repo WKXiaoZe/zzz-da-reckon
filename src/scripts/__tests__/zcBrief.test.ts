@@ -8,6 +8,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import {
   buildBrief,
   cjkTokens,
@@ -145,9 +146,41 @@ describe('仓库级：真实任务描述能命中该读的那几行', () => {
     for (const r of b.rules) expect(r.at).toMatch(/^AGENTS\.md:\d+$/)
   })
 
-  it('无关任务不硬凑：决策树命不中就返回空（调用方据此提示自己读 §3）', () => {
+  it('无关任务不硬凑：决策树命不中就返回空（调用方据此提示自己读 §4）', () => {
     const b = buildBrief('给我讲个笑话')
     expect(b.where).toHaveLength(0)
+  })
+})
+
+describe('CLI 原文证据（导航与证据独立）', () => {
+  const cli = (q: string, ...flags: string[]) => execFileSync(process.execPath, ['scripts/zc.mjs', 'brief', q, ...flags], { encoding: 'utf8' })
+  it.each([
+    ['异常精通字段', [['GAME_TERM_TO_CODE_FIELD', '异常精通提升 X 点', 'anomalyProficiency'], ['DAMAGE_MULTIPLIER_STRUCTURE', 'anomalyProficiency', '乘区=异常结算']]],
+    ['anomalyProficiency', [['GAME_TERM_TO_CODE_FIELD', '异常精通提升 X 点', 'anomalyProficiency']]],
+    ['异常精通与异常掌控字段', [['GAME_TERM_TO_CODE_FIELD', '异常精通提升 X 点', 'anomalyProficiency'], ['GAME_TERM_TO_CODE_FIELD', '异常掌控提升 X 点', 'anomalyMastery']]],
+    ['“异常精通”和“异常掌控”各对应哪个字段？能互换吗？', [['GAME_TERM_TO_CODE_FIELD', '异常精通提升 X 点', 'anomalyProficiency'], ['GAME_TERM_TO_CODE_FIELD', '异常掌控提升 X 点', 'anomalyMastery']]],
+    ['覆盖率怎么录', [['MECHANIC_PATTERNS', '可调滑块暴露假设', '生效测试']]],
+    ['怎么录覆盖率？', [['MECHANIC_PATTERNS', '可调滑块暴露假设', '生效测试']]],
+    ['占比怎么录', [['MECHANIC_PATTERNS', '可调滑块暴露假设', '生效测试']]],
+    ['iceBreakCritRate', [['DAMAGE_MULTIPLIER_STRUCTURE', 'iceBreakCritRate', '内部技术字段（非官方术语）']]],
+  ] as const)('%s：终端与 JSON 均给解释，指针确实落在原文', (q, expected) => {
+    const text = cli(q)
+    const rows: { at: string; text: string }[] = JSON.parse(cli(q, '--json')).data.evidence
+    expect(rows.length).toBeLessThanOrEqual(3)
+    for (const [doc, key, explanation] of expected) {
+      const hit = rows.find(r => r.at.startsWith('docs/' + doc + '.md:') && r.text.includes(key) && r.text.includes(explanation))
+      expect(hit).toBeDefined()
+      expect(text).toContain(hit!.text)
+      expect(text).toContain(hit!.at)
+      const [file, line] = hit!.at.split(':')
+      const source = readFileSync(file, 'utf8').split('\n')[Number(line) - 1]
+      expect(source).toContain(key)
+      expect(source).toContain(explanation)
+    }
+  })
+  it.each(['给我讲个笑话', '量子香蕉字段', 'anomalyProficiencyTypo', '天气覆盖率怎么录', '怎么录天气覆盖率？', '异常精通与量子香蕉字段'])('%s：不匹配部分词或通用问法', q => {
+    expect(buildBrief(q).evidence).toEqual([])
+    expect(cli(q)).not.toContain('【原文证据】')
   })
 })
 
@@ -171,11 +204,10 @@ describe('首条精度金标（真实任务：相关首条或明确未命中）'
     else expect(b.where[0]?.task).toMatch(expected)
   })
 
-  it('低置信 CLI 大声未命中，claim 只给占位；JSON 字段保持原结构', async () => {
-    const { execFileSync } = await import('node:child_process')
+  it('低置信 CLI 大声未命中，claim 只给占位；JSON 字段保持原结构', () => {
     const query = '拆分 2144 行设计令牌检查器'
     const text = execFileSync(process.execPath, ['scripts/zc.mjs', 'brief', query], { encoding: 'utf8' })
-    expect(text).toContain('决策树未命中，去读 docs/ARCHITECTURE.md §3')
+    expect(text).toContain('决策树未命中，去读 docs/ARCHITECTURE.md §4')
     expect(text).toContain('node scripts/zc.mjs claim <目标文件>')
     expect(text).not.toContain('claim public/static/boss-presets.json')
 
@@ -187,8 +219,16 @@ describe('首条精度金标（真实任务：相关首条或明确未命中）'
     expect(json.next).toContain('claim <目标文件>')
   })
 
-  it('高置信 CLI 才给真实 claim，且不漏掉 mjs 目标', async () => {
-    const { execFileSync } = await import('node:child_process')
+  it.each([
+    ['录入新角色并补机制', /^先读 docs\/AGENT_RECORDING_SOP\.md §0\.5.*过 plan 后再实现/],
+    ['异常掌控对应哪个字段？', /^先读【原文证据】/],
+  ] as const)('%s：JSON next先指向证据，不派发实现文件', (query, expected) => {
+    const { next } = JSON.parse(execFileSync(process.execPath, ['scripts/zc.mjs', 'brief', query, '--json'], { encoding: 'utf8' }))
+    expect(next).toMatch(expected)
+    expect(next).not.toMatch(/\bclaim\b/)
+  })
+
+  it('高置信 CLI 才给真实 claim，且不漏掉 mjs 目标', () => {
     const text = execFileSync(process.execPath, ['scripts/zc.mjs', 'brief', '修 zc 的租约锁'], { encoding: 'utf8' })
     expect(text).toContain('→ node scripts/zc.mjs claim scripts/zc.mjs')
     expect(text).not.toContain('claim <目标文件>')
