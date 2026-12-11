@@ -1,5 +1,6 @@
 import { defineConfig } from 'vitest/config'
 import vue from '@vitejs/plugin-vue'
+import { STARTUP_SPEC_AGENT_IDS } from './src/specs/startupAgentIds'
 import { resolve } from 'path'
 import { readdirSync } from 'fs'
 import { availableParallelism, totalmem } from 'os'
@@ -115,6 +116,8 @@ export default defineConfig({
          * 复测：node scripts/bundle-audit.mjs（打印首屏总量）。
          */
         manualChunks: {
+          // 启动前必读的完整 spec 共用一个请求；其余角色仍随队伍加载。
+          'startup-specs': STARTUP_SPEC_AGENT_IDS.map(id => resolve(__dirname, 'src/specs/agents', id + '.json')),
           'vue-vendor': ['vue', 'pinia'],
           'icons': ['@vicons/ionicons5'],
         },

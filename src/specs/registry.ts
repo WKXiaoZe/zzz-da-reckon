@@ -1,4 +1,7 @@
 import type { AgentMechanicSpec } from './types'
+import { STARTUP_SPEC_AGENT_IDS } from './startupAgentIds'
+
+export { STARTUP_SPEC_AGENT_IDS }
 
 /**
  * spec 的同步查询表 + 异步装载：启动只预置目录合并/默认行融合必需的角色，其余随角色 ensure。
@@ -12,48 +15,6 @@ const loadedByPath = new Map<string, AgentMechanicSpec>()
 const pendingByPath = new Map<string, Promise<void>>()
 
 export const agentSpecs: AgentMechanicSpec[] = []
-
-// 同步消费者的启动依赖：catalog 合并全部 teamBuffs；defaultRowFusionRules 合并全部 rowFusions。
-// specs/__tests__/ensure.test.ts 逐文件读取源 JSON，断言此清单不漏也不多。
-export const STARTUP_SPEC_AGENT_IDS = [
-  '1061',
-  '1091',
-  '1101',
-  '1111',
-  '1151',
-  '1171',
-  '1181',
-  '1211',
-  '1271',
-  '1281',
-  '1331',
-  '1351',
-  '1381',
-  '1391',
-  '1401',
-  '1471',
-  '1501',
-  '1511',
-  '1541',
-  '1551',
-  '1561',
-  '1601',
-  '1601v1',
-  '1601v2',
-  '1601v3',
-  '1601v4',
-  '1601v5',
-  '1611',
-  '1621',
-  '1641',
-  '1651',
-  '1651v1',
-  '1661',
-  '1661v1',
-  '1661v2',
-  '1661v3',
-  '1661v4',
-] as const
 
 function syncAgentSpecs(): void {
   const ordered = specPaths.flatMap(path => {
