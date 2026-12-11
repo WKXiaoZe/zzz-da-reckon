@@ -118,6 +118,8 @@ export interface CharacterResourceResult {
 
   // --- 能量 ---
   energySource: EnergySource
+  /** 锋御模块的本局锐能账。强特次数须从最终执行行读，不能把可负担发数当实打。 */
+  sharpnessSource?: { total: number; exMoveId: string }
   /**
    * 真正驱动 exSpecialCount 的收敛后总能量（= 收敛末轮 iterate 的 totalEnergy）。
    *

@@ -27,6 +27,7 @@
  * 判据住 `resourceBlockStates`（纯函数 + 单测），页面按它渲染「无 + 原因」，而不是把块藏掉。
  */
 import type { EvalConfig } from '@/stores/config'
+import { primaryResourceOf } from '@/composables/resourceCard/primaryResource'
 import type { PanelValues } from '@/types/catalog'
 import type {
   AnomalyEventRecord,
@@ -305,9 +306,10 @@ export interface TeamOverviewRow {
   buildupPct: number;
   stun: number;
   stunPct: number;
-  energy: number;
+  energyLabel: string;
+  energy: number | null;
   decibel: number;
-  exSpecialCount: number;
+  exSpecialCount: number | null;
   ultimateCount: number;
 }
 
@@ -320,7 +322,7 @@ export interface TeamOverviewRow {
 export function teamOverviewOf(
   snapshot: ResourcePoolSnapshot,
   damageShares: readonly CharacterDamageShareEntry[],
-  getAgent: (agentId: string) => { damageElement?: string } | undefined,
+  getAgent: (agentId: string) => { damageElement?: string; specialty?: string } | undefined,
 ): TeamOverviewRow[] {
   const damageTotal = snapshot.damage;
   const stunTotal = snapshot.stunPool?.totalStunBuildUp ?? 0;
@@ -335,6 +337,7 @@ export function teamOverviewOf(
     // 链内不再写第二个 `?.`（判据 28：`stunPool` 判空后 `perSlotStun` 必在）
     const stun = snapshot.stunPool ? snapshot.stunPool.perSlotStun[slot] ?? 0 : 0;
     const resource = snapshot.resourceResult.characters.find(item => item.slot === slot);
+    const primary = resource ? primaryResourceOf(resource, getAgent(agentId)?.specialty) : null;
     const buildup = perSlotBuildUp[slot] ?? 0;
     return {
       slot,
@@ -345,9 +348,10 @@ export function teamOverviewOf(
       buildupPct: totalBuildUp > 0 ? (buildup / totalBuildUp) * 100 : 0,
       stun,
       stunPct: stunTotal > 0 ? (stun / stunTotal) * 100 : 0,
-      energy: resource?.energySource.total ?? 0,
+      energyLabel: primary?.label ?? '',
+      energy: primary?.total ?? null,
       decibel: resource?.decibelSource.total ?? 0,
-      exSpecialCount: resource?.executedExSpecialCount ?? 0,
+      exSpecialCount: primary?.executedEx ?? null,
       ultimateCount: resource?.executedUltimateCount ?? 0,
     };
   });

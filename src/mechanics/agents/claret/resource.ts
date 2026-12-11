@@ -11,7 +11,7 @@ import { computeClaretBasicPerSecFromCfg } from './basic'
 import { computeClaretSharpResource, computeInscriptionExtension, deriveClaretTwoStateTime } from './ledger'
 import { cfgSetting } from './settings'
 import {
-  BLOOD_BURIAL_MOVE_ID, BURIAL_MAIM_PER_CAST, C2_INSCRIPTION_WINDOW_BONUS_SECONDS,
+  EX_MOVE_ID, BLOOD_BURIAL_MOVE_ID, BURIAL_MAIM_PER_CAST, C2_INSCRIPTION_WINDOW_BONUS_SECONDS,
   CLARET_MAIM_DAMAGE_RANK, CLEAVE_SLASH_MOVE_ID, DEFAULT_CHAIN_IN_WINDOW_COVERAGE,
   DEFAULT_INSCRIPTION_WINDOW_SECONDS, GASH_EFF_C1, GASH_EFF_CORE,
   INSCRIPTION_CHAIN_EXTENSION_SECONDS, MAIM_PRIORITY_BIAS_SETTING_ID,
@@ -207,9 +207,11 @@ export function buildClaretResourceSource(cfg: AgentCharConfigInput['cfg'], stat
 }
 
 export function buildClaretResourceResult({ cfg, state }: AgentResourceResultInput): Partial<CharacterResourceResult> {
+  const source = buildClaretResourceSource(cfg, state)
   return {
+    sharpnessSource: { total: source.sharpnessGain, exMoveId: EX_MOVE_ID },
     claretSharpResourceSource: {
-      ...buildClaretResourceSource(cfg, state),
+      ...source,
       maimDamageRank: CLARET_MAIM_DAMAGE_RANK,
       maimPriorityBias: cfgSetting(cfg, MAIM_PRIORITY_BIAS_SETTING_ID),
     },

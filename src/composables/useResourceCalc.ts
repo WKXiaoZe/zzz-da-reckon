@@ -75,6 +75,7 @@ import { buildAttributeLedger } from '@/core/attributeLedger'
 import type { DamagePoolRow, DamageSourceBreakdown } from './resourceCalc/helpers'
 import type { AnomalyVirtualPanelBuild } from './resourceCalc/anomalyPanels'
 import { memoizeCalcOutput, memoizeDamagePoolRows } from './resourceCalc/calcOutputMemo'
+import { teamMechanicsPending } from './resourceCalc/pendingTeamMechanics'
 import { createMarginalFillEvaluator } from './resourceCalc/marginalFill'
 import { identityOf } from './resourceCalc/memoIdentity'
 
@@ -118,6 +119,7 @@ function createResourceCalcSingle(
     // 就绪门：teammate-buffs 未就绪时返回 null，杜绝「首算无队友 buff、数据到达后数值漂移」的
     // 异步竞态（曾致同配置两次全新计算 12/3,9/1 vs 12/4,8/1）。失败同样阻断，重试成功才放行。
     if (!catalogStore.ready || !catalogStore.teammateBuffsReady) return null
+    if (teamMechanicsPending(configStore.team)) return null
 
     const characters: CharacterOperationConfig[] = []
     for (let i = 0; i < 3; i++) {

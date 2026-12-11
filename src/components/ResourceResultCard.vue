@@ -3,7 +3,7 @@
     <template #header>
       <div class="card-header">
         <span class="char-name">{{ agentName }}</span>
-        <n-tag v-if="result.isFlashUser" size="tiny" type="warning" round>命破</n-tag>
+        <n-tag v-if="primary.label === '闪能'" size="tiny" type="warning" round>命破</n-tag>
         <n-tag v-if="specialtyInfo.label" size="tiny" :type="specialtyInfo.type" round>{{ specialtyInfo.label }}</n-tag>
       </div>
     </template>
@@ -62,17 +62,21 @@
       </div>
     </div>
 
-    <!-- 能量 -->
-    <div class="section">
+    <!-- 锐能不花普通能量；来源明细见模块分区。 -->
+    <div v-if="primary.label === '锐能'" class="section">
+      <div class="section-title">锐能 <span class="section-total">{{ primary.total === null ? '未采' : fmt(primary.total) + ' 点' }}</span></div>
+      <div class="usage-bar">锐能强特 {{ primary.executedEx === null ? '未采' : fmt(primary.executedEx, 1) + ' 次' }}</div>
+    </div>
+    <div v-else class="section">
       <div class="section-title">
-        {{ result.isFlashUser ? '闪能' : '能量' }}
+        {{ primary.label }}
         <span class="section-total">{{ fmt(result.energySource.total) }} 点</span>
       </div>
       <div class="breakdown-list">
         <div class="breakdown-row">
           <span class="bd-label">基础自动</span>
           <span class="bd-value">{{ fmt(result.energySource.autoRegen) }}</span>
-          <span class="bd-detail">基础回能 × 战斗时间</span>
+          <span class="bd-detail">随战斗时钟自动回复，不需要普攻命中</span>
         </div>
         <div v-if="result.energySource.pctRegenBonus > 0" class="breakdown-row">
           <span class="bd-label">百分比回能</span>
@@ -350,6 +354,7 @@ import { computed, h } from 'vue'
 import { NCard, NTag, NDataTable, type TagProps, type DataTableColumns } from 'naive-ui'
 import type { CharacterResourceResult, StunPoolResult, AnomalyPoolResult, SkillExecution, AnomalyEventExecution } from '@/types/resource'
 import { fmt } from '@/utils/format'
+import { primaryResourceOf } from '@/composables/resourceCard/primaryResource'
 import { buildActionOperationRows, buildTimeChartRows, dynamicComboAlignSecondsOf } from '@/composables/resourceCard/actionOperationRows'
 import { damageElementLabel as elementLabel, SPECIALTY_LABEL } from '@/utils/agentLabelMaps'
 import { agentResourceSections, agentResultCardCorrosion, crossAgentEnergyLabels } from '@/composables/agentMechanicView'
@@ -378,6 +383,8 @@ const props = defineProps<{
   /** 战斗总时间（秒）= `TeamResourceResult.totalTime`，时间分配条的分母（CC-426：原写死 180；不在卡内推导——CC-252 锁） */
   totalTime: number
 }>()
+
+const primary = computed(() => primaryResourceOf(props.result, props.specialty))
 
 // 职业标签：文案走 SPECIALTY_LABEL（CC-215：原表缺命破 / 锋御，这 6 个角色标签为空）；颜色是本卡自己的展示选择，未列出的职业用 default
 const SPECIALTY_TAG_TYPE: Record<string, NonNullable<TagProps['type']>> = {

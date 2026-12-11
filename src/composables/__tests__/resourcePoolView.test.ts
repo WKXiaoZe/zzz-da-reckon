@@ -16,6 +16,7 @@
 import { describe, expect, it } from 'vitest'
 import { setupHarness } from '@/test/harness'
 import { useResourceCalc } from '@/composables/useResourceCalc'
+import { whileTeamMechanicsLoad } from '@/composables/resourceCalc/pendingTeamMechanics'
 import {
   RESOURCE_BLOCK_KEYS,
   RESOURCE_BLOCK_LABELS,
@@ -100,6 +101,33 @@ function fixture(over: Partial<ResourcePoolSnapshot> = {}): ResourcePoolSnapshot
   }
   return { ...base, ...over }
 }
+
+it('角色模块异步加载时不缓存半份资源，最后一个相同请求完成后才结算', async () => {
+  await setupHarness([{ agentId: '1601' }, { agentId: '1441' }, { agentId: '1101' }])
+  const calc = useResourceCalc()
+  const endA = whileTeamMechanicsLoad(['1601'])
+  const endB = whileTeamMechanicsLoad(['1601'])
+  try {
+    expect(calc.resourceResult.value).toBeNull()
+    endA()
+    expect(calc.resourceResult.value).toBeNull()
+  } finally { endB() }
+  expect(calc.resourceResult.value?.characters[0]?.sharpnessSource?.total).toBeGreaterThan(40)
+})
+
+it('关键资源与团队总览按本槽账本取锐能、闪能和普通能量', async () => {
+  const { config, catalog } = await setupHarness([{ agentId: '1601' }, { agentId: '1441' }, { agentId: '1101' }])
+  const calc = useResourceCalc()
+  const snap = resourcePoolSnapshotFromCalc(calc, config)!
+  const overview = teamOverviewOf(snap, [], id => catalog.getAgent(id))
+  const [sun, flash, energy] = snap.resourceResult.characters
+  const paid = sun!.executions.filter(e => e.moveId === '1601106').reduce((n, e) => n + e.count, 0)
+  expect(paid).toBeGreaterThan(0)
+  expect(sun!.sunbringerLoopSource!.sharpPool).toBeGreaterThan(40)
+  expect(overview[0]).toMatchObject({ energyLabel: '锐能', energy: sun!.sunbringerLoopSource!.sharpPool, exSpecialCount: paid })
+  expect(overview[1]).toMatchObject({ energyLabel: '闪能', energy: flash!.energySource.total })
+  expect(overview[2]).toMatchObject({ energyLabel: '能量', energy: energy!.energySource.total })
+})
 
 /** 全部派生读数（判据 ② 的「两个入口」对照面：同一快照 ⇒ 这一整份必须逐位相同） */
 function derived(s: ResourcePoolSnapshot) {

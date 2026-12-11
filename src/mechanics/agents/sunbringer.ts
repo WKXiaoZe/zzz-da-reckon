@@ -1016,6 +1016,7 @@ export function buildSunbringerResourceResult({ cfg, state }: AgentResourceResul
     sunbringerGashSource,
     // 资源卡的孩子：同一份循环解（不重算），展示层只读它
     sunbringerLoopSource: loops,
+    sharpnessSource: { total: loops.sharpPool, exMoveId: SUNBRINGER_EX_MOVE_ID },
   }
 }
 

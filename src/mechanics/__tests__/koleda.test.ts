@@ -15,6 +15,7 @@ import {
   koledaMechanic,
 } from '@/mechanics/agents/koleda'
 import { setupHarness } from '@/test/harness'
+import { axisTableDirectMove } from '@/composables/resourceCalc/axisTableDirect'
 
 async function setup(mateId = '1121', cinemaLevel = 0) {
   const result = await setupHarness([
@@ -99,6 +100,25 @@ describe('珂蕾妲执行行与定向结算', () => {
     ...extra,
   })
 
+  it.each([
+    [0, 1, 0], [1.99, 1, 0], [2, 1, 1], [6, 1, 1], [6, 0, 0],
+  ])('平A池 %s 秒、%s份升温资格仅能兑现 %s 套', (pool, charges, casts) => {
+    const executions = [{ moveId: 'basic_attack', count: 0, totalTime: pool, totalEnergyRecovery: pool * 3, totalDecibelRecovery: pool * 2 }]
+    koledaMechanic.buildExecutions!({
+      cfg: cfgWith(0, { koledaFurnaceBasicSeconds: 2 }),
+      state: { exSpecialCount: charges, ultimateCount: 0, chainCountTotal: 0 },
+      executions,
+    } as unknown as Parameters<NonNullable<typeof koledaMechanic.buildExecutions>>[0])
+    const used = casts * 2
+    const normal = executions.find(row => row.moveId === 'basic_attack')!
+    const enhanced = executions.find(row => row.moveId === '1101005')
+    expect(enhanced?.count ?? 0).toBe(casts)
+    expect(enhanced?.totalTime ?? 0).toBe(used)
+    expect(normal.totalTime).toBeCloseTo(pool - used)
+    expect(normal.totalEnergyRecovery).toBeCloseTo((pool - used) * 3)
+    expect(normal.totalDecibelRecovery).toBeCloseTo((pool - used) * 2)
+  })
+
   it('核心被动强特失衡+60%并叠加影画1，特殊技只吃影画1', () => {
     const ex: any = { moveId: '1101105', category: 'special' }
     const special: any = { moveId: '1101101', category: 'special' }
@@ -160,6 +180,17 @@ describe('珂蕾妲完整计算链', () => {
     const calc = useResourceCalc()
     const koleda = calc.resourceResult.value!.characters.find(row => row.agentId === '1101')!
     expect(koleda.koledaCycle).toBeTruthy()
+  })
+
+  it('有强特但平A时间为零：不发免费强化普攻，也不能从技能表补一发', async () => {
+    const { config, catalog } = await setup('1441', 6)
+    config.setActionCount(0, 'basicAttackTimeWeight', 0)
+    const calc = useResourceCalc()
+    const c = calc.resourceResult.value!.characters.find(c => c.slot === 0)!
+    expect(c.executedExSpecialCount).toBeGreaterThan(0)
+    expect(c.timeAllocation.basicAttackTime).toBe(0)
+    expect(c.executions.some(e => e.moveId === '1101005')).toBe(false)
+    expect(axisTableDirectMove(c.agentId, catalog.getAgentSkills(c.agentId), '1101005', new Set())).toBeNull()
   })
 
   it('强化普攻（熔炉升温）进入执行计划：一段+二段融合 = 1133.3%（无本）/ 一段+协同二段 = 1325.4%（本在队，CC-405）', async () => {

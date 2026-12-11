@@ -79,11 +79,11 @@
           </div>
         </div>
         <div class="rpv-resource-strip" aria-label="关键资源">
-          <span v-for="character in resourceResult?.characters ?? []" :key="character.slot" class="rpv-resource-chip">
-            <b>{{ agentNames[character.agentId] || character.agentName || character.agentId }}</b>
-            {{ character.isFlashUser ? '闪能' : '能量' }} {{ fmt(character.energySource.total, 1) }}
-            · 喧响 {{ fmt(character.decibelSource.total, 1) }}
-            · 强特/终结 {{ fmt(character.executedExSpecialCount, 1) }}/{{ fmt(character.executedUltimateCount, 1) }}
+          <span v-for="row in teamOverview.filter(r => r.energyLabel)" :key="row.slot" class="rpv-resource-chip">
+            <b>{{ row.name }}</b>
+            {{ row.energyLabel }} {{ row.energy === null ? '未采' : fmt(row.energy, 1) }}
+            · 喧响 {{ fmt(row.decibel,1) }}
+            · 强特/终结 {{ row.exSpecialCount === null ? '未采' : fmt(row.exSpecialCount, 1) }}/{{ fmt(row.ultimateCount, 1) }}
           </span>
         </div>
         <div class="rpv-compact-footer">
@@ -646,7 +646,7 @@
             <span>伤害占比</span>
             <span>积蓄占比</span>
             <span>失衡占比</span>
-            <span>能量</span>
+            <span>角色资源</span>
             <span>喧响</span>
             <span>强特/终结</span>
           </div>
@@ -655,9 +655,9 @@
             <span>{{ fmt(row.damage, 0) }} · {{ row.damagePct.toFixed(1) }}%</span>
             <span>{{ fmt(row.buildup, 1) }} · {{ row.buildupPct.toFixed(1) }}%</span>
             <span>{{ fmt(row.stun, 0) }} · {{ row.stunPct.toFixed(1) }}%</span>
-            <span>{{ fmt(row.energy, 1) }}</span>
+            <span>{{ row.energyLabel }} {{ row.energy === null ? '—' : fmt(row.energy, 1) }}</span>
             <span>{{ fmt(row.decibel, 1) }}</span>
-            <span>{{ fmt(row.exSpecialCount, 1) }} / {{ fmt(row.ultimateCount, 1) }}</span>
+            <span>{{ row.exSpecialCount === null ? '—' : fmt(row.exSpecialCount, 1) }} / {{ fmt(row.ultimateCount, 1) }}</span>
           </div>
         </div>
       </n-card>

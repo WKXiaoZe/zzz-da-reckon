@@ -1,7 +1,8 @@
 import { computed, ref, watch } from 'vue'
 import { useConfigStore } from '@/stores/config'
 import { useCalculatorStartup } from '@/composables/calculatorStartup'
-import { ensureAgentMechanics } from '@/mechanics'
+import { ensureAgentMechanics, getAgentMechanic } from '@/mechanics'
+import { whileTeamMechanicsLoad } from './resourceCalc/pendingTeamMechanics'
 
 /** 计算器内容门：启动数据与当前队角色机制都就绪后才开放编辑。 */
 export function useCalculatorMechanics() {
@@ -17,8 +18,10 @@ export function useCalculatorMechanics() {
     const revision = ++mechanicsRevision
     mechanicsStatus.value = 'loading'
     mechanicsError.value = null
+    const ids = configStore.team.map(member => member.agentId)
+    const loaded = whileTeamMechanicsLoad(ids.filter(id => !!id && !getAgentMechanic(id)))
     try {
-      await ensureAgentMechanics(configStore.team.map(member => member.agentId))
+      await ensureAgentMechanics(ids)
       if (revision === mechanicsRevision) mechanicsStatus.value = 'ready'
       return true
     } catch (cause: unknown) {
@@ -27,6 +30,8 @@ export function useCalculatorMechanics() {
         mechanicsError.value = cause instanceof Error ? cause.message : '角色机制加载失败，请重试'
       }
       return false
+    } finally {
+      loaded()
     }
   }
   watch(

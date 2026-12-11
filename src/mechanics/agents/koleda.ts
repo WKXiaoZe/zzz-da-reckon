@@ -29,7 +29,8 @@ import type {
 } from '../types'
 import { mechanicSettingReader } from '@/utils/mechanicSettingCfg'
 import type { CharacterResourceResult } from '@/types/resource'
-import { moduleExecRow, RECOVERY_OFF } from '@/mechanics/moduleExecRow'
+import { carveBasicPool, moduleExecRow, RECOVERY_OFF } from '@/mechanics/moduleExecRow'
+import { fusedGroupActionTime } from '@/core/resource/moveLookup'
 import { cinemaLevelOf } from '@/data/cinemaLevel'
 import { effectiveCombatTime } from '@/core/effectiveTime'
 import { cooldownTriggerCap } from '@/mechanics/cooldown'
@@ -98,8 +99,11 @@ export function computeKoledaCycle(input: {
   }
 }
 
-function buildKoledaCharConfig({ cinemaLevel, cfg }: AgentCharConfigInput): void {
+const FURNACE_BASIC = '1101005'
+
+function buildKoledaCharConfig({ cinemaLevel, skills, cfg }: AgentCharConfigInput): void {
   cfg.koledaCinemaLevel = cinemaLevel
+  cfg.koledaFurnaceBasicSeconds = fusedGroupActionTime(skills, FURNACE_BASIC) ?? 0
 }
 
 function cycleFromInput({ cfg, state }: Pick<AgentResourceInput, 'cfg' | 'state'>): KoledaCycle {
@@ -119,14 +123,23 @@ function cycleFromInput({ cfg, state }: Pick<AgentResourceInput, 'cfg' | 'state'
 function buildKoledaExecutions({ cfg, state, executions }: AgentResourceInput): void {
   const cycle = cycleFromInput({ cfg, state })
   // 强化普攻（消耗熔炉升温）：熔炉升温来源=强化特殊技/终结技，各一次；强化普攻=一段+二段（融合组）。
-  const enhancedBasicCount = whole(state.exSpecialCount) + whole(state.ultimateCount)
+  // 升温只给施放资格；不足一整套的时间仍是普通平A，不能同时领取两份回能。
+  const seconds = cfg.koledaFurnaceBasicSeconds ?? 0
+  const basicSeconds = executions.find(row => row.moveId === 'basic_attack')?.totalTime ?? 0
+  const enhancedBasicCount = seconds > 0
+    ? Math.min(whole(state.exSpecialCount) + whole(state.ultimateCount), Math.floor(basicSeconds / seconds))
+    : 0
   if (enhancedBasicCount > 0) {
+    const used = enhancedBasicCount * seconds
+    carveBasicPool(executions, used, ['totalEnergyRecovery', 'totalDecibelRecovery'])
     executions.push(moduleExecRow({
-      moveId: '1101005',
+      moveId: FURNACE_BASIC,
       moveName: '普通攻击：强化普攻（熔炉升温）',
       category: 'basic',
       element: 'fire',
       count: enhancedBasicCount,
+      actionTime: seconds,
+      totalTime: used,
       timeBucket: 'basic',
     }))
   }
@@ -205,6 +218,7 @@ export const koledaMechanic: AgentMechanicModule = {
     { id: 'koleda.c4ChargeStacks', label: '影画4充能层数', description: '连携/终结消耗熔炉充能层数（每层+18%）', default: 2, min: 0, max: 2, step: 1, suffix: '层' },
   ],
   buildCharConfig: buildKoledaCharConfig,
+  axisResourceMoves: [FURNACE_BASIC],
   buildExecutions: buildKoledaExecutions,
   patchExecutions: patchKoledaExecutions,
   bonusEnergy({ cfg }) {
@@ -228,6 +242,8 @@ declare module '@/types/resource/config' {
   interface CharacterOperationConfig {
     /** 写入：cinemaLevel */
     koledaCinemaLevel?: number
+    /** 普攻一段＋二段的融合时长。本的协同只换倍率，不换占时。 */
+    koledaFurnaceBasicSeconds?: number
     /** 影画2回能总账：patchExecutions写、bonusEnergy读 */
     koledaC2EnergyGift?: number
   }

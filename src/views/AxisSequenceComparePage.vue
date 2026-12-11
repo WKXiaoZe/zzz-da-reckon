@@ -188,7 +188,8 @@ import { useConfigStore } from '@/stores/config'
 import { useCatalogStore } from '@/stores/catalog'
 import { matchStunAxisPresets, cloneStunAxes } from '@/data/stunAxisPresets'
 import { findChainBlockIndex, findPactUltDraft } from '@/data/axisSequenceDemos'
-import { agentCombos, agentAxisBlockActionTime, agentAxisDurationInput, agentAxisNonDecibelUltimates, teamOwnsAxisGash } from '@/composables/agentMechanicView'
+import { agentCombos, agentAxisDurationInput, agentAxisNonDecibelUltimates, teamOwnsAxisGash } from '@/composables/agentMechanicView'
+import { axisBlockSeconds } from '@/composables/axisBlockSeconds'
 import { BOSS_ENTRY_ANOMALY_OPTIONS } from '@/data/bossEntryAnomalyOptions'
 import { damageElementLabel } from '@/utils/agentLabelMaps'
 import { findMoveById } from '@/data/moveTableQueries'
@@ -328,16 +329,9 @@ function gridTemplate(count: number): string {
 }
 
 const durationOf = (moveId: string, slot: number, override?: number): number => {
-  if (override !== undefined && override > 0) return override
-  if (moveId === 'basic') return 1
-  // 示例队伍只作用于求值场景，页面本地必须用同一份队伍取时长（否则示例的时长会算成 0）
   const agentId = demoTeam.value?.[slot] ?? configStore.team[slot]?.agentId ?? ''
   const skills = catalogStore.getAgentSkills(agentId)
-  const declared = agentAxisBlockActionTime(agentId, {
-    moveId,
-    catalogActionTimeOf: id => findMoveById(skills, id)?.actionTime ?? 0,
-  })
-  return declared ?? findMoveById(skills, moveId)?.actionTime ?? 0
+  return axisBlockSeconds(agentId, moveId, id => findMoveById(skills, id)?.actionTime ?? 0, override)
 }
 
 /** 某个槽位的可选招式（该槽角色的组合与技能表；示例队伍优先，避免载入预设后被现场队伍换掉） */
@@ -618,6 +612,8 @@ function importAxesFromStore(): void {
     return
   }
   const toDraft = draftFromAction
+  // 工坊轴属于当前配置，不得沿用上次预设演示队伍的技能表和求值环境。
+  demoTeam.value = null
   const cloned = store.map(axis => cloneStunAxes([axis])[0]!)
   drafts.value = cloned.map(axis => axis.actions.map(toDraft))
   axisSettings.value = cloned.map(settingsFromAxis)
