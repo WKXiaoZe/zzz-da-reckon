@@ -103,12 +103,16 @@ function showEngine(e) {
   describeEngineEffects(e)
 }
 
+const signatures = agent => engines.filter(e => String(e.ownerAgentId) === String(agent.id))
+const ambiguity = matches => '归属歧义：' + matches.map(idName).join('、')
+
 function showAgent(a) {
-  const sig = engines.find(e => String(e.ownerAgentId) === String(a.id))
+  // 配装推荐记录的是选择，不能用来裁定多个归属候选中的唯一专武。
+  const sig = signatures(a)
   const rec = recs.characters?.[String(a.id)]
   console.log(`== 角色 ${idName(a)} ==`)
   line('特化/属性', `${SPEC_LABELS[a.specialty] ?? a.specialty} · ${ATTR_LABELS[a.attribute] ?? a.attribute} · ${a.faction ?? '?'} · ${a.rarity}`)
-  line('专武', sig ? `${idName(sig)}（ownerAgentId 反查）` : '无（ownerAgentId 无指向，如 1551 佩洛伊斯=未录入）')
+  line('专武', sig.length > 1 ? ambiguity(sig) : sig.length ? `${idName(sig[0])}（ownerAgentId 反查）` : '无（ownerAgentId 无指向，如 1551 佩洛伊斯=未录入）')
   if (a.level60) {
     const l = a.level60
     line('基础面板(60)', `HP ${l.hpBase} · ATK ${l.atkBase} · DEF ${l.defBase} · 暴击 ${l.critRate}%/${l.critDmg}% · 冲击 ${l.impact} · 精通 ${l.anomalyProficiency} · 掌握 ${l.anomalyMastery}`)
@@ -281,9 +285,10 @@ try {
   else if (cmd === '角色' || cmd === 'agent') showAgent(resolveEntity(agents, rest[0], '角色'))
   else if (cmd === '专武' || cmd === 'sig') {
     const agent = resolveEntity(agents, rest[0], '角色')
-    const sig = engines.find(e => String(e.ownerAgentId) === String(agent.id))
-    if (!sig) fail(`角色 ${idName(agent)} 无专武归属（ownerAgentId 无指向）`)
-    showEngine(sig)
+    const sig = signatures(agent)
+    if (sig.length > 1) fail('角色 ' + idName(agent) + ' 专武' + ambiguity(sig) + '；请按音擎 ID 查询。')
+    if (!sig.length) fail(`角色 ${idName(agent)} 无专武归属（ownerAgentId 无指向）`)
+    showEngine(sig[0])
   } else if (cmd === '套装' || cmd === 'set') showSet(resolveEntity(sets, rest[0], '套装'))
   else if (cmd === 'boss') showBoss(resolveEntity(bosses, rest[0], 'Boss'))
   else if (cmd === '招式' || cmd === 'move') showMove(resolveEntity(agents, rest[0], '角色'), rest[1] ?? '列表')

@@ -1263,9 +1263,9 @@ function verbFacts(args, root = ROOT) {
  */
 async function verbBrief(args, root = ROOT) {
   const query = args.positional.join(' ').trim()
-  if (!query) return envelope('brief', false, {}, 'node scripts/zc.mjs brief "<任务一句话>" [--tier fast|full|loop]')
+  if (!query) return envelope('brief', false, {}, 'node scripts/zc.mjs brief "<任务一句话>" [--tier fast|full|loop] [--read-only]')
   const { buildBrief } = await import(pathToFileURL(join(root, 'scripts/zc-brief.mjs')).href)
-  const brief = buildBrief(query, { root, tier: typeof args.tier === 'string' ? args.tier : undefined })
+  const brief = buildBrief(query, { root, readOnly: args['read-only'], tier: typeof args.tier === 'string' ? args.tier : undefined })
   // 实体层：任务里提到的 agentId → 既有口径与覆盖测试（facts 索引复用，不重新造检索）
   const harvest = brief.entities.agentIds.length ? harvestRepo(root) : { facts: [] }
   const entityFacts = brief.entities.agentIds.map(id => ({
@@ -1273,7 +1273,7 @@ async function verbBrief(args, root = ROOT) {
     facts: harvest.facts.filter(f => f.subject === 'agent:' + id).slice(0, 6).map(f => formatFact(f)),
     tests: testsForSubject('agent:' + id, root).slice(0, 6),
   }))
-  const verify = ['npm run test:scope -- <触达测试文件…>']
+  const verify = brief.readOnly ? [] : ['npm run test:scope -- <触达测试文件…>']
   const first = brief.where[0]
   // 只采用架构首条明确写出的录入契约；档位和模糊词不能识别录入。
   const recording = first?.at.startsWith('docs/ARCHITECTURE.md:')
@@ -1284,6 +1284,9 @@ async function verbBrief(args, root = ROOT) {
     next = '先读 docs/' + recording[1] + ' §' + recording[2] + '，按原文契约过 plan 后再实现；交付自检与升环授权见 AGENTS.md §3.1。'
   } else if (brief.evidence?.length) {
     next = '先读【原文证据】所列出处，核对字段或机制口径；仅查证无需认领文件。'
+  } else if (brief.readOnly) {
+    next = (/音擎|专武/.test(query) ? '归属查证：先读 docs/ENTITY_CARDS.md §0，按实际名称或 id 使用 scripts/resolve.mjs；它不是推荐或版本历史的证据。' : '')
+      + '只读导航未确认具体实现。请选取页面文案或标识符，用 git grep -n -F 在 docs、src 和 scripts 中逐项定位。'
   } else if (!first) {
     next = '决策树未命中，去读 docs/ARCHITECTURE.md §4（任务 → 文件决策树）；只有确认缺项才在做完后补行。确认目标后再跑 node scripts/zc.mjs claim <目标文件>'
   } else {
@@ -1544,7 +1547,7 @@ function humanize(res) {
       if (e.tests.length) lines.push('  覆盖测试：' + e.tests.join(', '))
     }
     lines.push('')
-    lines.push('【收工验收】' + (d.verify ?? []).join(' && ') + '  然后 zc done --verifier … --coverage …')
+    if (!d.readOnly) lines.push('【收工验收】' + (d.verify ?? []).join(' && ') + '  然后 zc done --verifier … --coverage …')
   } else if (res.verb === 'ctx') {
     lines.push(...whereHumanize(d))
   } else if (res.verb === 'claim') {

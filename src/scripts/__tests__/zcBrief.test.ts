@@ -228,7 +228,37 @@ describe('首条精度金标（真实任务：相关首条或明确未命中）'
     expect(next).not.toMatch(/\bclaim\b/)
   })
 
-  it('高置信 CLI 才给真实 claim，且不漏掉 mjs 目标', () => {
+  it.each([
+    ['核对音擎默认归属、已有推荐和历史 v1', [], /ENTITY_CARDS/],
+    ['属性贡献账同名不同槽矩阵格下钻', [], /git grep/],
+    ['修 zc 的租约锁', ['--read-only'], /git grep/],
+  ] as const)('%s：查证不派发写任务', (query, flags, hint) => {
+    const args = ['scripts/zc.mjs', 'brief', query, ...flags]
+    const result = JSON.parse(execFileSync(process.execPath, [...args, '--json'], { encoding: 'utf8' }))
+    expect(result.data.where).toEqual([])
+    expect(result.next).toMatch(hint)
+    expect(execFileSync(process.execPath, args, { encoding: 'utf8' })).not.toMatch(/【改哪】|【收工验收】|zc\.mjs claim/)
+  })
+
+  it('只读 API 保留真实字段证据，声明同步暴露读写意图', () => {
+ const brief = buildBrief('查证异常精通字段', { readOnly: true })
+ const readOnly: boolean = brief.readOnly
+ expect(readOnly).toBe(true)
+ expect(brief.evidence.some(row => row.text.includes('anomalyProficiency'))).toBe(true)
+ })
+
+ it('核对后修复仍走写任务，选项前后均可显式覆盖', () => {
+ const q = '核对后修复 zc 的租约锁'
+ const run = (...args: string[]) => JSON.parse(execFileSync(process.execPath, ['scripts/zc.mjs', 'brief', ...args, '--json'], { encoding: 'utf8' }))
+ expect(run(q).next).toBe('node scripts/zc.mjs claim scripts/zc.mjs')
+ const before = run('--read-only', q)
+ expect(before).toEqual(run(q, '--read-only'))
+ expect(before.data.readOnly).toBe(true)
+ expect(before.data.where).toEqual([])
+ expect(before.next).not.toMatch(/claim/)
+ })
+
+ it('高置信 CLI 才给真实 claim，且不漏掉 mjs 目标', () => {
     const text = execFileSync(process.execPath, ['scripts/zc.mjs', 'brief', '修 zc 的租约锁'], { encoding: 'utf8' })
     expect(text).toContain('→ node scripts/zc.mjs claim scripts/zc.mjs')
     expect(text).not.toContain('claim <目标文件>')

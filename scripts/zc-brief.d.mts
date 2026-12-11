@@ -26,6 +26,7 @@ export declare function extractEntities(query: string): BriefEntities
 export interface Brief {
   query: string
   tier: string
+ readOnly: boolean
   entities: BriefEntities
   evidence: { text: string; at: string }[]
   rules: { n: number; title: string; at: string; score: number }[]
@@ -34,4 +35,4 @@ export interface Brief {
   causes: { cause: string; symptom: string; at: string; score: number }[]
   counts: { rules: number; tasks: number; pits: number; causes: number }
 }
-export declare function buildBrief(query: string, opts?: { root?: string; topN?: number; tier?: string }): Brief
+export declare function buildBrief(query: string, opts?: { root?: string; topN?: number; tier?: string; readOnly?: boolean }): Brief

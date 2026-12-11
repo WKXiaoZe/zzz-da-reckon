@@ -194,7 +194,8 @@ function round(x) { return Math.round(x * 1000) / 1000 }
 function lookupEvidence(root, query, topN) {
   // 后续问句不是主体名。只剥掉问法与引号；主体必须完整匹配，不能把「天气覆盖率」缩成「覆盖率」。
   const subjects = String(query ?? '').split(/[？?。]/, 1)[0].trim()
-    .replace(/^(?:怎么|如何)录(?:入)?/, '')
+    .replace(/^(?:只读[：:]?\s*)?(?:核对|核查|查证|查看|检索)\s*/, '')
+ .replace(/^(?:怎么|如何)录(?:入)?/, '')
     .replace(/(?:各?对应(?:哪个|什么)?字段|的?字段|(?:怎么|如何)录(?:入)?)$/, '')
   const keys = [...new Set(subjects.split(/和|与|、|[/／]/).map(s => s.trim().replace(/^[“「`]|[”」`]$/g, '').toLowerCase()).filter(Boolean))]
   if (!keys.length || keys.length > topN) return []
@@ -246,13 +247,18 @@ export function buildBrief(query, opts = {}) {
   const root = opts.root ?? process.cwd()
   const topN = opts.topN ?? 3
   const tier = opts.tier ?? inferTier(query)
+  // 混合任务仍走实施导航；显式只读优先于动作词。
+  const readOnly = !!opts.readOnly || /只读/.test(query) || (
+    /核对|核查|查证|查看|浏览|下钻|检索/.test(query)
+    && !/修改|修复|新增|添加|录入|重构|修订|更新|(?:^|并|再|后|顺便)改/.test(query)
+  )
   const agents = readDoc(root, 'AGENTS.md')
   const arch = readDoc(root, 'docs/ARCHITECTURE.md')
   const pipeline = readDoc(root, 'docs/ENGINE_PIPELINE_GUIDE.md')
   const sop = readDoc(root, 'docs/AGENT_RECORDING_SOP.md')
 
-  const pick = (rows, textOf, n = topN, overlapOf = hasStrongOverlap) => rows
-    .map(r => ({ ...r, score: scoreText(query, textOf(r)), strong: overlapOf(query, textOf(r)) }))
+  const pick = (rows, textOf, n = topN, overlapOf = hasStrongOverlap, search = query) => rows
+    .map(r => ({ ...r, score: scoreText(search, textOf(r)), strong: overlapOf(search, textOf(r)) }))
     .filter(r => r.strong && r.score > 0.08)
     .sort((a, b) => b.score - a.score)
     .slice(0, n)
@@ -272,8 +278,9 @@ export function buildBrief(query, opts = {}) {
   }
   // 决策树宁可空也不误指：先过查询覆盖门，再让任务列主导排序；
   // 长「先读/再改」只保留 1/4 权重，避免细节长行把直接对应的任务行顶下去。
-  const hitTasks = pick(taskRows, r => r.cells.join(' '), taskRows.length, hasConfidentOverlap)
-    .map(r => ({ ...r, score: scoreText(query, r.cells[0]) + r.score * 0.25 }))
+  const taskQuery = query.replace(/^(?:先)?(?:核对|查证|核查)(?:后|再)(?:修复|修改)?\s*/, '')
+ const hitTasks = readOnly ? [] : pick(taskRows, r => r.cells.join(' '), taskRows.length, hasConfidentOverlap, taskQuery)
+    .map(r => ({ ...r, score: scoreText(taskQuery, r.cells[0]) + r.score * 0.25 }))
     .sort((a, b) => b.score - a.score)
     .slice(0, topN)
 
@@ -291,7 +298,7 @@ export function buildBrief(query, opts = {}) {
   const hitCauses = pick(causeRows, r => r.cells.join(' '))
 
   return {
-    query, tier,
+    query, tier, readOnly,
     entities: extractEntities(query),
     evidence: lookupEvidence(root, query, topN),
     rules: hitRules.map(r => ({ n: r.n, title: r.title, at: 'AGENTS.md:' + r.line, score: round(r.score) })),
