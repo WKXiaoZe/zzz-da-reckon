@@ -153,3 +153,11 @@ cd /home/user/mcp-client && python3 -m unittest -v test_mcp.py
 本次没有新增名为 `subagent` 的 ShunCode MCP 工具，也没有验证可写工人、后台恢复、队列、取消接口、多工人并发或 Web 会话接管。若要把本通道升级为正式派工服务，先明确 task id 与幂等语义、查询/取消生命周期、超时归属、写文件白名单及路由授权，再实现并补故障注入测试；不要把本次固定只读探针当作这些能力已具备。
 
 收工 verifier：客户端 `python3 -m unittest -v test_mcp.py`（9/9）、真实派发与 `--audit-only`、WSL `npm run check-guards`（21/21）、LF/空白与 `git diff --check`、`get_diagnostics`（0 错误/警告）。coverage：三份 md、沙箱客户端及只读通道；未修改计算器实现，本次未重跑全量业务测试或生产构建。`zc done` 只记录本车道归属，不提交任何文件。
+
+## Windows ShunCode 与 WSL
+
+仅当宿主是 Windows Git Bash / UNC 时使用这一分支；DSH 原生 WSL 不套桥。先确定本任务授权的 WSL 工作树，git、node、npm 和构建都在该树执行。优先用 `wsl_exec`；若缺失，用 `wsl -d Ubuntu -e bash -lc 'cd <授权工作树> && <命令>'`，在报告注明退路。不要写 Windows 副本。
+
+- 长文本走分块 `apply_patch`，不经受 Windows 命令行长度限制的 echo/base64。UNC 上 Add File 报 ENOTSUP 时，只给不存在的目标在 WSL 建一行种子，然后用 Update File 替换；每块有旧上下文，删除行在添加行前。
+- 长跑用宿主管理的后台任务并收退出码；普查用 `git ls-files`，不跟随符号链接。不要终止 WSL 实例；确认 PID 后只结束本任务进程。并行验收钉住前后 HEAD；发生变化先查失败文件提交时间，不能归因的结果重测。
+- 历史桥接配置：固定 ngrok 域名防止宿主重启后 Arena 指向旧地址；`shuncode.bridge.persistentMode` 保持桥，`shuncode.bridge.ngrokUseHttpProxy: false`规避 ERR_NGROK_9009。受限模式下账号/命令缺失先核查工作区信任；不把历史机器的信任设置当作用户授权。提示词只补当前 MCP入口和实际环境差异。
