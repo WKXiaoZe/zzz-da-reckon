@@ -191,17 +191,42 @@ export function extractEntities(query) {
 
 function round(x) { return Math.round(x * 1000) / 1000 }
 
+// 玩家简称只归一化查词，不在这里维护字段映射、官方名或数值。
+function structuralTerms(key) {
+  const crit = key.match(/^碎冰(?:机制的)?(?:异常)?(暴击率|暴击伤害|暴伤|爆伤|暴击)$/)?.[1]
+  if (crit) {
+    const kinds = crit === '暴击' ? ['暴击率', '暴击伤害'] : [/^[暴爆]伤$/.test(crit) ? '暴击伤害' : crit]
+    return kinds.map(kind => '冰/碎冰机制的异常' + kind + '专属增量')
+  }
+  if (key === '固定伤害值') return [key]
+  if (key === '贯穿力百分比' || key === '贯穿力百分比输入') return ['贯穿力百分比输入']
+  return []
+}
+
 function lookupEvidence(root, query, topN) {
-  // 后续问句不是主体名。只剥掉问法与引号；主体必须完整匹配，不能把「天气覆盖率」缩成「覆盖率」。
-  const subjects = String(query ?? '').split(/[？?。]/, 1)[0].trim()
+  const [question, ...rest] = String(query ?? '').split(/[？?。]/)
+  // 只剥掉已知问法，主体须完整匹配；不把「天气覆盖率」缩成「覆盖率」。
+  const subjects = question.trim()
     .replace(/^(?:只读[：:]?\s*)?(?:核对|核查|查证|查看|检索)\s*/, '')
- .replace(/^(?:怎么|如何)录(?:入)?/, '')
-    .replace(/(?:各?对应(?:哪个|什么)?字段|的?字段|(?:怎么|如何)录(?:入)?)$/, '')
+    .replace(/^(?:怎么|如何)录(?:入)?/, '')
+    .replace(/(?:各?对应(?:哪个|什么)?字段|是(?:哪个|什么)字段|的?字段|(?:怎么|如何)录(?:入)?)$/, '')
   const keys = [...new Set(subjects.split(/和|与|、|[/／]/).map(s => s.trim().replace(/^[“「`]|[”」`]$/g, '').toLowerCase()).filter(Boolean))]
-  if (!keys.length || keys.length > topN) return []
+  const noEvidence = { evidence: [], structuralLookup: false }
+  if (!keys.length || keys.length > topN) return noEvidence
+
+  const recordingQuestion = /(?:怎么|如何)录/.test(question)
+  const definitions = keys.map(key => recordingQuestion ? [] : structuralTerms(key))
+  const structuralLookup = definitions.some(terms => terms.length)
+  // 新结构查词不吞掉后续分句：后面可能还有未知主体或要求修改。
+  if (structuralLookup && rest.some(part => part.trim())) {
+    const continuation = rest.join(' ').trim().replace(/^(?:然后|并|再|顺便)\s*/, '')
+    const followUp = /^(?:修复|修改|新增|添加|录入|重构|修订|更新|修 |改)/.test(continuation) ? continuation : undefined
+    return { ...noEvidence, structuralLookup: !followUp, followUp }
+  }
 
   const tables = new Map()
-  const hits = keys.map(key => {
+  const hits = keys.map((key, i) => {
+    const terms = definitions[i]
     const fieldKeys = new Set([key])
     const result = []
     function scan(file, header, visit) {
@@ -215,6 +240,17 @@ function lookupEvidence(root, query, topN) {
           result.push({ text: text.length > 150 ? text.slice(0, 149) + '…' : text, at: file + ':' + line })
         }
       }
+    }
+    if (terms.length) {
+      const candidates = new Map()
+      scan('docs/DAMAGE_MULTIPLIER_STRUCTURE.md', '代码键', cells => {
+        const definition = cells[1] === '结构' && cells[2]?.match(/^内部技术字段（非官方术语）：([^；（]+)/)?.[1]
+        if (!terms.includes(definition) || candidates.has(definition)) return
+        candidates.set(definition, result.length)
+        const hint = terms.length > 1 ? '歧义：请区分暴击率与暴击伤害。候选：' : ''
+        return [hint + cells[0], ...cells.slice(1)]
+      })
+      return { required: terms.map(term => result[candidates.get(term)]), extra: [] }
     }
     scan('docs/GAME_TERM_TO_CODE_FIELD.md', '游戏文本', (cells, header) => {
       if (header[1] !== '字段') return
@@ -234,12 +270,18 @@ function lookupEvidence(root, query, topN) {
       const terms = cells[1]?.match(/"([^"]+)"/)?.[1].split('/') ?? []
       if (terms.includes(key)) return cells.slice(0, 4)
     })
-    return result
+    return { required: result.slice(0, 1), extra: result.slice(1) }
   })
-  // 多主体先各取一条；一项缺证就不给半份映射，其余预算再放补充证据。
-  if (hits.some(rows => !rows.length)) return []
-  const ranked = [...hits.map(rows => rows[0]), ...hits.flatMap(rows => rows.slice(1))]
-  return [...new Map(ranked.map(row => [row.at, row])).values()].slice(0, topN)
+  // 每个主体及其所有歧义候选都要有出处、有展示预算；不返回半份映射。
+  if (hits.some(({ required }) => !required.length || required.some(row => !row))) return { ...noEvidence, structuralLookup }
+  const ranked = new Map()
+  for (const row of hits.flatMap(hit => hit.required)) {
+    // 同一原文行被明确问法和歧义问法同时命中时，保留辨别提醒。
+    if (!ranked.has(row.at) || row.text.startsWith('歧义：')) ranked.set(row.at, row)
+  }
+  if (ranked.size > topN) return { ...noEvidence, structuralLookup }
+  for (const row of hits.flatMap(hit => hit.extra)) if (!ranked.has(row.at)) ranked.set(row.at, row)
+  return { evidence: [...ranked.values()].slice(0, topN), structuralLookup }
 }
 
 /** 打包：只检索既有结构化表格，逐条带出处 */
@@ -247,8 +289,9 @@ export function buildBrief(query, opts = {}) {
   const root = opts.root ?? process.cwd()
   const topN = opts.topN ?? 3
   const tier = opts.tier ?? inferTier(query)
+  const { evidence, structuralLookup, followUp } = lookupEvidence(root, query, topN)
   // 混合任务仍走实施导航；显式只读优先于动作词。
-  const readOnly = !!opts.readOnly || /只读/.test(query) || (
+  const readOnly = !!opts.readOnly || /只读/.test(query) || structuralLookup || (!followUp &&
     /核对|核查|查证|查看|浏览|下钻|检索/.test(query)
     && !/修改|修复|新增|添加|录入|重构|修订|更新|(?:^|并|再|后|顺便)改/.test(query)
   )
@@ -278,7 +321,7 @@ export function buildBrief(query, opts = {}) {
   }
   // 决策树宁可空也不误指：先过查询覆盖门，再让任务列主导排序；
   // 长「先读/再改」只保留 1/4 权重，避免细节长行把直接对应的任务行顶下去。
-  const taskQuery = query.replace(/^(?:先)?(?:核对|查证|核查)(?:后|再)(?:修复|修改)?\s*/, '')
+  const taskQuery = followUp ?? query.replace(/^(?:先)?(?:核对|查证|核查)(?:后|再)(?:修复|修改)?\s*/, '')
  const hitTasks = readOnly ? [] : pick(taskRows, r => r.cells.join(' '), taskRows.length, hasConfidentOverlap, taskQuery)
     .map(r => ({ ...r, score: scoreText(taskQuery, r.cells[0]) + r.score * 0.25 }))
     .sort((a, b) => b.score - a.score)
@@ -300,7 +343,7 @@ export function buildBrief(query, opts = {}) {
   return {
     query, tier, readOnly,
     entities: extractEntities(query),
-    evidence: lookupEvidence(root, query, topN),
+    evidence,
     rules: hitRules.map(r => ({ n: r.n, title: r.title, at: 'AGENTS.md:' + r.line, score: round(r.score) })),
     where: hitTasks.map(r => ({ task: r.cells[0], to: r.cells.slice(1).join(' → '), at: r.file + ':' + r.line, score: round(r.score) })),
     pits: hitPits.map(p => ({ n: p.n, title: p.title, at: 'docs/ENGINE_PIPELINE_GUIDE.md:' + p.line, score: round(p.score) })),

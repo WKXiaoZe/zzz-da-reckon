@@ -178,13 +178,76 @@ describe('CLI 原文证据（导航与证据独立）', () => {
       expect(source).toContain(explanation)
     }
   })
-  it.each(['给我讲个笑话', '量子香蕉字段', 'anomalyProficiencyTypo', '天气覆盖率怎么录', '怎么录天气覆盖率？', '异常精通与量子香蕉字段'])('%s：不匹配部分词或通用问法', q => {
+  it.each([
+    ['碎冰爆伤', 'iceBreakCritDmg', '异常暴击伤害专属增量'],
+    ['碎冰暴击伤害', 'iceBreakCritDmg', '异常暴击伤害专属增量'],
+    ['碎冰暴击率', 'iceBreakCritRate', '异常暴击率专属增量'],
+    ['核对「碎冰异常暴伤」是哪个字段？', 'iceBreakCritDmg', '异常暴击伤害专属增量'],
+    ['固定伤害值对应哪个字段？', 'flatDamageBonus', '不被技能倍率放大'],
+    ['贯穿力百分比', 'sheerForcePct', '贯穿力百分比输入'],
+  ] as const)('%s：只返回对应的结构定义，终端与 JSON 共用证据指针', (q, key, meaning) => {
+    const { data, next } = JSON.parse(cli(q, '--json'))
+    const rows: { at: string; text: string }[] = data.evidence
+    expect(data.readOnly).toBe(true)
+    expect(next).toMatch(/^先读【原文证据】/)
+    expect(next).not.toMatch(/claim/)
+    expect(rows).toHaveLength(1)
+    const [row] = rows
+    expect(row.at).toMatch(/^docs\/DAMAGE_MULTIPLIER_STRUCTURE\.md:\d+$/)
+    expect(row.text).toContain('内部技术字段（非官方术语）')
+    expect(row.text).toContain(key)
+    expect(row.text).toContain(meaning)
+    const [file, line] = row.at.split(':')
+    const source = readFileSync(file, 'utf8').split('\n')[Number(line) - 1]
+    expect(source).toContain(key)
+    expect(source).toContain(meaning)
+    const text = cli(q)
+    expect(text).not.toMatch(/【改哪】|【收工验收】|zc\.mjs claim/)
+    expect(text).toContain(row.text)
+    expect(text).toContain(row.at)
+  })
+
+  it('裸「碎冰暴击」同时列出两个候选并提醒按暴击率/暴击伤害区分', () => {
+    const q = '碎冰暴击'
+    const { data, next } = JSON.parse(cli(q, '--json'))
+    const rows: { at: string; text: string }[] = data.evidence
+    expect(data.readOnly).toBe(true)
+    expect(next).toMatch(/^先读【原文证据】/)
+    expect(next).not.toMatch(/claim/)
+    expect(rows).toHaveLength(2)
+    const text = cli(q)
+    expect(text).not.toMatch(/【改哪】|【收工验收】|zc\.mjs claim/)
+    for (const [i, row] of rows.entries()) {
+      const key = ['iceBreakCritRate', 'iceBreakCritDmg'][i]
+      expect(row.text).toContain('请区分暴击率与暴击伤害')
+      expect(row.text).toContain(key)
+      const [file, line] = row.at.split(':')
+      expect(readFileSync(file, 'utf8').split('\n')[Number(line) - 1]).toContain(key)
+      expect(text).toContain(row.text)
+      expect(text).toContain(row.at)
+    }
+    expect(buildBrief(q, { topN: 1 }).evidence).toEqual([])
+  })
+
+  it.each([
+    '给我讲个笑话', '量子香蕉字段', 'anomalyProficiencyTypo', '天气覆盖率怎么录', '怎么录天气覆盖率？', '异常精通与量子香蕉字段',
+    '增伤', '贯穿', '碎冰', '暴击', '碎冰暴击提升', '碎冰爆伤与量子香蕉字段', '碎冰暴击和量子香蕉字段', '碎冰暴击／量子香蕉字段',
+    '核对碎冰爆伤后修复', '碎冰爆伤是什么字段？量子香蕉呢？',
+  ])('%s：不匹配部分词或通用问法', q => {
     expect(buildBrief(q).evidence).toEqual([])
     expect(cli(q)).not.toContain('【原文证据】')
   })
 })
 
 describe('首条精度金标（真实任务：相关首条或明确未命中）', () => {
+  it('问字段后还要求修复租约锁，保留写任务路由', () => {
+    const q = '核对碎冰爆伤对应哪个字段？然后修 zc 的租约锁'
+    const result = JSON.parse(execFileSync(process.execPath, ['scripts/zc.mjs', 'brief', q, '--json'], { encoding: 'utf8' }))
+    expect(result.data.readOnly).toBe(false)
+    expect(result.data.evidence).toEqual([])
+    expect(result.next).toBe('node scripts/zc.mjs claim scripts/zc.mjs')
+  })
+
   const cases: Array<[string, RegExp | null]> = [
     ['拆分 2144 行设计令牌检查器', null],
     ['修 zc 的租约锁', /共享工作区状态.*租约/],
