@@ -333,16 +333,24 @@ export function buildContentFacets(
   })
 }
 
-/** 格内下钻：属性必选，提供者可選；不再用 provider/key/slotKey 字符串拼接反推。 */
+export interface LedgerCellScope {
+  originKey: string
+  content?: ContentKind
+}
+
+/** 矩阵格精确匹配列键与来源实例，分面格再限制内容；总览按逻辑属性。 */
 export function drillContributions(
   rows: readonly LayeredContribution[],
   stat: string,
-  originKey?: string,
+  scope?: LedgerCellScope,
+  ledger?: AttributeLedger,
 ): LayeredContribution[] {
-  return rows.filter(row =>
-    (row.stat === stat || row.key === stat)
-    && (!originKey || row.originKey === originKey || row.provider === originKey),
+  if (scope) return rows.filter(row =>
+    row.key === stat && row.originKey === scope.originKey
+    && (scope.content === undefined || row.content === scope.content),
   )
+  return rows.filter(row => row.key === stat || row.stat === stat
+    || (ledger !== undefined && logicalStatOf(row.key, ledger) === stat))
 }
 
 export interface AttributeSummary {

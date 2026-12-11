@@ -108,7 +108,7 @@ describe('属性贡献页：三层统一视图模型', () => {
   it('点击矩阵格可按属性与提供者下钻，而不是只切换一个外观页签', () => {
     const rows = layerContributions(ledger, 'bonus', discContributions)
     const target = rows.find(row => row.stat === 'atk')!
-    const drilled = drillContributions(rows, target.stat, target.originKey)
+    const drilled = drillContributions(rows, target.key, { originKey: target.originKey })
     expect(drilled.length).toBeGreaterThan(0)
     expect(drilled.every(row => row.stat === 'atk' && row.originKey === target.originKey)).toBe(true)
     expect(drillContributions(rows, 'atk').length).toBeGreaterThanOrEqual(drilled.length)
@@ -117,11 +117,11 @@ describe('属性贡献页：三层统一视图模型', () => {
     expect(byColumnKey.length).toBeGreaterThan(0)
     expect(byColumnKey.every(row => row.stat === 'atk' && row.key === 'atkPct')).toBe(true)
     expect(logicalStatOf('atkPct', ledger)).toBe('atk')
-    // 页面格内下钻传的是（该格提供者显示名, 列键）——必须能命中，否则抽屉永远 0 条。
+    // 矩阵格按真实列键和来源实例展开。
     const pctRow = rows.find(row => row.key === 'atkPct')!
-    const cellDrill = drillContributions(rows, 'atkPct', pctRow.provider)
+    const cellDrill = drillContributions(rows, 'atkPct', { originKey: pctRow.originKey })
     expect(cellDrill.length).toBeGreaterThan(0)
-    expect(cellDrill.every(row => row.key === 'atkPct' && row.provider === pctRow.provider)).toBe(true)
+    expect(cellDrill.every(row => row.key === 'atkPct' && row.originKey === pctRow.originKey)).toBe(true)
     expect(logicalStatOf('critRate', ledger)).toBe('critRate')
   })
 
@@ -230,6 +230,18 @@ describe('属性贡献页：三层统一视图模型', () => {
       { ...seed, key: 'critDmg', stat: 'critDmg', provider: '队友', originKey: 'teammate|队友|1', content: '队友 buff' as const, slotKey: '队友:1' },
       { ...seed, key: 'critDmg', stat: 'critDmg', provider: '队友', originKey: 'teammate|队友|2', content: '队友 buff' as const, slotKey: '队友:2' },
     ]
+    const mixed = [
+      { ...rows[0]!, entryId: 'slot1-buff', amount: 12.5 },
+      { ...rows[1]!, entryId: 'slot2-buff', amount: 27.5 },
+      { ...rows[0]!, entryId: 'slot1-cinema', content: '影画' as const, amount: 3 },
+      { ...rows[0]!, entryId: 'slot1-critRate', key: 'critRate', stat: 'critRate' },
+    ]
+    const originKey = mixed[0]!.originKey
+    const ids = (found: ReturnType<typeof drillContributions>) => found.map(row => row.entryId)
+    expect(ids(drillContributions(mixed, 'critDmg', { originKey }))).toEqual(['slot1-buff', 'slot1-cinema'])
+    expect(ids(drillContributions(mixed, 'critDmg', { originKey, content: '队友 buff' }))).toEqual(['slot1-buff'])
+    expect(ids(drillContributions(mixed, 'critDmg', { originKey: mixed[1]!.originKey, content: '队友 buff' }))).toEqual(['slot2-buff'])
+    expect(ids(drillContributions(mixed, 'critDmg'))).toEqual(['slot1-buff', 'slot2-buff', 'slot1-cinema'])
     const facets = buildContentFacets(rows, ['critDmg'])
     expect(facets.map(facet => facet.rows.length)).toEqual([1, 1])
     expect(new Set(facets.map(facet => facet.key)).size).toBe(2)

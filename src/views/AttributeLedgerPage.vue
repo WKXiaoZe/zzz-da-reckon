@@ -216,7 +216,7 @@
               <tr
                 v-for="row in table.rows"
                 :key="row.origin.key"
-                :class="{ 'row-active': row.origin.label === activeProvider }"
+                :class="{ 'row-active': row.origin.key === drillScope?.originKey }"
               >
                 <td class="td-provider">
                   <span class="provider-label">{{ row.origin.label }}</span>
@@ -226,7 +226,7 @@
                   v-for="stat in visibleColumns"
                   :key="stat"
                   class="td-value"
-                  :class="{ 'td-active': stat === activeStat && row.origin.label === activeProvider }"
+                  :class="{ 'td-active': stat === activeStat && row.origin.key === drillScope?.originKey }"
                 >
                   <button
                     v-if="row.cells.get(stat)"
@@ -271,14 +271,14 @@
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="row in facet.table.rows" :key="row.origin.key" :class="{ 'row-active': row.origin.label === activeProvider }">
+                  <tr v-for="row in facet.table.rows" :key="row.origin.key" :class="{ 'row-active': row.origin.key === drillScope?.originKey && facet.kind === drillScope?.content }">
                     <td class="td-provider">{{ row.origin.label }}</td>
                     <td v-for="stat in facet.table.columns" :key="stat" class="td-value">
                       <button
                         v-if="row.cells.get(stat)"
                         type="button"
                         class="cell-button"
-                        @click="openDrill(row.origin.label, stat, row.origin.key)"
+                        @click="openDrill(row.origin.label, stat, row.origin.key, facet.kind)"
                       >
                         {{ formatAttributeValue(stat, row.cells.get(stat)!.amount) }}
                       </button>
@@ -326,7 +326,7 @@
                 <span v-if="detailSlotKey(row)" class="muted slot-key">{{ detailSlotKey(row) }}</span>
               </td>
               <td class="td-value td-left">{{ phaseLabel(row.phase) }}</td>
-              <td class="td-value">{{ formatAttributeValue(row.stat, row.amount) }}</td>
+              <td class="td-value">{{ formatAttributeValue(row.key, row.amount) }}</td>
               <td class="td-detail">{{ row.detail || '—' }}</td>
             </tr>
           </tbody>
@@ -352,7 +352,7 @@ import {
   buildLayerMatrix, buildZoneTree, drillContributions, effectLabel, facetsMarkdown, flattenZoneTree,
   formatAttributeValue, layerContributions, layerStatKeys, logicalStatOf, matrixMarkdown,
   queryContributions, zoneColumnKeys, zoneOfColumn, buildZoneOverview, unmappedHint,
-  type ZoneOverviewRow,
+  type LedgerCellScope, type ZoneOverviewRow,
   type AttributeLayer, type ContributionPhase, type LayeredContribution,
 } from '@/composables/attributeLedgerView'
 import { statZoneOf } from '@/composables/attributeLedgerView'
@@ -387,6 +387,7 @@ const providers = ref<string[]>([])
 const contents = ref<ContentKind[]>([])
 const activeStat = ref<string | null>(null)
 const activeProvider = ref<string | null>(null)
+const drillScope = ref<LedgerCellScope | null>(null)
 const drillOpen = ref(false)
 const selectedSourceId = ref<string | null>(null)
 const selectedZoneId = ref<string | null>(null)
@@ -500,6 +501,7 @@ const overviewChains = computed(() =>
 function openDrillFromOverview(stat: string) {
   activeStat.value = stat
   activeProvider.value = null
+  drillScope.value = null
   drillOpen.value = true
 }
 
@@ -548,11 +550,11 @@ const bonusTotal = computed(() => finalTotal.value - baseTotal.value)
 
 const drillRows = computed<LayeredContribution[]>(() => {
   if (!activeStat.value) return []
-  return drillContributions(visibleRows.value, activeStat.value, activeProvider.value ?? undefined)
+  return drillContributions(visibleRows.value, activeStat.value, drillScope.value ?? undefined, ledger.value ?? undefined)
 })
 /**
- * 抽屉合计必须按**列键**分组：`atk` 这类乘算属性同时有 `atkPct` 与 `atkFlat` 两列，
- * 直接相加是「百分比点数 + 固定值」——量纲不同，用户看到的合计没有意义（2026-11-20 实测）。
+  * 抽屉合计必须按**列键**分组：`atk` 这类乘算属性同时有 `atkPct` 与 `atkFlat` 两列，
+  * 直接相加是「百分比点数 + 固定值」——量纲不同，用户看到的合计没有意义（2026-11-20 实测）。
  */
 const drillTotals = computed(() => {
   const groups = new Map<string, number>()
@@ -577,8 +579,8 @@ function phaseLabel(phase: ContributionPhase): string {
   return phase === 'outOfCombat' ? '局外' : phase === 'inCombat' ? '局内' : '面板'
 }
 /**
- * 抽屉里的内容细节：`slotKey` 常以内容大类自身为前缀（`副词条:atkPct×12`），
- * 直接整串显示会与左边的内容标签重复；去掉同名前缀，只留「具体是哪一条」。
+  * 抽屉里的内容细节：`slotKey` 常以内容大类自身为前缀（`副词条:atkPct×12`），
+  * 直接整串显示会与左边的内容标签重复；去掉同名前缀，只留「具体是哪一条」。
  */
 function detailSlotKey(row: LayeredContribution): string {
   if (!row.slotKey || row.slotKey === row.content) return ''
@@ -593,14 +595,13 @@ function cellTitle(provider: string, stat: string, count: number): string {
 function toggleStat(stat: string) {
   activeStat.value = activeStat.value === stat ? null : stat
   activeProvider.value = null
+  drillScope.value = null
 }
-function openDrill(provider: string, stat: string, originKey?: string) {
+function openDrill(provider: string, stat: string, originKey: string, content?: ContentKind) {
   activeStat.value = stat
   activeProvider.value = provider
-  const sourceRow = originKey
-    ? bonusRows.value.find(row => row.originKey === originKey && (row.key === stat || row.stat === stat))
-      ?? bonusRows.value.find(row => row.originKey === originKey)
-    : undefined
+  drillScope.value = { originKey, content }
+  const sourceRow = layer.value === 'bonus' ? drillRows.value[0] : undefined
   selectedSourceId.value = sourceRow ? `${sourceRow.originKey}|${sourceRow.content}` : null
   selectedZoneId.value = zoneOfColumn(stat)
   drillOpen.value = true
@@ -646,6 +647,7 @@ function resetFilters() {
 watch([slot, layer], () => {
   activeStat.value = null
   activeProvider.value = null
+  drillScope.value = null
   providers.value = []
   contents.value = []
   zone.value = 'all'
