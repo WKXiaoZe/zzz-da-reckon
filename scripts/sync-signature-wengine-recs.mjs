@@ -10,10 +10,10 @@
  * 口径：数值唯一事实源 = catalog.json（AGENTS §1.2）。凡 ownerAgentId 指向该角色的音擎即为
  * 其专武；只补缺失（无 nanoka_wengine_id）的条目，已有爬取数据一律不覆盖。
  * catalog_wengine_id 直接写音擎数字 id（2026-08 id 迁移后与 nanoka 同源），保证「一键应用」必命中。
- * catalog 无专武归属的角色（如 1551 佩洛伊斯——专武尚未录入 catalog）跳过并告警，不造数。
- * 幂等：无缺失时输出 unchanged 不写文件。改完跑 npm run check。
+ * catalog 未登记 ownerAgentId 的角色跳过并告警，不造数。
+ * 幂等：无缺失时输出 unchanged 不写文件。
  */
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { writeJsonCompact } from './lib/jsonio.mjs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
@@ -77,13 +77,15 @@ for (const [agentId, rec] of Object.entries(recs.characters ?? {})) {
   filled++
 }
 
-if (noOwner.length) console.warn(`! catalog 无专武归属（不造数，待录入后重跑）：${noOwner.join('、')}`)
+if (noOwner.length) console.warn(`! catalog 未登记 ownerAgentId（跳过）：${noOwner.join('、')}`)
 
 if (!filled) {
   console.log('unchanged（无缺失专武推荐）')
 } else {
   recs.metadata = recs.metadata ?? {}
-  recs.metadata.note = `${recs.metadata.note ?? ''}；缺失专武块由 scripts/sync-signature-wengine-recs.mjs 从 catalog ownerAgentId 补齐`.replace(/^；/, '')
+  const sourceNote = '缺失专武块由 scripts/sync-signature-wengine-recs.mjs 从 catalog ownerAgentId 补齐'
+  const note = recs.metadata.note ?? ''
+  if (!note.split('；').includes(sourceNote)) recs.metadata.note = note ? `${note}；${sourceNote}` : sourceNote
   writeJsonCompact(recsPath, recs)
   console.log(`写入 ${recsPath}：补 ${filled} 条`)
 }

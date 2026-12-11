@@ -21,11 +21,10 @@ for (const w of catalog.wEngines ?? []) {
   ownerEngine.set(owner, w)
 }
 
-/** catalog 无专武归属的角色（更新前先确认专武确实未录入，而不是漏了 ownerAgentId） */
-const NO_OWNER_ENGINES = ['1551', '1651']
-// 1551 佩洛伊斯：专武尚未录入 catalog
+/** catalog 未登记 ownerAgentId 的角色（新增归属时同步更新） */
+const NO_OWNER_ENGINES = ['1551']
+// 1551 佩洛伊斯的14155 已入目录，但其 wearerAgentIds 不属于此快照的判据。
 // 1631/1641 赛维里安/菲欧妮：专武 14163 禁罪囚笼 / 14164 涅槃初翎 已按 nanoka 3.3.12+19629936（v12）录入（2026-10-17）
-// 1601/1661 默认归属为正式 ID；历史 v1仍可显式装备。
 
 describe('专武推荐全覆盖（catalog ownerAgentId → build-recommendations）', () => {
   it('catalog 每个角色都有配装推荐条目', () => {

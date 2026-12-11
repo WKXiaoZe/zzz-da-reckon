@@ -6,7 +6,19 @@
 import { describe, expect, it } from 'vitest'
 import { setupHarness } from '@/test/harness'
 
-describe('CC-269 推荐套装按 id 解析', () => {
+describe('一键应用推荐配装', () => {
+  it.each([
+    ['1651', '14165'],
+    ['1691', '14169'],
+  ])('一键应用为角色 %s 装备目录音擎 %s', async (agentId, engineId) => {
+    const { catalog, config } = await setupHarness([{ agentId }])
+    await catalog.loadBuildRecommendations()
+    config.setWEngine(0, '')
+    expect(config.team[0]!.wEngineId).toBe('')
+    expect(config.applyBuildRecommendationForSlot(0)).toBe(true)
+    expect(config.team[0]!.wEngineId).toBe(engineId)
+  })
+
   it('每个角色应用推荐后 4pc / 2pc = 推荐条目 id', async () => {
     const { catalog, config } = await setupHarness(['', '', ''], { recommendedBuild: false })
     const recs = await catalog.loadBuildRecommendations()

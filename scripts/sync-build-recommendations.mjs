@@ -26,7 +26,7 @@
  *      `src/data/__tests__/buildRecMainStatRule.test.ts`。回归夹具 1431 / 1461 / 1571，见 `--verify-rule`。
  *   3. substats：fairy_recommend.part_sub_list 顺序即优先级；名字/图标取既有条目里出现过的词条表。
  *   4. wengine：按 catalog.wEngines 的 ownerAgentId 找专武（nanoka_wengine_id/catalog_wengine_id/atk/sub_stat
- *      等取 weapon 索引）。
+ *      等取 weapon 索引；索引无条目时，保留同一归属的既有仓内推荐，不把它当成正式服数据）。
  *
  * 为什么不是「读 catalog.driveDiscSets」：条目要 en 名与 desc2/desc4 双语，catalog 只有中文 4pc 文本。
  * 与 `scripts/sync-signature-wengine-recs.mjs` 的关系：那个是**离线只补缺失专武块**；本脚本按 id
@@ -157,8 +157,14 @@ function buildEntry(id, full) {
   }
   for (const [k, v] of Object.entries(sets)) if (!v) delete sets[k]
 
-  const weaponId = catalog.wEngines.find(w => String(w.ownerAgentId) === String(id))?.id
-  const weapon = weaponId ? weaponIndex[String(weaponId)] : null
+  const owned = catalog.wEngines.filter(w => String(w.ownerAgentId) === String(id))
+  if (owned.length > 1) throw new Error(`角色 ${id} 有多个专武归属：${owned.map(w => w.id).join('、')}`)
+  const weaponId = owned[0] ? String(owned[0].id) : undefined
+  const weapon = weaponId ? weaponIndex[weaponId] : null
+  const previousWeapon = build.characters[id]?.wengine
+  const matchesCurrentOwner = weaponId !== undefined
+    && previousWeapon?.catalog_wengine_id === weaponId
+    && previousWeapon.nanoka_wengine_id === weaponId
   const wengine = weaponId && weapon
     ? {
         nanoka_wengine_id: String(weaponId),
@@ -171,7 +177,7 @@ function buildEntry(id, full) {
         desc: weapon.desc ?? '',
         catalog_wengine_id: String(weaponId),
       }
-    : undefined
+    : (matchesCurrentOwner ? previousWeapon : undefined)
 
   return {
     name: { zhCN: full.name ?? '', en: idx.en ?? full.name ?? '' },

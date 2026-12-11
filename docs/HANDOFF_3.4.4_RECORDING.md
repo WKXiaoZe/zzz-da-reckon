@@ -16,7 +16,7 @@
 
 ## 2. 卡芙卡（1651）明细
 
-- **数据**：scripts/import-nanoka-beta-agent.mjs 1651 --version 3.4.4+20539349；gachabase 同构建；时间线节点 3.4-1；限定 S；专武推荐；无专武快照加 1651。
+- **数据**：scripts/import-nanoka-beta-agent.mjs 1651 --version 3.4.4+20539349；gachabase 同构建；时间线节点 3.4-1；限定 S。
 - **已建模**：核心被动精通 +84；初始回能→掌控（0.12/10，上限 140）；即兴宣奏（强特 +15，上限 120）→失序回响；影画1 全队紊乱 +25 与掣电无视 10% 抗性；影画2 精通 +40/增伤 +25%；影画4 每次失衡一次掣电（紊乱均伤 ×50%）；影画6 攻击 +200、防御无视**平均 35%**、强特耗能减半**按退还能量入账**；紊乱暴击 35%（新乘区）；紊乱失衡易伤 50%（新乘区）；掣电（局内次数输入）。
 - **新引擎通道**（都在 core，通用，不认角色）：
   - PanelValues.disorderCritDmg / disorderStunVuln（core/damage.ts 紊乱结算区 + core/anomalyPool/helpers.ts#applyDisorderStunVuln 单一来源，分解行独立显示）
